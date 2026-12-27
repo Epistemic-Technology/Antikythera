@@ -70,3 +70,52 @@ scenario "paradigm: Restoration Seminar returns a nonland permanent card" {
   assert battlefield A contains "Serra Angel"
   assert exile A contains "Restoration Seminar"
 }
+
+# CR 702.192a, 707.10: a copy is a spell its controller controls.
+scenario "paradigm: an opponent's copy of the spell gives them paradigm" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Decorum Dissertation"
+  hand B: "Reverberate"
+  turn 1 A: cast "Decorum Dissertation" targeting player A
+  turn 1 B: cast "Reverberate" targeting "Decorum Dissertation"
+  turn 1 B: choose "player B"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+  turn 2 precombat_main B: cast "Decorum Dissertation" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 16
+}
+
+# "Exile this spell" happens as it resolves, before rebound could replace its
+# being put into a graveyard. Drannith Magistrate keeps the card from being cast
+# in the upkeep, whether or not rebound applies.
+scenario "paradigm: with rebound the paradigm trigger is still made" {
+  battlefield A: 5 "Forest", "Mountain", "Grizzly Bears", "Narset Transcendent"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Germination Practicum", "Lightning Bolt"
+  turn 1 A: activate "Narset Transcendent" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Germination Practicum"
+  turn 3 draw A: cast "Lightning Bolt" targeting "Drannith Magistrate"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Drannith Magistrate"
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "paradigm: a stolen free copy is the thief's first time" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: 7 "Island", "Hill Giant"
+  hand A: "Germination Practicum"
+  hand B: "Commandeer"
+  turn 1 A: cast "Germination Practicum"
+  turn 3 precombat_main B: wait one
+  turn 3 precombat_main B: cast "Commandeer" targeting "Germination Practicum"
+  run_to turn 3 end
+  assert counters "Hill Giant" +1/+1 2
+  run_to turn 4 end
+  assert counters "Hill Giant" +1/+1 4
+}

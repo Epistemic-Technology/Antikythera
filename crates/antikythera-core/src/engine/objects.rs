@@ -51,27 +51,15 @@ impl GameState {
                 None
             }
             Proposed::GainLife { player, amount } => {
-                self.change_life(player, i32::try_from(amount).unwrap_or(i32::MAX));
+                self.life_result(player, i32::try_from(amount).unwrap_or(i32::MAX), false);
                 None
             }
             Proposed::LoseLife {
                 player,
-                mut amount,
+                amount,
                 floor,
             } => {
-                // "damage that would reduce your life total to less than 1
-                // reduces it to 1 instead" (Worship, CR 614.1a: the damage
-                // is still dealt in full).
-                if floor
-                    && (self.player_static_sources > 0 || !self.player_rules.is_empty())
-                    && let Some(floor) = self.life_floor(player)
-                {
-                    let life = self.player(player).life;
-                    if life >= floor {
-                        amount = amount.min((life - floor).unsigned_abs());
-                    }
-                }
-                self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
+                self.life_result(player, -i32::try_from(amount).unwrap_or(i32::MAX), floor);
                 None
             }
             Proposed::Draw { player } => self.draw_now(player),
@@ -215,8 +203,13 @@ impl GameState {
         // (CR 303.4f): a token copy of a Role (Replicator copying a Cursed
         // Role) or an Aura card returned is attached to what its
         // controller chooses. Only whether the count is zero matters.
-        if self.pool.get(def).flags().has_enters_choice()
-            || self.pool.get(def).read_ahead
+        // Its other face may be the one that enters (craft, "return it
+        // transformed").
+        self.legends |= self.may_be_legendary(def);
+        let chooses = |d: &crate::card::CardDef| d.flags().has_enters_choice() || d.read_ahead;
+        let d = self.pool.get(def);
+        if chooses(d)
+            || d.faces.iter().any(|f| chooses(self.pool.get(*f)))
             || (self.enters_choice_cards == 0 && self.pool.get(def).enchant().is_some())
         {
             self.enters_choice_cards += 1;
@@ -272,6 +265,30 @@ impl GameState {
         })
     }
 
+    /// The effects that changed the color of the permanent spell `spell`
+    /// now apply to `new`, the permanent it became (CR 400.7a) or merged
+    /// with (CR 702.140f).
+    #[cold]
+    pub(super) fn apply_spell_colors(&mut self, spell: ObjId, new: ObjId) {
+        let mut i = 0;
+        while i < self.spell_colors.len() {
+            if self.spell_colors[i].spell != spell {
+                i += 1;
+                continue;
+            }
+            let s = self.spell_colors.remove(i);
+            self.effects.push(crate::state::ContinuousEffect {
+                source: Some(s.source),
+                controller: s.controller,
+                timestamp: s.timestamp,
+                duration: s.duration,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
+            });
+            self.cbump();
+        }
+    }
+
     /// CR 730.3: the cards of a merged permanent that went to a library
     /// or graveyard together (`top`, its top card, and `siblings`), or
     /// those `order_bottomed` gives, in the order their owner chooses:
@@ -316,8 +333,12 @@ impl GameState {
         }
         order.extend(left);
         let list = self.player_mut(owner).zone_mut(zone);
-        for (i, c) in places.iter().zip(order) {
-            list[*i] = c;
+        for (i, c) in places.iter().zip(&order) {
+            list[*i] = *c;
+        }
+        // Which is where, only their owner knows (CR 401.4).
+        if zone == Zone::Library {
+            self.known_only_to(owner, &order);
         }
         self.cbump();
     }
@@ -375,6 +396,114 @@ impl GameState {
         }
     }
 
+    /// CR 613.7m: permanents one player controls that entered at once
+    /// (`events`) have their timestamps in the order that player chooses.
+    /// Asked, the oldest first, only for those whose static abilities
+    /// override one another (Magus of the Moon and Harbinger of the Seas
+    /// returned by one Living Death); the order they were put there in is
+    /// the first option. The players' own come in turn order already.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn order_entered(&mut self, events: &[Event]) {
+        // Where no question was foreseen the order stands
+        // (`GameState::may_need_mid_decision`: something that returns with
+        // nothing on the stack).
+        if !self.mid.armed {
+            return;
+        }
+        let entered: SmallVec<[ObjId; 8]> = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::ZoneChange { new, .. } => Some(*new),
+                _ => None,
+            })
+            .filter(|id| self.is_in(*id, Zone::Battlefield))
+            .collect();
+        for p in 0..self.num_players() {
+            let player = PlayerId(u8::try_from(p).unwrap_or(0));
+            let mut left: Vec<ObjId> = entered
+                .iter()
+                .copied()
+                .filter(|id| self.objects[*id].controller == player)
+                .filter(|id| {
+                    entered
+                        .iter()
+                        .any(|y| self.objects[*y].controller == player && self.overrides(*id, *y))
+                })
+                .collect();
+            if left.len() < 2 {
+                continue;
+            }
+            // The timestamps they have, oldest first, to be given out again.
+            left.sort_by_key(|id| self.effect_timestamp(*id));
+            let stamps: SmallVec<[(crate::ids::Timestamp, crate::ids::Timestamp); 4]> = left
+                .iter()
+                .map(|id| (self.objects[*id].timestamp, self.effect_timestamp(*id)))
+                .collect();
+            let mut order: SmallVec<[ObjId; 4]> = SmallVec::new();
+            while left
+                .iter()
+                .any(|id| left.iter().any(|x| self.overrides(*id, *x)))
+            {
+                let options: Vec<crate::decision::Choice> = left
+                    .iter()
+                    .map(|id| crate::decision::Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                let k = self.choose_mid(player, crate::decision::DecisionKind::ChooseCard, options);
+                order.push(left.remove(k.min(left.len() - 1)));
+            }
+            order.extend(left);
+            for (id, (own, effect)) in order.iter().zip(stamps) {
+                self.objects[*id].timestamp = own;
+                self.attached_at.retain(|(o, _)| o != id);
+                if effect != own {
+                    self.set_effect_timestamp(*id, effect);
+                }
+            }
+        }
+        self.cbump();
+    }
+
+    /// Whether the static abilities of the permanents `a` and `b` give
+    /// another result in the other timestamp order: one sets or removes
+    /// what the other changes, on objects both may apply to.
+    fn overrides(&self, a: ObjId, b: ObjId) -> bool {
+        use crate::card::{AbilityDef, Relation, StaticAbility};
+        fn statics(d: &crate::card::CardDef) -> impl Iterator<Item = &StaticAbility> {
+            d.abilities.iter().filter_map(|x| match x {
+                AbilityDef::Static(sa) => Some(sa),
+                _ => None,
+            })
+        }
+        if a == b {
+            return false;
+        }
+        // The one object a static ability applies to, if it is one.
+        let only = |id: ObjId, sa: &StaticAbility| {
+            if sa.affected.enchanted {
+                Some(self.objects[id].attached_to)
+            } else {
+                (sa.affected.relation == Relation::This).then_some(Some(id))
+            }
+        };
+        statics(self.pool.get(self.objects[a].def)).any(|mine| {
+            statics(self.pool.get(self.objects[b].def)).any(|other| {
+                let apart = match (only(a, mine), only(b, other)) {
+                    (Some(one), Some(two)) => one != two,
+                    _ => false,
+                };
+                !apart
+                    && mine
+                        .parts
+                        .iter()
+                        .any(|part| other.parts.iter().any(|p| part.order_matters(p)))
+            })
+        })
+    }
+
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
         let obj = &self.objects[id];
         let (zone, owner) = (obj.zone, obj.owner);
@@ -399,7 +528,13 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let o = &self.objects[id];
+        // CR 400.7, 101.3: what has moved already is another object, which
+        // this instruction doesn't find (a card revealed from the library
+        // that Ashiok, Wicked Manipulator exiled for the life paid as
+        // another of them entered).
+        let Some(o) = self.objects.get(id) else {
+            return id;
+        };
         let controller = o.owner;
         // CR 702.34a: a spell cast with flashback is exiled "instead of
         // putting it anywhere else any time it would leave the stack": into
@@ -486,9 +621,11 @@ impl GameState {
         // CR 303.4f: an Aura put onto the battlefield without being cast
         // is attached to an object its controller chooses that it could
         // enchant; with none it stays where it is (CR 303.4g). An effect
-        // that attaches it itself says so (`aura_hosted`); "enchant
-        // player" is that effect's to place.
+        // that attaches it itself says so (`aura_hosted`).
         let hosted = std::mem::take(&mut self.aura_hosted);
+        if !self.objects.contains_key(id) {
+            return id;
+        }
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
         // type, and a spell on the stack resolves by its own rules.)
@@ -516,19 +653,14 @@ impl GameState {
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
-        let host = match self.objects.get(id) {
+        let mut host = match self.objects.get(id) {
             Some(o)
                 if !hosted
                     // (A token is attached by what creates it.)
                     && o.kind != ObjKind::Token
                     && o.zone != Zone::Stack
                     && o.zone != Zone::Battlefield
-                    && self.pool.get(o.def).enchant().is_some_and(|s| {
-                        !matches!(
-                            s,
-                            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
-                        )
-                    }) =>
+                    && self.pool.get(o.def).enchant().is_some() =>
             {
                 if let Ok(h) = self.aura_host_for(id, controller) {
                     h
@@ -557,47 +689,63 @@ impl GameState {
             && let Some(o) = self.objects.get(id)
             && o.zone == Zone::Stack
             && o.targets.is_empty()
-            && let Some(spec) = self.pool.get(o.def).enchant()
+            && self.pool.get(o.def).enchant().is_some()
         {
-            let players = match spec {
-                crate::card::TargetSpec::Player => Some(false),
-                crate::card::TargetSpec::Opponent => Some(true),
-                _ => None,
-            };
-            if let Some(opponents) = players {
-                let options: Vec<crate::decision::Choice> = self
-                    .players_in_game()
-                    .filter(|p| !opponents || *p != controller)
-                    // CR 303.4f, 702.16c: a player it could enchant.
-                    .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
-                    .map(|p| crate::decision::Choice::Target(Target::Player(p)))
-                    .collect();
-                if !options.is_empty() {
-                    let k = self.choose_mid(
-                        controller,
-                        crate::decision::DecisionKind::ChooseCard,
-                        options.clone(),
-                    );
-                    if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
-                        self.objects[id].targets.push(*t);
-                    }
+            match self.aura_host_for(id, controller) {
+                Ok(Some(h)) => {
+                    self.objects[id].targets.push(h);
+                    host = Some(h);
                 }
-            } else if let Ok(Some(h)) = self.aura_host_for(id, controller) {
-                self.objects[id].targets.push(Target::Object(h));
+                Ok(None) => {}
+                Err(()) => return self.unhosted_spell(id),
             }
         }
+        let entering = self.entering.len();
+        self.entering.push(id);
         let new = self.put_onto_battlefield_inner(id, controller, enter);
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
-        }
+        self.entering.truncate(entering);
+        self.enchant_as_entered(new, host);
         new
+    }
+
+    /// The Aura `new`, just put onto the battlefield, is attached to
+    /// `host`, the object or player chosen as it entered
+    /// (`aura_host_among`; CR 303.4f), if both are there. Entering attached
+    /// to an object is becoming attached to it, for "Whenever an Aura
+    /// becomes attached to ..." (Siona, Captain of the Pyleas's ruling).
+    pub(super) fn enchant_as_entered(&mut self, new: ObjId, host: Option<Target>) {
+        if !self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return;
+        }
+        match host {
+            Some(Target::Object(h)) if self.objects.contains_key(h) => {
+                self.objects[new].attached_to = Some(h);
+                // Before the event: its triggers read characteristics.
+                self.cbump();
+                self.emit(Event::Attached { obj: new, to: h });
+            }
+            // (`GameObject::attached_player`.)
+            Some(p @ Target::Player(_)) => {
+                self.objects[new].targets.clear();
+                self.objects[new].targets.push(p);
+                self.cbump();
+            }
+            _ => {}
+        }
+    }
+
+    /// CR 303.4g: a permanent spell resolving as an Aura with nothing it
+    /// could enchant is put into its owner's graveyard instead of entering
+    /// (Copy Enchantment's ruling). The object it became.
+    #[cold]
+    #[inline(never)]
+    fn unhosted_spell(&mut self, id: ObjId) -> ObjId {
+        self.leave_stack(id);
+        self.current_object(id).unwrap_or(id)
     }
 
     /// What `id` enters as a copy of, chosen before it is put onto the
@@ -669,12 +817,26 @@ impl GameState {
         .unwrap_or(id)
     }
 
+    /// Whether the card `id`, not on the battlefield, has daybound at night
+    /// and won't have it once it enters under `controller` (CR 614.12:
+    /// Humility).
+    pub(super) fn daybound_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        let o = &self.objects[id];
+        self.desig.day_night == crate::state::DayNight::Night
+            && o.zone != Zone::Battlefield
+            && self.pool.get(o.def).marks.has(crate::card::Marks::DAYBOUND)
+            && crate::layers::compute_entering(self, id, controller)
+                .supertypes
+                .printed_lost()
+    }
+
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
     /// permanent of the card `card` enters as, on its own: whether another
-    /// daybound permanent is there doesn't matter.
-    fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
-        if self.desig.day_night != crate::state::DayNight::Night {
+    /// daybound permanent is there doesn't matter. Not one that won't have
+    /// the ability there (`lost`, CR 614.12: Humility).
+    pub(super) fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
+        if lost || self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
         let d = self.pool.get(def);
@@ -687,6 +849,17 @@ impl GameState {
             return *back;
         }
         def
+    }
+
+    /// Whether `id`, entering under `controller`, would have lost the
+    /// abilities that have it enter with its own counters
+    /// (`entering_counters`): loyalty, defense and lore counters come from
+    /// intrinsic abilities (CR 306.5b, 310.4b, 714.3a-b), which go with the
+    /// others under Humility or Dress Down (CR 614.12).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn own_counters_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        crate::layers::entering_loses_printed(self, id, controller)
     }
 
     /// Whether a permanent of `def` enters with counters by its own rules
@@ -761,7 +934,12 @@ impl GameState {
                 None => counters.push((kind, n)),
             }
         }
-        // Its own rules' counters, apart from those the event gives.
+        // Its own rules' counters, apart from those the event gives. All of
+        // them come from abilities, which it may enter without (Xu-Ifit;
+        // Humility, `own_counters_lost`).
+        if no_abilities {
+            return counters;
+        }
         let mut own: SmallVec<[(CounterKind, u32); 2]> = SmallVec::new();
         let mut add = |kind: CounterKind, n: u32| {
             if n == 0 {
@@ -803,12 +981,9 @@ impl GameState {
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.
-        // All of them abilities, which a card may enter without (Xu-Ifit).
-        if !no_abilities {
-            add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
-            add(CounterKind::Time, d.vanishing);
-            add(CounterKind::Fade, d.fading);
-        }
+        add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
+        add(CounterKind::Time, d.vanishing);
+        add(CounterKind::Fade, d.fading);
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
@@ -887,22 +1062,23 @@ impl GameState {
     /// spell is revealed as it leaves, CR 708.9), into a hand or onto the
     /// top of a library. Of several one resolution puts on top, their
     /// owner doesn't reveal the order (CR 401.4), so only the owner knows
-    /// each one's place. On the bottom, where most effects put cards in a
-    /// random order, nobody is taken to know.
-    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
+    /// each one's place. On the bottom of a library a single card's place
+    /// is known to all; of several, which most effects put there in a
+    /// random order, nobody is taken to know (who orders them is told by
+    /// `put_on_bottom_in_order`).
+    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool, component: bool) -> u8 {
         let public = match old.zone {
             Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
             Zone::Exile => !old.exiled_face_down(),
             _ => false,
         };
-        if !public || old.kind != crate::state::ObjKind::Card {
+        // CR 730.3, 712.21: a card of a merged or melded permanent, held
+        // apart until now, comes from the battlefield.
+        if !(public || component) || old.kind != crate::state::ObjKind::Card {
             return 0;
         }
         if to == Zone::Hand {
             return u8::MAX;
-        }
-        if !to_top {
-            return 0;
         }
         let owner = 1u8 << old.owner.index().min(7);
         let now = self
@@ -910,6 +1086,15 @@ impl GameState {
             .as_ref()
             .and_then(|w| w.resolving)
             .map(|r| (r, old.owner));
+        if !to_top {
+            if std::mem::replace(&mut self.put_on_bottom, now) == now && now.is_some() {
+                if let Some(&under) = self.player(old.owner).library.first() {
+                    self.objects[under].revealed = 0;
+                }
+                return 0;
+            }
+            return u8::MAX;
+        }
         if std::mem::replace(&mut self.put_on_top, now) == now && now.is_some() {
             if let Some(&top) = self.player(old.owner).library.last() {
                 self.objects[top].revealed &= owner;
@@ -940,7 +1125,7 @@ impl GameState {
     /// as it was before any left.
     #[cold]
     #[inline(never)]
-    fn graveyard_exile_lost(&self, id: ObjId) -> bool {
+    pub(super) fn graveyard_exile_lost(&self, id: ObjId) -> bool {
         match self.lookback.iter().flatten().find(|l| l.id == id) {
             Some(l) => l.graveyard_exile_lost,
             None => self.printed_abilities_lost(id),
@@ -1052,6 +1237,12 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
+        let daybound_lost = to == Zone::Battlefield && self.daybound_lost(id, controller);
+        // So do the abilities that have it enter with counters.
+        let counters_lost = to == Zone::Battlefield
+            && self.objects[id].zone != Zone::Battlefield
+            && self.enters_with_own_counters(self.objects[id].def)
+            && self.own_counters_lost(id, controller);
         // CR 401.5: every player saw the revealed top card, and knows it in
         // the hand it goes to.
         let shown = to == Zone::Hand
@@ -1060,6 +1251,13 @@ impl GameState {
             && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
             && self.top_revealed(self.objects[id].owner);
+        // "Players play with their hands revealed.": every player sees a card
+        // that goes there, and knows it there once the hand is hidden again
+        // (CR 701.20a; `note_shown_hands`).
+        let shown = shown
+            || (to == Zone::Hand
+                && self.top_play_sources > 0
+                && self.hands_revealed(self.objects[id].owner));
         // A spell's keywords from a static ability or an effect, too: a
         // countered spell with lifelink given so still has it for "that
         // spell deals damage" (Sorcerer Class's ruling, CR 608.2h).
@@ -1231,7 +1429,18 @@ impl GameState {
             // neither door unlocked.
             match self.pool.get(old.def).doors.as_deref() {
                 Some(d) if d.root == old.def => (d.none, old.except),
-                _ => (self.daybound_entering(old.def, old.card), old.except),
+                // CR 712.13a's example: a copy enters with its own card's
+                // back face up, still the copy.
+                _ if self.is_copy(id) => {
+                    if self.daybound_entering(old.def, old.card, daybound_lost) != old.def {
+                        self.face_status_mut(id).back_up = true;
+                    }
+                    (old.def, old.except)
+                }
+                _ => (
+                    self.daybound_entering(old.def, old.card, daybound_lost),
+                    old.except,
+                ),
             }
         } else {
             (old.card, None)
@@ -1277,7 +1486,7 @@ impl GameState {
             to,
             enter,
             life_symbols,
-            follow.iter().any(removes_abilities),
+            counters_lost || follow.iter().any(removes_abilities),
             loyalty,
         );
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
@@ -1315,7 +1524,7 @@ impl GameState {
         let revealed = if shown {
             u8::MAX
         } else if matches!(to, Zone::Hand | Zone::Library) {
-            self.seen_moving(&old, to, to_top)
+            self.seen_moving(&old, to, to_top, enter.component)
         } else {
             0
         };
@@ -1458,23 +1667,7 @@ impl GameState {
             self.text_follows(id, new);
         }
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
-            let mut i = 0;
-            while i < self.spell_colors.len() {
-                if self.spell_colors[i].spell != id {
-                    i += 1;
-                    continue;
-                }
-                let s = self.spell_colors.remove(i);
-                self.effects.push(crate::state::ContinuousEffect {
-                    source: Some(s.source),
-                    controller: s.controller,
-                    timestamp: s.timestamp,
-                    duration: s.duration,
-                    affected: Affected::Objects(smallvec::smallvec![new]),
-                    parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
-                });
-                self.cbump();
-            }
+            self.apply_spell_colors(id, new);
         }
         if !follow.is_empty() {
             for mut e in follow {
@@ -1505,23 +1698,30 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // Put into a library by one of several moves at once, for a shuffle
+        // another of them brings (`shuffle_library_around`).
+        if to == Zone::Library && self.lookback.is_some() {
+            self.placed_together.push((id, new, to_top));
+        }
+        if to == Zone::Battlefield && !self.face_statuses.is_empty() {
+            for s in self.face_statuses.iter_mut().filter(|s| s.obj == id) {
+                s.obj = new;
+            }
+        }
         // A copy "until end of turn" as it enters (Cursed Mirror).
         if !self.copy_eot_pending.is_empty()
             && let Some(i) = self.copy_eot_pending.iter().position(|p| p.0 == id)
         {
             let (_, back, except, sized) = self.copy_eot_pending.swap_remove(i);
             if to == Zone::Battlefield {
-                let copied = self.objects[new].def;
-                self.temp_copies.push(crate::state::TempCopy {
-                    obj: new,
+                let own = self.pool.is_double_faced(self.objects[new].card);
+                let before = crate::state::Copiable {
                     def: back,
                     except,
                     sized,
-                    copied,
-                    next_turn_of: None,
-                    linked: None,
-                    end_step: false,
-                });
+                };
+                let before = (before, own, crate::state::Chosen::None);
+                self.temp_copy(new, before, None, None, false);
             }
         }
         // A copy of a merged permanent entering keeps its merged abilities
@@ -1620,30 +1820,6 @@ impl GameState {
                 self.cast_by_other.push((new, by));
             }
         }
-        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
-        // CR 506.3a): attacking the opponent, planeswalker, or battle its
-        // controller chooses (its ruling), what the first attacking
-        // creature they control attacks first.
-        if let Some(at) = enter.attacking_at
-            && to == Zone::Battlefield
-        {
-            self.enter_attacking(new, at);
-        } else if enter.attacking
-            && to == Zone::Battlefield
-            && let Some(c) = &self.combat
-            && let Some(at) = c
-                .attackers
-                .iter()
-                .find(|a| {
-                    self.objects
-                        .get(a.id)
-                        .is_some_and(|o| o.controller == controller)
-                })
-                .map(|a| a.attacking)
-        {
-            let at = self.choose_entering_defender(controller, at);
-            self.enter_attacking(new, at);
-        }
         // CR 714.3a: its controller put a lore counter on the Saga as it
         // entered ("During any turn you put a lore counter on this Saga").
         if to == Zone::Battlefield && self.objects[new].counters(CounterKind::Lore) > 0 {
@@ -1698,12 +1874,25 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // "if you cast it during your main phase", of a spell that enters
+        // as a copy of the card that asks.
+        if old.zone == Zone::Stack && to == Zone::Battlefield {
+            for held in &mut self.cast_held {
+                if held.0 == id {
+                    held.0 = new;
+                }
+            }
+        }
         // CR 609.7a: a permanent spell chosen as a source of damage is still
-        // the chosen source as the permanent it becomes.
+        // the chosen source as the permanent it becomes. CR 400.7b: so is a
+        // targeted one whose damage is prevented (Shieldmage Elder, Hallow).
         if old.zone == Zone::Stack && to == Zone::Battlefield {
             for r in &mut self.replacements {
                 if r.chosen == Some(id) {
                     r.chosen = Some(new);
+                }
+                if r.target == Some(Target::Object(id)) {
+                    r.target = Some(Target::Object(new));
                 }
             }
         }
@@ -1797,6 +1986,7 @@ impl GameState {
             }
             let flags = self.flags_of(&self.objects[new]);
             self.count_sources(flags, self.legend_of(&self.objects[new]), true);
+            self.note_legend_shift(new);
             if self.pool.is_face_down(def) {
                 self.face_down_count += 1;
                 // "if a face-down creature entered the battlefield under
@@ -1944,9 +2134,7 @@ impl GameState {
             && self.mark_sources > 0
             && self.desig.day_night == crate::state::DayNight::Neither
             && self
-                .pool
-                .get(self.objects[new].def)
-                .marks
+                .marks_in_force(new)
                 .has(crate::card::Marks::BECOMES_DAY)
         {
             self.set_day_night(true);
@@ -1977,6 +2165,33 @@ impl GameState {
             // "This creature can't be blocked if you had another Wizard
             // enter ..." reads the list.
             self.cbump();
+        }
+        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
+        // CR 506.3a): attacking the opponent, planeswalker, or battle its
+        // controller chooses (its ruling), what the first attacking
+        // creature they control attacks first. Now that it is on the
+        // battlefield, where it is seen whether it is a creature (CR
+        // 506.3a), and before its enters event.
+        if let Some(at) = enter.attacking_at
+            && to == Zone::Battlefield
+        {
+            self.enter_attacking(new, at);
+        } else if enter.attacking
+            && to == Zone::Battlefield
+            && let Some(c) = &self.combat
+            && let Some(at) = c
+                .attackers
+                .iter()
+                .find(|a| {
+                    self.objects
+                        .get(a.id)
+                        .is_some_and(|o| o.controller == controller)
+                })
+                .map(|a| a.attacking)
+        {
+            let at = self.entering_default(Some(at));
+            let at = self.choose_entering_defender(controller, at);
+            self.enter_attacking(new, at);
         }
         self.emit(Event::ZoneChange {
             old: id,
@@ -2126,12 +2341,6 @@ impl GameState {
                 }
             }
         }
-        if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
-            self.return_exiled_until(id);
-        }
-        if old.zone == Zone::Battlefield && !self.phased_out.is_empty() {
-            self.phase_in_until(id);
-        }
         // CR 730.3, 712.21: the one permanent left, and each of its cards was
         // put into the new zone from the battlefield, by the same event:
         // what replaced it (Rest in Peace, Dauthi Voidwalker's void counter)
@@ -2149,6 +2358,7 @@ impl GameState {
         };
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
+            let token = old.kind == crate::state::ObjKind::Token;
             for c in components {
                 if self
                     .objects
@@ -2156,7 +2366,22 @@ impl GameState {
                     .is_some_and(|o| o.zone == Zone::PhasedOut)
                 {
                     let owner = self.objects[c].owner;
-                    siblings.push(self.move_object_now(c, to, to_top, owner, part));
+                    // CR 730.3e: what replaces a "card" being put into the
+                    // zone (Leyline of the Void) passed over the permanent,
+                    // a token, and moves its components that are cards.
+                    let moved = if token && self.objects[c].kind == crate::state::ObjKind::Card {
+                        self.propose(super::replace::Proposed::ZoneChange {
+                            obj: c,
+                            to,
+                            to_top,
+                            controller: owner,
+                            enter: part,
+                        })
+                        .unwrap_or(c)
+                    } else {
+                        self.move_object_now(c, to, to_top, owner, part)
+                    };
+                    siblings.push(moved);
                 }
             }
             if matches!(to, Zone::Library | Zone::Graveyard) && !siblings.is_empty() {
@@ -2186,6 +2411,8 @@ impl GameState {
             {
                 let owner = self.objects[other].owner;
                 let sibling = self.move_object_now(other, to, to_top, owner, part);
+                // CR 712.21a: their owner arranges them.
+                self.order_merged_cards(new, &[sibling]);
                 // CR 712.21c: an effect that finds the new object finds
                 // both cards (`merged_siblings`).
                 if to != Zone::Battlefield {
@@ -2198,6 +2425,14 @@ impl GameState {
                     self.merged_left.push((new, smallvec::smallvec![sibling]));
                 }
             }
+        }
+        if old.zone == Zone::Battlefield
+            && (self.lookback.is_some()
+                || !self.linked_exiles.is_empty()
+                || !self.phased_out.is_empty())
+        {
+            self.left_until.push(id);
+            self.end_untils();
         }
         new
     }
@@ -2222,6 +2457,7 @@ impl GameState {
                 turn: self.turn_number,
                 on_return: None,
                 host: None,
+                shelved: None,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -2575,16 +2811,68 @@ impl GameState {
             .map(|l| l.card)
     }
 
-    /// CR 610.3: the cards `left` exiled "until this leaves the
-    /// battlefield" return to the battlefield under their owners' control
-    /// (610.3c) right after it leaves, without using the stack.
+    /// The cards `source` exiled that are still in exile, for one of its
+    /// abilities that may be one it had before it became a copy: with none
+    /// under its abilities now, those exiled under the ones before ("becomes
+    /// a copy of that creature until end of turn. Return the exiled card ...
+    /// at the beginning of the next end step", Identity Thief; Valki, God of
+    /// Lies activated twice, his ruling).
+    pub(in crate::engine) fn exiled_with_or_before(&self, source: ObjId) -> Vec<ObjId> {
+        let own: Vec<ObjId> = self.exiled_with(source).collect();
+        if !own.is_empty() {
+            return own;
+        }
+        self.linked_exiles
+            .iter()
+            .filter(|l| {
+                l.shelved.is_some_and(|s| s.0 == source && s.1.is_some())
+                    && self.is_in(l.card, Zone::Exile)
+            })
+            .map(|l| l.card)
+            .collect()
+    }
+
+    /// CR 610.3, 610.4: what lasted "until this leaves the battlefield" for
+    /// the permanents that have left (`GameState::left_until`) is undone
+    /// immediately after the event they left in: not while others are still
+    /// leaving in it (`GameState::lookback`; Day of Judgment destroying two
+    /// Banisher Priests and what a returning Clone could have copied).
+    pub(in crate::engine) fn end_untils(&mut self) {
+        if self.lookback.is_some() || self.left_until.is_empty() {
+            return;
+        }
+        let left = std::mem::take(&mut self.left_until);
+        if !self.linked_exiles.is_empty() {
+            self.return_exiled_until(&left);
+        }
+        if !self.phased_out.is_empty() {
+            self.phase_in_until(&left);
+        }
+    }
+
+    /// Whether an effect lasting "until this leaves the battlefield" can
+    /// still begin: `source` hasn't left (CR 610.3b, 610.4c). One that is
+    /// phased out hasn't (CR 702.26d).
+    pub(in crate::engine) fn not_left(&self, source: ObjId) -> bool {
+        self.is_in(source, Zone::Battlefield) || self.phased_out.iter().any(|x| x.id == source)
+    }
+
+    /// CR 610.3: the cards the permanents `left` exiled "until this leaves
+    /// the battlefield" return to the battlefield under their owners'
+    /// control (610.3c), without using the stack, all at once (610.3d).
     #[cold]
     #[inline(never)]
-    pub(in crate::engine) fn return_exiled_until(&mut self, left: ObjId) {
-        type Back = (ObjId, Option<Zone>, Option<(AbilityId, PlayerId, CardRef)>);
+    fn return_exiled_until(&mut self, left: &[ObjId]) {
+        type Back = (
+            ObjId,
+            ObjId,
+            Option<Zone>,
+            Option<(AbilityId, PlayerId, CardRef)>,
+        );
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine = (l.until && l.source == left) || l.host == Some(left);
+            let of = l.shelved.map_or(l.source, |s| s.0);
+            let mine = (l.until && left.contains(&of)) || l.host.is_some_and(|h| left.contains(&h));
             if mine {
                 let to = if l.to_hand {
                     Some(Zone::Hand)
@@ -2593,11 +2881,22 @@ impl GameState {
                 } else {
                     None
                 };
-                back.push((l.card, to, l.on_return));
+                back.push((l.card, of, to, l.on_return));
             }
             !mine
         });
-        for (card, to, on_return) in back {
+        if back.is_empty() {
+            return;
+        }
+        // What entered before this has entered; these enter together.
+        if !self.held_keep {
+            self.release_enters();
+        }
+        let holding = self.held_enters.is_some();
+        if !holding {
+            self.held_enters = Some(Vec::new());
+        }
+        for (card, source, to, on_return) in back {
             if let Some(o) = self.objects.get(card)
                 && o.zone == Zone::Exile
             {
@@ -2622,7 +2921,7 @@ impl GameState {
                             controller,
                             ability: crate::state::StackAbility {
                                 ability,
-                                source: left,
+                                source,
                                 def,
                                 trigger_obj: Some(new),
                                 trigger_player: None,
@@ -2634,6 +2933,12 @@ impl GameState {
                     }
                 }
             }
+        }
+        if !self.held_keep {
+            self.release_enters();
+        }
+        if !holding {
+            self.held_enters = None;
         }
     }
 
@@ -2809,6 +3114,10 @@ impl GameState {
                 self.front_if_transformed(o),
             )
         };
+        let status = self.face_status(of).copied();
+        let copy_back = status.filter(|s| s.copy).map(|s| s.back_up);
+        let single =
+            status.is_some_and(|s| s.single) || !self.pool.is_double_faced(self.objects[of].card);
         let x = self.except_over(except, was);
         let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
         self.copy_maker(of, new);
@@ -2817,13 +3126,29 @@ impl GameState {
         if !self.merged.is_empty() {
             self.inherit_merged(of, new);
         }
+        // CR 707.8a: the token is double-faced only if what it copies is.
+        // Of a double-faced card that is itself a copy, each face is.
+        if self.pool.is_double_faced(def)
+            && (copy_back.is_some() || single)
+            && self.objects.contains_key(new)
+        {
+            let s = self.face_status_mut(new);
+            s.copy = copy_back.is_some();
+            s.back_up = copy_back == Some(true);
+            s.single = single;
+        }
         new
     }
 
     /// The front face of `o`, on the battlefield or last known there, if
     /// its back face is up: a token copy of it has both (CR 707.8a).
     pub(super) fn front_if_transformed(&self, o: &crate::state::GameObject) -> Option<CardRef> {
-        self.is_transformed(o).then_some(o.card)
+        // Not a copy: its own card's back face shows.
+        let d = self.pool.get(o.card);
+        (o.zone == Zone::Battlefield
+            && d.layout == crate::card::Layout::Transform
+            && d.faces.first() == Some(&self.pool.unchanged_text(o.def)))
+        .then_some(o.card)
     }
 
     /// A token copy of the definition `def` with the copy exceptions of
@@ -2842,73 +3167,26 @@ impl GameState {
         // or player its controller chooses that it could enchant (Yenna,
         // Redtooth Regent's ruling); with none, it isn't created (CR
         // 303.4g).
-        let mut host = None;
-        let mut host_player = None;
-        let mut unhosted = false;
-        if let Some(spec) = self.pool.get(def).enchant() {
-            let options: Vec<crate::decision::Choice> = match spec {
-                crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
-                    // (Protection from its color is left to the
-                    // state-based action, CR 704.5m.)
-                    let opponents = spec == crate::card::TargetSpec::Opponent;
-                    self.players_in_game()
-                        .filter(|p| !opponents || *p != controller)
-                        .filter(|p| !self.protected_from_player(*p, controller))
-                        .map(|p| crate::decision::Choice::Target(crate::state::Target::Player(p)))
-                        .collect()
-                }
-                _ => self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|h| {
-                        self.is_legal_attachment_for(spec, *h, controller)
-                            && !self.protected_from_attachment(
-                                &self.printed(def),
-                                None,
-                                *h,
-                                controller,
-                            )
-                    })
-                    .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
-                    .collect(),
-            };
-            if options.is_empty() {
-                unhosted = true;
-            } else {
-                let k = self.choose_mid(
-                    controller,
-                    crate::decision::DecisionKind::ChooseCard,
-                    options.clone(),
-                );
-                match options[k] {
-                    crate::decision::Choice::Target(crate::state::Target::Object(h)) => {
-                        host = Some(h);
-                    }
-                    crate::decision::Choice::Target(crate::state::Target::Player(p)) => {
-                        host_player = Some(p);
-                    }
-                    _ => {}
-                }
-            }
-        }
         let id = self.new_object(def, controller, Zone::Command);
+        {
+            let t = &mut self.objects[id];
+            t.kind = ObjKind::Token;
+            t.except = x;
+            t.sized = sized;
+        }
+        let host = self.aura_host_for(id, controller);
         // An instant or sorcery can't enter the battlefield (CR 304.4,
         // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
         // manifested instant it exiled).
         let d = self.pool.get(def);
-        if unhosted || d.is_instant() || d.is_sorcery() {
+        let (Ok(host), false) = (host, d.is_instant() || d.is_sorcery()) else {
             self.remove_from_game(id);
             return id;
-        }
-        let t = &mut self.objects[id];
-        t.kind = ObjKind::Token;
-        t.except = x;
-        t.sized = sized;
+        };
         // CR 707.8a: a copy of a permanent with its back face up is
         // double-faced too, and enters with its back face up.
         if let Some(front) = front {
-            t.card = front;
+            self.objects[id].card = front;
         }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
@@ -2919,24 +3197,7 @@ impl GameState {
                 ..Enter::default()
             },
         );
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
-        }
-        // "Enchant player": the player it enchants (`attached_player`).
-        if let Some(p) = host_player
-            && let Some(o) = self.objects.get_mut(new)
-            && o.zone == Zone::Battlefield
-        {
-            o.targets.push(crate::state::Target::Player(p));
-            self.cbump();
-        }
+        self.enchant_as_entered(new, host);
         self.log_event(crate::card::TurnEvent::TokensCreated, controller, 1);
         self.emit(Event::TokenCreated {
             obj: new,
@@ -2953,32 +3214,38 @@ impl GameState {
     pub(super) fn loses_abilities_face_up(&self, id: ObjId) -> bool {
         let mut st = Box::new(self.clone());
         let o = &st.objects[id];
-        let (old_flags, card) = (st.flags_of(o), o.card);
+        let (old_flags, card) = (st.flags_of(o), st.face_up_def(id));
         st.count_sources(old_flags, false, false);
         st.face_down_count = st.face_down_count.saturating_sub(1);
         st.objects[id].def = card;
         let flags = st.flags_of(&st.objects[id]);
-        let legend = st.pool.get(card).is_legendary();
+        let legend = st.legend_of(&st.objects[id]);
         st.count_sources(flags, legend, true);
         st.cbump();
-        crate::layers::loses_printed_abilities(&st, id)
+        st.printed_abilities_lost(id)
     }
 
-    /// CR 708.8: a face-down permanent turns face up as the card it is;
-    /// megamorph adds a +1/+1 counter if its cost was `paid` (CR
-    /// 702.37b).
+    /// CR 708.8: a face-down permanent turns face up as the card it is, or
+    /// as what it copies (CR 708.10), still flipped if it was (CR 110.5c);
+    /// megamorph adds a +1/+1 counter if its cost was `paid` (CR 702.37b).
     pub(super) fn turn_face_up(&mut self, id: ObjId, paid: bool) {
-        let o = &self.objects[id];
-        let (old_flags, card) = (self.flags_of(o), o.card);
+        let old_flags = self.flags_of(&self.objects[id]);
+        let up = self.face_up_values(id);
+        let card = self.shown_half(id, up.def);
         self.count_sources(old_flags, false, false);
         self.face_down_count = self.face_down_count.saturating_sub(1);
-        self.objects[id].def = card;
-        let def = self.pool.get(card);
+        if let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == id) {
+            s.under = None;
+        }
+        let o = &mut self.objects[id];
+        o.def = card;
+        o.except = up.except;
+        o.sized = up.sized;
         let (flags, legend, mega) = (
             self.flags_of(&self.objects[id]),
-            def.is_legendary(),
+            self.legend_of(&self.objects[id]),
             matches!(
-                def.morph.as_deref(),
+                self.pool.get(card).morph.as_deref(),
                 Some((_, crate::card::MorphKind::Megamorph))
             ),
         );
@@ -2986,9 +3253,21 @@ impl GameState {
         // "As this creature enters or is turned face up, it becomes your
         // choice of 5/1 or 1/5." (Aquamorph Entity): chosen as it turns
         // face up (CR 708.8).
+        self.cbump();
+        // CR 613.7f: a new timestamp.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
+        // CR 708.11: only an ability it has once face up applies: none
+        // under Humility.
+        let d = self.pool.get(card);
+        let works = (d.choose_face_up
+            || d.abilities
+                .iter()
+                .any(|a| matches!(a, crate::card::AbilityDef::AsTurnedFaceUp { .. })))
+            && !self.printed_abilities_lost(id);
         let face_up_choice = {
             let d = self.pool.get(card);
-            if d.choose_face_up {
+            if works && d.choose_face_up {
                 d.enters_choice()
             } else {
                 None
@@ -3005,15 +3284,22 @@ impl GameState {
         // CR 708.11: "As this creature is turned face up, put ... counters
         // on it", applied while it turns face up.
         let pool = std::sync::Arc::clone(&self.pool);
+        // CR 614.1e, 614.16: a replacement effect, its controller's, puts
+        // them, whatever turned it up: Doubling Season doubles them.
+        let by = self.objects[id].controller;
+        let outer = self.effect_controller.replace(by);
+        let paying = std::mem::replace(&mut self.paying_cost, false);
         for a in &pool.get(card).abilities {
-            if let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
-                let n = self.eval_num_of(*n, id, self.objects[id].controller);
+            if works && let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
+                let n = self.eval_num_of(*n, id, by);
                 self.add_counters(id, *kind, n);
             }
         }
         if mega && paid {
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
         }
+        self.paying_cost = paying;
+        self.effect_controller = outer;
         self.emit(Event::TurnedFaceUp { obj: id });
     }
 
@@ -3036,6 +3322,12 @@ impl GameState {
             return;
         }
         o.marks |= crate::state::OBJ_FACE_DOWN_EXILE;
+        let by = self.this_way.as_ref().and_then(|w| w.resolving);
+        let objects = &self.objects;
+        self.exile_piles
+            .retain(|(c, _)| *c != id && objects.get(*c).is_some_and(|o| o.zone == Zone::Exile));
+        self.exile_piles.push((id, by.unwrap_or(id)));
+        let o = &mut self.objects[id];
         o.revealed = if face == crate::card::ExileFace::Look {
             1 << looker.index().min(7)
         } else {
@@ -3062,6 +3354,58 @@ impl GameState {
         // cards in exile counts them again (Crackling Drake).
         self.off_board_bump();
         self.sba_touch();
+    }
+
+    /// CR 406.4: `p` chooses one of `cands`, cards in exile: a face-down
+    /// card they may not look at only by its pile, from which one is then
+    /// taken at random. Each pile is offered as one face-down card. `None`
+    /// for the last option with `done`, to choose nothing.
+    pub(super) fn pick_exiled(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        done: bool,
+    ) -> Option<ObjId> {
+        let mut options: Vec<crate::decision::Choice> = Vec::new();
+        let mut groups: Vec<Vec<ObjId>> = Vec::new();
+        let mut keys: Vec<Option<(ObjId, PlayerId)>> = Vec::new();
+        for card in cands.iter().copied() {
+            let object = &self.objects[card];
+            let hidden = object.exiled_face_down() && !self.knows(p, card);
+            let key = hidden.then(|| {
+                let by = self.exile_piles.iter().find(|(c, _)| *c == card);
+                (by.map_or(card, |pile| pile.1), object.owner)
+            });
+            if hidden && let Some(at) = keys.iter().position(|k| *k == key) {
+                groups[at].push(card);
+                continue;
+            }
+            options.push(crate::decision::Choice::Discard {
+                card,
+                def: if hidden {
+                    self.pool.face_down(false)
+                } else {
+                    object.def
+                },
+            });
+            groups.push(vec![card]);
+            keys.push(key);
+        }
+        if done {
+            options.push(crate::decision::Choice::Done);
+        }
+        let chosen = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(p, crate::decision::DecisionKind::ChooseCard, options)
+        };
+        let pile = groups.get(chosen)?;
+        let at = if pile.len() == 1 {
+            0
+        } else {
+            rand::Rng::random_range(&mut self.rng, 0..pile.len())
+        };
+        Some(pile[at])
     }
 
     /// Whether a permanent with this definition lets its controller look
@@ -3112,21 +3456,36 @@ impl GameState {
 
     /// CR 708.2a: a face-up permanent turned face down by an effect that
     /// lists no characteristics is a 2/2 face-down creature with no text
-    /// (no ward, even if its card has disguise). It stays the same object;
+    /// (no ward, even if its card has disguise). It stays the same object,
+    /// and what it was is kept beside it (`FaceStatus::under`);
     /// what anyone has looked at is forgotten.
     pub(super) fn turn_face_down(&mut self, id: ObjId) {
         let o = &self.objects[id];
         let (old_flags, legend) = (self.flags_of(o), self.legend_of(o));
+        // CR 613.2b: the face-down status goes over any copy effect, which
+        // is still there once it is face up. (Bestowed or made an Aura, it
+        // is its card again.)
+        let mut under = self.copiable(id);
+        under.def = self.pool.aura_card(under.def).unwrap_or(under.def);
+        let own = self.face_up_values(id);
+        if under != own {
+            self.face_status_mut(id).under = Some(under);
+        }
         self.count_sources(old_flags, legend, false);
         let face_down = self.pool.face_down(false);
         let o = &mut self.objects[id];
         o.def = face_down;
         o.except = None;
+        o.sized = crate::state::TokenSize::PRINTED;
         o.revealed = 0;
+        self.note_legend_shift(id);
         self.face_down_count += 1;
         self.turned_face_down.push(id);
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, false, true);
+        // CR 613.7f: a new timestamp.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         self.cbump();
     }
 
@@ -3139,8 +3498,13 @@ impl GameState {
             (o.def, o.except, o.sized)
         };
         let x = self.except_over(except, was);
-        let def = self.undesignated_def(def, Some(self.objects[id].def));
+        let def = self.undesignated_def(def, Some(id));
+        self.mark_copy(id);
         self.set_copy_def(id, def, x, sized);
+        self.mark_back_copy(id);
+        // No choice was made for the abilities it copied, and one made for
+        // its own isn't used by them (CR 607.2d).
+        self.objects[id].chosen = crate::state::Chosen::None;
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
@@ -3160,6 +3524,7 @@ impl GameState {
         let used = self.activated_once.iter().any(|x| x.0 == id)
             || self.activated_ever.iter().any(|x| x.0 == id)
             || self.limited_this_turn.iter().any(|x| x.0 == id)
+            || self.done_this_turn.iter().any(|x| x.0 == id)
             || self.resolved_this_turn.iter().any(|x| x.0 == id)
             || self.grave_types_used.iter().any(|x| x.0 == id)
             || self.modes_chosen.iter().any(|x| x.0 == id);
@@ -3182,6 +3547,7 @@ impl GameState {
         self.activated_once.retain(|x| old(x.0, x.1));
         self.activated_ever.retain(|x| old(x.0, x.1));
         self.limited_this_turn.retain(|x| old(x.0, x.1));
+        self.done_this_turn.retain(|x| old(x.0, x.1));
         self.resolved_this_turn.retain(|x| old(x.0, x.1));
         self.grave_types_used.retain(|x| old(x.0, x.1));
         self.modes_chosen.retain(|x| old(x.0, x.1));
@@ -3190,17 +3556,25 @@ impl GameState {
 
     /// What an object copying `def` becomes, without the designations that
     /// aren't copiable and that a definition here stands for; those of
-    /// `own`, what the copying object was, stay with it (`None` for a new
+    /// `own`, the copying object as it was, stay with it (`None` for a new
     /// token). CR 709.5b-d: a copy of a Room has both its halves but not
     /// its unlocked doors. CR 716.2, 719.3: a copy of a Class is level 1
     /// and a copy of a Case isn't solved, but a solved Case that becomes a
-    /// copy of another Case stays solved.
-    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+    /// copy of another Case stays solved. CR 710.1: a copy of a flip card
+    /// is that card, unflipped: `set_copy_def` puts the copying object's
+    /// own status over it.
+    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<ObjId>) -> CardRef {
         // CR 707.2: a bestowed permanent, or one an effect made an Aura
         // (Lightform, a Licid), is copied as what its card is: the effect
         // that changed its types isn't copied.
+        let def = self.pool.unchanged_text(def);
         let def = self.pool.aura_card(def).unwrap_or(def);
+        // CR 707.2, 110.5a: status isn't copied: the copy of a flipped
+        // permanent isn't flipped, that of a face-down one is face up.
+        let def = self.pool.flip_card(def).unwrap_or(def);
+        let def = self.pool.face_up_copy(def);
         let d = self.pool.get(def);
+        let own = own.map(|id| self.copiable(id).def);
         if !d.stages.is_empty() {
             let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
             let at = own
@@ -3277,30 +3651,180 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and keeps that.
+            // solved since, and it keeps that.
             let now = self
                 .objects
                 .get(t.obj)
-                .filter(|o| {
-                    o.zone == Zone::Battlefield
-                        && (o.def == t.copied || self.pool.get(t.copied).stages.contains(&o.def))
-                })
-                .map(|o| o.def);
+                .filter(|o| o.zone == Zone::Battlefield)
+                .map(|_| self.copiable(t.obj).def)
+                .filter(|now| *now == t.copied || self.pool.get(t.copied).stages.contains(now));
             if let Some(now) = now {
                 let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let def = if !staged(now) || !staged(t.def) {
-                    t.def
+                let def = if staged(now) && staged(t.def) {
+                    self.undesignated_def(t.def, Some(t.obj))
                 } else {
-                    self.undesignated_def(t.def, Some(now))
+                    t.def
                 };
+                // A double-faced permanent is itself again, with the face up
+                // that is by now (CR 712.9's example).
+                let mut def = def;
+                if t.own
+                    && let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == t.obj)
+                {
+                    s.copy = false;
+                    let back = s.back_up;
+                    let card = self.objects[t.obj].card;
+                    if self.pool.is_double_faced(def)
+                        && let Some(b) = self.pool.get(card).faces.first()
+                    {
+                        def = if back { *b } else { card };
+                    }
+                }
+                let linked = !self.linked_exiles.is_empty();
+                if linked && !self.keeps_abilities(self.objects[t.obj].except) {
+                    self.shelve_links(t.obj, None);
+                }
                 self.set_copy_def(t.obj, def, t.except, t.sized);
+                self.objects[t.obj].chosen = t.chosen;
+                if linked {
+                    self.unshelve_links(t.obj, t.def);
+                }
             }
         }
         any
     }
 
+    /// The entry of `id` in `face_statuses`, made if it has none.
+    pub(crate) fn face_status_mut(&mut self, id: ObjId) -> &mut crate::state::FaceStatus {
+        let i = self
+            .face_statuses
+            .iter()
+            .position(|s| s.obj == id)
+            .unwrap_or_else(|| {
+                self.face_statuses.push(crate::state::FaceStatus {
+                    obj: id,
+                    flipped: false,
+                    copy: false,
+                    back_up: false,
+                    single: false,
+                    turned_over: 0,
+                    under: None,
+                });
+                self.face_statuses.len() - 1
+            });
+        &mut self.face_statuses[i]
+    }
+
+    /// Whether the double-faced permanent `id` is a copy of something else.
+    pub(super) fn is_copy(&self, id: ObjId) -> bool {
+        self.face_status(id).is_some_and(|s| s.copy)
+    }
+
+    /// `id` is about to become a copy, or to enter as one: a double-faced
+    /// permanent keeps which of its own faces is up beside it.
+    pub(super) fn mark_copy(&mut self, id: ObjId) {
+        let o = &self.objects[id];
+        if !self.pool.is_double_faced(o.card) || self.is_copy(id) {
+            return;
+        }
+        let shown = self.pool.unchanged_text(o.def);
+        let back = self.pool.get(o.card).faces.first() == Some(&shown);
+        let s = self.face_status_mut(id);
+        s.copy = true;
+        s.back_up = back;
+    }
+
+    /// The copiable values of `id` apart from its status (CR 110.5a,
+    /// 707.3): a flipped permanent's unflipped card, and under a face-down
+    /// one what it is face up.
+    pub(super) fn copiable(&self, id: ObjId) -> crate::state::Copiable {
+        let o = &self.objects[id];
+        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+            return self.face_up_values(id);
+        }
+        // Nor is a text change copied (CR 707.2).
+        let def = self.pool.unchanged_text(o.def);
+        crate::state::Copiable {
+            def: self.pool.flip_card(def).unwrap_or(def),
+            except: o.except,
+            sized: o.sized,
+        }
+    }
+
+    /// What `temp_copy` is told of `id`, read before it becomes a copy: the
+    /// values to go back to, whether they are a double-faced card's own, and
+    /// the choice made for it.
+    pub(super) fn before_copy(
+        &self,
+        id: ObjId,
+    ) -> (crate::state::Copiable, bool, crate::state::Chosen) {
+        let o = &self.objects[id];
+        let own = self.pool.is_double_faced(o.card) && !self.is_copy(id);
+        (self.copiable(id), own, o.chosen)
+    }
+
+    /// `id` has just become a copy for a while: `before` comes back once
+    /// that ends (`TempCopy`).
+    pub(super) fn temp_copy(
+        &mut self,
+        id: ObjId,
+        (before, own, chosen): (crate::state::Copiable, bool, crate::state::Chosen),
+        next_turn_of: Option<PlayerId>,
+        linked: Option<(ObjId, bool)>,
+        end_step: bool,
+    ) {
+        let copied = self.copiable(id).def;
+        self.temp_copies.push(crate::state::TempCopy {
+            obj: id,
+            def: before.def,
+            except: before.except,
+            sized: before.sized,
+            chosen,
+            copied,
+            own,
+            next_turn_of,
+            linked,
+            end_step,
+        });
+    }
+
+    /// Whether a copy effect with the exceptions `x` leaves the permanent
+    /// abilities of its own ("except it has this ability").
+    fn keeps_abilities(&self, x: Option<CardRef>) -> bool {
+        self.excepts(x)
+            .any(|x| !self.pool.get(x).except_ability_ids.is_empty())
+    }
+
+    /// CR 607.5: the abilities a copy effect gives `id` aren't linked to any
+    /// it had before, nor those it had to these: what it exiled until now
+    /// isn't "exiled with" it (Mirage Mirror, twice an Unlicensed Hearse).
+    /// `back` is the definition that had the abilities, for
+    /// `unshelve_links`.
+    fn shelve_links(&mut self, id: ObjId, back: Option<CardRef>) {
+        for l in &mut self.linked_exiles {
+            if l.source == id {
+                l.source = ObjId::default();
+                l.shelved = Some((id, back));
+            }
+        }
+        self.off_board_bump();
+    }
+
+    /// The copy effect on `id` has ended: it has the abilities of `def`
+    /// again, and what they exiled.
+    fn unshelve_links(&mut self, id: ObjId, def: CardRef) {
+        for l in &mut self.linked_exiles {
+            if l.shelved == Some((id, Some(def))) {
+                l.source = id;
+                l.shelved = None;
+            }
+        }
+        self.off_board_bump();
+    }
+
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
-    /// an X/X token's X, `sized`).
+    /// an X/X token's X, `sized`), as a copy effect does or as one ends:
+    /// what it exiled isn't linked to the abilities it has now (CR 607.5).
     pub(super) fn set_copy_def(
         &mut self,
         id: ObjId,
@@ -3308,6 +3832,35 @@ impl GameState {
         x: Option<CardRef>,
         sized: crate::state::TokenSize,
     ) {
+        if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
+            self.shelve_links(id, Some(self.copiable(id).def));
+        }
+        self.show_def(id, def, x, sized);
+    }
+
+    /// `id` has the values of `def` with `x`'s exceptions (and
+    /// an X/X token's X, `sized`), as its status modifies them (CR 707.3):
+    /// a flipped permanent has a flip card's flipped half, and a face-down
+    /// one stays as it is, to be that once it is face up (CR 708.10).
+    pub(super) fn show_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
+        let o = &self.objects[id];
+        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+            self.face_status_mut(id).under = Some(crate::state::Copiable {
+                def,
+                except: x,
+                sized,
+            });
+            self.note_legend_shift(id);
+            self.cbump();
+            return;
+        }
+        let def = self.shown_half(id, def);
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
@@ -3321,6 +3874,10 @@ impl GameState {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
         };
+        // A copy of a legend may end, or one stop being a copy.
+        self.legends |= legend;
+        self.legends_shift |= legend || old_legend;
+        self.note_legend_shift(id);
         self.count_sources(flags, legend, true);
         self.cbump();
     }
@@ -3476,14 +4033,48 @@ impl GameState {
         if let Some(n) = depth
             && n > 1
         {
+            // CR 730.3a, 712.21a: all the cards of a merged or melded
+            // permanent go there, in the order they are in.
+            let mut cards = self.merged_siblings(&[], new);
+            cards.push(new);
             let lib = &mut self.player_mut(owner).library;
-            if let Some(pos) = lib.iter().rposition(|x| *x == new) {
-                let card = lib.remove(pos);
-                let at = lib.len().saturating_sub(usize::from(n) - 1);
-                lib.insert(at, card);
-                self.bump();
-            }
+            let (block, mut rest): (Vec<ObjId>, Vec<ObjId>) =
+                lib.iter().copied().partition(|c| cards.contains(c));
+            let at = rest.len().saturating_sub(usize::from(n) - 1);
+            rest.splice(at..at, block);
+            *lib = rest;
+            self.bump();
         }
+    }
+
+    /// `shuffle_library` as part of an event that may also have put cards
+    /// on the top or bottom of that library (CR 701.24g): all but those are
+    /// shuffled, and they stay there. `shuffled` is the card this shuffle
+    /// is for.
+    pub(super) fn shuffle_library_around(&mut self, p: PlayerId, shuffled: Option<ObjId>) {
+        self.placed_together
+            .retain(|(_, new, _)| Some(*new) != shuffled);
+        let lookback = self.lookback.as_deref().unwrap_or_default();
+        let held: SmallVec<[(ObjId, bool); 2]> = self
+            .player(p)
+            .library
+            .iter()
+            .filter_map(|id| {
+                self.placed_together
+                    .iter()
+                    .find(|(old, new, _)| new == id && lookback.iter().any(|l| l.id == *old))
+                    .map(|(_, new, top)| (*new, *top))
+            })
+            .collect();
+        self.player_mut(p)
+            .library
+            .retain(|id| !held.iter().any(|(h, _)| h == id));
+        self.shuffle_library(p);
+        let lib = &mut self.player_mut(p).library;
+        let bottom = held.iter().filter(|(_, top)| !top).map(|(id, _)| *id);
+        lib.splice(0..0, bottom);
+        lib.extend(held.iter().filter(|(_, top)| *top).map(|(id, _)| *id));
+        self.bump();
     }
 
     pub(super) fn shuffle_library(&mut self, p: PlayerId) {
@@ -3553,6 +4144,22 @@ impl GameState {
         }
         let def = o.def;
         self.emit(Event::Revealed { obj: id, def });
+    }
+
+    /// The cards in a hand an ability keeps revealed (Telepathy) have been
+    /// seen: they stay known in it when the ability is gone.
+    #[cold]
+    pub(super) fn note_shown_hands(&mut self) {
+        let shown: SmallVec<[PlayerId; 4]> = self
+            .players_in_game()
+            .filter(|p| self.hands_revealed(*p))
+            .collect();
+        for p in shown {
+            for i in 0..self.player(p).hand.len() {
+                let id = self.player(p).hand[i];
+                self.objects[id].revealed = u8::MAX;
+            }
+        }
     }
 
     /// "Target player reveals their hand" (CR 701.20a): every card in it
@@ -3666,14 +4273,28 @@ impl GameState {
             if first
                 && let Some(o) = self.objects.get(new)
                 && o.zone == Zone::Hand
-                && (self.pool.get(o.def).miracle.is_some()
-                    // A miracle cost a permanent gives cards in hand.
-                    || self.card_grants_live() && self.granted_miracle(new).is_some())
             {
                 let def = o.def;
-                self.objects[new].revealed = u8::MAX;
                 let ability = self.pool.builtin(crate::card::Builtin::Miracle);
-                self.queue_builtin(p, ability, new, def);
+                if self.pool.get(def).miracle.is_some() {
+                    self.objects[new].revealed = u8::MAX;
+                    self.queue_builtin(p, ability, new, def);
+                }
+                // One a permanent gives cards in hand: another ability, its
+                // cost fixed now.
+                if self.card_grants_live()
+                    && let Some(cost) = self.granted_miracle(new).cloned()
+                {
+                    self.objects[new].revealed = u8::MAX;
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .miracle_granted
+                        .push((new, cost, false));
+                    self.queue_builtin(p, ability, new, def);
+                    if let Some(t) = self.pending_triggers.last_mut() {
+                        t.ability.trigger_amount = 1;
+                    }
+                }
             }
             if first && self.reveals_first_draw(p, new) {
                 self.reveal_in_library(new);
@@ -4140,7 +4761,7 @@ impl GameState {
             && self.player(p).library.len() >= usize::try_from(life).unwrap_or(usize::MAX)
         {
             for _ in 0..life {
-                let Some(top) = self.player(p).library.last().copied() else {
+                let Some(top) = self.library_top_below_entering(p) else {
                     break;
                 };
                 self.move_object(top, Zone::Exile, true);
@@ -4158,6 +4779,22 @@ impl GameState {
             action: crate::card::KeywordAction::PayLife,
             n: u32::try_from(life).unwrap_or(0),
         });
+    }
+
+    /// A life gain or loss that has passed through the pipeline: a result
+    /// of damage waits for the event's others (`settle_life`).
+    fn life_result(&mut self, player: PlayerId, delta: i32, floor: bool) {
+        let source = self.life_source;
+        if let Some(waiting) = &mut self.life_results {
+            waiting.push(crate::state::LifeResult {
+                player,
+                delta,
+                floor,
+                source,
+            });
+        } else {
+            self.change_life(player, delta);
+        }
     }
 
     /// "If your life total would be reduced to 0 or less, instead transform
@@ -4213,6 +4850,12 @@ impl GameState {
         if delta < 0 && self.player_static_sources > 0 && self.kept_at_three(p, delta) {
             return;
         }
+        self.player_mut(p).life += delta;
+        self.life_changed(p, delta);
+    }
+
+    /// What follows a player's life total changing by `delta`, which it has.
+    fn life_changed(&mut self, p: PlayerId, delta: i32) {
         if delta < 0 {
             self.log_event(TurnEvent::LifeLost, p, delta.unsigned_abs());
             if let Some(log) = &mut self.this_way {
@@ -4222,9 +4865,7 @@ impl GameState {
             // "If you've gained 3 or more life this turn" may now hold.
             self.log_event(TurnEvent::LifeGained, p, delta.unsigned_abs());
         }
-        let ps = self.player_mut(p);
-        ps.life += delta;
-        let life = ps.life;
+        let life = self.player(p).life;
         // A life total is a characteristic only through a CDA that reads it.
         if self.life_cda_sources > 0 {
             self.cbump();
@@ -4247,7 +4888,8 @@ impl GameState {
         }
         // Damage dealt by no instruction (a mana ability's, as a cost is
         // paid) is an event of its own.
-        if self.lifelink_batch.is_none() {
+        let alone = self.begin_simultaneous_damage();
+        if alone {
             self.new_damage();
         }
         // This is no longer ahead (`GameState::damage_ahead`).
@@ -4259,12 +4901,56 @@ impl GameState {
         {
             self.damage_ahead.remove(i);
         }
-        self.propose(Proposed::Damage {
-            source,
-            target,
-            amount,
-            combat,
-        });
+        self.freeze_for_damage();
+        let judging = !self.damage_frozen.is_empty();
+        let judged = std::mem::replace(&mut self.damage_judging, judging);
+        let open = std::mem::replace(&mut self.damage_open, true);
+        // CR 120.1a: an object that is no battle, creature or planeswalker
+        // is dealt no damage, so there is none to replace or prevent.
+        let dealt = match target {
+            Target::Player(_) => true,
+            Target::Object(id) => self.can_be_dealt_damage(id),
+        };
+        if dealt {
+            self.propose(Proposed::Damage {
+                source,
+                target,
+                amount,
+                combat,
+            });
+        }
+        self.damage_open = open;
+        self.damage_judging = judged;
+        self.end_simultaneous_damage(alone);
+    }
+
+    /// Keep every permanent as it is before the first of the damage dealt at
+    /// once (`GameState::damage_frozen`). With nothing that could replace or
+    /// prevent damage nothing changes until all of it is dealt.
+    fn freeze_for_damage(&mut self) {
+        let r = &self.damage_results;
+        if self.replacement_sources == 0 && self.replacements.is_empty()
+            || !self.damage_frozen.is_empty()
+            || !(r.dealt.is_empty() && r.losses.is_empty() && r.poison.is_empty())
+        {
+            return;
+        }
+        self.damage_frozen = self
+            .battlefield
+            .iter()
+            .filter_map(|id| Some((*id, self.characteristics(*id)?)))
+            .collect();
+    }
+
+    /// Whether damage can be dealt to the object `id` (CR 120.1a): a battle,
+    /// creature or planeswalker on the battlefield.
+    pub(super) fn can_be_dealt_damage(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.is_creature() || c.is_planeswalker() || c.is_battle())
     }
 
     /// The total toxic N among a source's abilities (CR 702.164c).
@@ -4278,8 +4964,10 @@ impl GameState {
             .sum()
     }
 
-    /// The damage itself (CR 120.3). Lifelink applies to the damage dealt
-    /// (CR 702.15); deathtouch is remembered for the next SBA check.
+    /// The damage itself (CR 120.4b). Its results wait for the rest of the
+    /// damage dealt at once (`GameState::damage_results`), but that it is
+    /// marked on a creature. Lifelink applies to the damage dealt (CR
+    /// 702.15); deathtouch is remembered for the next SBA check.
     #[allow(clippy::too_many_lines)] // one branch per kind of recipient
     fn deal_damage_now(&mut self, source: ObjId, target: Target, amount: u32, combat: bool) {
         if amount == 0 {
@@ -4309,9 +4997,6 @@ impl GameState {
             .get(source)
             .map(|o| o.controller)
             .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
-        if let Some(log) = &mut self.this_way {
-            log.damage = log.damage.saturating_add(amount);
-        }
         // "red sources you controlled dealt 4 or more noncombat damage this
         // turn" (Temple of Power), its controller's as it was dealt.
         let red_noncombat = (!combat
@@ -4337,10 +5022,11 @@ impl GameState {
                 {
                     return;
                 }
-                if let Some(log) = &mut self.this_way
-                    && !log.damaged_players.contains(&p)
-                {
-                    log.damaged_players.push(p);
+                if let Some(log) = &mut self.this_way {
+                    log.damage = log.damage.saturating_add(amount);
+                    if !log.damaged_players.contains(&p) {
+                        log.damaged_players.push(p);
+                    }
                 }
                 self.log_event(TurnEvent::Damaged, p, 1);
                 self.log_event(TurnEvent::DamageTaken, p, amount);
@@ -4413,15 +5099,20 @@ impl GameState {
                 {
                     self.log_event(TurnEvent::AssassinDamage, ctl, 1);
                 }
-                // CR 702.76a: combat damage by a creature of a prowl type.
+                // CR 702.76a: combat damage by a source with creature types.
                 if combat
-                    && !self.pool.prowl_types().is_empty()
+                    && self.pool.has_prowl()
                     && let (Some(c), Some(ctl)) = (src.as_ref(), controller)
-                    && c.is_creature()
                 {
-                    for i in 0..self.pool.prowl_types().len() {
-                        let t = self.pool.prowl_types()[i];
-                        if c.has_subtype(t) && !self.prowl_damage.contains(&(ctl, t)) {
+                    let every = crate::card::Subtype::ALL_CREATURE_TYPES;
+                    let types: SmallVec<[_; 4]> = if c.every_creature_type() {
+                        smallvec::smallvec![every]
+                    } else {
+                        let of = c.subtypes.iter().filter(|t| t.is_creature_type());
+                        of.copied().collect()
+                    };
+                    for t in types {
+                        if !self.prowl_damage.contains(&(ctl, t)) {
                             self.prowl_damage.push((ctl, t));
                         }
                     }
@@ -4447,17 +5138,22 @@ impl GameState {
                 }
                 if infect {
                     // CR 702.90b: damage to a player as poison counters.
-                    self.add_poison_by(p, amount, controller);
+                    self.poison_result(p, controller, amount);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
-                    // loss, which a life floor caps (Worship).
-                    self.lose_life_to_damage(p, amount);
+                    // loss.
+                    let losses = &mut self.damage_results.losses;
+                    if let Some(l) = losses.iter_mut().find(|l| l.0 == p) {
+                        l.1 = l.1.saturating_add(amount);
+                    } else {
+                        losses.push((p, amount));
+                    }
                 }
                 // CR 702.164c: toxic adds poison counters with combat damage.
                 if combat && let Some(c) = src.as_ref() {
                     let toxic = self.toxic_total(c);
                     if toxic > 0 {
-                        self.add_poison_by(p, toxic, controller);
+                        self.poison_result(p, controller, toxic);
                     }
                 }
             }
@@ -4471,6 +5167,10 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     return;
                 };
+                // CR 120.1a.
+                if !(c.is_creature() || c.is_planeswalker() || c.is_battle()) {
+                    return;
+                }
                 // CR 702.16d: damage from a source with the quality is
                 // prevented.
                 if let Some(sc) = src.as_ref()
@@ -4478,55 +5178,33 @@ impl GameState {
                         sc,
                         self.objects
                             .get(source)
-                            .is_none_or(|s| s.controller != o.controller),
+                            .map_or(crate::state::ProtectionOpposes::all(true), |s| {
+                                self.protection_opposes(&c, id, s.controller)
+                            }),
                         &self.pool,
                         // Damage from a spell (CR 702.16: "from spells").
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
-                        self.stack_x_mana(source),
+                        || self.source_mana_value(source),
                     ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {
                     return;
                 }
-                // "if a creature or planeswalker an opponent controlled was
-                // dealt excess damage this turn" (Rith, Liberated
-                // Primeval; CR 120.4a), its controller's, kept only with
-                // such a card in the pool.
-                if self.pool.history(crate::card::CardPool::HISTORY_EXCESS)
-                    && (c.is_creature() || c.is_planeswalker())
-                    && amount > self.lethal_left(id, &c, deathtouch)
-                {
-                    let ctl = o.controller;
-                    self.log_event(TurnEvent::ExcessDamaged, ctl, 1);
-                }
-                // CR 120.4a: damage beyond lethal damage (beyond its
-                // loyalty for a planeswalker) is excess, for "the excess
-                // damage dealt this way".
-                if let Some(lethal) = self
-                    .this_way
-                    .is_some()
-                    .then(|| self.lethal_left(id, &c, deathtouch))
-                    && let Some(log) = &mut self.this_way
-                {
-                    log.excess = log.excess.saturating_add(amount.saturating_sub(lethal));
-                    if amount > lethal {
-                        let more = amount - lethal;
-                        if let Some(i) = log.excess_to.iter().position(|x| *x == id) {
-                            log.excess_each[i] = log.excess_each[i].saturating_add(more);
-                        } else {
-                            log.excess_to.push(id);
-                            log.excess_each.push(more);
-                        }
-                    }
+                if let Some(log) = &mut self.this_way {
+                    log.damage = log.damage.saturating_add(amount);
                     if !log.damaged.contains(&id) {
                         log.damaged.push(id);
                     }
                 }
-                // Read by "is dealt excess damage" triggers as the event
-                // is emitted.
-                self.damage_excess = amount.saturating_sub(self.lethal_left(id, &c, deathtouch));
+                // Before it is marked: what was enough is read as the first
+                // of the damage is dealt.
+                let i = self.damage_dealt_at(id, &c);
+                let d = &mut self.damage_results.dealt[i];
+                d.total = d.total.saturating_add(amount);
+                d.deathtouch |= deathtouch;
+                d.combat &= combat;
                 // "If it was dealt noncombat damage this turn".
                 if !combat && amount > 0 && !self.noncombat_damaged_this_turn.contains(&id) {
                     self.noncombat_damaged_this_turn.push(id);
@@ -4534,11 +5212,11 @@ impl GameState {
                 // CR 120.3c: damage to a planeswalker removes loyalty;
                 // CR 120.3e: damage to a creature is marked on it.
                 if c.is_planeswalker() {
-                    self.remove_counters(id, CounterKind::Loyalty, amount);
+                    self.removal_result(id, CounterKind::Loyalty, amount);
                 }
                 // CR 310.6: damage to a battle removes defense counters.
                 if c.is_battle() {
-                    self.remove_counters(id, CounterKind::Defense, amount);
+                    self.removal_result(id, CounterKind::Defense, amount);
                 }
                 if c.is_creature() {
                     if combat && !self.combat_damaged_creature_this_turn.contains(&source) {
@@ -4592,17 +5270,13 @@ impl GameState {
                 // with wither or infect is -1/-1 counters.
                 // CR 120.3d: the source's controller puts them.
                 if wither && c.is_creature() {
-                    if self.lifelink_batch.is_some() {
-                        // Dealt at the same time by several sources, they
-                        // are one event for the replacements that apply to
-                        // them (Vizier of Remedies' ruling).
-                        if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
-                            e.2 = e.2.saturating_add(amount);
-                        } else {
-                            self.wither_batch.push((id, controller, amount));
-                        }
+                    // Dealt at the same time by several sources, they are
+                    // one event for the replacements that apply to them
+                    // (Vizier of Remedies' ruling).
+                    if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
+                        e.2 = e.2.saturating_add(amount);
                     } else {
-                        self.wither_counters(id, controller, amount);
+                        self.wither_batch.push((id, controller, amount));
                     }
                 }
             }
@@ -4620,6 +5294,28 @@ impl GameState {
             } else {
                 self.lifelink_gain(source, c, amount);
             }
+        }
+    }
+
+    /// Poison counters damage gives `p` (CR 120.3b, 120.3g), one event for
+    /// all that `by` gives them at once.
+    fn poison_result(&mut self, p: PlayerId, by: Option<PlayerId>, n: u32) {
+        let poison = &mut self.damage_results.poison;
+        if let Some(e) = poison.iter_mut().find(|e| e.0 == p && e.1 == by) {
+            e.2 = e.2.saturating_add(n);
+        } else {
+            poison.push((p, by, n));
+        }
+    }
+
+    /// Loyalty or defense counters damage removes from `id` (CR 120.3c,
+    /// 120.3h), one removal for all the damage dealt at once.
+    fn removal_result(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        let removed = &mut self.damage_results.removed;
+        if let Some(e) = removed.iter_mut().find(|e| e.0 == id && e.1 == kind) {
+            e.2 = e.2.saturating_add(n);
+        } else {
+            removed.push((id, kind, n));
         }
     }
 
@@ -4655,9 +5351,28 @@ impl GameState {
         true
     }
 
-    /// The damage begun by `begin_simultaneous_damage` is done: the
-    /// creatures dealt wither or infect damage get their counters, and each
-    /// lifelink source's controller gains its total, one event a source.
+    /// The damage dealt so far has its results now, though what it is part
+    /// of goes on: the next instruction, or the next repetition, isn't
+    /// dealt at the same time.
+    pub(super) fn settle_damage(&mut self) {
+        let r = &self.damage_results;
+        let waiting = self.lifelink_batch.is_some()
+            && !(r.losses.is_empty()
+                && r.poison.is_empty()
+                && r.dealt.is_empty()
+                // All of it may have been prevented.
+                && self.damage_frozen.is_empty());
+        if waiting && !self.damage_open {
+            self.end_simultaneous_damage(true);
+            self.begin_simultaneous_damage();
+        }
+    }
+
+    /// The damage begun by `begin_simultaneous_damage` is done, and is
+    /// processed into its results (CR 120.4c), one event: life totals
+    /// change by what each player gains (once for each lifelink source) and
+    /// loses, players get poison counters, creatures dealt wither or infect
+    /// damage get theirs, and planeswalkers and battles lose counters.
     pub(super) fn end_simultaneous_damage(&mut self, began: bool) {
         if !began {
             return;
@@ -4678,40 +5393,182 @@ impl GameState {
                             if tr.trigger.watch_mask() & crate::card::WATCH_DAMAGE != 0)
             });
         }
-        for (id, by, n) in std::mem::take(&mut self.wither_batch) {
-            self.wither_counters(id, by, n);
+        self.damage_frozen.clear();
+        let results = std::mem::take(&mut self.damage_results);
+        let withered = std::mem::take(&mut self.wither_batch);
+        // CR 120.4b: what triggers on damage being dealt does so before its
+        // results.
+        self.note_excess(&results.dealt);
+        // Every gain and loss is replaced before any life total changes.
+        let outer = self.life_results.replace(Vec::new());
+        for (p, amount) in results.losses {
+            self.lose_life_to_damage(p, amount);
         }
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
+        let life = std::mem::replace(&mut self.life_results, outer).unwrap_or_default();
+        self.settle_life(life);
+        for (id, kind, n) in results.removed {
+            self.remove_counters(id, kind, n);
+        }
+        for (p, by, n) in results.poison {
+            self.add_poison_by(p, n, by);
+        }
+        for (id, by, n) in withered {
+            self.wither_counters(id, by, n);
+        }
         self.follow_damage_riders();
     }
 
+    /// Life totals change by all the gains and losses in one damage event
+    /// (CR 120.4d).
+    fn settle_life(&mut self, mut life: Vec<crate::state::LifeResult>) {
+        let floors = self.player_static_sources > 0 || !self.player_rules.is_empty();
+        for p in self.players_in_game().collect::<SmallVec<[PlayerId; 4]>>() {
+            let before = i64::from(self.player(p).life);
+            let sum = |life: &[crate::state::LifeResult]| -> i64 {
+                life.iter()
+                    .filter(|l| l.player == p)
+                    .map(|l| i64::from(l.delta))
+                    .sum()
+            };
+            // "damage that would reduce your life total to less than 1
+            // reduces it to 1 instead" (Worship, CR 614.1a: the damage is
+            // still dealt in full): judged with the life gained in the same
+            // event (CR 120.4d).
+            if floors
+                && let Some(floor) = self.life_floor(p).map(i64::from)
+                && before >= floor
+            {
+                let mut short = floor - (before + sum(&life));
+                for l in life.iter_mut().filter(|l| l.floor && l.player == p) {
+                    let less = short.clamp(0, -i64::from(l.delta));
+                    l.delta += i32::try_from(less).unwrap_or(0);
+                    short -= less;
+                }
+            }
+            let after = before + sum(&life);
+            // Enduring Angel replaces the whole loss, as `change_life` has
+            // it for a loss outside damage.
+            if after < before
+                && self.player_static_sources > 0
+                && self.kept_at_three(p, i32::try_from(after - before).unwrap_or(i32::MIN))
+            {
+                life.retain(|l| l.player != p);
+                continue;
+            }
+            self.player_mut(p).life =
+                i32::try_from(after).unwrap_or(if after < 0 { i32::MIN } else { i32::MAX });
+        }
+        for l in life.into_iter().filter(|l| l.delta != 0) {
+            let was = std::mem::replace(&mut self.life_source, l.source);
+            self.life_changed(l.player, l.delta);
+            self.life_source = was;
+        }
+    }
+
+    /// The excess in the damage dealt at once to each permanent (CR
+    /// 120.10), by all its sources together: remembered, and what triggers
+    /// on it does.
+    fn note_excess(&mut self, dealt: &[crate::state::DamageDealt]) {
+        for d in dealt {
+            let excess = d.excess();
+            if excess == 0 {
+                continue;
+            }
+            // "if a creature or planeswalker an opponent controlled was
+            // dealt excess damage this turn" (Rith, Liberated Primeval),
+            // its controller's, kept only with such a card in the pool.
+            if self.pool.history(crate::card::CardPool::HISTORY_EXCESS)
+                && self
+                    .characteristics_or_lki(d.to)
+                    .is_some_and(|c| c.is_creature() || c.is_planeswalker())
+            {
+                self.log_event(TurnEvent::ExcessDamaged, d.controller, 1);
+            }
+            // "the excess damage dealt this way" (CR 120.4a).
+            if let Some(log) = &mut self.this_way {
+                log.excess = log.excess.saturating_add(excess);
+                if let Some(i) = log.excess_to.iter().position(|x| *x == d.to) {
+                    log.excess_each[i] = log.excess_each[i].saturating_add(excess);
+                } else {
+                    log.excess_to.push(d.to);
+                    log.excess_each.push(excess);
+                }
+            }
+            self.detect_triggers(&Event::ExcessDamage {
+                obj: d.to,
+                amount: excess,
+                combat: d.combat,
+            });
+        }
+    }
+
+    /// Where `GameState::damage_results` keeps the damage being dealt at
+    /// once to the permanent `id`, begun if this is the first of it.
+    fn damage_dealt_at(&mut self, id: ObjId, c: &crate::state::Characteristics) -> usize {
+        if let Some(i) = self.damage_results.dealt.iter().position(|d| d.to == id) {
+            return i;
+        }
+        let first = self.no_damage_yet(id, c);
+        self.damage_results.dealt.push(first);
+        self.damage_results.dealt.len() - 1
+    }
+
+    /// The permanent `id` with none of the damage dealt at once yet.
+    fn no_damage_yet(
+        &self,
+        id: ObjId,
+        c: &crate::state::Characteristics,
+    ) -> crate::state::DamageDealt {
+        let o = &self.objects[id];
+        crate::state::DamageDealt {
+            to: id,
+            controller: o.controller,
+            lethal: c
+                .is_creature()
+                .then(|| self.lethal_damage(id, c).saturating_sub(o.damage)),
+            counters: c
+                .is_planeswalker()
+                .then(|| o.counters(CounterKind::Loyalty))
+                .into_iter()
+                .chain(c.is_battle().then(|| o.counters(CounterKind::Defense)))
+                .min(),
+            total: 0,
+            deathtouch: false,
+            combat: true,
+        }
+    }
+
     /// The damage a permanent can be dealt before any more is excess (CR
-    /// 120.4a): lethal damage to a creature, given the damage marked on it
-    /// (1 from a source with deathtouch, CR 702.2c), its loyalty to a
-    /// planeswalker; with both types the lesser, so the excess is the
-    /// greatest.
+    /// 120.4a), by a source with `deathtouch` or not: lethal damage to a
+    /// creature, given the damage marked on it (1 from a source with
+    /// deathtouch, CR 702.2c), its loyalty to a planeswalker; with both
+    /// types the lesser, so the excess is the greatest. Damage from other
+    /// sources in the same event counts, marked or not.
     pub(super) fn lethal_left(
         &self,
         id: ObjId,
         c: &crate::state::Characteristics,
         deathtouch: bool,
     ) -> u32 {
-        let o = &self.objects[id];
-        let mut left = u32::MAX;
-        if c.is_creature() {
-            let t = self.lethal_damage(id, c);
-            let lethal = t.saturating_sub(o.damage);
-            left = left.min(if deathtouch { lethal.min(1) } else { lethal });
-        }
-        if c.is_planeswalker() {
-            left = left.min(o.counters(CounterKind::Loyalty));
-        }
-        if c.is_battle() {
-            left = left.min(o.counters(CounterKind::Defense));
-        }
-        left
+        let d = self
+            .damage_results
+            .dealt
+            .iter()
+            .find(|d| d.to == id)
+            .copied()
+            .unwrap_or_else(|| self.no_damage_yet(id, c));
+        let left = |n: u32| n.saturating_sub(d.total);
+        let lethal = d
+            .lethal
+            .map(|n| if deathtouch { left(n).min(1) } else { left(n) });
+        lethal
+            .into_iter()
+            .chain(d.counters.map(left))
+            .min()
+            .unwrap_or(u32::MAX)
     }
 
     /// Whether what `source` has done may show in a cached characteristic
@@ -4804,6 +5661,14 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        // "This ability can't cause the total number of ... to be greater
+        // than four." (Clockwork Swarm).
+        let n = match (self.counter_cap, self.objects.get(id)) {
+            (Some((capped, k, cap)), Some(o)) if capped == id && k == kind => {
+                n.min(cap.saturating_sub(o.counters(kind)))
+            }
+            _ => n,
+        };
         if self
             .objects
             .get(id)
@@ -4925,7 +5790,7 @@ impl GameState {
         let n = self.mill_count(p, n);
         let mut milled = 0;
         for _ in 0..n {
-            let Some(top) = self.player(p).library.last().copied() else {
+            let Some(top) = self.library_top_below_entering(p) else {
                 break;
             };
             milled += 1;
@@ -5060,22 +5925,25 @@ impl GameState {
             }
             return;
         }
-        // Mayhem a permanent may give it later this turn (Green Goblin's
-        // "Each nonland card in your graveyard has mayhem."): remembered
-        // in a game with such a grant.
-        let mayhem =
-            self.pool.get(self.objects[card].def).mayhem.is_some() || self.pool.card_grants;
         let new = self.move_object(card, Zone::Graveyard, true);
         if self
             .objects
             .get(new)
             .is_some_and(|o| o.zone == Zone::Graveyard)
         {
-            if mayhem {
-                self.mayhem_discarded.push(new);
-            }
-            self.discarded_this_turn.push(new);
+            self.note_discarded(new);
         }
+    }
+
+    /// Remember `card`, in a graveyard, as discarded this turn.
+    pub(super) fn note_discarded(&mut self, card: ObjId) {
+        // Mayhem a permanent may give it later this turn (Green Goblin's
+        // "Each nonland card in your graveyard has mayhem."): remembered
+        // in a game with such a grant.
+        if self.pool.card_grants || self.pool.get(self.objects[card].def).mayhem.is_some() {
+            self.mayhem_discarded.push(card);
+        }
+        self.discarded_this_turn.push(card);
     }
 
     /// "When you discard this card" (CR 701.9): triggers from the card
@@ -5282,6 +6150,8 @@ impl GameState {
             && let Some(c) = self.characteristics(id)
             && c.is_battle()
             && c.has_subtype(crate::card::Subtype::SIEGE)
+            // (An ability it may have lost: Dress Down.)
+            && !self.printed_abilities_lost(id)
         {
             let ability = self.pool.builtin(crate::card::Builtin::SiegeDefeated);
             let controller = self.objects[id].controller;
@@ -5486,38 +6356,34 @@ impl GameState {
             .copied()
             .filter(|a| self.objects[*a].attached_to == Some(id))
             .collect();
-        // Its abilities on the stack use it as it last existed (CR 608.2h).
-        if let Some(characteristics) = self.characteristics(id) {
-            let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
-                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
-            });
-            let object = self.objects[id].clone();
-            let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
-            let attached = self.attached_as_it_leaves(id);
-            self.lki.insert(
-                id,
-                LastKnown {
-                    object,
-                    characteristics,
-                    moved_to: None,
-                    attacking,
-                    blocking,
-                    attached,
-                    host_left: false,
-                    mutations,
-                    x: 0,
-                    spliced: None,
-                    division: None,
-                },
-            );
+        // What is attached phases out with it, at the same time (CR
+        // 702.26g): each is noted as it last existed before any of them
+        // leaves, the Aura still on its creature.
+        if !indirect {
+            let mut all: SmallVec<[ObjId; 4]> = smallvec::smallvec![id];
+            let mut i = 0;
+            while i < all.len() {
+                let host = all[i];
+                for a in &self.battlefield {
+                    if self.objects[*a].attached_to == Some(host) && !all.contains(a) {
+                        all.push(*a);
+                    }
+                }
+                i += 1;
+            }
+            for x in all {
+                self.note_phasing_out(x);
+            }
         }
         self.note_combat_left(id);
         self.remove_from_combat(id);
+        self.stop_being_attacked(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {
             let o = &self.objects[id];
-            (self.flags_of(o), self.pool.get(o.def).is_legendary())
+            (self.flags_of(o), self.legend_of(o))
         };
+        self.legends_shift |= legend;
         self.count_sources(flags, legend, false);
         self.battlefield.retain(|x| *x != id);
         self.objects[id].zone = Zone::PhasedOut;
@@ -5545,6 +6411,35 @@ impl GameState {
         self.cbump();
     }
 
+    /// A permanent about to phase out, as it last existed: its abilities
+    /// on the stack use that (CR 608.2h).
+    fn note_phasing_out(&mut self, id: ObjId) {
+        if let Some(characteristics) = self.characteristics(id) {
+            let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
+                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
+            });
+            let object = self.objects[id].clone();
+            let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
+            let attached = self.attached_as_it_leaves(id);
+            self.lki.insert(
+                id,
+                LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking,
+                    blocking,
+                    attached,
+                    host_left: false,
+                    mutations,
+                    x: 0,
+                    spliced: None,
+                    division: None,
+                },
+            );
+        }
+    }
+
     /// Whether a "can't phase in" lock still holds (`PhasedOut::lock`).
     fn phase_locked(&self, lock: crate::state::PhaseLock) -> bool {
         match lock {
@@ -5561,19 +6456,41 @@ impl GameState {
         }
     }
 
+    /// Whether `x` "can't phase in" now, by any means (CR 610.4). What
+    /// phased out until something leaves only isn't brought back by an
+    /// untap step (CR 610.4a).
+    pub(in crate::engine) fn cant_phase_in(&self, x: &crate::state::PhasedOut) -> bool {
+        !matches!(x.lock, crate::state::PhaseLock::UntilLeaves(..)) && self.phase_locked(x.lock)
+    }
+
+    /// CR 611.2b: "can't phase in for as long as you control this" ends
+    /// for good once its controller has lost control of it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn expire_phase_locks(&mut self) {
+        for i in 0..self.phased_out.len() {
+            let lock = self.phased_out[i].lock;
+            if matches!(lock, crate::state::PhaseLock::WhileControlled(..))
+                && !self.phase_locked(lock)
+            {
+                self.phased_out[i].lock = crate::state::PhaseLock::None;
+            }
+        }
+    }
+
     /// CR 610.3: the permanents that phased out "until this leaves the
-    /// battlefield" phase in right after `left` leaves, tapped if the
+    /// battlefield" phase in right after `left` leave, tapped if the
     /// effect says so (becoming tapped isn't an event then). While
     /// "permanents can't phase in" they wait for an untap step after it.
     #[cold]
     #[inline(never)]
-    fn phase_in_until(&mut self, left: ObjId) {
+    fn phase_in_until(&mut self, left: &[ObjId]) {
         use crate::state::PhaseLock;
         let stuck = self.rule_in_force(crate::card::RuleKind::NoPhaseIn);
         let mut back: SmallVec<[ObjId; 2]> = SmallVec::new();
         for x in &mut self.phased_out {
             if let PhaseLock::UntilLeaves(by, tapped) = x.lock
-                && by == left
+                && left.contains(&by)
             {
                 x.lock = PhaseLock::None;
                 if tapped && let Some(o) = self.objects.get_mut(x.id) {
@@ -5621,7 +6538,7 @@ impl GameState {
                 self.battlefield.push(*id);
                 let (flags, legend) = {
                     let o = &self.objects[*id];
-                    (self.flags_of(o), self.pool.get(o.def).is_legendary())
+                    (self.flags_of(o), self.legend_of(o))
                 };
                 self.count_sources(flags, legend, true);
             }

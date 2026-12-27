@@ -131,8 +131,8 @@ impl GameState {
                         self.card_chars(*c).is_creature() && self.mana_value(&self.objects[*c]) <= 3
                     })
                     .collect();
-                // CR 610.3a: gone already, nothing is exiled.
-                if !self.is_in(ctx.source, Zone::Battlefield) {
+                // CR 610.3b: gone already, nothing is exiled.
+                if !self.not_left(ctx.source) {
                     return;
                 }
                 let together = self.begin_together(cards.len());

@@ -1,0 +1,24 @@
+# CR 400.2, 401.2: a card seen going to the bottom of a library is known there.
+
+scenario "Lin Sivvi, Defiant Hero: a Rebel put on the bottom is known to both players" {
+  battlefield A: "Lin Sivvi, Defiant Hero", 3 "Plains"
+  graveyard A: "Amrou Scout"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lin Sivvi, Defiant Hero" ability 2 targeting "Amrou Scout"
+  run_to turn 1 postcombat_main
+  assert library A contains "Amrou Scout"
+  assert known A "Amrou Scout"
+  assert known B "Amrou Scout"
+}
+
+scenario "Junktroller: the card put on the bottom is known to both players" {
+  battlefield A: "Junktroller"
+  graveyard B: "Hill Giant"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Junktroller" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert known A "Hill Giant"
+  assert known B "Hill Giant"
+}

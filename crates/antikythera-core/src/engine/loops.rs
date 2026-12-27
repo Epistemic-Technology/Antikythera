@@ -385,8 +385,15 @@ fn shape(c: &Choice, s: &GameState) -> u64 {
         Choice::CastFace { face, .. }
         | Choice::CastFaceAlt { face, .. }
         | Choice::CastFaceFree { face, .. } => face.hash(h),
-        Choice::CastHarmonize { tap: Some(id), .. }
-        | Choice::Bottom(id)
+        Choice::CastHarmonize {
+            tap, face, given, ..
+        } => {
+            (face, given).hash(h);
+            if let Some(id) = tap {
+                hash_object(h, s, *id);
+            }
+        }
+        Choice::Bottom(id)
         | Choice::AddAttacker(id)
         | Choice::Sacrifice(id)
         | Choice::Suspend(id)
@@ -419,6 +426,7 @@ fn exact(s: &GameState, d: &Decision) -> u64 {
         s.pending_triggers.len(),
         s.delayed_triggers.len(),
         s.limited_this_turn.len(),
+        s.done_this_turn.len(),
         s.limited_granted_this_turn.len(),
         s.extra_phases.len(),
         s.extra_steps.len(),

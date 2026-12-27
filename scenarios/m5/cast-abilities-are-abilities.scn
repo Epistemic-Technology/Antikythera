@@ -1,0 +1,59 @@
+# CR 113.2b, 113.2c: every paragraph of a card's text is an ability of it, also
+# one about casting it ("an additional cost or alternative cost to cast a card
+# is an ability of the card") or one that works in another zone (dredge).
+
+scenario "R33 113.2b an additional cost is an ability of the card: Mardu Outrider has one" {
+  battlefield A: "Muraganda Petroglyphs", "Mardu Outrider", "Makeshift Mauler", "Goldmeadow Stalwart", "Runeclaw Bear"
+  run_to turn 1 precombat_main
+  assert pt "Runeclaw Bear" 4 4
+  assert pt "Mardu Outrider" 5 5
+  assert pt "Makeshift Mauler" 4 5
+  assert pt "Goldmeadow Stalwart" 2 2
+}
+
+scenario "R33 113.2b morph, affinity, dredge, an additional cost: abilities, so no bonus" {
+  battlefield A: "Muraganda Petroglyphs", "Woolly Loxodon", "Frogmite", "Greater Mossdog", "Mardu Scout", "Hewed Stone Retainers"
+  run_to turn 1 precombat_main
+  assert pt "Woolly Loxodon" 6 7
+  assert pt "Frogmite" 2 2
+  assert pt "Greater Mossdog" 3 3
+  assert pt "Mardu Scout" 3 1
+  assert pt "Hewed Stone Retainers" 4 4
+}
+
+scenario "R33 113.2b a creature card with only an additional cost isn't one with no abilities" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Mardu Outrider", "Runeclaw Bear"
+  hand A: "Rise from the Wreck"
+  illegal turn 1 A: cast "Rise from the Wreck" targeting none, none, none, "Mardu Outrider"
+  run_to turn 1 end
+}
+
+scenario "CR 113.2b Rise from the Wreck takes the creature card without text" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Mardu Outrider", "Runeclaw Bear"
+  hand A: "Rise from the Wreck"
+  turn 1 A: cast "Rise from the Wreck" targeting none, none, none, "Runeclaw Bear"
+  run_to turn 1 end
+  assert hand A contains "Runeclaw Bear"
+}
+
+# CR 613.1f: an effect that removes all abilities removes these too.
+scenario "CR 113.2b Mardu Outrider under Humility has no abilities" {
+  battlefield A: "Muraganda Petroglyphs", "Mardu Outrider", "Humility"
+  run_to turn 1 precombat_main
+  assert no_abilities "Mardu Outrider"
+  assert pt "Mardu Outrider" 3 3
+}
+
+# CR 707.2: a copy has the text, so the ability.
+scenario "CR 113.2b a Clone of Mardu Outrider has its additional cost too" {
+  battlefield A: 4 "Island", "Muraganda Petroglyphs", "Runeclaw Bear"
+  battlefield B: "Mardu Outrider"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Mardu Outrider"
+  run_to turn 1 end
+  assert battlefield A contains "Mardu Outrider"
+  assert pt A "Mardu Outrider" 5 5
+}

@@ -1,0 +1,76 @@
+# CR 406.4: a face-down card in exile the chooser may not look at is chosen by
+# its pile, at random. CR 406.6, 607.5: what a permanent exiled under one copy
+# effect isn't exiled with it under the next.
+
+# Three cards in one pile (one resolution exiled them), and one face up.
+scenario "406.4 a face-down pile: the player can't pick the card by its identity" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Mind Raker"
+  hand B: "Induced Amnesia", "Hill Giant", "Serra Angel", "Craw Wurm"
+  exile B: "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Induced Amnesia"
+  turn 2 B: trigger "Induced Amnesia" targeting player B
+  turn 3 A: cast "Mind Raker"
+  turn 3 A: choose "face-down creature"
+  run_to turn 3 begin_combat
+  assert exile B contains "Raging Goblin"
+  assert exile B count 3
+}
+
+# CR 607.5: the pair of abilities gained by the second copy effect isn't linked to the one had
+# before: the cards exiled in turn 1 aren't "exiled with it" for the new one.
+scenario "406.6 Mirage Mirror as a Hearse twice: the first time's cards don't count" {
+  battlefield A: "Mirage Mirror", 4 "Island"
+  battlefield B: "Unlicensed Hearse"
+  graveyard B: "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Unlicensed Hearse"
+  turn 1 A: wait
+  turn 1 A: activate "Unlicensed Hearse" targeting "Shock", "Opt"
+  turn 1 A: wait
+  turn 1 A: check pt A "Unlicensed Hearse" 2 2
+  turn 3 A: activate "Mirage Mirror" targeting "Unlicensed Hearse"
+  run_to turn 3 begin_combat
+  assert pt A "Unlicensed Hearse" 0 0
+  assert exile B count 2
+}
+
+# CR 406.6, 607.5: abilities gained from one copy effect "can't be linked to any other ability,
+# regardless of what other abilities the object ... may have had in the past".
+scenario "406.6 Mirage Mirror: cards it exiled as a Hearse aren't exiled with the Cold Storage it becomes" {
+  battlefield A: "Mirage Mirror", 4 "Island", "Cold Storage"
+  battlefield B: "Unlicensed Hearse"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Cold Storage"
+  turn 1 A: activate "Mirage Mirror" targeting "Unlicensed Hearse"
+  turn 1 A: wait one
+  turn 1 A: activate "Unlicensed Hearse" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 A: check battlefield A contains 2 "Cold Storage"
+  turn 1 A: activate "Cold Storage" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Cold Storage" ability 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mirage Mirror"
+  assert graveyard A contains "Cold Storage"
+  assert exile B count 2
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "406.4 a face-up card in exile is still chosen by what it is" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Mind Raker"
+  hand B: "Hill Giant"
+  exile B: "Serra Angel", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Raker"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert exile B contains "Serra Angel"
+}

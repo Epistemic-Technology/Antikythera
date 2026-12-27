@@ -131,6 +131,9 @@ pub enum AltCast {
     /// own (Underworld Breach): for its mana cost and the grant's number of
     /// other cards. The permanent it becomes keeps `Escape`.
     GrantedEscape,
+    /// Cast for a harmonize cost given to a card with one of its own
+    /// (Songcrafter Mage; CR 702.180a): its mana cost.
+    GrantedHarmonize,
     /// Cast from the graveyard for its mayhem cost, the turn it was
     /// discarded.
     Mayhem,
@@ -240,12 +243,30 @@ pub enum AltCast {
 }
 
 impl AltCast {
+    /// Whether the mana cost isn't paid, so an {X} in it is 0 (CR 107.3b).
+    pub const fn x_is_zero(self) -> bool {
+        matches!(
+            self,
+            Self::Free
+                | Self::Suspend
+                | Self::FreeExile
+                | Self::PayLife
+                | Self::PayEnergy
+                | Self::PayOne
+                | Self::DiscardCost
+                | Self::Airbend
+                | Self::Waterbend
+                | Self::Granted
+        )
+    }
+
     /// The way cards ask about ("escaped"), and the permanent keeps:
     /// escape given to the card is escape (CR 702.138b).
     #[must_use]
     pub const fn kept(self) -> Self {
         match self {
             AltCast::GrantedEscape => AltCast::Escape,
+            AltCast::GrantedHarmonize => AltCast::Harmonize,
             alt => alt,
         }
     }
@@ -319,10 +340,10 @@ impl SpentMana {
 /// A spell's chosen mode (CR 700.2, the low six bits) and cast flags:
 /// kicked (CR 702.33c; kept by the permanent it becomes, for "if it was
 /// kicked") and cast with flashback (CR 702.34a; exiled as it leaves the
-/// stack). `GameObject` stays within its size bound. The second field is
-/// the mode's sixth bit (thirty-five sets of modes: Planewide Celebration).
+/// stack), then how many times its multikicker cost and its replicate cost
+/// were paid. `GameObject` stays within its size bound.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
-pub struct CastInfo(u32, #[serde(default)] u8);
+pub struct CastInfo(u32, u8, u8);
 
 impl CastInfo {
     /// Cast with its offspring cost paid (CR 702.175a); kept by the
@@ -352,19 +373,12 @@ impl CastInfo {
     /// Its optional additional cost (`CardDef::optional_cost`) paid; kept
     /// by the permanent ("if evidence was collected").
     const OPTIONAL_PAID: u32 = 0x1000_0000;
-    /// How many times its replicate cost was paid (CR 702.56a), up to 15.
-    const REPLICATE_MASK: u32 = 0xF0_0000;
-    const REPLICATE_SHIFT: u32 = 20;
     /// Its behold cost was paid ("If a Dragon was beheld", CR 701.69).
     const BEHELD: u32 = 0x2000_0000;
     /// `BEHELD` only because its caster controlled such a permanent as it
     /// was cast ("if you revealed a Dragon card or controlled a Dragon as
     /// you cast this spell"): not so of a copy.
     const CONTROLLED: u32 = 0x4_0000;
-    /// How many times its multikicker cost was paid (CR 702.33c), up to
-    /// 15; kept by the permanent ("for each time it was kicked").
-    const KICKS_MASK: u32 = 0x0F00_0000;
-    const KICKS_SHIFT: u32 = 24;
     const KICKED: u32 = 0x40;
     const FLASHBACK: u32 = 0x80;
     /// Cast as an adventure (CR 715.3) on the stack; "on an adventure" in
@@ -382,6 +396,9 @@ impl CastInfo {
     /// The mode's fifth bit (modes 16 to 31: "choose one or more" with
     /// five modes, Casualties of War).
     const MODE_TOP: u32 = 0x8000_0000;
+    /// The mode's sixth bit (thirty-five sets of modes: Planewide
+    /// Celebration).
+    const MODE_SIXTH: u32 = 0x10_0000;
     /// Cast at all, and from where (CR 601.2a); kept by the permanent ("if
     /// you cast it from your hand").
     const CAST_MASK: u32 = 0x1C00;
@@ -564,19 +581,22 @@ impl CastInfo {
         };
     }
 
+    /// The most times a multikicker or replicate cost can be paid.
+    pub const MOST_TIMES: u32 = u8::MAX as u32;
+
     /// How many times its replicate cost was paid (CR 702.56a).
     pub const fn replicated(self) -> u32 {
-        (self.0 & Self::REPLICATE_MASK) >> Self::REPLICATE_SHIFT
+        self.2 as u32
     }
 
     pub fn set_replicated(&mut self, n: u32) {
-        self.0 = (self.0 & !Self::REPLICATE_MASK)
-            | ((n.min(15) << Self::REPLICATE_SHIFT) & Self::REPLICATE_MASK);
+        self.2 = u8::try_from(n).unwrap_or(u8::MAX);
     }
 
-    /// How many times it was kicked with its multikicker (CR 702.33d).
+    /// How many times it was kicked with its multikicker (CR 702.33d);
+    /// kept by the permanent ("for each time it was kicked").
     pub const fn kicks(self) -> u32 {
-        (self.0 & Self::KICKS_MASK) >> Self::KICKS_SHIFT
+        self.1 as u32
     }
 
     /// "the number of times it was kicked" (CR 702.33e): the multikicker
@@ -595,8 +615,7 @@ impl CastInfo {
     /// Kicked `n` times with its multikicker; kicked at all if `n > 0`
     /// (CR 702.33d).
     pub fn set_kicks(&mut self, n: u32) {
-        self.0 =
-            (self.0 & !Self::KICKS_MASK) | ((n.min(15) << Self::KICKS_SHIFT) & Self::KICKS_MASK);
+        self.1 = u8::try_from(n).unwrap_or(u8::MAX);
         self.set_kicked(n > 0);
     }
 
@@ -632,6 +651,7 @@ impl CastInfo {
             (self.0 & !(Self::CAST_MASK | Self::CONSPIRED | Self::AS_CAST | controlled))
                 | Self::COPY,
             self.1,
+            self.2,
         )
     }
 
@@ -662,7 +682,12 @@ impl CastInfo {
     pub const fn mode(self) -> u8 {
         let high = if self.0 & Self::MODE_HIGH != 0 { 8 } else { 0 };
         let top = if self.0 & Self::MODE_TOP != 0 { 16 } else { 0 };
-        (self.0 & Self::MODE) as u8 | high | top | (self.1 << 5)
+        let sixth = if self.0 & Self::MODE_SIXTH != 0 {
+            32
+        } else {
+            0
+        };
+        (self.0 & Self::MODE) as u8 | high | top | sixth
     }
 
     /// The chosen mode, 0 to 63.
@@ -670,11 +695,12 @@ impl CastInfo {
         debug_assert!(mode < 64, "at most sixty-four modes");
         let high = if mode & 8 != 0 { Self::MODE_HIGH } else { 0 };
         let top = if mode & 16 != 0 { Self::MODE_TOP } else { 0 };
-        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP))
+        let sixth = if mode & 32 != 0 { Self::MODE_SIXTH } else { 0 };
+        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP | Self::MODE_SIXTH))
             | (u32::from(mode) & Self::MODE)
             | high
-            | top;
-        self.1 = mode >> 5;
+            | top
+            | sixth;
     }
 
     pub const fn beheld(self) -> bool {
@@ -732,7 +758,6 @@ impl CastInfo {
         CastInfo(
             self.0
                 & (Self::KICKED
-                    | Self::KICKS_MASK
                     | Self::EVOKED
                     | Self::OFFSPRING
                     | Self::BARGAINED
@@ -742,6 +767,7 @@ impl CastInfo {
                     // main phase" (Sentinel's Mark).
                     | Self::AS_CAST
                     | Self::CAST_MASK),
+            self.1,
             0,
         )
     }
@@ -756,4 +782,9 @@ pub struct Spliced {
     pub spell: ObjId,
     pub cards: SmallVec<[(ObjId, crate::card::CardRef); 2]>,
     pub targets: Vec<crate::card::TargetSpec>,
+    /// How many of `targets` are the spell's own. A variable group among
+    /// them ("X target creature cards") stands as one entry until it is
+    /// chosen, then as one for each target chosen
+    /// (`GameState::end_target_group`).
+    pub own: usize,
 }

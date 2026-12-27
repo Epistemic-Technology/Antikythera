@@ -179,6 +179,31 @@ impl GameState {
         (top, face_down)
     }
 
+    /// CR 401.5: the top card of a library kept revealed (Goblin Spy) has
+    /// been seen by every player, and one its owner may look at any time
+    /// by them: they know it where it is once that ends or another card is
+    /// put on top of it, until it moves or the library is shuffled.
+    #[cold]
+    pub(crate) fn note_seen_tops(&mut self) {
+        for i in 0..self.num_players() {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            let Some(top) = self.player(p).library.last().copied() else {
+                continue;
+            };
+            if self.top_hidden == Some(top) {
+                continue;
+            }
+            let bits = if self.top_revealed(p) {
+                u8::MAX
+            } else if self.may_look(p).0 {
+                1 << p.index().min(7)
+            } else {
+                0
+            };
+            self.objects[top].revealed |= bits;
+        }
+    }
+
     /// Whether the top card of `owner`'s library is revealed ("Play with
     /// the top card of your library revealed.", `AbilityDef::TopRevealed`),
     /// by a permanent that still has that ability (CR 613.1f).
@@ -232,7 +257,8 @@ impl GameState {
             return false;
         };
         match o.zone {
-            Zone::Battlefield => self.face_down_card_for(viewer, id).is_some(),
+            // CR 708.5: "even if it's phased out".
+            Zone::Battlefield | Zone::PhasedOut => self.face_down_card_for(viewer, id).is_some(),
             // CR 401.5: a card that became the top as a spell was cast
             // from the library is hidden until it is cast.
             Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),

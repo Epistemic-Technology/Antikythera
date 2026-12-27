@@ -40,6 +40,7 @@ mod optional;
 mod play;
 mod procedures;
 mod random;
+mod retarget;
 mod stack;
 mod tokens;
 mod turns;

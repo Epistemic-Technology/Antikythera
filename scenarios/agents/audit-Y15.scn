@@ -1,0 +1,1743 @@
+# Audit batch Y15: Legacy-legal cards without rulings; expectations follow Oracle text and the CR.
+
+# "The next time a black or red source of your choice would deal damage": one shield, one time.
+scenario "Y15 Greater Realm of Preservation: stops only the first of a double striker's two hits" {
+  battlefield A: "Boros Swiftblade"
+  battlefield B: "Greater Realm of Preservation", 2 "Plains"
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_blockers B: activate "Greater Realm of Preservation"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 609.7b: a source chosen for having a colour is checked again when it would deal the damage.
+scenario "Y15 Greater Realm of Preservation: the chosen source has turned blue by the time it deals damage" {
+  battlefield A: "Hill Giant", "Island"
+  hand A: "Cerulean Wisps"
+  battlefield B: "Greater Realm of Preservation", 2 "Plains"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: activate "Greater Realm of Preservation"
+  turn 1 declare_blockers A: cast "Cerulean Wisps" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# The shield covers "you", not your creatures, and is still there afterwards.
+scenario "Y15 Greater Realm of Preservation: damage to your creature is dealt and doesn't use the shield" {
+  battlefield A: "Prodigal Pyromancer", "Goblin Sharpshooter"
+  battlefield B: "Greater Realm of Preservation", 2 "Plains", "Llanowar Elves"
+  turn 1 upkeep B: activate "Greater Realm of Preservation"
+  turn 1 upkeep B: choose "Goblin Sharpshooter"
+  turn 1 A: activate "Goblin Sharpshooter" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Sharpshooter" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 19
+}
+
+# "Activate only if" is about activating (CR 602.5b): losing threshold in response changes nothing.
+scenario "Y15 Chainflinger: threshold lost in response, the ability still deals 2; the exiled card's owner gets the Spirit" {
+  battlefield A: "Chainflinger", 3 "Mountain"
+  graveyard A: 6 "Forest", "Ornithopter"
+  battlefield B: "Plains"
+  hand B: "Funeral Pyre"
+  turn 1 A: activate "Chainflinger" ability 2 targeting player B
+  turn 1 precombat_main B: cast "Funeral Pyre" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A count 6
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield B lacks "Spirit"
+}
+
+# CR 113.7a: the ability exists apart from its source.
+scenario "Y15 Chainflinger: killed in response it still deals its damage" {
+  battlefield A: "Chainflinger", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Chainflinger" ability 1 targeting player B
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Chainflinger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chainflinger"
+  assert life B 19
+}
+
+scenario "Y15 Songbird, Sonic Screamer: discards for flying, evades and gains life; the flying ends" {
+  battlefield A: "Songbird, Sonic Screamer"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  turn 1 begin_combat A: activate "Songbird, Sonic Screamer" discarding "Forest"
+  turn 1 A: attack "Songbird, Sonic Screamer"
+  illegal turn 1 B: block "Songbird, Sonic Screamer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert graveyard A contains "Forest"
+  assert has "Songbird, Sonic Screamer" flying
+  run_to turn 2 upkeep
+  assert has not "Songbird, Sonic Screamer" flying
+}
+
+scenario "Y15 Songbird, Sonic Screamer: no card to discard" {
+  battlefield A: "Songbird, Sonic Screamer"
+  illegal turn 1 A: activate "Songbird, Sonic Screamer"
+  run_to turn 1 postcombat_main
+}
+
+# CR 601.2h/602.2b: one creature can't be tapped both for mana and for the cost.
+scenario "Y15 Purple Pentapus: the creature tapped for the cost can't also make the mana" {
+  battlefield A: "Llanowar Elves", 2 "Swamp"
+  graveyard A: "Purple Pentapus"
+  illegal turn 1 A: activate "Purple Pentapus"
+  run_to turn 1 postcombat_main
+}
+
+# "Tap an untapped creature" isn't {T}: a summoning-sick creature can pay (CR 302.6). It enters tapped and surveils.
+scenario "Y15 Purple Pentapus: a creature cast this turn pays; it returns tapped and surveils" {
+  battlefield A: 4 "Swamp", "Forest"
+  graveyard A: "Purple Pentapus"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Purple Pentapus"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Purple Pentapus"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Y15 Purple Pentapus: exiled from the graveyard in response it stays exiled" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  graveyard A: "Purple Pentapus"
+  battlefield B: "Plains"
+  hand B: "Funeral Pyre"
+  turn 1 A: activate "Purple Pentapus"
+  turn 1 precombat_main B: cast "Funeral Pyre" targeting "Purple Pentapus"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Purple Pentapus"
+  assert battlefield A lacks "Purple Pentapus"
+  assert battlefield A contains 1 "Spirit"
+}
+
+# Two land cards are two triggers, each with its own payment.
+scenario "Y15 Pedantic Learning: two lands milled at once are two triggers, each paid for" {
+  battlefield A: "Pedantic Learning", 2 "Island"
+  library A: 3 "Forest", 3 "Hill Giant"
+  battlefield B: 3 "Island"
+  hand B: "Thought Scour"
+  turn 1 upkeep B: cast "Thought Scour" targeting player A
+  run_to turn 1 postcombat_main
+  # Thought Scour mills two Forests: two triggers, two draws (the third Forest and a Giant); Scour and two payments tap 3 Islands
+  assert hand A contains "Forest"
+  assert hand A contains "Hill Giant"
+  assert graveyard A count 2
+  assert tapped_count "Island" 3
+}
+
+# "Your graveyard from your library".
+scenario "Y15 Pedantic Learning: not for an opponent's land" {
+  battlefield A: "Pedantic Learning", 3 "Island"
+  hand A: "Thought Scour"
+  library A: 5 "Hill Giant"
+  library B: 5 "Forest"
+  turn 1 A: cast "Thought Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Forest"
+  assert hand A count 1
+  assert untapped_count "Island" 2
+}
+
+# CR 502.1: it phases in before its controller untaps, so the depletion counter still holds it tapped.
+scenario "Y15 Timberline Ridge, Reality Ripple: a depleted land phased out comes back tapped with its counter" {
+  battlefield A: "Timberline Ridge"
+  hand A: "Raging Goblin"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  turn 1 A: activate "Timberline Ridge"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  turn 2 B: cast "Reality Ripple" targeting "Timberline Ridge"
+  run_to turn 2 end
+  assert battlefield A lacks "Timberline Ridge"
+  run_to turn 3 upkeep
+  assert tapped "Timberline Ridge"
+  run_to turn 3 precombat_main
+  assert tapped "Timberline Ridge"
+  assert counters "Timberline Ridge" depletion 0
+  run_to turn 5 upkeep
+  assert untapped "Timberline Ridge"
+}
+
+# One counter comes off each upkeep, after the untap step: two counters cost two untap steps.
+scenario "Y15 Timberline Ridge: two depletion counters keep it tapped through two untap steps" {
+  battlefield A: "Timberline Ridge" tapped with 2 depletion
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  assert tapped "Timberline Ridge"
+  assert counters "Timberline Ridge" depletion 1
+  run_to turn 5 precombat_main
+  assert tapped "Timberline Ridge"
+  assert counters "Timberline Ridge" depletion 0
+  run_to turn 7 precombat_main
+  assert untapped "Timberline Ridge"
+}
+
+# CR 608.2b: with its only target gone the spell does nothing, so no Spirit.
+scenario "Y15 Funeral Pyre: its card gone, nobody gets a Spirit" {
+  battlefield A: "Plains"
+  hand A: "Funeral Pyre"
+  battlefield B: "Swamp", 3 "Mountain"
+  graveyard B: "Firebolt"
+  hand B: "Cremate"
+  library B: 3 "Forest"
+  turn 1 A: cast "Funeral Pyre" targeting "Firebolt"
+  turn 1 precombat_main B: cast "Cremate" targeting "Firebolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Firebolt"
+  assert battlefield A lacks "Spirit"
+  assert battlefield B lacks "Spirit"
+}
+
+# CR 603.4: the "if" is checked again on resolution.
+scenario "Y15 Well of Discovery: a land untapped in response, no card" {
+  battlefield A: "Well of Discovery", "Forest" tapped
+  start turn 1 A precombat_main
+  battlefield B: "Island"
+  hand B: "Twiddle"
+  turn 1 end B: cast "Twiddle" targeting "Forest" in response to trigger "Well of Discovery"
+  answer B: yes
+  answer B: no
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "Y15 Well of Discovery: with no lands at all it draws, on its controller's end step only" {
+  battlefield A: "Well of Discovery"
+  battlefield B: "Forest"
+  run_to turn 2 upkeep
+  assert hand A count 1
+  run_to turn 3 upkeep
+  assert hand A count 1
+}
+
+# CR 611.2c: the set of creatures is fixed as the ability resolves.
+scenario "Y15 Myrkul's Invoker: a creature entering later gets nothing" {
+  battlefield A: "Myrkul's Invoker", 10 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Myrkul's Invoker"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Myrkul's Invoker" 4 3
+  assert has "Myrkul's Invoker" menace
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" menace
+}
+
+scenario "Y15 Sadistic Glee: two creatures dying together, one a token, are two counters" {
+  battlefield A: "Hill Giant", "Sadistic Glee" on "Hill Giant", 3 "Mountain"
+  battlefield B: "Llanowar Elves", "Goblin"
+  hand A: "Electrickery"
+  turn 1 A: cast "Electrickery" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert counters "Hill Giant" +1/+1 2
+}
+
+# CR 608.2h: Glee gone, "enchanted creature" is the one it last enchanted.
+scenario "Y15 Sadistic Glee: destroyed in response to its trigger the counter still comes" {
+  battlefield A: "Hill Giant", "Sadistic Glee" on "Hill Giant", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Llanowar Elves", 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 precombat_main B: cast "Disenchant" targeting "Sadistic Glee" in response to trigger "Sadistic Glee"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sadistic Glee"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# The flanking is gone before blocks, so the blocker keeps its size; the 1 damage kills the 2/2 with it.
+scenario "Y15 Barbed Foliage: an attacker without its flanking, pinged once" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Barbed Foliage", "Grizzly Bears"
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Grizzly Bears"
+  turn 1 declare_blockers A: check pt "Grizzly Bears" 2 2
+  turn 1 declare_blockers A: check damage "Benalish Cavalry" 1
+  turn 1 declare_blockers A: check has not "Benalish Cavalry" flanking
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Benalish Cavalry"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "Attacks you" isn't "attacks a planeswalker you control" (CR 508.1b, 506.2).
+scenario "Y15 Barbed Foliage: not for a creature attacking a planeswalker" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Barbed Foliage", "Jace Beleren"
+  turn 1 A: attack "Benalish Cavalry" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert damage "Benalish Cavalry" 0
+  assert has "Benalish Cavalry" flanking
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# The delayed trigger doesn't need the Basilisk (CR 603.7d-e).
+scenario "Y15 Stone-Tongue Basilisk: dead in the combat, what it damaged is destroyed at end of combat" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Vastwood Gorger", "Hill Giant"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 B: block "Stone-Tongue Basilisk" with "Vastwood Gorger"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Stone-Tongue Basilisk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Vastwood Gorger"
+  assert battlefield B contains "Hill Giant"
+}
+
+# A creature that left and came back is a new object (CR 400.7).
+scenario "Y15 Stone-Tongue Basilisk: the damaged creature blinked before end of combat survives" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Vastwood Gorger", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 B: block "Stone-Tongue Basilisk" with "Vastwood Gorger"
+  turn 1 combat_damage B: cast "Cloudshift" targeting "Vastwood Gorger"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Vastwood Gorger"
+}
+
+# Prevented damage isn't dealt (CR 615.1).
+scenario "Y15 Stone-Tongue Basilisk: its damage prevented, nothing is destroyed" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Vastwood Gorger", "Forest"
+  hand B: "Fog"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 B: block "Stone-Tongue Basilisk" with "Vastwood Gorger"
+  turn 1 declare_blockers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Vastwood Gorger"
+}
+
+# Targets are chosen (CR 601.2c) before the cost is paid (601.2h).
+scenario "Y15 Restless Dreams: the creature discarded can't be the target" {
+  battlefield A: "Swamp"
+  hand A: "Restless Dreams", "Hill Giant"
+  illegal turn 1 A: cast "Restless Dreams" x 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Y15 Restless Dreams: one of two targets gone, the other returns" {
+  battlefield A: "Swamp"
+  hand A: "Restless Dreams", 2 "Forest"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Funeral Pyre"
+  turn 1 A: cast "Restless Dreams" x 2 targeting "Hill Giant", "Grizzly Bears"
+  turn 1 precombat_main B: cast "Funeral Pyre" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains 2 "Forest"
+}
+
+# CR 305.7, 702.14c: with its only Mountain an Island the defender may block a mountainwalker.
+scenario "Y15 Reef Shaman, Mountain Goat: the only Mountain made an Island, the Goat can be blocked" {
+  battlefield A: "Mountain Goat"
+  battlefield B: "Reef Shaman", "Mountain", "Hill Giant"
+  turn 1 begin_combat B: activate "Reef Shaman" targeting "Mountain"
+  turn 1 begin_combat B: choose Island
+  turn 1 A: attack "Mountain Goat"
+  turn 1 B: block "Mountain Goat" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain Goat"
+  assert is "Mountain" island
+  assert is not "Mountain" mountain
+  run_to turn 2 upkeep
+  assert is "Mountain" mountain
+}
+
+scenario "Y15 Deepwood Elder: lands made Forests lose their abilities and other types" {
+  battlefield A: "Deepwood Elder", 4 "Forest"
+  hand A: "Island"
+  battlefield B: "Wasteland", "Volcanic Island"
+  turn 1 A: activate "Deepwood Elder" x 2 targeting "Wasteland", "Volcanic Island"
+  illegal turn 1 begin_combat B: activate "Wasteland" ability 1
+  run_to turn 1 postcombat_main
+  assert no_abilities "Wasteland"
+  assert is "Wasteland" forest
+  assert is "Volcanic Island" forest
+  assert is not "Volcanic Island" island
+  assert graveyard A contains "Island"
+}
+
+scenario "Y15 Pedantic Learning: a land exiled by Rest in Peace was not put into the graveyard" {
+  battlefield A: "Pedantic Learning", "Rest in Peace", 3 "Island"
+  hand A: "Thought Scour"
+  library A: 6 "Forest"
+  turn 1 A: cast "Thought Scour" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Forest"
+  assert hand A count 1
+  assert untapped_count "Island" 2
+}
+
+# CR 511.3: creatures leave combat only as the end of combat step ends.
+scenario "Y15 Wall of Corpses: at the end of combat step it is still blocking" {
+  battlefield A: "Raging Goblin"
+  battlefield B: "Wall of Corpses", "Swamp"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 B: block "Raging Goblin" with "Wall of Corpses"
+  turn 1 end_combat B: activate "Wall of Corpses" targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert graveyard B contains "Wall of Corpses"
+  # blocked, so no damage came through (CR 509.1h)
+  assert life B 20
+}
+
+# "Artifacts and/or creatures": a tapped artifact creature is one permanent; a tapped land is none.
+scenario "Y15 Aang and Katara: a tapped artifact creature counts once, lands and opposing creatures not" {
+  battlefield A: "Aang and Katara", "Ornithopter" tapped, "Sol Ring" tapped, "Forest" tapped
+  battlefield B: "Hill Giant" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Aang and Katara"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Ally"
+}
+
+# X is counted as the ability resolves (CR 608.2h); Aang and Katara gone aren't counted.
+scenario "Y15 Aang and Katara: exiled in response to the attack trigger, the others still count" {
+  battlefield A: "Aang and Katara", "Hill Giant"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: attack "Aang and Katara", "Hill Giant"
+  turn 1 declare_attackers B: cast "Swords to Plowshares" targeting "Aang and Katara"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Aang and Katara"
+  assert battlefield A contains 1 "Ally"
+}
+
+# CR 701.17d (a milled card is found in the public zone it moved to instead).
+scenario "Y15 Saprazzan Breaker: the land milled is exiled by Rest in Peace, it still can't be blocked" {
+  battlefield A: "Saprazzan Breaker", "Island", "Rest in Peace"
+  library A: 3 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Saprazzan Breaker"
+  turn 1 A: attack "Saprazzan Breaker"
+  illegal turn 1 B: block "Saprazzan Breaker" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert life B 17
+}
+
+# A creature with negative power deals no damage (CR 107.1b, 510.1a), and later arrivals aren't shrunk (611.2c).
+scenario "Y15 Marsh Gas: negative power deals nothing, a creature cast afterwards is untouched" {
+  battlefield A: "Raging Goblin", 3 "Swamp", "Forest"
+  hand A: "Marsh Gas", "Grizzly Bears"
+  turn 1 A: cast "Marsh Gas"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Raging Goblin" -1 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+# "This or another nontoken creature": a token that is Minotaur sees its own death.
+scenario "Y15 Minotaur, Roxxon CEO: a token copy dying to the legend rule triggers itself, not the original" {
+  battlefield A: "Minotaur, Roxxon CEO", 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Minotaur, Roxxon CEO"
+  turn 1 A: keep oldest "Minotaur, Roxxon CEO"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Minotaur, Roxxon CEO"
+  assert graveyard A lacks "Minotaur, Roxxon CEO"
+  assert battlefield A contains 1 "Villain"
+}
+
+# CR 603.10a: leaves-the-battlefield abilities see everything that left with their source.
+scenario "Y15 Minotaur, Roxxon CEO: a sweeper takes it, another creature of each player and a token" {
+  battlefield A: "Minotaur, Roxxon CEO", "Grizzly Bears", "Goblin", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Villain"
+  assert battlefield B lacks "Villain"
+}
+
+scenario "Y15 Hymn to Tourach: with one card in hand, that card goes" {
+  battlefield A: 2 "Swamp"
+  hand A: "Hymn to Tourach"
+  hand B: "Forest"
+  turn 1 A: cast "Hymn to Tourach" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B contains "Forest"
+}
+
+# Two Vehicles, two triggers; a Vehicle entering later is not animated (CR 611.2c).
+scenario "Y15 The Thanos-Copter: it animates the Vehicles there, each hit draws, a later Vehicle stays an artifact" {
+  battlefield A: "Sky Skiff", 8 "Mountain"
+  hand A: "The Thanos-Copter", "Bomat Bazaar Barge"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Sky Skiff"
+  library A: 5 "Forest"
+  turn 1 A: cast "The Thanos-Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Bomat Bazaar Barge"
+  turn 1 A: attack "The Thanos-Copter", "Sky Skiff"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert is not "Bomat Bazaar Barge" creature
+  assert is not B "Sky Skiff" creature
+  # the Barge drew one entering
+  assert hand A count 3
+  run_to turn 2 upkeep
+  assert is not "The Thanos-Copter" creature
+}
+
+scenario "Y15 Exhume: the caster has no creature card, the opponent still must return one" {
+  battlefield A: 2 "Swamp"
+  hand A: "Exhume"
+  graveyard A: "Forest"
+  graveyard B: "Hill Giant", "Shock"
+  turn 1 A: cast "Exhume"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Y15 Cliffgate: it enters tapped, and red is not among the colors" {
+  hand A: "Cliffgate"
+  turn 1 A: play "Cliffgate"
+  illegal turn 1 A: choose red
+  turn 1 A: check tapped "Cliffgate"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Y15 Cliffgate: not a colour that wasn't chosen" {
+  hand A: "Cliffgate", "Llanowar Elves", "Raging Goblin"
+  turn 1 A: play "Cliffgate"
+  turn 1 A: choose blue
+  turn 3 A: check cannot_cast "Llanowar Elves"
+  turn 3 A: check can_cast "Raging Goblin"
+  run_to turn 3 postcombat_main
+}
+
+# The whole ability is a mana ability (CR 605.1a): the last counter's mana is there after the sacrifice.
+scenario "Y15 Hickory Woodlot: the last counter gives its mana and the land is sacrificed" {
+  battlefield A: "Hickory Woodlot" with 1 depletion
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hickory Woodlot"
+}
+
+# No counters can be put: it enters without any (CR 614.16, Solemnity) and the cost can't be paid.
+scenario "Y15 Hickory Woodlot: under Solemnity it enters without counters, stays, and makes nothing" {
+  battlefield A: "Solemnity"
+  hand A: "Hickory Woodlot", "Grizzly Bears"
+  turn 1 A: play "Hickory Woodlot"
+  turn 3 A: check cannot_cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hickory Woodlot"
+  assert counters "Hickory Woodlot" depletion 0
+}
+
+scenario "Y15 Hickory Woodlot: four counters with Doubling Season" {
+  battlefield A: "Doubling Season"
+  hand A: "Hickory Woodlot"
+  turn 1 A: play "Hickory Woodlot"
+  run_to turn 1 postcombat_main
+  assert counters "Hickory Woodlot" depletion 4
+}
+
+scenario "Y15 Soothsaying: the cards go back in the chosen order, X more than the library" {
+  battlefield A: "Soothsaying", 5 "Island"
+  library A: "Hill Giant", "Shock", "Forest"
+  turn 1 A: activate "Soothsaying" ability 2 x 5
+  turn 1 A: scry none top "Forest", "Shock"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  run_to turn 5 precombat_main
+  assert hand A contains "Shock"
+  assert hand A lacks "Hill Giant"
+}
+
+# Leyline of Sanctity: no legal target, the trigger is removed (CR 603.3d).
+scenario "Y15 Talas Explorer: an opponent with hexproof shows nothing" {
+  battlefield A: 2 "Island"
+  hand A: "Talas Explorer"
+  battlefield B: "Leyline of Sanctity"
+  hand B: "Shock"
+  turn 1 A: cast "Talas Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Talas Explorer"
+  assert unknown A "Shock"
+}
+
+scenario "Y15 Thing from the Deep: any land with the Island type will do, and keeping it is optional" {
+  battlefield A: "Thing from the Deep", "Volcanic Island"
+  turn 1 A: attack "Thing from the Deep"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Volcanic Island"
+  assert life B 11
+}
+
+scenario "Y15 Thing from the Deep: its controller may let it go and keep the Island" {
+  battlefield A: "Thing from the Deep", "Island"
+  turn 1 A: attack "Thing from the Deep"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Thing from the Deep"
+  assert battlefield A contains "Island"
+  assert life B 20
+}
+
+# "A player": the Bully's controller may take the damage too; the Bully gone still deals it (CR 113.7a, 608.2h).
+scenario "Y15 Barbarian Bully: once each turn, and its controller may take the 4 damage" {
+  battlefield A: "Barbarian Bully"
+  hand A: "Forest", "Island"
+  turn 1 A: activate "Barbarian Bully"
+  answer A: yes
+  turn 1 A: wait
+  illegal turn 1 A: activate "Barbarian Bully"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 20
+  assert pt "Barbarian Bully" 2 2
+  assert hand A count 1
+}
+
+scenario "Y15 Barbarian Bully: exiled in response, a player can still take its damage" {
+  battlefield A: "Barbarian Bully"
+  hand A: "Forest"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: activate "Barbarian Bully"
+  turn 1 precombat_main B: cast "Swords to Plowshares" targeting "Barbarian Bully"
+  answer A: no
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 16
+}
+
+scenario "Y15 Barbarian Bully: no card to discard" {
+  battlefield A: "Barbarian Bully"
+  illegal turn 1 A: activate "Barbarian Bully"
+  run_to turn 1 postcombat_main
+}
+
+# Turned face up it has protection from black: the Aura falls off (CR 702.16c), but the trigger doesn't target.
+scenario "Y15 Fatal Mutation: a creature turned up with protection from black is destroyed all the same" {
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Soul Summons", "Fatal Mutation"
+  library A: "White Knight", 5 "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Mutation" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: unmorph "White Knight"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "White Knight"
+  assert graveyard A contains "Fatal Mutation"
+}
+
+scenario "Y15 Fatal Mutation: it can't be regenerated" {
+  battlefield A: 9 "Mountain", 4 "Forest", 5 "Swamp"
+  hand A: "Battering Craghorn", "Fatal Mutation", "Regenerate"
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Mutation" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Regenerate" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: unmorph "Battering Craghorn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Battering Craghorn"
+}
+
+# CR 715.3a, 118.9: "cast that card" lets an adventurer card be cast as its Adventure.
+scenario "Y15 Wanda's Vision: the exiled adventurer card cast as its Adventure" {
+  battlefield A: "Wanda's Vision", 2 "Mountain"
+  hand A: 2 "Raging Goblin"
+  library A: "Forest", "Bonecrusher Giant", "Island"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: choose "2"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Forest"
+  assert exile A contains "Bonecrusher Giant"
+  assert library A contains "Island"
+}
+
+# The Vision itself was the first spell: the next one is the second. Declined, the card stays in exile.
+scenario "Y15 Wanda's Vision: it counts its own casting; the card declined stays exiled" {
+  battlefield A: 6 "Mountain"
+  hand A: "Wanda's Vision", "Raging Goblin"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Wanda's Vision"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: decline "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Y15 Wanda's Vision: a library without nonland cards is exiled whole" {
+  battlefield A: "Wanda's Vision", 2 "Mountain"
+  hand A: 2 "Raging Goblin"
+  library A: 4 "Forest"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert library A count 0
+  assert exile A contains 4 "Forest"
+}
+
+# CR 613.7: a later "gains flying" wins over the earlier "loses flying".
+scenario "Y15 Ribbon Snake: given flying again after losing it, it flies" {
+  battlefield A: "Ribbon Snake", 3 "Island"
+  hand A: "Jump"
+  battlefield B: 2 "Forest"
+  turn 1 upkeep B: activate A "Ribbon Snake"
+  turn 1 A: check has not "Ribbon Snake" flying
+  turn 1 A: cast "Jump" targeting "Ribbon Snake"
+  run_to turn 1 postcombat_main
+  assert has "Ribbon Snake" flying
+}
+
+# Gone before its enters trigger resolves: the leaves trigger resolves first, so the land never returns.
+scenario "Y15 Wormfang Turtle: killed in response to its enters trigger, the land is exiled for good" {
+  battlefield A: 3 "Island"
+  hand A: "Wormfang Turtle"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Wormfang Turtle"
+  turn 1 precombat_main B: cast "Swords to Plowshares" targeting "Wormfang Turtle" in response to trigger "Wormfang Turtle"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Island"
+  assert battlefield A contains 2 "Island"
+}
+
+# "Under its owner's control": the thief exiled the land it had taken.
+scenario "Y15 Wormfang Turtle: a stolen land comes back to its owner" {
+  battlefield A: "Annex" on "Forest", 4 "Island"
+  battlefield B: "Forest", "Plains"
+  hand A: "Wormfang Turtle"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Wormfang Turtle"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Forest"
+  turn 1 begin_combat B: cast "Swords to Plowshares" targeting "Wormfang Turtle"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Y15 False Defeat: its target exiled in response, nothing returns" {
+  battlefield A: 4 "Plains"
+  hand A: "False Defeat"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Funeral Pyre"
+  turn 1 A: cast "False Defeat" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Funeral Pyre" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "False Defeat"
+}
+
+scenario "Y15 Malanthrope: tokens aside, artifact creature cards count, other cards don't; your own graveyard may be chosen" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Malanthrope"
+  graveyard A: "Ornithopter", "Dryad Arbor", "Shock", "Forest"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Malanthrope"
+  turn 1 A: trigger "Malanthrope" targeting player A
+  run_to turn 1 postcombat_main
+  assert counters "Malanthrope" +1/+1 2
+  assert graveyard A count 0
+  assert graveyard B count 1
+}
+
+# CR 400.7: the Malanthrope that came back is another object; the first trigger still exiles.
+scenario "Y15 Malanthrope: blinked in response, the first trigger's counters go nowhere" {
+  battlefield A: "Forest", "Island", "Swamp", "Plains"
+  hand A: "Malanthrope", "Cloudshift"
+  graveyard B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Malanthrope"
+  turn 1 A: trigger "Malanthrope" targeting player B
+  turn 1 A: cast "Cloudshift" targeting "Malanthrope" in response to trigger "Malanthrope"
+  turn 1 A: trigger "Malanthrope" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert counters "Malanthrope" +1/+1 0
+}
+
+# It may be the artifact sacrificed; its ability deals the damage with last known information (CR 113.7a).
+scenario "Y15 Orcish Mechanics: made an artifact, it can sacrifice itself" {
+  battlefield A: "Orcish Mechanics", "Liquimetal Coating"
+  turn 1 A: activate "Liquimetal Coating" targeting "Orcish Mechanics"
+  turn 1 A: wait
+  turn 1 A: activate "Orcish Mechanics" sacrificing "Orcish Mechanics" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Orcish Mechanics"
+  assert battlefield A contains "Liquimetal Coating"
+  assert life B 18
+}
+
+# "Becomes a Demon ... It gains ..." has no duration: it lasts, and a Demon can't be targeted again.
+scenario "Y15 Clavileño, First of the Blessed: the Vampire stays a Demon with the ability on later turns" {
+  battlefield A: "Clavileño, First of the Blessed", "Vampire Interloper"
+  battlefield B: "Swamp", 2 "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 5 "Forest"
+  turn 1 A: attack "Vampire Interloper"
+  turn 1 A: trigger "Clavileño, First of the Blessed" targeting "Vampire Interloper"
+  turn 2 B: cast "Lightning Bolt" targeting "Vampire Interloper"
+  run_to turn 2 upkeep
+  assert is "Vampire Interloper" demon
+  assert is "Vampire Interloper" vampire
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Vampire Interloper"
+  assert hand A count 1
+  assert battlefield A contains 1 "Vampire Demon"
+  assert tapped "Vampire Demon"
+}
+
+scenario "Y15 Clavileño, First of the Blessed: the next attack can't pick the same Vampire, but Clavileño himself will do" {
+  battlefield A: "Clavileño, First of the Blessed", "Vampire Interloper"
+  turn 1 A: attack "Vampire Interloper"
+  turn 1 A: trigger "Clavileño, First of the Blessed" targeting "Vampire Interloper"
+  turn 3 A: attack "Vampire Interloper", "Clavileño, First of the Blessed"
+  illegal turn 3 declare_attackers A: trigger "Clavileño, First of the Blessed" targeting "Vampire Interloper"
+  turn 3 A: trigger "Clavileño, First of the Blessed" targeting "Clavileño, First of the Blessed"
+  run_to turn 3 postcombat_main
+  assert is "Clavileño, First of the Blessed" demon
+}
+
+# CR 603.3a, 603.10a: the ability is its controller's as it last existed on the battlefield.
+scenario "Y15 Clavileño, First of the Blessed: the Demon stolen, its new controller draws and gets the token" {
+  battlefield A: "Clavileño, First of the Blessed", "Vampire Interloper"
+  battlefield B: 4 "Island", "Mountain"
+  hand B: "Control Magic", "Lightning Bolt"
+  library B: 5 "Forest"
+  turn 1 A: attack "Vampire Interloper"
+  turn 1 A: trigger "Clavileño, First of the Blessed" targeting "Vampire Interloper"
+  turn 2 B: cast "Control Magic" targeting "Vampire Interloper"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Vampire Interloper"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Vampire Interloper"
+  assert battlefield B contains 1 "Vampire Demon"
+  assert battlefield A lacks "Vampire Demon"
+  # draw step and the trigger
+  assert hand B count 2
+  assert hand A count 0
+}
+
+# CR 302.6 covers any {T} ability of a creature, granted ones too.
+scenario "Y15 Divergent Growth: a Dryad Arbor just played can't use the granted ability" {
+  battlefield A: "Forest"
+  hand A: "Divergent Growth", "Dryad Arbor", "Raging Goblin"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: cast "Divergent Growth"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+}
+
+# CR 611.2c: the lands are those there as it resolves.
+scenario "Y15 Divergent Growth: a land played afterwards doesn't get it, an opponent's neither" {
+  battlefield A: "Forest"
+  hand A: "Divergent Growth", "Forest", "Raging Goblin"
+  battlefield B: "Forest"
+  hand B: "Shock"
+  turn 1 A: cast "Divergent Growth"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 begin_combat B: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+# "That much" is the number attacking (CR 603.2, 508.1): killing one in response changes nothing; planeswalkers count too.
+scenario "Y15 Amazing Alliance: a legendary attacker killed in response still counts, whatever it attacks" {
+  battlefield A: "Amazing Alliance", "Isamaru, Hound of Konda", "Kari Zev, Skyship Raider", "Grizzly Bears"
+  battlefield B: "Jace Beleren", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Isamaru, Hound of Konda" at "Jace Beleren"
+  turn 1 A: attack "Kari Zev, Skyship Raider", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Isamaru, Hound of Konda" in response to trigger "Amazing Alliance"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert life A 22
+}
+
+scenario "Y15 Zombie Assassin: the creature can't be regenerated, and a black one can't be the target" {
+  battlefield A: "Zombie Assassin"
+  graveyard A: "Forest", "Island", "Swamp"
+  battlefield B: "Cudgel Troll", "Forest", "Hypnotic Specter"
+  turn 1 upkeep B: activate "Cudgel Troll"
+  illegal turn 1 A: activate "Zombie Assassin" targeting "Hypnotic Specter"
+  turn 1 A: activate "Zombie Assassin" targeting "Cudgel Troll"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cudgel Troll"
+  assert exile A contains "Zombie Assassin"
+  assert graveyard A count 1
+}
+
+# CR 119.8: a player whose life total can't change can't pay life.
+scenario "Y15 Standing Stones: no mana under Platinum Emperion" {
+  battlefield A: "Standing Stones", "Forest", "Platinum Emperion"
+  hand A: "Raging Goblin"
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+}
+
+# CR 119.4: a player may pay life equal to their total; then they lose (704.5a).
+scenario "Y15 Standing Stones: the last point of life can be paid" {
+  life A 1
+  battlefield A: "Standing Stones", "Forest"
+  hand A: "Raging Goblin"
+  turn 1 A: activate "Standing Stones"
+  turn 1 A: choose red
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+# The creature isn't a target: hexproof doesn't matter; destruction does nothing to an indestructible one.
+scenario "Y15 Imperial Edict: a hexproof creature may be chosen" {
+  battlefield A: 2 "Swamp"
+  hand A: "Imperial Edict"
+  battlefield B: "Gladecover Scout", "Hill Giant"
+  turn 1 A: cast "Imperial Edict" targeting player B
+  turn 1 B: choose "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Gladecover Scout"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Y15 Imperial Edict: an indestructible creature chosen, nothing dies" {
+  battlefield A: 2 "Swamp"
+  hand A: "Imperial Edict"
+  battlefield B: "Darksteel Myr", "Hill Giant"
+  turn 1 A: cast "Imperial Edict" targeting player B
+  turn 1 B: choose "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+}
+
+scenario "Y15 Steadfastness: a creature entering afterwards gets nothing" {
+  battlefield A: "Hill Giant", 2 "Plains", 2 "Forest"
+  hand A: "Steadfastness", "Grizzly Bears"
+  turn 1 A: cast "Steadfastness"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 6
+  assert pt "Grizzly Bears" 2 2
+}
+
+# The haste goes with the Equipment (CR 301.5): the creature it left is summoning sick again.
+scenario "Y15 Cloak of the Bat: moved to another creature, the first can't attack" {
+  battlefield A: "Cloak of the Bat", "Hill Giant", 6 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Cloak of the Bat" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" haste
+  turn 1 A: activate "Cloak of the Bat" targeting "Hill Giant"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Cloak of the Bat" to "Hill Giant"
+  assert has not "Grizzly Bears" flying
+}
+
+# CR 608.2b: with the source gone, its last known information decides whether the target is still legal.
+scenario "Y15 Cromat: exiled in response, the creature blocking it is still destroyed" {
+  battlefield A: "Cromat", "Plains", "Swamp"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: attack "Cromat"
+  turn 1 B: block "Cromat" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Cromat" ability 1 targeting "Hill Giant"
+  turn 1 declare_blockers B: cast "Swords to Plowshares" targeting "Cromat"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Cromat"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Y15 Cromat: blocking, it destroys the attacker; a creature out of its combat can't be the target" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Cromat", "Plains", "Swamp"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Cromat"
+  illegal turn 1 declare_blockers B: activate "Cromat" ability 1 targeting "Grizzly Bears"
+  turn 1 declare_blockers B: activate "Cromat" ability 1 targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Y15 Cromat: stolen, it goes on top of its owner's library" {
+  battlefield A: "Cromat", "Forest", "Island"
+  battlefield B: "Control Magic" on "Cromat", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 2 B: activate "Cromat" ability 5
+  run_to turn 2 postcombat_main
+  assert library A contains "Cromat"
+  assert library B lacks "Cromat"
+  assert graveyard B contains "Control Magic"
+  run_to turn 3 precombat_main
+  assert hand A contains "Cromat"
+}
+
+scenario "Y15 Cromat: regenerated from a destroy effect it stays, tapped" {
+  battlefield A: "Cromat", "Swamp", "Forest"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 upkeep B: cast "Murder" targeting "Cromat"
+  turn 1 upkeep A: activate "Cromat" ability 3 in response to "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cromat"
+  assert tapped "Cromat"
+}
+
+# Each card drawn is a draw (CR 121.2), and the caster's own draws aren't an opponent's.
+scenario "Y15 Troi, Winging It, Stroke of Genius: three cards drawn on your turn are three Faeries" {
+  battlefield A: "Troi, Winging It", 12 "Island"
+  hand A: 2 "Stroke of Genius"
+  library A: 5 "Forest"
+  library B: 5 "Forest"
+  turn 1 A: cast "Stroke of Genius" x 3 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stroke of Genius" x 2 targeting player A
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert hand A count 2
+  assert battlefield A contains 3 "Faerie"
+}
+
+# CR 121.4, 704.5b: drawing from an empty library loses the game.
+scenario "Y15 Stroke of Genius: more cards than the library holds" {
+  battlefield A: 6 "Island"
+  hand A: "Stroke of Genius"
+  library B: 2 "Forest"
+  turn 1 A: cast "Stroke of Genius" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+# CR 709.4a, 201.4c: a split card in the graveyard has both names; one half's name is chosen.
+scenario "Y15 Predict: the second half of a split card named" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Fire // Ice", "Forest"
+  library A: 5 "Forest"
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Ice"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Fire // Ice"
+  assert hand A count 2
+}
+
+# CR 715.4: in the graveyard an adventurer card has only its normal characteristics.
+scenario "Y15 Predict: an Adventure's name isn't the milled card's" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Bonecrusher Giant", "Forest"
+  library A: 5 "Forest"
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Stomp"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonecrusher Giant"
+  assert hand A count 1
+}
+
+# CR 701.17d: a milled card exiled instead is still the card milled.
+scenario "Y15 Predict: the named card exiled by Rest in Peace was still milled" {
+  battlefield A: 2 "Island", "Rest in Peace"
+  hand A: "Predict"
+  library B: "Hill Giant", "Forest"
+  library A: 5 "Forest"
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "Y15 Gert and Old Lace, Runaways: no card to discard, no search" {
+  battlefield A: 3 "Forest"
+  hand A: "Gert and Old Lace, Runaways"
+  library A: 5 "Forest"
+  turn 1 A: cast "Gert and Old Lace, Runaways"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+}
+
+scenario "Y15 Gert and Old Lace, Runaways: a nonbasic land isn't found, and the basic is revealed" {
+  battlefield A: 3 "Forest"
+  hand A: "Gert and Old Lace, Runaways", "Shock"
+  library A: "Volcanic Island", "Island", "Hill Giant"
+  turn 1 A: cast "Gert and Old Lace, Runaways"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert hand A contains "Island"
+  assert known B "Island"
+  assert library A contains "Volcanic Island"
+}
+
+# "You" is the controller as it died: B exiles it from A's graveyard and shuffles B's creature cards.
+scenario "Y15 Rooting Kavu: dying under another player's control" {
+  battlefield A: "Rooting Kavu", "Mountain", "Swamp", "Swamp"
+  battlefield B: "Control Magic" on "Rooting Kavu"
+  graveyard A: "Hill Giant"
+  graveyard B: "Grizzly Bears", "Shock"
+  hand A: "Murder"
+  library B: 5 "Forest"
+  battlefield A: "Swamp"
+  turn 1 A: cast "Murder" targeting "Rooting Kavu"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rooting Kavu"
+  assert graveyard A contains "Hill Giant"
+  assert library B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Y15 Rooting Kavu: declined, it stays and nothing is shuffled" {
+  battlefield A: "Rooting Kavu"
+  graveyard A: "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 upkeep B: cast "Murder" targeting "Rooting Kavu"
+  turn 1 upkeep A: decline "Rooting Kavu"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rooting Kavu"
+  assert graveyard A contains "Hill Giant"
+}
+
+# X is counted on resolution (CR 608.2h), and is then fixed.
+scenario "Y15 Cybermat: another artifact attacker killed in response isn't counted; a nonartifact never is" {
+  battlefield A: "Cybermat", "Ornithopter", "Darksteel Myr", "Raging Goblin"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Cybermat", "Ornithopter", "Darksteel Myr", "Raging Goblin"
+  turn 1 declare_blockers B: cast "Shock" targeting "Ornithopter" in response to trigger "Cybermat"
+  run_to turn 1 postcombat_main
+  # 2 + 2 (Cybermat, Myr), Myr 0, Goblin 1
+  assert pt "Cybermat" 4 1
+  assert life B 15
+}
+
+# CR 702.118b: judged as blockers are declared.
+scenario "Y15 Cybermat: skulk, not blocked by greater power" {
+  battlefield A: "Cybermat"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Cybermat"
+  illegal turn 1 B: block "Cybermat" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Mana value of X is 0 on the battlefield (CR 202.3e); a token has 0; opponents' permanents don't count.
+scenario "Y15 Reward the Faithful: both players gain by your greatest mana value only" {
+  battlefield A: "Plains", "Hill Giant", "Goblin"
+  battlefield B: "Craw Wurm"
+  hand A: "Reward the Faithful"
+  turn 1 A: cast "Reward the Faithful" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 24
+}
+
+# The Hero may be one just drawn: the spell's instructions are followed in order (CR 608.2c).
+scenario "Y15 West Coast Expansion: a Hero among the cards drawn is cast free" {
+  battlefield A: 7 "Island"
+  hand A: "West Coast Expansion"
+  library A: 4 "Forest", "Amateur Hero", "Island"
+  turn 1 A: cast "West Coast Expansion" x 5
+  answer A: "Amateur Hero"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Amateur Hero"
+  assert life A 22
+  assert hand A count 4
+}
+
+# CR 603.4: checked again on resolution.
+scenario "Y15 Scouting Hawk: no longer behind as it resolves" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Forest", "Wasteland", "Volcanic Island"
+  hand A: "Scouting Hawk"
+  library A: 5 "Plains"
+  turn 1 A: cast "Scouting Hawk"
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: activate "Wasteland" ability 1 targeting "Volcanic Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Volcanic Island"
+  assert battlefield A contains 3 "Plains"
+  assert library A count 5
+}
+
+scenario "Y15 Scouting Hawk: finds a snow Plains but not a Plains that isn't basic" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Forest"
+  hand A: "Scouting Hawk"
+  library A: "Savannah", "Snow-Covered Plains", "Forest"
+  turn 1 A: cast "Scouting Hawk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snow-Covered Plains"
+  assert tapped "Snow-Covered Plains"
+  assert library A contains "Savannah"
+}
+
+scenario "Y15 Toucan-Puffin: a Toucan alone may take its own bonus" {
+  battlefield A: 3 "Plains"
+  hand A: "Toucan-Puffin"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Toucan-Puffin"
+  run_to turn 1 postcombat_main
+  assert pt "Toucan-Puffin" 4 2
+  run_to turn 2 upkeep
+  assert pt "Toucan-Puffin" 2 2
+}
+
+# CR 609.7a: a permanent spell chosen as the source, the effect applies to the permanent it becomes.
+scenario "Y15 Greater Realm of Preservation: a red creature spell chosen on the stack, then attacking" {
+  battlefield A: "Mountain"
+  hand A: "Raging Goblin"
+  battlefield B: "Greater Realm of Preservation", 2 "Plains"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 precombat_main B: activate "Greater Realm of Preservation" in response to "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Vastwood Gorger blocks; the Copter dies in the damage that the Skiff deals beside it: it sees both (CR 603.10, 510.2).
+scenario "Y15 The Thanos-Copter: destroyed in the same combat damage as another Vehicle connects" {
+  battlefield A: "The Thanos-Copter", "Sky Skiff", 2 "Craw Wurm"
+  battlefield B: "Sengir Vampire", "Serra Angel"
+  library A: 5 "Forest"
+  turn 1 begin_combat A: activate "The Thanos-Copter"
+  turn 1 begin_combat A: activate "Sky Skiff"
+  turn 1 A: attack "The Thanos-Copter", "Sky Skiff"
+  turn 1 B: block "The Thanos-Copter" with "Sengir Vampire"
+  turn 1 B: block "The Thanos-Copter" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Thanos-Copter"
+  assert life B 18
+  assert hand A count 1
+}
+
+# Each trigger exiles a land, and the one leaves trigger returns every card exiled with it (CR 607.2a, 607.3).
+scenario "Y15 Wormfang Turtle: entering triggers doubled, both lands come back" {
+  battlefield A: "Panharmonicon", 3 "Island", "Forest"
+  hand A: "Wormfang Turtle"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Wormfang Turtle"
+  turn 1 begin_combat B: check exile A count 2
+  turn 2 B: cast "Swords to Plowshares" targeting "Wormfang Turtle"
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+  run_to turn 2 postcombat_main
+  assert exile A count 1
+  assert battlefield A count 5
+}
+
+# Without its abilities as it leaves, nothing returns (CR 603.10a).
+scenario "Y15 Wormfang Turtle: a Frog as it dies, the land stays exiled" {
+  battlefield A: 3 "Island"
+  hand A: "Wormfang Turtle"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Turn to Frog", "Shock"
+  turn 1 A: cast "Wormfang Turtle"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Wormfang Turtle"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Wormfang Turtle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wormfang Turtle"
+  assert exile A contains "Island"
+}
+
+# "Exiled this way": the second trigger finds an empty graveyard and adds nothing.
+scenario "Y15 Malanthrope: its trigger doubled counts each card once" {
+  battlefield A: "Forest", "Island", "Swamp", "Panharmonicon"
+  hand A: "Malanthrope"
+  graveyard B: "Hill Giant", "Grizzly Bears", "Shock"
+  turn 1 A: cast "Malanthrope"
+  turn 1 A: trigger "Malanthrope" targeting player B
+  turn 1 A: trigger "Malanthrope" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Malanthrope" +1/+1 2
+}
+
+# CR 605.4/603.3: a trigger off the sacrifice waits until the spell has been cast.
+scenario "Y15 Hickory Woodlot: sacrificed while a spell is paid for, the trigger waits for the cast" {
+  battlefield A: "Hickory Woodlot" with 1 depletion, "Mayhem Devil", "Forest"
+  hand A: "Trained Armodon"
+  turn 1 A: cast "Trained Armodon"
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Trained Armodon"
+  assert graveyard A contains "Hickory Woodlot"
+  assert life B 19
+}
+
+# The sacrifice is part of the mana ability, not a state check: counters removed otherwise, it stays.
+scenario "Y15 Hickory Woodlot: its counters removed by another effect it isn't sacrificed" {
+  battlefield A: "Hickory Woodlot" with 2 depletion, "Vampire Hexmage"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Vampire Hexmage" targeting "Hickory Woodlot"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hickory Woodlot"
+}
+
+scenario "Y15 Timberline Ridge: two counters at a time with Doubling Season" {
+  battlefield A: "Timberline Ridge", "Doubling Season"
+  hand A: "Raging Goblin"
+  turn 1 A: activate "Timberline Ridge"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Raging Goblin"
+  assert counters "Timberline Ridge" depletion 2
+}
+
+scenario "Y15 Timberline Ridge: under Solemnity it gets no counter and untaps each turn" {
+  battlefield A: "Timberline Ridge", "Solemnity"
+  hand A: "Raging Goblin"
+  turn 1 A: activate "Timberline Ridge"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert tapped "Timberline Ridge"
+  assert counters "Timberline Ridge" depletion 0
+  run_to turn 3 upkeep
+  assert untapped "Timberline Ridge"
+}
+
+# CR 707.10: the copy has the same X and targets; the original finds its targets gone.
+scenario "Y15 Restless Dreams: a copy knows how many cards were discarded" {
+  battlefield A: "Swamp", 2 "Island"
+  hand A: "Restless Dreams", 2 "Forest", "Twincast"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Craw Wurm", "Serra Angel"
+  turn 1 A: cast "Restless Dreams" x 2 targeting "Hill Giant", "Grizzly Bears"
+  answer A: "Forest"
+  answer A: "Forest"
+  turn 1 A: cast "Twincast" targeting "Restless Dreams"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Craw Wurm"
+  assert hand A contains "Serra Angel"
+}
+
+# {X} in an activation cost is generic: Training Grounds takes {2} off (CR 107.3a, 601.2f).
+scenario "Y15 Deepwood Elder: X of 2 for {G}{G} with Training Grounds" {
+  battlefield A: "Deepwood Elder", 2 "Forest", "Training Grounds"
+  hand A: "Island"
+  battlefield B: "Plains", "Mountain"
+  turn 1 A: activate "Deepwood Elder" x 2 targeting "Plains", "Mountain"
+  run_to turn 1 postcombat_main
+  assert is "Plains" forest
+  assert is "Mountain" forest
+  assert is not "Mountain" mountain
+}
+
+# Copied (CR 707.10), the X stays 1.
+scenario "Y15 Deepwood Elder: the ability copied for another land" {
+  battlefield A: "Deepwood Elder", 5 "Forest", "Rings of Brighthearth"
+  hand A: "Island"
+  battlefield B: "Plains", "Mountain"
+  turn 1 A: activate "Deepwood Elder" x 1 targeting "Plains"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert is "Plains" forest
+  assert is "Mountain" forest
+}
+
+scenario "Y15 Soothsaying: X of 3 for one mana with Zirda" {
+  battlefield A: "Soothsaying", "Island", "Zirda, the Dawnwaker"
+  library A: "Hill Giant", "Shock", "Forest", "Island"
+  turn 1 A: activate "Soothsaying" ability 2 x 3
+  turn 1 A: scry none top "Forest", "Shock"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown A "Island"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+}
+
+# The choice is to have it deal the damage: prevented, the choice was made all the same, so no bonus.
+scenario "Y15 Barbarian Bully: the damage taken is prevented, the Bully still gets nothing" {
+  battlefield A: "Barbarian Bully"
+  hand A: "Forest"
+  battlefield B: "Solitary Confinement"
+  turn 1 A: activate "Barbarian Bully"
+  answer A: no
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Barbarian Bully" 2 2
+}
+
+# The Vision entered as the second spell of the turn: neither it nor the third spell is "your second spell" for it.
+scenario "Y15 Wanda's Vision: itself the second spell, nothing triggers that turn, the opponent's turn counts anew" {
+  battlefield A: 9 "Mountain"
+  hand A: "Raging Goblin", "Wanda's Vision", "Shock", "Lightning Bolt", "Lava Dart"
+  library A: 5 "Hill Giant"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Wanda's Vision"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  turn 2 upkeep A: cast "Lava Dart" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 5
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert life B 14
+}
+
+# CR 107.3b: X is 0 for a spell cast without paying its mana cost. It is the third spell, so no new trigger.
+scenario "Y15 Wanda's Vision: an X spell is cast with X 0, and it isn't a second spell again" {
+  battlefield A: "Wanda's Vision", 8 "Mountain"
+  hand A: 2 "Raging Goblin"
+  library A: "Blaze", "Hill Giant"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaze"
+  assert life B 20
+  assert library A contains "Hill Giant"
+}
+
+# The ability was gained first; Turn to Frog's later "loses all abilities" takes it (CR 613.7).
+scenario "Y15 Clavileño, First of the Blessed: a Frog later, the Vampire dies without the token" {
+  battlefield A: "Clavileño, First of the Blessed", "Vampire Interloper"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Turn to Frog", "Shock"
+  turn 1 A: attack "Vampire Interloper"
+  turn 1 A: trigger "Clavileño, First of the Blessed" targeting "Vampire Interloper"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Vampire Interloper"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Shock" targeting "Vampire Interloper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vampire Interloper"
+  assert battlefield A lacks "Vampire Demon"
+  assert hand A count 0
+}
+
+# Notion Thief: the opponent's draws are yours instead (CR 614.6), so no opponent drew.
+scenario "Y15 Troi, Winging It: a draw replaced by Notion Thief is no opponent's draw" {
+  battlefield A: "Troi, Winging It", "Notion Thief", 5 "Island"
+  hand A: "Stroke of Genius"
+  library A: 5 "Forest"
+  turn 1 A: cast "Stroke of Genius" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 0
+  assert battlefield A lacks "Faerie"
+}
+
+# A token has left the graveyard when the trigger resolves (CR 111.7): it can't be exiled, so "if you do" fails.
+scenario "Y15 Rooting Kavu: a token copy dying shuffles nothing" {
+  battlefield A: "Rooting Kavu", 3 "Island"
+  hand A: "Cackling Counterpart"
+  graveyard A: "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: cast "Cackling Counterpart" targeting "Rooting Kavu"
+  turn 1 begin_combat B: cast "Murder" targeting newest A "Rooting Kavu"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rooting Kavu"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A lacks "Rooting Kavu"
+}
+
+# Its owner creates the token: that player's Doubling Season counts, not the caster's.
+scenario "Y15 Funeral Pyre: the owner's Doubling Season doubles the Spirit" {
+  battlefield A: "Plains"
+  hand A: "Funeral Pyre"
+  battlefield B: "Doubling Season"
+  graveyard B: "Shock"
+  turn 1 A: cast "Funeral Pyre" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Spirit"
+}
+
+# CR 202.3b: the back face of a transforming card has its front face's mana value.
+scenario "Y15 Reward the Faithful: a transformed permanent counts its front's mana value" {
+  battlefield A: "Plains", "Insectile Aberration"
+  hand A: "Reward the Faithful"
+  turn 1 A: cast "Reward the Faithful" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+# Changeling works in every zone (CR 702.73a): Nameless Inversion is a Hero spell.
+scenario "Y15 West Coast Expansion: a changeling instant is a Hero spell" {
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "West Coast Expansion", "Nameless Inversion"
+  library A: 6 "Forest"
+  turn 1 A: cast "West Coast Expansion" x 5
+  answer A: "Nameless Inversion"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 5
+}
+
+# CR 702.35: discarded as a cost, the madness card may still be cast.
+scenario "Y15 Songbird, Sonic Screamer: a madness card discarded for the cost" {
+  battlefield A: "Songbird, Sonic Screamer", "Mountain"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Songbird, Sonic Screamer" discarding "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has "Songbird, Sonic Screamer" flying
+}
+
+scenario "Y15 Thing from the Deep: two of them and one Island" {
+  battlefield A: 2 "Thing from the Deep", "Island"
+  turn 1 A: attack "Thing from the Deep", "Thing from the Deep"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Thing from the Deep"
+  assert graveyard A contains "Island"
+  assert life B 11
+}
+
+# Searching is banned: the card is still discarded.
+scenario "Y15 Gert and Old Lace, Runaways: against Ashiok, the discard finds nothing" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Gert and Old Lace, Runaways", "Shock"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Gert and Old Lace, Runaways"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert hand A count 0
+  assert library A contains "Island"
+}
+
+# A crewed Vehicle is an attacking artifact creature; its crew isn't attacking.
+scenario "Y15 Cybermat: a crewed Vehicle attacking beside it counts" {
+  battlefield A: "Cybermat", "Sky Skiff", "Darksteel Myr", "Grizzly Bears"
+  turn 1 begin_combat A: activate "Sky Skiff"
+  answer A: "Grizzly Bears"
+  turn 1 A: attack "Cybermat", "Sky Skiff"
+  run_to turn 1 postcombat_main
+  assert pt "Cybermat" 4 1
+  assert life B 14
+}
+
+# CR 509.1c: every creature able to block it does, even several; threshold is judged as blockers are declared.
+scenario "Y15 Stone-Tongue Basilisk: threshold gone before blocks, no creature has to block" {
+  battlefield A: "Stone-Tongue Basilisk"
+  graveyard A: 6 "Forest", "Ornithopter"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Funeral Pyre"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 declare_attackers B: cast "Funeral Pyre" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Hill Giant"
+}
+
+# Lethal damage and the regeneration shield are used in the damage; the delayed trigger destroys it afterwards.
+scenario "Y15 Stone-Tongue Basilisk: one regeneration isn't enough" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Cudgel Troll", "Forest"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 B: block "Stone-Tongue Basilisk" with "Cudgel Troll"
+  turn 1 declare_blockers B: activate "Cudgel Troll"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Cudgel Troll"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cudgel Troll"
+}
+
+# The creature that wore it dies: "enchanted creature" is gone, nothing else grows.
+scenario "Y15 Sadistic Glee: the enchanted creature itself dying with another" {
+  battlefield A: "Hill Giant", "Sadistic Glee" on "Hill Giant", "Llanowar Elves", 4 "Plains", "Darksteel Myr"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sadistic Glee"
+  assert graveyard A contains "Hill Giant"
+  assert counters "Darksteel Myr" +1/+1 0
+}
+
+# The copier is "you" for the copy: its targets must come from B's graveyard (CR 707.10, 109.5).
+scenario "Y15 Restless Dreams: an opponent's copy returns the opponent's own creature card" {
+  battlefield A: "Swamp"
+  hand A: "Restless Dreams", "Forest"
+  graveyard A: "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Twincast"
+  graveyard B: "Craw Wurm"
+  turn 1 A: cast "Restless Dreams" x 1 targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Twincast" targeting "Restless Dreams"
+  turn 1 precombat_main B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand B contains "Craw Wurm"
+}
+
+# A face-down creature is a nontoken creature; an artifact doesn't "die" (CR 700.4).
+scenario "Y15 Minotaur, Roxxon CEO: a face-down creature dying, and a noncreature artifact not" {
+  battlefield A: "Minotaur, Roxxon CEO", 5 "Mountain", "Swamp"
+  hand A: "Battering Craghorn", "Shock", "Smash to Smithereens"
+  battlefield B: "Sol Ring"
+  battlefield A: 3 "Mountain"
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Smash to Smithereens" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Battering Craghorn"
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A contains 1 "Villain"
+}
+
+# CR 603.10a: the game looks back to its abilities just before it died; it had none.
+scenario "Y15 Minotaur, Roxxon CEO: its ability lost as it dies, no Villain" {
+  battlefield A: "Minotaur, Roxxon CEO"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand B: "Turn to Frog", "Murder"
+  turn 1 upkeep B: cast "Turn to Frog" targeting "Minotaur, Roxxon CEO"
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Murder" targeting "Minotaur, Roxxon CEO"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Minotaur, Roxxon CEO"
+  assert battlefield A lacks "Villain"
+}
+
+# "enchanted creature" is read as the trigger resolves (CR 608.2h).
+scenario "Y15 Sadistic Glee: moved in response, the counter goes on the creature it enchants now" {
+  battlefield A: "Hill Giant", "Darksteel Myr", "Sadistic Glee" on "Hill Giant", "Mountain", 2 "Island"
+  hand A: "Shock"
+  battlefield A: "Crown of the Ages", 4 "Island"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait one
+  turn 1 A: activate "Crown of the Ages" targeting "Sadistic Glee"
+  run_to turn 1 postcombat_main
+  assert attached "Sadistic Glee" to "Darksteel Myr"
+  assert counters "Darksteel Myr" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# Attacking with vigilance doesn't tap them (CR 702.20b); the Sol Ring is the one tapped permanent.
+scenario "Y15 Aang and Katara: vigilance keeps them out of the count" {
+  battlefield A: "Aang and Katara", "Always Watching", "Sol Ring" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Aang and Katara"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ally"
+}
+
+# It returned: the old activation doesn't reach the new object (CR 400.7).
+scenario "Y15 Saprazzan Breaker: blinked in response it can be blocked" {
+  battlefield A: "Saprazzan Breaker", "Island", "Plains", "Fervor"
+  library A: 5 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Cloudshift"
+  turn 1 A: activate "Saprazzan Breaker"
+  turn 1 A: cast "Cloudshift" targeting "Saprazzan Breaker"
+  turn 1 A: attack "Saprazzan Breaker"
+  turn 1 B: block "Saprazzan Breaker" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert life B 20
+}
+
+scenario "Y15 Reality Ripple, Cloak of the Bat: the equipped creature phases out with the Cloak and they return together" {
+  battlefield A: "Hill Giant", "Cloak of the Bat" on "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A count 0
+  run_to turn 3 upkeep
+  assert attached "Cloak of the Bat" to "Hill Giant"
+  assert has "Hill Giant" flying
+  # it was tapped by attacking and untaps after phasing in (CR 502.1, 502.3)
+  assert untapped "Hill Giant"
+}
+
+# Only the Cloak phases out (directly): the creature keeps no haste or flying, and stays (CR 702.26g).
+scenario "Y15 Reality Ripple, Cloak of the Bat: the Cloak alone phased out" {
+  battlefield A: "Hill Giant", "Cloak of the Bat" on "Hill Giant", 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: cast "Reality Ripple" targeting "Cloak of the Bat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has not "Hill Giant" flying
+  assert battlefield A lacks "Cloak of the Bat"
+  run_to turn 3 upkeep
+  assert attached "Cloak of the Bat" to "Hill Giant"
+}
+
+# The creature is destroyed, not sacrificed, so regeneration replaces it (CR 701.19a).
+scenario "Y15 Imperial Edict: the chosen creature may regenerate" {
+  battlefield A: 2 "Swamp"
+  hand A: "Imperial Edict"
+  battlefield B: "Cudgel Troll", "Forest"
+  turn 1 A: cast "Imperial Edict" targeting player B
+  turn 1 precombat_main B: activate "Cudgel Troll" in response to "Imperial Edict"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Cudgel Troll"
+  assert tapped "Cudgel Troll"
+}
+
+scenario "Y15 Imperial Edict: an opponent with hexproof can't be the target, nor can you" {
+  battlefield A: 2 "Swamp", "Hill Giant"
+  hand A: "Imperial Edict"
+  battlefield B: "Leyline of Sanctity", "Hill Giant"
+  illegal turn 1 A: cast "Imperial Edict"
+  run_to turn 1 postcombat_main
+}

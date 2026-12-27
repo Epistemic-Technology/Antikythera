@@ -1,0 +1,1531 @@
+# R19: Comprehensive Rules 702.100-702.108 (evolve, extort, fuse, bestow, tribute, dethrone, outlast, prowess).
+
+# ---- 702.100 Evolve ----
+
+# CR 603.2d: Panharmonicon makes the ability trigger an additional time; each is compared as it resolves (6/3 against 1/1, then 2/2).
+scenario "R19 702.100a evolve: Panharmonicon, one big creature evolves it twice" {
+  battlefield A: "Experiment One", "Panharmonicon", 5 "Forest"
+  hand A: "Panther Warriors"
+  turn 1 A: cast "Panther Warriors"
+  run_to turn 1 end
+  assert counters "Experiment One" +1/+1 2
+}
+
+# The second of the two abilities finds a 2/2 that is no smaller than the 2/2 that entered.
+scenario "R19 702.100a evolve: Panharmonicon, the second ability compares again" {
+  battlefield A: "Experiment One", "Panharmonicon", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Experiment One" +1/+1 1
+}
+
+scenario "R19 702.100a evolve: under Torpor Orb it doesn't trigger" {
+  battlefield A: "Experiment One", "Torpor Orb", 5 "Forest"
+  hand A: "Panther Warriors"
+  turn 1 A: cast "Panther Warriors"
+  run_to turn 1 end
+  assert counters "Experiment One" +1/+1 0
+}
+
+# "Whenever a creature you control enters": an uncrewed Vehicle isn't one, whatever is printed on it (CR 301.7a).
+scenario "R19 702.100a evolve: a Vehicle entering is no creature" {
+  battlefield A: "Experiment One", 2 "Forest"
+  hand A: "Smuggler's Copter"
+  turn 1 A: cast "Smuggler's Copter"
+  run_to turn 1 end
+  assert battlefield A contains "Smuggler's Copter"
+  assert counters "Experiment One" +1/+1 0
+}
+
+# CR 708.2a: a face-down permanent is a 2/2 creature; Willbender's own 1/2 doesn't matter.
+scenario "R19 702.100a evolve: a face-down creature is compared as a 2/2" {
+  battlefield A: "Experiment One" with 1 +1/+0, 3 "Island"
+  hand A: "Willbender"
+  turn 1 A: cast "Willbender" face_down
+  run_to turn 1 end
+  assert counters "Experiment One" +1/+1 1
+}
+scenario "R19 702.100a evolve: a face-down 2/2 is no greater than a 2/2" {
+  battlefield A: "Experiment One" with 1 +1/+1, 3 "Island"
+  hand A: "Willbender"
+  turn 1 A: cast "Willbender" face_down
+  run_to turn 1 end
+  assert counters "Experiment One" +1/+1 1
+}
+
+# CR 707.10: the copy resolves first; the original then compares a 2/2 with a 2/2.
+scenario "R19 702.100a evolve: the ability copied, a 2/2 gives one counter only" {
+  battlefield A: "Experiment One", "Strionic Resonator", 4 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: activate "Strionic Resonator" targeting "Experiment One"
+  run_to turn 1 end
+  assert tapped "Strionic Resonator"
+  assert counters "Experiment One" +1/+1 1
+}
+scenario "R19 702.100a evolve: the ability copied, a 6/3 gives two counters" {
+  battlefield A: "Experiment One", "Strionic Resonator", 7 "Forest"
+  hand A: "Panther Warriors"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 A: activate "Strionic Resonator" targeting "Experiment One"
+  run_to turn 1 end
+  assert tapped "Strionic Resonator"
+  assert counters "Experiment One" +1/+1 2
+}
+
+# CR 400.7: the Experiment One that returns is a new object; "this creature" is gone.
+scenario "R19 702.100a evolve: blinked in response, the new object gets nothing" {
+  battlefield A: "Experiment One", 5 "Forest", "Plains"
+  hand A: "Panther Warriors", "Cloudshift"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 A: cast "Cloudshift" targeting "Experiment One" in response to trigger "Experiment One"
+  run_to turn 1 end
+  assert graveyard A contains "Cloudshift"
+  assert counters "Experiment One" +1/+1 0
+}
+
+# CR 113.7a: the ability on the stack doesn't need its source to have it any more.
+scenario "R19 702.100a evolve: its abilities lost in response, it still gets the counter" {
+  battlefield A: "Experiment One", 5 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Panther Warriors"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Experiment One" in response to trigger "Experiment One"
+  run_to turn 1 end
+  assert no_abilities "Experiment One"
+  assert pt "Experiment One" 2 2
+}
+
+# 702.100c: "A creature can't have a greater power or toughness than a noncreature permanent."
+# Thassa's devotion: 1 of her own, 1 of the Prime, 3 of Future Sight.
+scenario "R19 702.100c evolve: Thassa, a creature, gets the counter from the Prime's evolve" {
+  battlefield A: "Tyranid Prime", "Thassa, God of the Sea", "Future Sight", 6 "Forest"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert counters "Thassa, God of the Sea" +1/+1 1
+}
+scenario "R19 702.100c evolve: Thassa, no creature as the ability resolves, gets nothing" {
+  battlefield A: "Tyranid Prime", "Thassa, God of the Sea", "Future Sight", 6 "Forest"
+  battlefield B: "Plains"
+  hand A: "Colossal Dreadmaw"
+  hand B: "Demystify"
+  turn 1 A: cast "Colossal Dreadmaw"
+  turn 1 precombat_main B: cast "Demystify" targeting "Future Sight" in response to trigger "Thassa, God of the Sea"
+  run_to turn 1 end
+  assert graveyard A contains "Future Sight"
+  assert is not "Thassa, God of the Sea" creature
+  assert counters "Tyranid Prime" +1/+1 1
+  assert counters "Thassa, God of the Sea" +1/+1 0
+}
+# CR 208.3: a noncreature permanent has no power or toughness, so the God that entered is no longer greater.
+scenario "R19 702.100a evolve: a God enters as a creature and still is one" {
+  battlefield A: "Cloudfin Raptor", "Future Sight", 3 "Island"
+  hand A: "Thassa, God of the Sea"
+  turn 1 A: cast "Thassa, God of the Sea"
+  run_to turn 1 end
+  assert counters "Cloudfin Raptor" +1/+1 1
+}
+scenario "R19 702.100a evolve: the God that entered is no creature any more as evolve resolves" {
+  battlefield A: "Cloudfin Raptor", "Future Sight", 3 "Island"
+  battlefield B: "Plains"
+  hand A: "Thassa, God of the Sea"
+  hand B: "Demystify"
+  turn 1 A: cast "Thassa, God of the Sea"
+  turn 1 precombat_main B: cast "Demystify" targeting "Future Sight" in response to trigger "Cloudfin Raptor"
+  run_to turn 1 end
+  assert is not "Thassa, God of the Sea" creature
+  assert counters "Cloudfin Raptor" +1/+1 0
+}
+
+# 702.100b: "evolves" when ONE OR MORE counters are put on it by evolve.
+scenario "R19 702.100b evolves: two counters by Vorinclex are one evolving" {
+  battlefield A: "Watchful Radstag", "Vorinclex, Monstrous Raider", 6 "Forest"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Watchful Radstag"
+  assert counters oldest A "Watchful Radstag" +1/+1 2
+}
+scenario "R19 702.100b evolves: an opponent's Vorinclex rounds the counter down to none, so it didn't evolve" {
+  battlefield A: "Watchful Radstag", 6 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Watchful Radstag"
+  assert counters "Watchful Radstag" +1/+1 0
+}
+scenario "R19 702.100b evolves: a +1/+1 counter from elsewhere isn't evolving" {
+  battlefield A: "Watchful Radstag", "Forest"
+  hand A: "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Watchful Radstag"
+  run_to turn 1 end
+  assert counters "Watchful Radstag" +1/+1 1
+  assert battlefield A contains 1 "Watchful Radstag"
+}
+# The copy resolves, puts a counter, and evolves; so does the original: two tokens.
+scenario "R19 702.100b evolves: two evolve abilities that each put a counter are two evolvings" {
+  battlefield A: "Watchful Radstag", "Panharmonicon", 6 "Forest"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert counters oldest A "Watchful Radstag" +1/+1 2
+  assert battlefield A contains 3 "Watchful Radstag"
+}
+# 702.100d: each instance triggers separately: a copy of a creature that has been given evolve has only its own.
+scenario "R19 702.100d evolve: a creature with evolve and the Prime's evolve under Panharmonicon has four abilities" {
+  battlefield A: "Tyranid Prime", "Cloudfin Raptor", "Panharmonicon", 6 "Forest"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert counters "Cloudfin Raptor" +1/+1 4
+  assert counters "Tyranid Prime" +1/+1 2
+}
+
+# ---- 702.101 Extort ----
+
+scenario "R19 702.101a extort: Boon Reflection doubles only the gain" {
+  battlefield A: "Syndic of Tithes", "Boon Reflection", "Mountain", "Plains"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 22
+}
+# "you gain life equal to the total life lost this way": two are lost.
+scenario "R19 702.101a extort: Bloodletter doubles the loss, and the gain follows it" {
+  battlefield A: "Syndic of Tithes", "Bloodletter of Aclazotz", 2 "Forest", "Plains"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert life A 22
+}
+scenario "R19 702.101a extort: an opponent's Erebos stops the gain, not the loss" {
+  battlefield A: "Syndic of Tithes", 2 "Forest", "Plains"
+  battlefield B: "Erebos, God of the Dead"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}
+scenario "R19 702.101a extort: an opponent's Tainted Remedy turns the gain into a loss" {
+  battlefield A: "Syndic of Tithes", 2 "Forest", "Plains"
+  battlefield B: "Tainted Remedy"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 19
+}
+# CR 707.10: a copy of a spell isn't cast. Two spells cast, two extorts, 6 damage.
+scenario "R19 702.101a extort: a copied spell wasn't cast" {
+  battlefield A: "Syndic of Tithes", "Mountain", 2 "Island", 3 "Plains"
+  hand A: "Lightning Bolt", "Twincast"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 12
+  assert life A 22
+}
+scenario "R19 702.101a extort: a spell cast with flashback counts" {
+  battlefield A: "Syndic of Tithes", 3 "Island", "Plains"
+  graveyard A: "Think Twice"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 end
+  assert life B 19
+  assert life A 21
+}
+scenario "R19 702.101a extort: a suspended spell cast later counts, suspending it doesn't" {
+  battlefield A: "Syndic of Tithes", "Mountain", "Plains"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 2 upkeep A: check life B 20
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 16
+  assert life A 21
+}
+scenario "R19 702.101b extort: two instances, mana for one" {
+  battlefield A: "Syndic of Tithes", "Kingpin's Pet", "Mountain", "Plains"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 21
+}
+# CR 106.4: mana left over from one payment stays until the step or phase ends. The Swamp makes {B}{B} with Crypt Ghast.
+scenario "R19 702.101b extort: one Swamp under Crypt Ghast pays for two" {
+  battlefield A: "Crypt Ghast", "Syndic of Tithes", "Mountain", "Swamp"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert life A 22
+}
+scenario "R19 702.101a extort: only white or black mana pays" {
+  battlefield A: "Syndic of Tithes", 2 "Mountain", "Island"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 20
+  assert untapped "Island"
+}
+# CR 603.2: it isn't on the battlefield as it is cast; the one that is there triggers.
+scenario "R19 702.101a extort: casting a second one triggers only the first" {
+  battlefield A: "Syndic of Tithes", 5 "Plains"
+  hand A: "Syndic of Tithes"
+  turn 1 A: cast "Syndic of Tithes"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 21
+}
+# The copy asks for its own payment.
+scenario "R19 702.101a extort: the ability copied is paid for again" {
+  battlefield A: "Syndic of Tithes", "Strionic Resonator", "Mountain", 4 "Plains"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Syndic of Tithes"
+  run_to turn 1 end
+  assert life B 15
+  assert life A 22
+  assert tapped all "Plains"
+}
+scenario "R19 702.101a extort: its abilities lost in response, the ability still resolves" {
+  battlefield A: "Syndic of Tithes", "Mountain", "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Syndic of Tithes" in response to trigger "Syndic of Tithes"
+  run_to turn 1 end
+  assert no_abilities "Syndic of Tithes"
+  assert life B 16
+  assert life A 21
+}
+scenario "R19 702.101a extort: the last life point goes while the spell waits" {
+  life B 1
+  battlefield A: "Syndic of Tithes", 2 "Forest", "Plains"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to end
+  assert winner A
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 21
+}
+scenario "R19 702.101a extort: a land played is no spell; a face-down spell is one" {
+  battlefield A: "Syndic of Tithes", 3 "Island"
+  hand A: "Plains", "Willbender"
+  turn 1 A: play "Plains"
+  turn 1 A: check life B 20
+  turn 1 A: cast "Willbender" face_down
+  run_to turn 1 end
+  assert life B 19
+  assert life A 21
+}
+
+# ---- 702.102 Fuse ----
+
+# 702.102b: a fused split spell is one spell: one prowess trigger, one extort trigger.
+scenario "R19 702.102a fuse: both halves are one spell cast" {
+  battlefield A: "Monastery Swiftspear", 3 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 0 1
+  assert life B 18
+  assert pt "Monastery Swiftspear" 2 3
+}
+# 702.102c: one total cost, {1}{R}{W}; the reduction applies to it once.
+scenario "R19 702.102c fuse: Goblin Electromancer reduces the total once" {
+  battlefield A: "Goblin Electromancer", "Mountain", "Plains"
+  battlefield B: "Bonesplitter", "Boon Reflection"
+  hand A: "Wear // Tear"
+  turn 1 A: cast "Wear // Tear" targeting "Bonesplitter", "Boon Reflection"
+  run_to turn 1 end
+  assert graveyard B contains "Bonesplitter"
+  assert graveyard B contains "Boon Reflection"
+}
+scenario "R19 702.102c fuse: the reduction isn't applied to each half" {
+  battlefield A: "Goblin Electromancer", 4 "Plains", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn"
+  illegal turn 1 A: cast "Turn // Burn"
+  run_to turn 1 end
+}
+scenario "R19 702.102c fuse: Thalia's tax is paid once" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Bonesplitter", "Boon Reflection"
+  hand A: "Wear // Tear"
+  turn 1 A: cast "Wear // Tear" targeting "Bonesplitter", "Boon Reflection"
+  run_to turn 1 end
+  assert graveyard B contains "Bonesplitter"
+  assert graveyard B contains "Boon Reflection"
+}
+scenario "R19 702.102c fuse: Thalia's tax must be paid" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Bonesplitter", "Boon Reflection"
+  hand A: "Wear // Tear"
+  illegal turn 1 A: cast "Wear // Tear"
+  run_to turn 1 end
+}
+# CR 601.2c: the fused spell needs a legal target for each half.
+scenario "R19 702.102a fuse: no enchantment for Tear, so it can't be fused" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Bonesplitter"
+  hand A: "Wear // Tear"
+  illegal turn 1 precombat_main A: cast "Wear // Tear"
+  turn 1 postcombat_main A: cast "Wear" targeting "Bonesplitter"
+  run_to turn 1 end
+  assert graveyard B contains "Bonesplitter"
+}
+# 702.102a: "applies while the card with fuse is in a player's hand".
+scenario "R19 702.102a fuse: played from exile, one half only" {
+  battlefield A: 7 "Mountain", 3 "Island"
+  battlefield B: "Hill Giant"
+  library A: "Turn // Burn", "Plains", "Plains", "Plains"
+  hand A: "Reckless Impulse"
+  turn 1 precombat_main A: cast "Reckless Impulse"
+  illegal turn 1 postcombat_main A: cast "Turn // Burn" from exile
+  turn 1 end A: cast "Burn" from exile targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert damage "Hill Giant" 0
+  assert graveyard A contains "Turn // Burn"
+}
+# 702.102d: left half, then right half. The creature card milled by Breaking is there for Entering, which doesn't target.
+scenario "R19 702.102d fuse: Entering takes a creature Breaking has just milled" {
+  battlefield A: 4 "Swamp", 3 "Mountain", "Island"
+  library B: "Plains", "Colossal Dreadmaw", 6 "Plains", "Grizzly Bears", 5 "Plains"
+  hand A: "Breaking // Entering"
+  turn 1 A: cast "Breaking // Entering" targeting player B
+  turn 1 A: attack "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Colossal Dreadmaw"
+  assert library B contains "Grizzly Bears"
+  assert graveyard B count 7
+  assert life B 14
+}
+# CR 709.3b: cast as one half, only that half is on the stack; Izzet Guildmage copies a sorcery or instant of mana value 2 or less.
+scenario "R19 702.102b fuse: Burn alone has mana value 2 and is copied as Burn" {
+  battlefield A: "Izzet Guildmage", 5 "Mountain", 3 "Island"
+  hand A: "Turn // Burn"
+  turn 1 A: cast "Burn" targeting player B
+  turn 1 A: activate "Izzet Guildmage" ability 1 targeting "Burn" in response to "Burn"
+  run_to turn 1 end
+  assert life B 16
+}
+scenario "R19 702.102b fuse: the fused spell's mana value 5 is too much for Izzet Guildmage" {
+  battlefield A: "Izzet Guildmage", 5 "Mountain", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  illegal turn 1 A: activate "Izzet Guildmage" ability 1 targeting "Turn // Burn" in response to "Turn // Burn"
+  run_to turn 1 end
+  assert life B 18
+}
+scenario "R19 702.102d fuse: Protect // Serve on two creatures" {
+  battlefield A: "Grizzly Bears", 5 "Plains", 2 "Island"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Protect // Serve"
+  turn 1 A: cast "Protect // Serve" targeting "Grizzly Bears", "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 6
+  assert pt "Colossal Dreadmaw" 0 6
+}
+
+# ---- 702.103 Bestow ----
+
+# 702.103a: "functions in any zone from which you could play the card it's on".
+scenario "R19 702.103a bestow: from the top of the library with Future Sight" {
+  battlefield A: "Grizzly Bears", "Future Sight", 5 "Island"
+  library A: "Nimbus Naiad", 5 "Plains"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+  assert library A lacks "Nimbus Naiad"
+}
+scenario "R19 702.103a bestow: from exile with Reckless Impulse" {
+  battlefield A: "Grizzly Bears", 5 "Island", 2 "Mountain"
+  library A: "Nimbus Naiad", 5 "Plains"
+  hand A: "Reckless Impulse"
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 postcombat_main A: cast "Nimbus Naiad" from exile bestowed targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+  assert exile A lacks "Nimbus Naiad"
+}
+# 702.103b: an Aura enchantment with enchant creature; creature types go with the creature type (CR 205.1a), color stays.
+scenario "R19 702.103b bestow: the Aura is no creature and no Nymph; unattached it is both and no Aura" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Swamp", 2 "Swamp"
+  hand A: "Nimbus Naiad"
+  hand B: "Murder"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 end A: check is "Nimbus Naiad" aura
+  turn 1 end A: check is "Nimbus Naiad" enchantment
+  turn 1 end A: check is not "Nimbus Naiad" creature
+  turn 1 end A: check is not "Nimbus Naiad" nymph
+  turn 1 end A: check is "Nimbus Naiad" blue
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert is not "Nimbus Naiad" aura
+  assert is "Nimbus Naiad" enchantment
+  assert is "Nimbus Naiad" creature
+  assert is "Nimbus Naiad" nymph
+  assert pt "Nimbus Naiad" 2 2
+  assert has "Nimbus Naiad" flying
+}
+scenario "R19 702.103b bestow: an opponent's hexproof creature is no target" {
+  battlefield A: 5 "Island"
+  battlefield B: "Marchesa's Emissary"
+  hand A: "Nimbus Naiad"
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed
+  run_to turn 1 end
+}
+# 702.103c: "Any rule that refers to a spell cast bestowed applies to the copy as well": 702.103e for the copy.
+scenario "R19 702.103c bestow: spell and copy both lose their target and are both creatures" {
+  battlefield A: "Grizzly Bears", "Lithoform Engine", 10 "Island"
+  hand A: "Nimbus Naiad", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Nimbus Naiad" in response to "Nimbus Naiad"
+  turn 1 A: wait one
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Nimbus Naiad"
+  assert is oldest A "Nimbus Naiad" creature
+  assert is newest A "Nimbus Naiad" creature
+  assert is not newest A "Nimbus Naiad" aura
+}
+scenario "R19 702.103c bestow: the token copy that resolved as an Aura becomes a creature like the card" {
+  battlefield A: "Grizzly Bears", "Lithoform Engine", 11 "Island"
+  hand A: "Nimbus Naiad", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Nimbus Naiad" in response to "Nimbus Naiad"
+  turn 1 postcombat_main A: check pt "Grizzly Bears" 6 6
+  turn 1 postcombat_main A: check is not oldest A "Nimbus Naiad" creature
+  turn 1 postcombat_main A: check is not newest A "Nimbus Naiad" creature
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Nimbus Naiad"
+  assert is oldest A "Nimbus Naiad" creature
+  assert is newest A "Nimbus Naiad" creature
+}
+# 702.103f: "attached to an illegal object ... becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m."
+scenario "R19 702.103f bestow: the creature gains protection from its color, the Aura becomes a creature" {
+  battlefield A: "Grizzly Bears", 5 "Island", "Plains"
+  hand A: "Nimbus Naiad", "Gods Willing"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose blue
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert battlefield A contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert graveyard A lacks "Nimbus Naiad"
+}
+scenario "R19 702.103f bestow: on Mutavault, which stops being a creature" {
+  battlefield A: "Mutavault", 6 "Island"
+  hand A: "Nimbus Naiad"
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Mutavault"
+  turn 1 end A: check pt "Mutavault" 4 4
+  run_to turn 2 upkeep
+  assert is not "Mutavault" creature
+  assert is "Nimbus Naiad" creature
+  assert is not "Nimbus Naiad" aura
+}
+# Moved from creature to creature it never becomes unattached, so it is still bestowed.
+scenario "R19 702.103f bestow: moved by Aura Graft it stays an Aura" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 7 "Island"
+  hand A: "Nimbus Naiad", "Aura Graft"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Aura Graft" targeting "Nimbus Naiad"
+  run_to turn 1 end
+  assert attached "Nimbus Naiad" to "Hill Giant"
+  assert is not "Nimbus Naiad" creature
+  assert pt "Hill Giant" 5 5
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "R19 702.103f bestow: taken by an opponent's Aura Graft, it becomes that opponent's creature" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Hill Giant", 3 "Island"
+  hand A: "Nimbus Naiad"
+  hand B: "Aura Graft", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 2 B: cast "Aura Graft" targeting "Nimbus Naiad"
+  turn 2 B: wait
+  turn 2 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 2 end
+  assert battlefield B contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+}
+scenario "R19 702.103f bestow: controlled through Confiscate, unattached it is that player's creature" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: 7 "Island"
+  hand A: "Nimbus Naiad"
+  hand B: "Confiscate", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 2 B: cast "Confiscate" targeting "Nimbus Naiad"
+  turn 2 B: wait
+  turn 2 B: check pt "Grizzly Bears" 4 4
+  turn 2 B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert attached "Confiscate" to "Nimbus Naiad"
+}
+# It was on the battlefield already: becoming a creature isn't entering.
+scenario "R19 702.103f bestow: neither the Aura nor its becoming a creature is a creature entering" {
+  battlefield A: "Grizzly Bears", "Soul Warden", 6 "Island"
+  hand A: "Nimbus Naiad", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Nimbus Naiad" creature
+  assert life A 20
+}
+# 702.103e: it "continues resolving as a creature spell", so a creature enters.
+scenario "R19 702.103e bestow: with its target gone a creature enters, and evolve sees it" {
+  battlefield A: "Grizzly Bears", "Soul Warden", "Experiment One", 6 "Island"
+  hand A: "Nimbus Naiad", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears" in response to "Nimbus Naiad"
+  run_to turn 1 end
+  assert is "Nimbus Naiad" creature
+  assert life A 21
+  assert counters "Experiment One" +1/+1 1
+}
+# 702.103f, then CR 704.5f: a Nighthowler with no creature card in any graveyard is a 0/0.
+scenario "R19 702.103f bestow: Nighthowler falls off a token as a 0/0 and dies" {
+  battlefield A: "Soldier", 4 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Nighthowler"
+  hand B: "Murder"
+  turn 1 A: cast "Nighthowler" bestowed targeting "Soldier"
+  turn 1 end A: check battlefield A contains "Nighthowler"
+  turn 2 B: cast "Murder" targeting "Soldier"
+  run_to turn 2 end
+  assert graveyard A contains "Nighthowler"
+}
+# CR 613.7: Opalescence makes each other NON-AURA enchantment a creature with power and toughness its mana value (3).
+scenario "R19 702.103f bestow: Opalescence leaves the Aura alone and sizes the creature" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  battlefield B: "Opalescence"
+  hand A: "Nimbus Naiad", "Unsummon"
+  turn 1 precombat_main A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check is not "Nimbus Naiad" creature
+  turn 1 precombat_main A: check pt "Grizzly Bears" 4 4
+  turn 1 precombat_main A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Nimbus Naiad" creature
+  assert pt "Nimbus Naiad" 3 3
+}
+# CR 702.26h: an Aura that phased out directly phases in attached to what it was attached to, if that is still there.
+scenario "R19 702.103g bestow: phased out by itself, it phases in attached and still bestowed" {
+  battlefield A: "Grizzly Bears", 5 "Island", 4 "Plains"
+  hand A: "Nimbus Naiad", "Clever Concealment"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clever Concealment" targeting "Nimbus Naiad"
+  turn 1 postcombat_main A: check pt "Grizzly Bears" 2 2
+  run_to turn 3 upkeep
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+  assert is not "Nimbus Naiad" creature
+  assert pt "Grizzly Bears" 4 4
+}
+# 702.103g: "If a bestowed Aura phases in unattached, it ceases to be bestowed."
+scenario "R19 702.103g bestow: phased in with its creature gone, it is a creature and can attack" {
+  battlefield A: "Grizzly Bears", 8 "Island", 4 "Plains"
+  hand A: "Nimbus Naiad", "Clever Concealment", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clever Concealment" targeting "Nimbus Naiad"
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 3 upkeep A: check is "Nimbus Naiad" creature
+  turn 3 A: attack "Nimbus Naiad"
+  run_to turn 3 postcombat_main
+  assert is not "Nimbus Naiad" aura
+  assert life B 18
+}
+scenario "R19 702.103g bestow: phased out with its creature, it comes back attached" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  hand A: "Nimbus Naiad", "Slip Out the Back"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A lacks "Nimbus Naiad"
+  run_to turn 3 upkeep
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+  assert is not "Nimbus Naiad" creature
+  assert pt "Grizzly Bears" 5 5
+}
+
+# ---- 702.104 Tribute (unscripted, the opponent pays) ----
+
+# 702.104a is a static ability that works as the creature enters, not a trigger.
+scenario "R19 702.104a tribute: Torpor Orb doesn't stop the counters" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Torpor Orb"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert pt "Snake of the Golden Grove" 7 7
+}
+# 702.104b is a triggered ability.
+scenario "R19 702.104b tribute: Torpor Orb stops the ability for tribute not paid" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Torpor Orb"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: decline "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert pt "Snake of the Golden Grove" 4 4
+  assert life A 20
+}
+# CR 614.12: tribute is checked as the creature would exist on the battlefield, where it has no abilities.
+scenario "R19 702.104a tribute: under Dress Down there is no tribute to pay and no trigger" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Dress Down"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  run_to turn 1 postcombat_main
+  assert pt "Snake of the Golden Grove" 4 4
+  assert life A 20
+}
+scenario "R19 702.104b tribute: not paid under Panharmonicon, twice 4 life" {
+  battlefield A: 5 "Forest", "Panharmonicon"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: decline "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert life A 28
+}
+# 702.104b: only counters "as specified by the creature's tribute ability" mean it was paid.
+scenario "R19 702.104b tribute: Master Biomancer's counters aren't tribute" {
+  battlefield A: 5 "Forest", "Master Biomancer"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: decline "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 2
+  assert life A 24
+}
+scenario "R19 702.104a tribute: paid, on top of Master Biomancer's counters" {
+  battlefield A: 5 "Forest", "Master Biomancer"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 5
+  assert life A 20
+}
+scenario "R19 702.104a tribute: Doubling Season doubles the opponent's counters" {
+  battlefield A: 5 "Forest", "Doubling Season"
+  hand A: "Snake of the Golden Grove"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 6
+  assert life A 20
+}
+# CR 608.2h, 113.7a: the source has left; the ability still uses it.
+scenario "R19 702.104b tribute: Pharagax Giant killed in response still deals 5 damage" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Pharagax Giant"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Pharagax Giant"
+  turn 1 B: decline "Pharagax Giant"
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Pharagax Giant" in response to trigger "Pharagax Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Pharagax Giant"
+  assert life B 15
+}
+# "choose an opponent": an opponent of the player it enters under, though that opponent owns the card.
+scenario "R19 702.104a tribute: from an opponent's graveyard, its owner is asked" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  graveyard B: "Snake of the Golden Grove"
+  hand A: "Breaking // Entering"
+  turn 1 A: cast "Entering"
+  turn 1 B: decline "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert battlefield A contains "Snake of the Golden Grove"
+  assert pt "Snake of the Golden Grove" 4 4
+  assert life A 24
+}
+# CR 707.5: each token asks for its own tribute as it enters.
+scenario "R19 702.104a tribute: five token copies, two of them paid for" {
+  battlefield A: "Snake of the Golden Grove", 9 "Island"
+  hand A: "Rite of Replication"
+  turn 1 A: cast "Rite of Replication" kicked targeting "Snake of the Golden Grove"
+  answer B: yes
+  answer B: no
+  answer B: yes
+  answer B: no
+  answer B: no
+  run_to turn 1 end
+  assert battlefield A contains 6 "Snake of the Golden Grove"
+  assert life A 32
+}
+# 702.104a "as it enters": with tribute it enters as a 4/4, without it as a 1/1.
+scenario "R19 702.104a tribute: paid, the creature enters big enough for evolve" {
+  battlefield A: "Crocanura", 5 "Island"
+  hand A: "Siren of the Fanged Coast"
+  turn 1 A: cast "Siren of the Fanged Coast"
+  turn 1 B: accept "Siren of the Fanged Coast"
+  run_to turn 1 end
+  assert counters "Crocanura" +1/+1 1
+}
+scenario "R19 702.104a tribute: not paid, the 1/1 that enters doesn't make a 1/3 evolve" {
+  battlefield A: "Crocanura", 5 "Island"
+  hand A: "Siren of the Fanged Coast"
+  turn 1 A: cast "Siren of the Fanged Coast"
+  turn 1 B: decline "Siren of the Fanged Coast"
+  run_to turn 1 end
+  assert counters "Crocanura" +1/+1 0
+}
+
+# ---- 702.105 Dethrone ----
+
+# The life totals matter as it attacks, not as the ability resolves (there is no "if", CR 603.4).
+scenario "R19 702.105a dethrone: the attacked player loses life in response, still a counter" {
+  battlefield A: "Treasonous Ogre", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B in response to trigger "Treasonous Ogre"
+  run_to turn 1 end
+  assert counters "Treasonous Ogre" +1/+1 1
+  assert life B 14
+}
+# 702.105a: "attacks the player": a battle isn't a player.
+scenario "R19 702.105a dethrone: attacking a battle doesn't trigger it" {
+  battlefield A: "Treasonous Ogre", "Invasion of Zendikar" with 3 defense
+  turn 1 A: attack "Treasonous Ogre" at "Invasion of Zendikar"
+  run_to turn 1 end
+  assert counters "Treasonous Ogre" +1/+1 0
+  assert life B 20
+}
+scenario "R19 702.105a dethrone: each attack counts, in an additional combat phase too" {
+  life A 5
+  battlefield A: "Treasonous Ogre", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Treasonous Ogre"
+  run_to turn 1 end
+  assert counters "Treasonous Ogre" +1/+1 2
+  assert life B 13
+}
+scenario "R19 702.105a dethrone: tied at first, no longer in the second combat" {
+  battlefield A: "Treasonous Ogre", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Treasonous Ogre"
+  run_to turn 1 end
+  assert counters "Treasonous Ogre" +1/+1 1
+  assert life B 14
+}
+scenario "R19 702.105a dethrone: the ability copied, two counters" {
+  battlefield A: "Treasonous Ogre", "Strionic Resonator", 2 "Mountain"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Treasonous Ogre"
+  run_to turn 1 end
+  assert counters "Treasonous Ogre" +1/+1 2
+  assert life B 16
+}
+scenario "R19 702.105a dethrone: its abilities lost in response, still a counter" {
+  battlefield A: "Treasonous Ogre"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Treasonous Ogre" in response to trigger "Treasonous Ogre"
+  run_to turn 1 postcombat_main
+  assert pt "Treasonous Ogre" 2 2
+  assert life B 18
+}
+# CR 113.7a: the Bears' ability is independent of the Marchesa that granted it.
+scenario "R19 702.105a dethrone: the granter gone in response, the ability resolves" {
+  battlefield A: "Marchesa, the Black Rose", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Marchesa, the Black Rose" in response to trigger "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Marchesa, the Black Rose"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 17
+}
+# CR 508.4, 508.3a: a token put onto the battlefield attacking never "attacked".
+scenario "R19 702.105a dethrone: tokens that enter attacking don't have it trigger" {
+  battlefield A: "Marchesa, the Black Rose", "Hero of Bladehold"
+  turn 1 A: attack "Hero of Bladehold"
+  run_to turn 1 postcombat_main
+  assert counters "Hero of Bladehold" +1/+1 1
+  assert counters oldest A "Soldier" +1/+1 0
+  assert counters newest A "Soldier" +1/+1 0
+}
+# The attacker's controller may itself be behind or ahead; only "the player with the most life" matters.
+scenario "R19 702.105a dethrone: an opponent's creature attacking you, the player with the most life" {
+  life A 21
+  battlefield B: "Treasonous Ogre"
+  start turn 2 B
+  turn 2 B: attack "Treasonous Ogre"
+  run_to turn 2 end
+  assert counters "Treasonous Ogre" +1/+1 1
+  assert life A 18
+}
+
+# ---- 702.107 Outlast ----
+
+scenario "R19 702.107a outlast: {T} can't be paid by a tapped creature" {
+  battlefield A: "Salt Road Patrol" tapped, 2 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+}
+# CR 302.6: haste lifts the rule for {T} costs.
+scenario "R19 702.107a outlast: with haste the turn it comes" {
+  battlefield A: "Lightning Greaves", 6 "Plains"
+  hand A: "Salt Road Patrol"
+  turn 1 A: cast "Salt Road Patrol"
+  turn 1 A: wait
+  turn 1 A: activate "Lightning Greaves" targeting "Salt Road Patrol"
+  turn 1 postcombat_main A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 1
+  assert tapped "Salt Road Patrol"
+}
+scenario "R19 702.107a outlast: {1}{W} costs only {W} with Training Grounds" {
+  battlefield A: "Salt Road Patrol", "Training Grounds", "Plains"
+  turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 1
+}
+scenario "R19 702.107a outlast: {2} more under Suppression Field, three lands aren't enough" {
+  battlefield A: "Salt Road Patrol", 3 "Plains"
+  battlefield B: "Suppression Field"
+  illegal turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+}
+scenario "R19 702.107a outlast: {2} more under Suppression Field, four lands are" {
+  battlefield A: "Salt Road Patrol", 4 "Plains"
+  battlefield B: "Suppression Field"
+  turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 1
+}
+scenario "R19 702.107a outlast: an activated ability of a creature, which Cursed Totem forbids" {
+  battlefield A: "Salt Road Patrol", 2 "Plains"
+  battlefield B: "Cursed Totem"
+  illegal turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+}
+scenario "R19 702.107a outlast: the ability copied, two counters" {
+  battlefield A: "Salt Road Patrol", "Lithoform Engine", 4 "Plains"
+  turn 1 A: activate "Salt Road Patrol"
+  turn 1 A: activate "Lithoform Engine" ability 1 targeting "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 2
+}
+# "Put a +1/+1 counter on this creature": the Ooze has the ability, so the counter is its own.
+scenario "R19 702.107a outlast: Necrotic Ooze outlasts with the Patrol's ability" {
+  battlefield A: "Necrotic Ooze", 2 "Plains"
+  graveyard B: "Salt Road Patrol"
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert tapped "Necrotic Ooze"
+  assert pt "Necrotic Ooze" 5 4
+}
+scenario "R19 702.107a outlast: under Solemnity it may be activated for nothing" {
+  battlefield A: "Salt Road Patrol", 2 "Plains"
+  battlefield B: "Solemnity"
+  turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert tapped "Salt Road Patrol"
+  assert counters "Salt Road Patrol" +1/+1 0
+}
+scenario "R19 702.107a outlast: its abilities lost in response, still a counter" {
+  battlefield A: "Salt Road Patrol", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: activate "Salt Road Patrol"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Salt Road Patrol"
+  run_to turn 1 end
+  assert pt "Salt Road Patrol" 2 2
+  assert tapped "Salt Road Patrol"
+}
+# "Activate only as a sorcery" isn't about casting spells: Vedalken Orrery doesn't help.
+scenario "R19 702.107a outlast: not in the opponent's turn, whatever has flash" {
+  battlefield A: "Salt Road Patrol", "Vedalken Orrery", 2 "Plains"
+  illegal turn 2 upkeep A: activate "Salt Road Patrol"
+  illegal turn 2 precombat_main A: activate "Salt Road Patrol"
+  run_to turn 2 end
+}
+scenario "R19 702.107a outlast: not during combat, but in the second main phase" {
+  battlefield A: "Salt Road Patrol", 2 "Plains"
+  illegal turn 1 begin_combat A: activate "Salt Road Patrol"
+  turn 1 postcombat_main A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 1
+}
+scenario "R19 702.107a outlast: untapped, it can outlast again the same turn" {
+  battlefield A: "Salt Road Patrol", "Seeker of Skybreak", 4 "Plains"
+  turn 1 A: activate "Salt Road Patrol"
+  turn 1 A: wait
+  turn 1 A: activate "Seeker of Skybreak" targeting "Salt Road Patrol"
+  turn 1 A: wait
+  turn 1 postcombat_main A: activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert counters "Salt Road Patrol" +1/+1 2
+}
+scenario "R19 702.107a outlast: a borrowed creature keeps the counter when it goes back" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  battlefield B: "Salt Road Patrol"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Salt Road Patrol"
+  turn 1 postcombat_main A: activate "Salt Road Patrol"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Salt Road Patrol"
+  assert counters "Salt Road Patrol" +1/+1 1
+}
+
+# ---- 702.108 Prowess ----
+
+# CR 613.4: the Frog's 1/1 is set in layer 7b, the bonus applies in 7c, whichever came first.
+scenario "R19 702.108a prowess: its abilities lost in response, the bonus still comes" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Monastery Swiftspear" in response to trigger "Monastery Swiftspear"
+  run_to turn 1 end
+  assert no_abilities "Monastery Swiftspear"
+  assert pt "Monastery Swiftspear" 2 2
+}
+scenario "R19 702.108a prowess: the spell that takes prowess away triggers it first" {
+  battlefield A: "Monastery Swiftspear", 2 "Island"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Monastery Swiftspear"
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 2 2
+}
+scenario "R19 702.108a prowess: the ability copied, +2/+2" {
+  battlefield A: "Monastery Swiftspear", "Strionic Resonator", 3 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Monastery Swiftspear"
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 3 4
+}
+# CR 702.40a, 707.10: storm's copies aren't cast.
+scenario "R19 702.108a prowess: storm copies don't count" {
+  battlefield A: "Monastery Swiftspear", 3 "Mountain"
+  hand A: "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert pt "Monastery Swiftspear" 3 4
+}
+# CR 715.3b: on the stack the Adventure has only its own characteristics: an instant.
+scenario "R19 702.108a prowess: an Adventure is a noncreature spell, its creature half isn't" {
+  battlefield A: "Monastery Swiftspear", 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 2 3
+  turn 1 A: cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Bonecrusher Giant"
+  assert pt "Monastery Swiftspear" 2 3
+}
+scenario "R19 702.108a prowess: a face-down spell is a creature spell, a Vehicle isn't" {
+  battlefield A: "Monastery Swiftspear", 5 "Mountain"
+  hand A: "Willbender", "Smuggler's Copter"
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 1 2
+  turn 1 A: cast "Smuggler's Copter"
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 2 3
+}
+# CR 702.140a: a mutating creature spell is a creature spell.
+scenario "R19 702.108a prowess: a creature cast for its mutate cost gives nothing" {
+  battlefield A: "Monastery Swiftspear", "Grizzly Bears", 4 "Island"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Monastery Swiftspear" 1 2
+}
+scenario "R19 702.108a prowess: cascade's spell is cast, the creature that cascades gives nothing" {
+  battlefield A: "Monastery Swiftspear", 3 "Mountain", "Forest"
+  library A: "Shock", 5 "Plains"
+  hand A: "Bloodbraid Elf"
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: player B
+  run_to turn 1 end
+  assert life B 18
+  assert pt "Monastery Swiftspear" 2 3
+}
+scenario "R19 702.108a prowess: suspending isn't casting, the suspended spell's casting is" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 end A: check pt "Monastery Swiftspear" 1 2
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert pt "Monastery Swiftspear" 2 3
+}
+scenario "R19 702.108a prowess: a flashback spell counts" {
+  battlefield A: "Monastery Swiftspear", 3 "Island"
+  graveyard A: "Think Twice"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 2 3
+}
+# CR 400.7: two abilities (Shock's and Cloudshift's) for an object that is gone.
+scenario "R19 702.108a prowess: blinked in response, the new object gets nothing" {
+  battlefield A: "Monastery Swiftspear", "Mountain", "Plains"
+  hand A: "Shock", "Cloudshift"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Cloudshift" targeting "Monastery Swiftspear" in response to trigger "Monastery Swiftspear"
+  run_to turn 1 end
+  assert graveyard A contains "Cloudshift"
+  assert pt "Monastery Swiftspear" 1 2
+}
+# CR 514.2: marked damage is removed and "until end of turn" effects end at the same time.
+scenario "R19 702.108a prowess: the bonus and the damage go together at cleanup" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main B: cast "Shock" targeting "Monastery Swiftspear"
+  turn 1 end A: check damage "Monastery Swiftspear" 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Monastery Swiftspear"
+  assert pt "Monastery Swiftspear" 1 2
+  assert damage "Monastery Swiftspear" 0
+}
+
+# ---- More corners ----
+
+scenario "R19 702.100a evolve: the newcomer made a 1/1 in response is no greater" {
+  battlefield A: "Experiment One", 5 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Panther Warriors"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Panther Warriors" in response to trigger "Experiment One"
+  run_to turn 1 postcombat_main
+  assert pt "Panther Warriors" 1 1
+  assert counters "Experiment One" +1/+1 0
+}
+# Last known information (CR 608.2h): the 6/3 died as a 1/-2, so neither number is greater than 1.
+scenario "R19 702.100a evolve: the newcomer shrunk to death is compared as it last was" {
+  battlefield A: "Experiment One", 5 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Panther Warriors"
+  hand B: "Dismember"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 precombat_main B: cast "Dismember" targeting "Panther Warriors" in response to trigger "Experiment One"
+  run_to turn 1 end
+  assert graveyard A contains "Panther Warriors"
+  assert counters "Experiment One" +1/+1 0
+}
+# As a copy of the 6/3 in response, it is itself 6/3, and nothing is greater.
+scenario "R19 702.100a evolve: itself a copy of the newcomer as the ability resolves" {
+  battlefield A: "Experiment One", 6 "Forest", 2 "Island"
+  hand A: "Panther Warriors", "Cytoshape"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 A: cast "Cytoshape" targeting "Experiment One" in response to trigger "Experiment One"
+  turn 1 A: choose "Panther Warriors"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Cytoshape"
+  assert counters "Experiment One" +1/+1 0
+}
+# CR 702.26d: phasing in isn't entering the battlefield.
+scenario "R19 702.100a evolve: a creature phasing in doesn't enter" {
+  battlefield A: "Experiment One", "Panther Warriors", "Island"
+  hand A: "Slip Out the Back"
+  turn 1 A: cast "Slip Out the Back" targeting "Panther Warriors"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Panther Warriors"
+  assert counters "Experiment One" +1/+1 0
+}
+scenario "R19 702.100a evolve: the ability countered" {
+  battlefield A: "Experiment One", 5 "Forest"
+  battlefield B: "Island"
+  hand A: "Panther Warriors"
+  hand B: "Stifle"
+  turn 1 A: cast "Panther Warriors"
+  turn 1 precombat_main B: cast "Stifle" targeting "Experiment One" in response to trigger "Experiment One"
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert counters "Experiment One" +1/+1 0
+}
+
+scenario "R19 702.101a extort: a spell cast in the opponent's turn counts" {
+  battlefield A: "Syndic of Tithes", "Mountain", "Plains"
+  hand A: "Lightning Bolt"
+  turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 16
+  assert life A 21
+}
+scenario "R19 702.101a extort: mana for creature spells only can't pay" {
+  battlefield A: "Syndic of Tithes", "Mountain", "Ancient Ziggurat"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 20
+}
+scenario "R19 702.101a extort: a fused split spell is one spell" {
+  battlefield A: "Syndic of Tithes", 3 "Island", 2 "Mountain", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 21
+}
+scenario "R19 702.101a extort: another player's gaining control of it doesn't move the ability" {
+  battlefield A: "Syndic of Tithes", "Mountain", "Plains"
+  battlefield B: 8 "Island", "Vedalken Orrery", "Plains"
+  hand A: "Lightning Bolt"
+  hand B: "Control Magic"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: cast "Control Magic" targeting "Syndic of Tithes" in response to trigger "Syndic of Tithes"
+  run_to turn 1 end
+  assert battlefield B contains "Syndic of Tithes"
+  assert life B 16
+  assert life A 21
+}
+
+# CR 702.40a counts spells cast: the fused spell is one, so one copy.
+scenario "R19 702.102b fuse: for storm the fused spell is one spell" {
+  battlefield A: 3 "Island", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn", "Grapeshot"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+scenario "R19 702.102d fuse: Twincast copies both halves" {
+  battlefield A: 8 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Turn // Burn", "Twincast"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  turn 1 A: cast "Twincast" targeting "Turn // Burn" in response to "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert pt "Hill Giant" 0 1
+}
+# The card goes back whole, and fuse applies in the hand again.
+scenario "R19 702.102a fuse: returned to hand by Remand, it can be fused again" {
+  battlefield A: 6 "Island", 4 "Mountain"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Turn // Burn"
+  hand B: "Remand"
+  turn 1 precombat_main A: cast "Turn // Burn" targeting "Hill Giant", player B
+  turn 1 precombat_main B: cast "Remand" targeting "Turn // Burn" in response to "Turn // Burn"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check life B 20
+  turn 1 postcombat_main A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 1 end
+  assert graveyard B contains "Remand"
+  assert life B 18
+  assert pt "Hill Giant" 0 1
+}
+
+# CR 202.3, 118.9c: the mana value comes from the mana cost {2}{U}, not from the bestow cost paid.
+scenario "R19 702.103a bestow: the mana value is the mana cost's, 3" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Nimbus Naiad"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  illegal turn 1 precombat_main B: cast "Disdainful Stroke" targeting "Nimbus Naiad" in response to "Nimbus Naiad"
+  run_to turn 1 end
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+}
+scenario "R19 702.103b bestow: enchant creature, so another bestowed Aura is no target" {
+  battlefield A: "Nyxborn Shieldmate", "Baleful Eidolon", 10 "Swamp"
+  battlefield A: 5 "Island"
+  hand A: "Nimbus Naiad", "Nyxborn Eidolon"
+  turn 1 precombat_main A: cast "Nyxborn Eidolon" bestowed targeting "Baleful Eidolon"
+  illegal turn 1 postcombat_main A: cast "Nimbus Naiad" bestowed targeting "Nyxborn Eidolon"
+  run_to turn 1 end
+  assert attached "Nyxborn Eidolon" to "Baleful Eidolon"
+}
+# 702.103e: illegal because of protection gained in response, not because it is gone.
+scenario "R19 702.103e bestow: its target protected in response, it resolves as a creature" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Nimbus Naiad"
+  hand B: "Gods Willing"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Gods Willing" targeting "Grizzly Bears" in response to "Nimbus Naiad"
+  turn 1 precombat_main B: choose blue
+  run_to turn 1 end
+  assert battlefield A contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert pt "Grizzly Bears" 2 2
+}
+# Shroud stops targeting, not an Aura already attached (CR 702.18a).
+scenario "R19 702.103f bestow: shroud gained later doesn't unattach it" {
+  battlefield A: "Grizzly Bears", "Lightning Greaves", 5 "Island"
+  hand A: "Nimbus Naiad"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Lightning Greaves" to "Grizzly Bears"
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+}
+# It becomes a creature during combat, but it wasn't declared as an attacker (CR 508.1).
+scenario "R19 702.103f bestow: the attacker gone, the new creature isn't attacking" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Island"
+  hand A: "Nimbus Naiad"
+  hand B: "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Nimbus Naiad" creature
+  assert untapped "Nimbus Naiad"
+  assert life B 20
+}
+# "That permanent ... gains haste": it still has it as the creature it becomes.
+scenario "R19 702.103f bestow: borrowed with Zealous Conscripts, it attacks once unattached" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: 5 "Mountain", "Island"
+  hand A: "Nimbus Naiad"
+  hand B: "Zealous Conscripts", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Nimbus Naiad"
+  turn 2 B: wait
+  turn 2 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 2 B: attack "Nimbus Naiad"
+  run_to turn 3 upkeep
+  assert life A 18
+  assert battlefield A contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+}
+# Once it has ceased to be bestowed nothing makes it an Aura again; it can itself be enchanted by another.
+scenario "R19 702.103f bestow: unattached, it can carry another bestowed Aura" {
+  battlefield A: "Grizzly Bears", 6 "Island", 5 "Swamp"
+  hand A: "Nimbus Naiad", "Nyxborn Eidolon", "Unsummon"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Nyxborn Eidolon" bestowed targeting "Nimbus Naiad"
+  run_to turn 1 end
+  assert attached "Nyxborn Eidolon" to "Nimbus Naiad"
+  assert pt "Nimbus Naiad" 4 3
+}
+scenario "R19 702.103f bestow: all creatures put into libraries, the Aura isn't one of them" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: 5 "Plains"
+  hand A: "Nimbus Naiad"
+  hand B: "Hallowed Burial"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 2 B: cast "Hallowed Burial"
+  run_to turn 2 end
+  assert library A contains "Grizzly Bears"
+  assert battlefield A contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+}
+
+# CR 603.3d: the target isn't optional; with nothing else there it is one of its controller's own lands.
+scenario "R19 702.104b tribute: Nessian Demolok must target a noncreature permanent, even yours" {
+  battlefield A: 5 "Forest"
+  hand A: "Nessian Demolok"
+  turn 1 A: cast "Nessian Demolok"
+  turn 1 B: decline "Nessian Demolok"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Forest"
+}
+scenario "R19 702.104b tribute: the Siren gone, the creature stays taken" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Siren of the Fanged Coast", "Unsummon"
+  turn 1 A: cast "Siren of the Fanged Coast"
+  turn 1 B: decline "Siren of the Fanged Coast"
+  turn 1 A: trigger "Siren of the Fanged Coast" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Siren of the Fanged Coast"
+  run_to turn 2 end
+  assert hand A contains "Siren of the Fanged Coast"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "R19 702.104b tribute: its abilities lost in response, the ability still resolves" {
+  battlefield A: 5 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Snake of the Golden Grove"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: decline "Snake of the Golden Grove"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Snake of the Golden Grove" in response to trigger "Snake of the Golden Grove"
+  run_to turn 1 postcombat_main
+  assert pt "Snake of the Golden Grove" 1 1
+  assert life A 24
+}
+
+scenario "R19 702.105a dethrone: the counter comes before damage" {
+  battlefield A: "Grenzo's Cutthroat"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Grenzo's Cutthroat"
+  turn 1 B: block "Grenzo's Cutthroat" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Grenzo's Cutthroat" 2 2
+}
+scenario "R19 702.105b dethrone: Dack's Duplicate's own and Marchesa's" {
+  battlefield A: "Marchesa, the Black Rose", "Grizzly Bears", 4 "Volcanic Island"
+  hand A: "Dack's Duplicate"
+  turn 1 A: cast "Dack's Duplicate"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Grizzly Bears" +1/+1 1
+  assert counters newest A "Grizzly Bears" +1/+1 2
+  assert life B 13
+}
+scenario "R19 702.105a dethrone: Doubling Season, two counters" {
+  battlefield A: "Treasonous Ogre", "Doubling Season"
+  turn 1 A: attack "Treasonous Ogre"
+  run_to turn 1 postcombat_main
+  assert counters "Treasonous Ogre" +1/+1 2
+}
+scenario "R19 702.105a dethrone: blinked in response, the new object gets nothing" {
+  battlefield A: "Treasonous Ogre", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Treasonous Ogre"
+  turn 1 declare_attackers A: cast "Cloudshift" targeting "Treasonous Ogre" in response to trigger "Treasonous Ogre"
+  run_to turn 1 postcombat_main
+  assert counters "Treasonous Ogre" +1/+1 0
+  assert life B 20
+}
+
+scenario "R19 702.107a outlast: the ability countered, its cost stays paid" {
+  battlefield A: "Salt Road Patrol", 2 "Plains"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Salt Road Patrol"
+  turn 1 precombat_main B: cast "Stifle" targeting "Salt Road Patrol"
+  run_to turn 1 end
+  assert tapped "Salt Road Patrol"
+  assert tapped all "Plains"
+  assert counters "Salt Road Patrol" +1/+1 0
+}
+# "Activate only as a sorcery" (CR 602.5d): the stack has to be empty.
+scenario "R19 702.107a outlast: not with a spell on the stack" {
+  battlefield A: "Salt Road Patrol", 2 "Plains", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: check cannot_activate "Salt Road Patrol"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R19 702.108a prowess: a planeswalker, a battle and a kindred enchantment are noncreature spells" {
+  battlefield A: "Monastery Swiftspear", 3 "Island", 4 "Forest", 2 "Swamp"
+  hand A: "Jace Beleren", "Invasion of Zendikar", "Prowess of the Fair"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 2 3
+  turn 1 A: cast "Prowess of the Fair"
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 3 4
+  turn 1 A: cast "Invasion of Zendikar"
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 4 5
+}
+# The Bears became Swiftspears only as Mirrorweave resolved: one bonus for the Swiftspear, then one each for Shock.
+scenario "R19 702.108a prowess: creatures that become Swiftspears miss the spell that did it" {
+  battlefield A: "Monastery Swiftspear", "Grizzly Bears", 4 "Plains", "Mountain"
+  hand A: "Mirrorweave", "Shock"
+  turn 1 A: cast "Mirrorweave" targeting "Monastery Swiftspear"
+  turn 1 A: wait
+  turn 1 A: check pt oldest A "Monastery Swiftspear" 2 3
+  turn 1 A: check pt newest A "Monastery Swiftspear" 1 2
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert pt oldest A "Monastery Swiftspear" 3 4
+  assert pt newest A "Monastery Swiftspear" 2 3
+}
+scenario "R19 702.108a prowess: a stolen Swiftspear sees its new controller's spells after the theft" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Monastery Swiftspear"
+  hand A: "Act of Treason", "Shock"
+  turn 1 A: cast "Act of Treason" targeting "Monastery Swiftspear"
+  turn 1 A: wait
+  turn 1 A: check pt "Monastery Swiftspear" 1 2
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert pt "Monastery Swiftspear" 2 3
+}
+scenario "R19 702.108a prowess: in the opponent's turn too, until that turn's end" {
+  battlefield A: "Monastery Swiftspear", "Mountain"
+  hand A: "Shock"
+  turn 2 upkeep A: cast "Shock" targeting player B
+  turn 2 end A: check pt "Monastery Swiftspear" 2 3
+  run_to turn 3 upkeep
+  assert pt "Monastery Swiftspear" 1 2
+}
+# CR 118.9a: only one alternative cost; Omniscience's and bestow's can't be combined.
+scenario "R19 702.103a bestow: not without paying its mana cost" {
+  battlefield A: "Grizzly Bears", "Omniscience"
+  hand A: "Nimbus Naiad"
+  illegal turn 1 precombat_main A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Nimbus Naiad" free
+  run_to turn 1 end
+  assert is "Nimbus Naiad" creature
+}
+scenario "R19 702.103f bestow: unattached, it is a creature a Clone can copy" {
+  battlefield A: "Grizzly Bears", 10 "Island"
+  hand A: "Nimbus Naiad", "Unsummon", "Clone"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy "Nimbus Naiad"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Nimbus Naiad"
+  assert is newest A "Nimbus Naiad" creature
+  assert has newest A "Nimbus Naiad" flying
+}
+# As an Aura it isn't one: with no creature on the battlefield but the Bears, those are all a Clone can be.
+scenario "R19 702.103b bestow: a Clone can't copy the Aura" {
+  battlefield A: "Grizzly Bears", 9 "Island"
+  hand A: "Nimbus Naiad", "Clone"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Clone"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Nimbus Naiad"
+  assert battlefield A contains 2 "Grizzly Bears"
+}

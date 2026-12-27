@@ -1,0 +1,150 @@
+# CR 303.4f-g: an Aura entering the battlefield attached, other than by
+# resolving, "becomes attached" (Siona, Captain of the Pyleas's ruling), and
+# one with nothing to enchant doesn't enter. CR 303.7a, 613.7e: of two Roles
+# the one attached last stays.
+
+# CR 303.4g: Copy Enchantment resolving as a copy of an Aura that could enchant nothing: put into the graveyard instead of
+# entering the battlefield, so its enters ability doesn't trigger.
+scenario "303.4g Copy Enchantment as Twisted Embrace with nothing to enchant never enters" {
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Swamp", "Hill Giant", "Craw Wurm"
+  hand A: "Copy Enchantment"
+  hand B: "Twisted Embrace"
+  start turn 2 B
+  battlefield A: "Raging Goblin"
+  turn 2 B: cast "Twisted Embrace" targeting "Craw Wurm"
+  turn 3 A: cast "Copy Enchantment"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert graveyard A contains "Copy Enchantment"
+  # "destroy target creature an opponent controls" never triggered
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+# CR 303.4f: the token copy of a Curse can't be put on a player with protection from it (Runed Halo).
+scenario "303.4f Mythos of Illuna's copy of a Curse can't enchant the player with Runed Halo" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Curse of the Bloody Tome", "Mythos of Illuna"
+  hand B: "Runed Halo"
+  turn 1 A: cast "Curse of the Bloody Tome" targeting player A
+  turn 2 B: cast "Runed Halo"
+  turn 2 B: choose "Curse of the Bloody Tome"
+  turn 3 A: cast "Mythos of Illuna" targeting "Curse of the Bloody Tome"
+  illegal turn 3 A: choose "player B"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Curse of the Bloody Tome"
+}
+
+# CR 303.7a, 613.7e: an Aura gets a new timestamp as it becomes attached, so the older Role, moved, is the newer one.
+scenario "303.7a an older Role moved onto a creature replaces the newer Role there" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Monster" on "Grizzly Bears", "Royal" on "Hill Giant", "Island"
+  hand A: "Enchantment Alteration"
+  turn 1 A: cast "Enchantment Alteration" targeting "Monster"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Royal"
+  assert attached "Monster" to "Hill Giant"
+  assert has "Hill Giant" trample
+}
+
+# Siona's ruling: her last ability triggers "whenever an Aura enters the battlefield attached to a creature you control".
+# CR 303.4f: an Aura put onto the battlefield by Replenish enters attached.
+scenario "303.4f Replenish: an Aura entering attached becomes attached (Bramble Elemental)" {
+  battlefield A: 4 "Plains", "Bramble Elemental"
+  hand A: "Replenish"
+  graveyard A: "Holy Strength"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Bramble Elemental"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "303.4f Copy Enchantment as an Aura entering attached (Bramble Elemental)" {
+  battlefield A: 3 "Island", "Bramble Elemental"
+  battlefield B: "Hill Giant", "Holy Strength" on "Hill Giant"
+  hand A: "Copy Enchantment"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: choose "Bramble Elemental"
+  run_to turn 1 postcombat_main
+  assert attached A "Holy Strength" to "Bramble Elemental"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "303.4f a token copy of an Aura entering attached (Bramble Elemental)" {
+  battlefield A: 4 "Island", "Bramble Elemental"
+  battlefield B: "Hill Giant", "Holy Strength" on "Hill Giant"
+  hand A: "Mythos of Illuna"
+  turn 1 A: cast "Mythos of Illuna" targeting "Holy Strength"
+  turn 1 A: choose "Bramble Elemental"
+  run_to turn 1 postcombat_main
+  assert attached A "Holy Strength" to "Bramble Elemental"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "303.4f Storm Herald's Aura entering attached (Bramble Elemental)" {
+  battlefield A: 3 "Mountain", "Bramble Elemental"
+  hand A: "Storm Herald"
+  graveyard A: "Holy Strength"
+  turn 1 A: cast "Storm Herald"
+  turn 1 A: choose "Holy Strength"
+  turn 1 A: choose "Bramble Elemental"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Bramble Elemental"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "303.4f Sovereigns of Lost Alara's Aura entering attached (Bramble Elemental)" {
+  battlefield A: "Sovereigns of Lost Alara", "Bramble Elemental"
+  library A: "Plains", "Holy Strength", 5 "Plains"
+  turn 1 A: attack "Bramble Elemental"
+  turn 1 declare_attackers A: choose "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Bramble Elemental"
+  assert battlefield A contains 2 "Saproling"
+}
+
+# Several Auras at once: one trigger for each.
+scenario "303.4f Replenish with two Auras for Brood Keeper: two Dragons" {
+  battlefield A: 4 "Plains", "Brood Keeper"
+  hand A: "Replenish"
+  graveyard A: "Holy Strength", "Unholy Strength"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert pt "Brood Keeper" 5 6
+  assert battlefield A contains 2 "Dragon"
+}
+
+# "becomes attached to a nonland permanent an opponent controls": Eriette, an Aura returned by Starfield of Nyx.
+scenario "303.4f Eriette, the Beguiler: an Aura entering attached by Starfield of Nyx takes the creature" {
+  battlefield A: "Starfield of Nyx", "Eriette, the Beguiler"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Pacifism"
+  start turn 3 A
+  turn 3 upkeep A: choose "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert attached "Pacifism" to "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "303.7a Aura Graft: an opponent's older Role moved onto a creature with its new controller's newer Role" {
+  battlefield A: "Grizzly Bears", "Monster" on "Grizzly Bears"
+  battlefield B: 2 "Island", "Hill Giant", "Royal" on "Hill Giant"
+  hand B: "Aura Graft"
+  start turn 2 B
+  turn 2 B: cast "Aura Graft" targeting "Monster"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Monster"
+  assert battlefield B lacks "Royal"
+}
+
+# Siona's ruling itself.
+scenario "303.4f Siona: an Aura returned by Replenish makes a Human Soldier" {
+  battlefield A: 4 "Plains", "Siona, Captain of the Pyleas"
+  hand A: "Replenish"
+  graveyard A: "Holy Strength"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Siona, Captain of the Pyleas"
+  assert battlefield A contains 1 "Human Soldier"
+}

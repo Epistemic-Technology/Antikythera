@@ -771,6 +771,22 @@ impl GameState {
                 .any(|(f, src, who, a)| *a == attacker && self.fits_now(f, *src, *who, blocker))
     }
 
+    /// CR 702.28b: shadow blocks and is blocked only by shadow, unless the
+    /// blocker `b` may block `a` as though it had shadow. One that blocks it
+    /// as though it didn't have shadow can't if it has shadow itself
+    /// (Aetherflame Wall's ruling).
+    fn shadow_allows(&self, a: &Characteristics, b: &Characteristics) -> bool {
+        match (a.has(Keyword::Shadow), b.has(Keyword::Shadow)) {
+            (false, shadow) => !shadow,
+            (true, false) => {
+                self.has_block_rule(b, |r| matches!(r, BlockRule::BlocksShadow { .. }))
+            }
+            (true, true) => {
+                !self.has_block_rule(b, |r| matches!(r, BlockRule::BlocksShadow { had: false }))
+            }
+        }
+    }
+
     /// Evasion: flying (CR 702.9b).
     pub(super) fn can_block(&self, blocker: ObjId, attacker: ObjId) -> bool {
         let (Some(b), Some(a)) = (
@@ -801,10 +817,10 @@ impl GameState {
         // CR 702.16e: can't be blocked by creatures with the quality.
         if a.protected_from(
             &b,
-            self.objects[blocker].controller != self.objects[attacker].controller,
+            self.protection_opposes(&a, attacker, self.objects[blocker].controller),
             &self.pool,
             false,
-            0,
+            || self.mana_value(&self.objects[blocker]),
         ) || self.cast_this_turn_protected(&a, blocker)
         {
             return false;
@@ -820,12 +836,7 @@ impl GameState {
         }
         if a.keywords.intersects(crate::card::KeywordSet::EVASION) || b.has(Keyword::Shadow) {
             let artifact = b.types.contains(crate::card::CardType::Artifact);
-            // CR 702.28b: shadow blocks and is blocked only by shadow,
-            // unless the blocker may block it as though it had shadow.
-            if a.has(Keyword::Shadow) != b.has(Keyword::Shadow)
-                && !(a.has(Keyword::Shadow)
-                    && self.has_block_rule(&b, |r| matches!(r, BlockRule::BlocksShadow { .. })))
-            {
+            if !self.shadow_allows(&a, &b) {
                 return false;
             }
             // CR 702.36b
@@ -1532,8 +1543,17 @@ impl GameState {
             }
         }
         if !set.is_empty() {
-            let n = u32::try_from(set.len()).unwrap_or(u32::MAX);
-            self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
+            // "each creature you attacked with this turn": a creature that
+            // attacks in a second combat counts once (Windbrisk Heights's
+            // ruling).
+            let n = set
+                .iter()
+                .filter(|(id, _)| !self.attackers_this_turn.contains(id))
+                .count();
+            if n > 0 {
+                let n = u32::try_from(n).unwrap_or(u32::MAX);
+                self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
+            }
         }
         let mut attackers = Vec::new();
         let costs: SmallVec<[ObjId; 2]> = if self.attack_cost_cards > 0 {
@@ -1636,6 +1656,8 @@ impl GameState {
     /// The attackers are declared (CR 508.1): their "attacks" triggers,
     /// then priority.
     pub(super) fn announce_attackers(&mut self) {
+        // What is attacked, and as what (`CombatState::attacked`).
+        self.drop_noncreatures_from_combat();
         let events: SmallVec<[(ObjId, Target); 4]> = self
             .combat
             .as_ref()
@@ -1719,16 +1741,50 @@ impl GameState {
         if other { self.opponent(own) } else { own }
     }
 
+    /// Whether a creature put onto the battlefield attacking `at` would be
+    /// attacking it (CR 506.3c, 508.4a): a player the active player
+    /// attacks, a planeswalker such a player controls, or a battle one
+    /// protects, on the battlefield now.
+    pub(super) fn entering_can_attack(&self, at: Target) -> bool {
+        let foe = |p: PlayerId| p != self.active_player && self.players_in_game().any(|q| q == p);
+        let id = match at {
+            Target::Player(p) => return foe(p),
+            Target::Object(id) => id,
+        };
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Battlefield) else {
+            return false;
+        };
+        self.characteristics(id).is_some_and(|c| {
+            c.is_planeswalker() && foe(o.controller)
+                || c.is_battle() && self.protector(id).is_some_and(foe)
+        })
+    }
+
+    /// What a creature entering attacking attacks unless its controller
+    /// chooses otherwise (CR 508.4): `like` (what the source of the effect
+    /// attacks) if it still can be, else the defending player.
+    pub(super) fn entering_default(&self, like: Option<Target>) -> Target {
+        like.filter(|t| self.entering_can_attack(*t))
+            .unwrap_or_else(|| Target::Player(self.opponent(self.active_player)))
+    }
+
     /// A creature put onto the battlefield attacking (CR 506.3a): it was
     /// never declared as an attacker, so "whenever ... attacks" doesn't
     /// see it (CR 508.4); after blockers are declared it is unblocked.
+    /// It isn't attacking if it isn't a creature or is a battle too (CR
+    /// 506.3a, 506.3f), if its controller isn't the attacking player (CR
+    /// 506.3b), or if what it would attack can't be (CR 506.3c, 508.4a).
     pub(super) fn enter_attacking(&mut self, id: ObjId, target: Target) {
-        let Some(c) = self.combat.as_mut() else {
+        let able = self.combat.is_some()
+            && self.is_fighting_creature(id)
+            && self.objects[id].controller == self.active_player
+            && self.entering_can_attack(target);
+        let Some(c) = self.combat.as_mut().filter(|_| able) else {
             return;
         };
         // Two effects may each say it enters attacking (Hanweir
         // Garrison's tokens under Kira Nerys, Firebrand).
-        if !self.objects.contains_key(id) || c.attackers.iter().any(|a| a.id == id) {
+        if c.attackers.iter().any(|a| a.id == id) {
             return;
         }
         c.attackers.push(Attacker {
@@ -2316,6 +2372,7 @@ impl GameState {
             self.deal_damage(source, target, amount, true);
         }
         self.damage_ahead.clear();
+        self.combat_redirects.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }

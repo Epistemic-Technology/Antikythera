@@ -442,13 +442,16 @@ impl GameState {
             life: self.spell_life_at(spell, x),
             ..Held::default()
         };
+        // The attacker sneak returns isn't the additional cost's.
+        let mut chosen = chosen;
+        if o.alt == AltCast::Sneak {
+            held.leaving.extend(chosen.0.take());
+        }
         let main = self.chosen_cost_of(spell);
-        // Beside a granted cost, or the discard of retrace or jump-start,
-        // the additional cost's too (CR 118.9d).
-        let own = matches!(
-            o.alt,
-            AltCast::Granted | AltCast::Retrace | AltCast::JumpStart
-        )
+        // Beside a granted cost, the discard of retrace or jump-start, or
+        // the creature beamed up, the additional cost's too (CR 118.9d).
+        let own = (o.alt == AltCast::Granted
+            || super::grants::granted_way_additional(o.alt).is_some())
         .then(|| self.own_additional_of(spell).clone())
         .filter(|c| *c != main);
         let rider = self
@@ -782,51 +785,6 @@ impl GameState {
     ) -> Vec<ObjId> {
         let spares = |c: &ObjId| Self::grave_kept(parts, &[*c]).is_some();
         cands.iter().copied().filter(spares).collect()
-    }
-
-    /// CR 702.138a: exile the `n` other cards escape asks for, each the
-    /// caster's choice (unanswered, the oldest), leaving those the spell's
-    /// own costs exile too (Corpse Lunge's creature card).
-    pub(in crate::engine) fn pay_escape_exile(&mut self, p: PlayerId, spell: ObjId, n: usize) {
-        let def = std::sync::Arc::clone(&self.pool);
-        let def = def.get(self.objects[spell].def);
-        let mut parts = self.grave_parts(p, spell, def, AltCast::None, self.x_of(spell));
-        parts.retain(|(_, cards)| !cards.is_empty());
-        if parts.is_empty() || Self::grave_kept(&parts, &[]).is_none() {
-            let cands = self.graveyard_no_tokens(p);
-            for id in self.choose_cost_picks(p, cands, n, None, false) {
-                self.move_object(id, Zone::Exile, true);
-            }
-            return;
-        }
-        for left in (1..=n).rev() {
-            for (_, cards) in &mut parts {
-                cards.retain(|c| self.player(p).graveyard.contains(c));
-            }
-            let all = self.graveyard_no_tokens(p);
-            let cands = Self::grave_spared(&parts, &all);
-            // With no more than are needed, nothing is asked.
-            let kept = parts.iter().map(|(n, _)| n).sum::<usize>();
-            let first = (all.len() <= left + kept)
-                .then(|| cands.first().copied())
-                .flatten();
-            for id in self.choose_cost_picks(p, cands, 1, first, false) {
-                self.move_object(id, Zone::Exile, true);
-            }
-        }
-    }
-
-    /// How many cards retrace's or jump-start's discard takes from the hand
-    /// beside `spell`'s own costs.
-    pub(in crate::engine) fn rider_discards(&self, spell: ObjId) -> usize {
-        let way = super::grants::granted_way_additional(self.objects[spell].alt)
-            .map_or(0, |c| c.discard as usize);
-        let rider = self
-            .grave_cast_spells
-            .iter()
-            .find(|(s, _)| *s == spell)
-            .map_or(0, |(_, r)| r.cost().discard as usize);
-        way + rider
     }
 
     /// Whether `id` is a card in a hand with a mana ability that exiles it

@@ -1,0 +1,45 @@
+# CR 105.3, 405.4: "target blue spell" is judged by the color the spell has on the stack.
+
+# CR 405.4, 105.3, 613: "target blue spell" is judged by the spell's color on the stack.
+scenario "405.4 a blue spell made white can't be countered as a blue spell" {
+  battlefield A: 3 "Island", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Horned Turtle", "Purelace"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Horned Turtle"
+  turn 1 A: cast "Purelace" targeting "Horned Turtle"
+  turn 1 B: wait one
+  turn 1 B: check stack top "Horned Turtle"
+  turn 1 B: check cannot_cast "Red Elemental Blast"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Horned Turtle"
+}
+
+# CR 608.2b: made white in response, the target is illegal: the Blast does nothing.
+scenario "405.4 a blue spell made white in response to the Blast isn't countered" {
+  battlefield A: 3 "Island", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Horned Turtle", "Purelace"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Horned Turtle"
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Horned Turtle"
+  turn 1 A: cast "Purelace" targeting "Horned Turtle" in response to "Red Elemental Blast"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Horned Turtle"
+}
+
+scenario "405.4 a red spell made blue is countered as a blue spell" {
+  battlefield A: "Mountain", "Island"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Thoughtlace"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Thoughtlace" targeting "Shock"
+  turn 1 B: wait one
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Shock"
+  run_to turn 1 begin_combat
+  assert life B 20
+}

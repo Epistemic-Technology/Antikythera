@@ -1,0 +1,17 @@
+# Epic (CR 702.50a): the copy it makes at each upkeep has no epic, and neither
+# does a copy of that copy (CR 707.2).
+
+scenario "702.50a the copy has no epic: an opponent who copies the copy may go on casting" {
+  # "copy this spell except for its epic ability"; CR 707.2: Twincast copies the copy, which has no epic.
+  battlefield A: 8 "Forest"
+  battlefield B: 2 "Island", "Mountain"
+  hand A: "Endless Swarm", 2 "Plains"
+  hand B: "Twincast", "Shock"
+  turn 1 A: cast "Endless Swarm"
+  turn 3 upkeep B: wait one
+  turn 3 upkeep B: cast "Twincast" targeting "Endless Swarm" in response to "Endless Swarm"
+  turn 4 B: check can_cast "Shock"
+  run_to turn 4 begin_combat
+  # B's copy resolved with Shock and turn 2's draw in hand; nothing more at B's own upkeep.
+  assert battlefield B contains 2 "Snake"
+}

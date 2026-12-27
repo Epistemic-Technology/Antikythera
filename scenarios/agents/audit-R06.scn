@@ -1,0 +1,1282 @@
+scenario "R06 701.63a a creature that changed controller in response endures for its new controller" {
+  # "that permanent's controller creates an N/N white Spirit creature token unless they put N +1/+1 counters"
+  battlefield A: 3 "Swamp"
+  battlefield B: 4 "Mountain"
+  hand A: "Kin-Tree Nurturer"
+  hand B: "Blind with Anger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kin-Tree Nurturer"
+  turn 1 B: cast "Blind with Anger" targeting "Kin-Tree Nurturer" in response to trigger "Kin-Tree Nurturer"
+  turn 1 B: choose "2"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Spirit"
+  assert battlefield A lacks "Spirit"
+  assert counters "Kin-Tree Nurturer" +1/+1 0
+}
+
+scenario "R06 701.63a stolen in response and then killed: the last controller creates the Spirit" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 5 "Mountain"
+  hand A: "Kin-Tree Nurturer"
+  hand B: "Blind with Anger", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kin-Tree Nurturer"
+  turn 1 B: cast "Blind with Anger" targeting "Kin-Tree Nurturer" in response to trigger "Kin-Tree Nurturer"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Kin-Tree Nurturer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kin-Tree Nurturer"
+  assert battlefield B contains "Spirit"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R06 701.63a an opponent's Vorinclex halves the counters, and no Spirit makes up for it" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Dusyut Earthcarver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert counters "Dusyut Earthcarver" +1/+1 1
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R06 701.63a Doubling Season: two N/N Spirits" {
+  battlefield A: 6 "Forest", "Doubling Season"
+  hand A: "Dusyut Earthcarver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Spirit"
+  assert pt all "Spirit" 3 3
+}
+
+scenario "R06 701.63b X = 0: endure 0 offers nothing and does nothing" {
+  battlefield A: "Swamp", "Krumar Initiate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krumar Initiate" x 0
+  run_to turn 1 begin_combat
+  assert tapped "Krumar Initiate"
+  assert life A 20
+  assert battlefield A lacks "Spirit"
+  assert counters "Krumar Initiate" +1/+1 0
+}
+
+scenario "R06 701.63a triggered twice (Panharmonicon), each endure is its own choice" {
+  battlefield A: 3 "Swamp", "Panharmonicon"
+  hand A: "Kin-Tree Nurturer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kin-Tree Nurturer"
+  turn 1 A: choose "2"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+  assert counters "Kin-Tree Nurturer" +1/+1 1
+}
+
+scenario "R06 701.63a a copy of the endure ability is about the same creature" {
+  battlefield A: 5 "Swamp", "Strionic Resonator"
+  hand A: "Kin-Tree Nurturer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kin-Tree Nurturer"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Kin-Tree Nurturer"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert counters "Kin-Tree Nurturer" +1/+1 2
+}
+
+scenario "R06 701.63a a permanent that stopped being a creature may still get the counters" {
+  # Dusyut Earthcarver's ruling: "If a noncreature permanent is instructed to endure, the effect is the same."
+  battlefield A: 6 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Dusyut Earthcarver"
+  hand B: "Sugar Coat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  turn 1 B: cast "Sugar Coat" targeting "Dusyut Earthcarver" in response to trigger "Dusyut Earthcarver"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert is not "Dusyut Earthcarver" creature
+  assert counters "Dusyut Earthcarver" +1/+1 3
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R06 701.63a phased out in response: no counters can be put, so a Spirit" {
+  # CR 702.26b: a phased-out permanent is treated as though it does not exist.
+  battlefield A: 6 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Dusyut Earthcarver"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  turn 1 B: cast "Reality Ripple" targeting "Dusyut Earthcarver" in response to trigger "Dusyut Earthcarver"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Spirit"
+  assert pt "Spirit" 3 3
+  assert counters "Dusyut Earthcarver" +1/+1 0
+}
+
+scenario "R06 701.63a blinked in response, the new object gets nothing from the first ability" {
+  battlefield A: 7 "Plains", 2 "Swamp"
+  hand A: "Kin-Tree Nurturer", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kin-Tree Nurturer"
+  turn 1 A: cast "Cloudshift" targeting "Kin-Tree Nurturer" in response to trigger "Kin-Tree Nurturer"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert counters "Kin-Tree Nurturer" +1/+1 1
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "R06 701.63a Anafenza dying together with another creature still endures: a Spirit" {
+  battlefield A: "Anafenza, Unyielding Lineage", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Anafenza, Unyielding Lineage"
+  assert battlefield A contains 1 "Spirit"
+  assert pt "Spirit" 2 2
+}
+
+scenario "R06 701.63a Solemnity: the counters can't be chosen" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Solemnity"
+  hand A: "Dusyut Earthcarver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Spirit"
+}
+
+scenario "R06 701.62b with an empty library the trigger still goes on the stack" {
+  # "triggers after the process ... is complete, even if some or all of those actions were impossible."
+  battlefield A: 2 "Forest", "Paranormal Analyst"
+  battlefield B: 2 "Island"
+  hand A: "Manifest Dread"
+  hand B: "Trickbind"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  turn 1 B: cast "Trickbind" targeting "Paranormal Analyst" in response to trigger "Paranormal Analyst"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Trickbind"
+  assert not game_over
+}
+
+scenario "R06 701.62a Containment Priest exiles the manifested card, and the Equipment stays unattached" {
+  battlefield A: 5 "Forest", "Containment Priest"
+  hand A: "Dissection Tools"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Tools"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "face-down creature"
+  assert exile A contains "Grizzly Bears"
+  assert face_up "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert pt "Containment Priest" 2 2
+}
+
+scenario "R06 701.62a an opponent's Leyline of the Void exiles the other card: nothing for the Analyst" {
+  battlefield A: 2 "Forest", "Paranormal Analyst"
+  battlefield B: "Leyline of the Void"
+  hand A: "Manifest Dread"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "face-down creature"
+  assert exile A contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "R06 701.62a only its controller knows what was manifested; the other card is public" {
+  battlefield A: 2 "Forest"
+  hand A: "Manifest Dread"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R06 701.62a Valgavoth's Onslaught: the second time looks at the next two cards" {
+  battlefield A: 5 "Forest"
+  hand A: "Valgavoth's Onslaught"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Valgavoth's Onslaught" x 2
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all "face-down creature" 4 4
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert library A contains "Shock"
+}
+
+scenario "R06 701.62a Curator Beastie: the manifested creature is colorless and enters with two counters" {
+  battlefield A: 2 "Forest", "Curator Beastie"
+  hand A: "Manifest Dread"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  run_to turn 1 begin_combat
+  assert counters "face-down creature" +1/+1 2
+}
+
+scenario "R06 701.62a an opponent's Authority of the Consuls: the manifested creature enters tapped" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Authority of the Consuls"
+  hand A: "Manifest Dread"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  run_to turn 1 begin_combat
+  assert tapped "face-down creature"
+  assert life B 21
+}
+
+scenario "R06 701.58f the card that couldn't be cloaked is drawn and played as itself" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Cryptic Coat"
+  library A: "Forest", "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cryptic Coat"
+  turn 3 A: play "Forest"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Forest"
+}
+
+scenario "R06 701.40 the creature card Soul Summons couldn't manifest under the Cage is drawn and cast as itself" {
+  battlefield A: 2 "Plains", 2 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Soul Summons"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+  assert is "Grizzly Bears" green
+}
+
+scenario "R06 701.58f the Cage says nothing of hands: Vannifar cloaks a card from the hand" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R06 701.58f Weathered Runestone: a land card would enter as a nonland permanent, so it isn't cloaked" {
+  battlefield A: 3 "Island"
+  battlefield B: "Weathered Runestone"
+  hand A: "Cryptic Coat"
+  library A: "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cryptic Coat"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "face-down creature"
+  assert library A count 2
+}
+
+scenario "R06 701.58a a cloaked permanent has mana value 0 whatever the card" {
+  # Ratchet Bomb with no counters: "Destroy each nonland permanent with mana value equal to ..." 0.
+  battlefield A: 4 "Forest"
+  battlefield B: "Ratchet Bomb", "Hill Giant"
+  hand A: "Hide in Plain Sight"
+  library A: "Craw Wurm", "Hill Giant", "Shock", "Murder", "Divination", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Shock"
+  turn 1 begin_combat B: activate "Ratchet Bomb" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "face-down creature"
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Shock"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R06 701.58a a cloaked permanent is a colorless 2/2 with no creature type" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+  assert is "face-down creature" creature
+  assert is not "face-down creature" green
+  assert is not "face-down creature" elf
+}
+
+scenario "R06 701.58b a special action even with a split second spell on the stack" {
+  # CR 702.61b: split second doesn't stop special actions. The ward trigger is on the stack too; B pays {2}.
+  battlefield A: 6 "Forest", "Vannifar, Evolved Enigma"
+  battlefield B: 4 "Mountain"
+  hand A: "Craw Wurm"
+  hand B: "Sudden Shock"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 2 B: cast "Sudden Shock" targeting "face-down creature"
+  answer B: yes
+  turn 2 precombat_main A: unmorph "Craw Wurm"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+  assert pt "Craw Wurm" 6 4
+  assert graveyard B contains "Sudden Shock"
+  assert tapped all "Mountain"
+}
+
+scenario "R06 701.58b turned up with the ward trigger waiting: unpaid, the spell is still countered" {
+  battlefield A: 6 "Forest", "Vannifar, Evolved Enigma"
+  battlefield B: 5 "Swamp"
+  hand A: "Craw Wurm"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 2 B: cast "Murder" targeting "face-down creature"
+  answer B: no
+  turn 2 precombat_main A: unmorph "Craw Wurm"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Craw Wurm"
+  assert graveyard B contains "Murder"
+}
+
+scenario "R06 701.58b once face up it has no ward" {
+  battlefield A: 6 "Forest", "Vannifar, Evolved Enigma"
+  battlefield B: 3 "Swamp"
+  hand A: "Craw Wurm"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: unmorph "Craw Wurm"
+  turn 1 end B: cast "Murder" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R06 701.58a the ward is an ability like any other: gone under Dress Down" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  battlefield B: 2 "Island", "Mountain"
+  hand A: "Craw Wurm"
+  hand B: "Dress Down", "Shock"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat B: cast "Dress Down"
+  turn 1 postcombat_main B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R06 701.58b Sphere of Resistance and Trinisphere don't touch the cost of turning it face up" {
+  battlefield A: 2 "Forest", "Vannifar, Evolved Enigma"
+  battlefield B: "Sphere of Resistance", "Trinisphere"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: unmorph "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R06 701.58b on the opponent's turn, while blocking" {
+  battlefield A: 6 "Forest", "Vannifar, Evolved Enigma"
+  battlefield B: "Hill Giant"
+  hand A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "face-down creature"
+  turn 2 declare_blockers A: unmorph "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Craw Wurm" 3
+}
+
+scenario "R06 701.58g a cloaked instant told to turn face up is revealed and stays; nothing triggers" {
+  # Ixidor: "{2}{U}: Turn target face-down creature face up."; Aven Farseer: "Whenever a permanent is turned face up".
+  battlefield A: 3 "Island", "Vannifar, Evolved Enigma", "Ixidor, Reality Sculptor", "Aven Farseer"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert known B "Shock"
+  assert counters "Aven Farseer" +1/+1 0
+}
+
+scenario "R06 701.58g a cloaked land told to turn face up does, and that triggers" {
+  battlefield A: 3 "Island", "Vannifar, Evolved Enigma", "Ixidor, Reality Sculptor", "Aven Farseer"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert is not "Forest" creature
+  assert counters "Aven Farseer" +1/+1 1
+}
+
+scenario "R06 701.58g a cloaked sorcery and Break Open: revealed, still a 2/2" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  battlefield B: 4 "Mountain"
+  hand A: "Divination"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat B: cast "Break Open" targeting "face-down creature"
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Break Open"
+  assert pt "face-down creature" 2 2
+  assert known B "Divination"
+}
+
+scenario "R06 701.58c a cloaked morph card: with four lands only its morph cost can be paid" {
+  # Canyon Lurkers: {4}{R}, morph {3}{R}.
+  battlefield A: 4 "Mountain", "Vannifar, Evolved Enigma"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Lurkers" 5 2
+}
+
+scenario "R06 701.58c a cloaked morph card: the mana cost instead, when chosen" {
+  battlefield A: 5 "Mountain", "Vannifar, Evolved Enigma"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: unmorph "Canyon Lurkers"
+  turn 1 end_combat A: choose "2"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Lurkers" 5 2
+  assert tapped all "Mountain"
+}
+
+scenario "R06 701.58c a cloaked land card with morph: no mana cost, but its morph cost works" {
+  battlefield A: 2 "Mountain", "Vannifar, Evolved Enigma"
+  hand A: "Zoetic Cavern"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: unmorph "Zoetic Cavern"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zoetic Cavern"
+  assert is not "Zoetic Cavern" creature
+}
+
+scenario "R06 701.58a blinked, the cloaked card comes back face up, a new object" {
+  battlefield A: "Plains", "Vannifar, Evolved Enigma"
+  hand A: "Elvish Visionary", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 begin_combat A: choose "Elvish Visionary"
+  turn 1 end_combat A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Visionary"
+  assert pt "Elvish Visionary" 1 1
+  assert hand A count 1
+}
+
+scenario "R06 701.58a phased out and in, it is still cloaked and may be turned face up" {
+  battlefield A: 6 "Forest", 2 "Island", "Vannifar, Evolved Enigma"
+  hand A: "Craw Wurm", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 begin_combat A: choose "Craw Wurm"
+  turn 1 end_combat A: cast "Reality Ripple" targeting "face-down creature"
+  turn 3 draw A: unmorph "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert pt "Craw Wurm" 6 4
+}
+
+scenario "R06 701.58a the card's own entering text does nothing: a cloaked Hidden Cataract enters untapped" {
+  battlefield A: "Vannifar, Evolved Enigma"
+  hand A: "Hidden Cataract"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  run_to turn 1 postcombat_main
+  assert untapped "face-down creature"
+}
+
+scenario "R06 701.58g a cloaked planeswalker turned face up by an effect has no loyalty counters and dies" {
+  # CR 306.5b, 704.5i: loyalty counters are given as it enters, which it did as a creature.
+  battlefield A: 3 "Island", "Vannifar, Evolved Enigma", "Ixidor, Reality Sculptor"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "R06 701.58b a cloaked planeswalker card can't be turned face up for its mana cost" {
+  battlefield A: 3 "Island", "Vannifar, Evolved Enigma"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  illegal turn 1 end_combat A: unmorph "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R06 701.58a two cloaked cards of one legend are no legends; turned face up the rule applies" {
+  battlefield A: "Plains", "Isamaru, Hound of Konda", "Vannifar, Evolved Enigma"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Vannifar, Evolved Enigma" mode 1
+  turn 1 end_combat A: check battlefield A contains "face-down creature"
+  turn 1 end_combat A: unmorph "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert graveyard A contains "Isamaru, Hound of Konda"
+}
+
+scenario "R06 701.58e Kadena draws for each cloaked creature" {
+  battlefield A: 4 "Forest", "Kadena, Slinking Sorcerer"
+  hand A: "Hide in Plain Sight"
+  library A: "Craw Wurm", "Hill Giant", "Shock", "Murder", "Divination", "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hide in Plain Sight"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "R06 701.58e a library of one card: that one is cloaked" {
+  battlefield A: 4 "Forest"
+  hand A: "Hide in Plain Sight"
+  library A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hide in Plain Sight"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "face-down creature"
+  assert library A count 0
+}
+
+scenario "R06 701.58a another player's card cloaked by Etrata goes to its owner's graveyard, face up" {
+  battlefield A: "Etrata, Deadly Fugitive", 2 "Mountain"
+  hand A: "Shock"
+  library B: "Craw Wurm", "Hill Giant", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etrata, Deadly Fugitive"
+  turn 1 postcombat_main A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A lacks "Craw Wurm"
+}
+
+scenario "R06 701.58b Etrata's controller pays the cloaked card's mana cost though another owns it" {
+  battlefield A: "Etrata, Deadly Fugitive", 6 "Forest"
+  library B: "Craw Wurm", "Hill Giant", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etrata, Deadly Fugitive"
+  turn 1 postcombat_main A: unmorph "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R06 701.58f Etrata under the Cage: the top card stays on that player's library" {
+  battlefield A: "Etrata, Deadly Fugitive"
+  battlefield B: "Grafdigger's Cage"
+  library B: "Craw Wurm", "Hill Giant", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etrata, Deadly Fugitive"
+  run_to turn 1 end
+  assert battlefield A lacks "face-down creature"
+  assert library B count 4
+}
+
+scenario "R06 701.58g Etrata's ability and a cloaked instant: it can't be turned up, is exiled and cast free" {
+  battlefield A: "Etrata, Deadly Fugitive", 4 "Swamp", "Island"
+  battlefield B: "Hill Giant"
+  library B: "Lightning Bolt", "Hill Giant", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etrata, Deadly Fugitive"
+  turn 1 postcombat_main A: activate "face-down creature"
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "R06 701.40e Ethereal Ambush: two cards manifested one at a time are two events" {
+  battlefield A: 6 "Mountain", 3 "Forest", 3 "Island"
+  hand A: "Frantic Scapegoat", "Ethereal Ambush"
+  library A: "Craw Wurm", "Hill Giant", "Shock", "Murder", "Divination", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 1 A: wait
+  turn 1 A: cast "Ethereal Ambush"
+  turn 1 A: decline "Frantic Scapegoat"
+  turn 1 A: accept "Frantic Scapegoat"
+  run_to turn 1 begin_combat
+  assert has not "Frantic Scapegoat" menace
+}
+
+scenario "R06 701.60a suspected lasts through a change of controller" {
+  battlefield A: "Repeat Offender", 3 "Swamp"
+  battlefield B: 3 "Mountain", "Grizzly Bears"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 2 B: cast "Act of Treason" targeting "Repeat Offender"
+  turn 2 end B: check has "Repeat Offender" menace
+  illegal turn 4 A: block "Grizzly Bears" with "Repeat Offender"
+  turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert has "Repeat Offender" menace
+  assert life A 18
+}
+
+scenario "R06 701.60a turned face down it is still suspected: a 2/2 with menace that can't block" {
+  battlefield A: "Repeat Offender", 3 "Swamp"
+  battlefield B: 5 "Island", "Grizzly Bears"
+  hand B: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 2 B: cast "Ixidron"
+  turn 4 B: attack "Ixidron"
+  illegal turn 4 A: block "Ixidron" with "face-down creature"
+  run_to turn 4 postcombat_main
+  assert has A "face-down creature" menace
+  assert life A 18
+}
+
+scenario "R06 701.60b suspected isn't part of the copiable values it loses: becoming a copy keeps it suspected" {
+  battlefield A: "Repeat Offender", 3 "Swamp", "Serra Angel"
+  battlefield B: 3 "Forest", 3 "Island"
+  hand B: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 1 begin_combat B: cast "Cytoshape" targeting "Repeat Offender"
+  turn 1 begin_combat B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Serra Angel"
+  assert has any A "Serra Angel" menace
+}
+
+scenario "R06 701.60a phased out and in, it is still suspected" {
+  # CR 702.26d: phasing in, the permanent is the same object.
+  battlefield A: "Repeat Offender", 3 "Swamp"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 1 A: wait
+  turn 1 end B: cast "Reality Ripple" targeting "Repeat Offender"
+  run_to turn 3 precombat_main
+  assert has "Repeat Offender" menace
+}
+
+scenario "R06 701.60a an animated land stays suspected when it is no longer a creature, and is again next time" {
+  battlefield A: 5 "Mountain", "Mishra's Factory"
+  battlefield B: "Hill Giant"
+  hand A: "J. Jonah Jameson"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Factory" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "J. Jonah Jameson"
+  turn 1 A: trigger "J. Jonah Jameson" targeting "Mishra's Factory"
+  turn 2 begin_combat A: activate "Mishra's Factory" ability 1
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Mishra's Factory"
+  turn 2 declare_blockers A: check has "Mishra's Factory" menace
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "R06 701.60c suspected after it blocked, it goes on blocking" {
+  # "can't block" is only looked at as blockers are declared (CR 509.1b).
+  battlefield A: "Hill Giant", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Reasonable Doubt", "Shock"
+  battlefield A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  turn 1 declare_blockers A: cast "Reasonable Doubt" targeting "Shock", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R06 701.60c an attacker suspected after a single creature blocked it stays blocked" {
+  # Menace is only looked at as blockers are declared (CR 702.111b, 509.1b).
+  battlefield A: "Hill Giant", 2 "Island", "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Reasonable Doubt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  turn 1 declare_blockers A: cast "Reasonable Doubt" targeting "Shock", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Wall of Stone" 3
+}
+
+scenario "R06 701.60d suspected again after losing its abilities: nothing new, so no menace this turn" {
+  # Suspected already, it can't become suspected; the abilities it got when it was suspected are lost.
+  battlefield A: "Repeat Offender", 3 "Swamp", 2 "Island", "Mountain"
+  hand A: "Turn to Frog", "Convenient Target"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Repeat Offender"
+  turn 1 A: wait
+  turn 1 A: cast "Convenient Target" targeting "Repeat Offender"
+  turn 1 begin_combat A: check has not "Repeat Offender" menace
+  run_to turn 2 precombat_main
+  assert has "Repeat Offender" menace
+}
+
+scenario "R06 701.60a an opponent may suspect your creature, and it is suspected under you" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Convenient Target"
+  battlefield A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Convenient Target" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has "Grizzly Bears" menace
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R06 701.60b gone and returned (bounced and cast again), it isn't suspected" {
+  battlefield A: "Repeat Offender", 5 "Swamp"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 1 begin_combat B: cast "Unsummon" targeting "Repeat Offender"
+  turn 1 postcombat_main A: cast "Repeat Offender"
+  run_to turn 1 end
+  assert battlefield A contains "Repeat Offender"
+  assert has not "Repeat Offender" menace
+}
+
+scenario "R06 701.59a any number of cards: more than needed may be exiled, a land too, in one event" {
+  # Fuming Effigy: "Whenever one or more cards leave your graveyard, this creature deals 1 damage to each opponent."
+  battlefield A: "Sample Collector", "Fuming Effigy"
+  graveyard A: "Hill Giant", "Forest", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sample Collector"
+  turn 1 declare_attackers A: accept "Sample Collector"
+  turn 1 declare_attackers A: choose "Forest"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 combat_damage
+  assert exile A count 3
+  assert graveyard A contains "Shock"
+  # One damage from the Effigy, three from the unblocked Collector with its counter.
+  assert life B 16
+}
+
+scenario "R06 701.59a each card exiled counts for Rakshasa Vizier, all in one event" {
+  battlefield A: "Sample Collector", "Rakshasa Vizier"
+  graveyard A: "Shock", "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sample Collector"
+  turn 1 declare_attackers A: accept "Sample Collector"
+  turn 1 declare_attackers A: trigger "Sample Collector" targeting "Sample Collector"
+  run_to turn 1 combat_damage
+  assert counters "Rakshasa Vizier" +1/+1 2
+  assert counters "Sample Collector" +1/+1 1
+}
+
+scenario "R06 701.59a a split card counts both halves: Fire // Ice is 4" {
+  # CR 709.4b: off the stack its mana cost is both halves' combined.
+  battlefield A: 3 "Forest", "Surveillance Monitor"
+  battlefield B: 3 "Swamp", "Axebane Ferox"
+  graveyard A: "Fire // Ice"
+  hand A: "Rabid Bite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rabid Bite" targeting "Surveillance Monitor", "Axebane Ferox"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert exile A contains "Fire // Ice"
+  assert battlefield A contains "Thopter"
+  assert damage "Axebane Ferox" 3
+}
+
+scenario "R06 701.59a an adventurer card counts its creature's cost only" {
+  battlefield A: 3 "Forest", "Surveillance Monitor"
+  battlefield B: "Axebane Ferox"
+  graveyard A: "Bonecrusher Giant"
+  hand A: "Rabid Bite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rabid Bite" targeting "Surveillance Monitor", "Axebane Ferox"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bonecrusher Giant"
+  assert battlefield A lacks "Thopter"
+  assert damage "Axebane Ferox" 0
+}
+
+scenario "R06 701.59a a modal double-faced card counts its front face: Boggart Trawler is 3" {
+  battlefield A: "Sample Collector"
+  graveyard A: "Boggart Trawler"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sample Collector"
+  turn 1 declare_attackers A: accept "Sample Collector"
+  run_to turn 1 combat_damage
+  assert exile A contains "Boggart Trawler"
+  assert counters "Sample Collector" +1/+1 1
+}
+
+scenario "R06 701.59b the Phoenix cast from the graveyard can't be its own evidence" {
+  # Bestow—{R}, Collect evidence 6: the Phoenix (3) is on the stack; a Hill Giant alone is 4.
+  battlefield A: "Mountain", "Grizzly Bears"
+  graveyard A: "Detective's Phoenix", "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Detective's Phoenix" from graveyard bestowed targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A count 2
+}
+
+scenario "R06 701.59b Lamplight Phoenix is exiled first and is no evidence itself" {
+  battlefield A: "Lamplight Phoenix"
+  battlefield B: "Swamp", 2 "Swamp"
+  graveyard A: "Alpine Grizzly"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Lamplight Phoenix"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Lamplight Phoenix"
+  assert graveyard A contains "Alpine Grizzly"
+}
+
+scenario "R06 701.59c a Clone of a Sprite for which evidence was collected: no evidence was collected for the Clone" {
+  # CR 607.2: linked to the cost of the object's own casting. (A copy of the spell would have it, CR 707.10.)
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  graveyard A: "Craw Wurm"
+  hand A: "Crimestopper Sprite", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crimestopper Sprite" kicked
+  turn 1 A: trigger "Crimestopper Sprite" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Crimestopper Sprite"
+  turn 1 A: trigger "Crimestopper Sprite" targeting B "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" stun 1
+  assert tapped B "Craw Wurm"
+  assert counters B "Craw Wurm" stun 0
+}
+
+scenario "R06 701.59c evidence collected for a spell that is then countered stays collected" {
+  battlefield A: 3 "Island", "Surveillance Monitor"
+  battlefield B: 2 "Island"
+  graveyard A: "Craw Wurm"
+  hand A: "Crimestopper Sprite"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crimestopper Sprite" kicked
+  turn 1 B: cast "Counterspell" targeting "Crimestopper Sprite"
+  run_to turn 1 begin_combat
+  assert exile A contains "Craw Wurm"
+  assert battlefield A contains "Thopter"
+  assert graveyard A contains "Crimestopper Sprite"
+}
+
+scenario "R06 701.59a two creature cards leave together as evidence: one Plant from Insidious Roots" {
+  battlefield A: "Sample Collector", "Insidious Roots"
+  graveyard A: "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sample Collector"
+  turn 1 declare_attackers A: accept "Sample Collector"
+  run_to turn 1 combat_damage
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Plant"
+}
+
+scenario "R06 701.59b evidence spent on one activation isn't there for the next" {
+  battlefield A: "Forensic Researcher", "Strionic Resonator", 3 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Craw Wurm"
+  hand A: "Crimestopper Sprite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Forensic Researcher" ability 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Crimestopper Sprite" kicked
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+}
+
+scenario "R06 701.61a the three cards leave the graveyard in one event" {
+  battlefield A: "Fuming Effigy", "Corpseberry Cultivator", "Rakshasa Vizier"
+  graveyard A: "Hill Giant", "Forest", "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Corpseberry Cultivator"
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  assert life B 19
+  assert counters "Rakshasa Vizier" +1/+1 3
+  assert counters "Corpseberry Cultivator" +1/+1 1
+}
+
+scenario "R06 701.61a an opponent's Food is no Food of yours to sacrifice" {
+  battlefield A: "Corpseberry Cultivator"
+  battlefield B: "Food"
+  graveyard A: "Forest", "Shock"
+  graveyard B: 3 "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Food"
+  assert graveyard A count 2
+  assert graveyard B count 3
+  assert counters "Corpseberry Cultivator" +1/+1 0
+}
+
+scenario "R06 701.61a Rest in Peace: with no graveyard, a Food may still be sacrificed" {
+  # Camellia: "Whenever you sacrifice one or more Foods, create a 1/1 green Squirrel creature token."
+  battlefield A: "Corpseberry Cultivator", "Food", "Rest in Peace", "Camellia, the Seedmiser"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Corpseberry Cultivator"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Food"
+  assert battlefield A contains 1 "Squirrel"
+  assert counters "Corpseberry Cultivator" +1/+1 1
+}
+
+scenario "R06 701.61a any permanent with the subtype: a creature made a Food by Sugar Coat" {
+  battlefield A: "Corpseberry Cultivator", "Grizzly Bears", "Sugar Coat" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Corpseberry Cultivator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Sugar Coat"
+  assert counters "Corpseberry Cultivator" +1/+1 1
+}
+
+scenario "R06 701.61a a Food card sacrificed to forage may be the card Curious Forager returns" {
+  # The reflexive ability chooses its target after the forage.
+  battlefield A: 3 "Forest", "Golden Egg"
+  hand A: "Curious Forager"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curious Forager"
+  turn 1 A: accept "Curious Forager"
+  run_to turn 1 begin_combat
+  assert hand A contains "Golden Egg"
+}
+
+scenario "R06 701.61a Angel of Jubilation: a creature Food can't be sacrificed to forage as a cost" {
+  # "Players can't pay life or sacrifice creatures to cast spells or activate abilities."
+  battlefield A: "Camellia, the Seedmiser", "Gingerbrute", 2 "Forest", "Angel of Jubilation"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Camellia, the Seedmiser"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Gingerbrute"
+}
+
+scenario "R06 701.61a Angel of Jubilation: foraging as an ability resolves is no cost, so the creature Food may go" {
+  battlefield A: "Corpseberry Cultivator", "Gingerbrute", "Angel of Jubilation"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Corpseberry Cultivator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gingerbrute"
+  assert counters "Corpseberry Cultivator" +1/+1 1
+}
+
+scenario "R06 701.61a the creature card cast by foraging isn't one of the three cards exiled" {
+  battlefield A: "Osteomancer Adept", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Osteomancer Adept"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A count 3
+}
+
+scenario "R06 701.61a six cards forage twice for Camellia, and a third time there is nothing" {
+  battlefield A: "Camellia, the Seedmiser", 6 "Forest", "Squirrel"
+  graveyard A: 3 "Shock", 3 "Murder", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Camellia, the Seedmiser"
+  turn 1 A: wait
+  turn 1 A: activate "Camellia, the Seedmiser"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Camellia, the Seedmiser"
+  run_to turn 1 begin_combat
+  assert counters "Squirrel" +1/+1 2
+  assert graveyard A count 2
+}
+
+scenario "R06 701.61a the forage is the ability's, not the creature's: killed in response, Treetop Sentries still draws" {
+  battlefield A: 4 "Forest", "Food"
+  battlefield B: 3 "Swamp"
+  hand A: "Treetop Sentries"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treetop Sentries"
+  turn 1 B: cast "Murder" targeting "Treetop Sentries" in response to trigger "Treetop Sentries"
+  turn 1 A: accept "Treetop Sentries"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Food"
+  assert hand A count 1
+}
+
+scenario "R06 701.57a a library of lands: all exiled and put back on the bottom" {
+  battlefield A: 5 "Island", "Hidden Cataract"
+  library A: 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hidden Cataract"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hidden Cataract"
+  assert library A count 4
+  assert exile A count 0
+  assert hand A count 0
+}
+
+scenario "R06 701.57b with an empty library the player has discovered: Curator of Sun's Creation triggers" {
+  battlefield A: 5 "Island", "Hidden Cataract", "Curator of Sun's Creation"
+  battlefield B: 2 "Island"
+  hand B: "Trickbind"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hidden Cataract"
+  turn 1 B: cast "Trickbind" targeting "Curator of Sun's Creation" in response to trigger "Curator of Sun's Creation"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Trickbind"
+}
+
+scenario "R06 701.57a Rule of Law: after the spell cast this turn the discovered card can only go to the hand" {
+  battlefield A: 4 "Mountain", "Rule of Law"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "R06 701.57a an opponent's Drannith Magistrate: a card in exile can't be cast, so it goes to the hand" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R06 701.57a Grafdigger's Cage: the card is cast from exile, not the library" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R06 701.57a without paying its mana cost, but Thalia's {1} is paid" {
+  # CR 118.9d: additional costs and cost increases apply to an alternative cost.
+  battlefield A: 5 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Divination", "Hill Giant", "Swamp", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+  assert tapped all "Mountain"
+}
+
+scenario "R06 701.57a Thalia's {1} can't be paid: the card goes to the hand" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Divination", "Hill Giant", "Swamp", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert hand A contains "Divination"
+  assert library A count 4
+}
+
+scenario "R06 701.57a a sorcery discovered on another player's turn is cast as the ability resolves" {
+  # CR 608.2g: timing restrictions based on the card's type are ignored.
+  battlefield A: "Primordial Gnawer"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Forest", "Divination", "Hill Giant", "Swamp", "Craw Wurm", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Primordial Gnawer"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Divination"
+  assert hand A count 2
+}
+
+scenario "R06 701.57a an opponent's Teferi, Time Raveler: not at sorcery timing, so the card goes to the hand" {
+  # Teferi: "Each opponent can cast spells only any time they could cast a sorcery." Even in A's main phase the
+  # discover ability is still on the stack as it resolves (CR 608.2n), and a sorcery needs an empty stack (CR 307.1).
+  battlefield A: 4 "Mountain"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R06 701.57a a discovered spell with cascade cascades, after the rest went to the bottom" {
+  # Hidden Cataract discovers Bloodbraid Elf; its cascade trigger starts with the card now on top.
+  battlefield A: 5 "Island", "Hidden Cataract"
+  library A: "Forest", "Bloodbraid Elf", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hidden Cataract"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "R06 701.57a an optional additional cost may be paid for the discovered spell: evidence" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Craw Wurm"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Crimestopper Sprite", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  answer A: yes
+  answer A: yes
+  turn 1 A: trigger "Crimestopper Sprite" targeting B "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Crimestopper Sprite"
+  assert exile A contains "Craw Wurm"
+  assert counters B "Craw Wurm" stun 1
+}
+
+scenario "R06 701.57c Hit the Mother Lode: the card put into the hand is still the discovered card" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hit the Mother Lode"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hit the Mother Lode"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 8 "Treasure"
+}
+
+scenario "R06 701.57a a modal double-faced card is a nonland card with its front face's mana value" {
+  battlefield A: 4 "Mountain"
+  graveyard B: "Shock"
+  hand A: "Geological Appraiser"
+  library A: "Forest", "Boggart Trawler", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  turn 1 A: trigger "Boggart Trawler" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Boggart Trawler"
+  assert exile B contains "Shock"
+}
+
+scenario "R06 701.57a Void Mirror: a discovered spell was cast with no colored mana, so it is countered" {
+  battlefield A: 5 "Island", "Hidden Cataract"
+  battlefield B: "Void Mirror"
+  library A: "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hidden Cataract"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R06 701.57a an opponent's Nevermore naming the card: it can't be cast and goes to the hand" {
+  battlefield A: 5 "Island", "Hidden Cataract"
+  battlefield B: 3 "Plains"
+  hand B: "Nevermore"
+  library A: "Forest", "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nevermore"
+  turn 2 B: choose "Grizzly Bears"
+  turn 3 A: activate "Hidden Cataract"
+  run_to turn 3 begin_combat
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R06 701.57a the cards are exiled one at a time: Laelia triggers for each of the four" {
+  # Her ruling: a player exiling "until" an event occurs (cascade, discover) "exiles those cards one at a time.
+  # Laelia's last ability will trigger that many times."
+  battlefield A: 5 "Island", "Hidden Cataract", "Laelia, the Blade Reforged"
+  library A: "Forest", "Craw Wurm", "Forest", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hidden Cataract"
+  run_to turn 1 begin_combat
+  assert counters "Laelia, the Blade Reforged" +1/+1 4
+}
+
+scenario "R06 701.58a a cloaked creature has an ability (ward), a manifested one has none: Muraganda Petroglyphs" {
+  # "Creatures with no abilities get +2/+2."
+  battlefield A: 4 "Forest", "Muraganda Petroglyphs"
+  hand A: "Hide in Plain Sight"
+  library A: "Craw Wurm", "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hide in Plain Sight"
+  run_to turn 1 begin_combat
+  assert pt all "face-down creature" 2 2
+}
+
+scenario "R06 701.62a a manifested creature has no abilities: Muraganda Petroglyphs" {
+  battlefield A: 2 "Forest", "Muraganda Petroglyphs"
+  hand A: "Manifest Dread"
+  library A: "Serra Angel", "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  run_to turn 1 begin_combat
+  assert pt "face-down creature" 4 4
+}
+
+scenario "R06 701.60c a suspected creature has abilities: Muraganda Petroglyphs leaves it alone" {
+  battlefield A: "Muraganda Petroglyphs", 3 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "J. Jonah Jameson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "J. Jonah Jameson"
+  turn 1 A: trigger "J. Jonah Jameson" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "R06 701.59a lands alone are no evidence, however many" {
+  battlefield A: "Sample Collector"
+  graveyard A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sample Collector"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 5
+  assert life B 18
+}

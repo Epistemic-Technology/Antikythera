@@ -1,0 +1,74 @@
+# "Creature cards you own that aren't on the battlefield have flash." (Teferi, Mage of Zhalfir): the cards have it.
+# CR 702.8a: "You may play this card any time you could cast an instant", a land card too. Dryad Arbor's ruling: "you
+# can ignore the normal timing rules for when during your turn you can play a land, but not any other restrictions."
+
+scenario "Dryad Arbor with flash is played in the upkeep" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  hand A: "Dryad Arbor"
+  turn 1 upkeep A: play "Dryad Arbor"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Dryad Arbor"
+}
+
+scenario "a creature card given flash on top of the library is a spell with flash" {
+  battlefield A: "Errant and Giada", "Teferi, Mage of Zhalfir", 2 "Forest"
+  library A: "Grizzly Bears", 10 "Plains"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Dryad Arbor with flash: played with a spell on the stack" {
+  battlefield A: "Teferi, Mage of Zhalfir", "Mountain"
+  hand A: "Dryad Arbor", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: play "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad Arbor"
+  assert life B 18
+}
+
+# CR 305.3.
+scenario "Dryad Arbor with flash: not in another player's turn" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  hand A: "Dryad Arbor"
+  start turn 2 B
+  illegal turn 2 precombat_main A: play "Dryad Arbor"
+  run_to turn 2 end
+  assert hand A contains "Dryad Arbor"
+}
+
+# CR 305.2b.
+scenario "Dryad Arbor with flash: not as a second land" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  hand A: "Dryad Arbor", "Forest"
+  turn 1 A: play "Forest"
+  illegal turn 1 end A: play "Dryad Arbor"
+  run_to turn 2 upkeep
+  assert hand A contains "Dryad Arbor"
+}
+
+scenario "Dryad Arbor without flash: not in the upkeep" {
+  hand A: "Dryad Arbor"
+  illegal turn 1 upkeep A: play "Dryad Arbor"
+  run_to turn 1 precombat_main
+  assert hand A contains "Dryad Arbor"
+}
+
+# A land that is no creature card doesn't have it; nor do spells cast "as though they had flash" cover a land.
+scenario "Teferi gives a Forest no flash" {
+  battlefield A: "Teferi, Mage of Zhalfir", "Leyline of Anticipation"
+  hand A: "Forest", "Dryad Arbor"
+  illegal turn 1 upkeep A: play "Forest"
+  run_to turn 1 precombat_main
+  assert hand A contains "Forest"
+}
+
+# "You may cast spells as though they had flash" gives the card no flash (CR 702.1d).
+scenario "Errant and Giada: Leyline of Anticipation gives the top card no flash" {
+  battlefield A: "Errant and Giada", "Leyline of Anticipation", 2 "Forest"
+  library A: "Grizzly Bears", 10 "Plains"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+}

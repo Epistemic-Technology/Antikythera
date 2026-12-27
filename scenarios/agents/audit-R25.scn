@@ -1,0 +1,1186 @@
+# R25: Comprehensive Rules 702.154 (enlist), 702.155 (read ahead) and
+# 702.160 / 718 (prototype), subrule by subrule.
+
+# --- 702.154 Enlist ---
+
+scenario "R25 702.154a enlist: the triggered ability countered, the cost stays paid" {
+  # CR 702.154b: the static ability is a cost to attack, the triggered ability is separate; Stifle counters only the latter.
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Hill Giant"
+}
+
+scenario "R25 702.154a enlist: the triggered ability copied adds the power twice" {
+  battlefield A: "Barkweave Crusher", "Hill Giant", "Strionic Resonator", 2 "Forest"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R25 702.154a enlist: tapping for the cost triggers 'becomes tapped'" {
+  battlefield A: "Barkweave Crusher", "Wanderbrine Preacher"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Wanderbrine Preacher"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 16
+}
+
+scenario "R25 702.154a enlist: the enlisted creature isn't declared as an attacker" {
+  # Verity Circle: "Whenever a creature an opponent controls becomes tapped, if it isn't being declared as an attacker, you may draw a card."
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Verity Circle"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}
+
+scenario "R25 702.154a enlist: not targeting, a creature with shroud may be tapped" {
+  battlefield A: "Barkweave Crusher", "Nimble Mongoose"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Nimble Mongoose"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Nimble Mongoose"
+}
+
+scenario "R25 702.154a enlist: the attacker still attacks alone" {
+  # CR 506.5: the enlisted creature isn't attacking, so exalted triggers (+1/+1); the Hierarch adds 0.
+  battlefield A: "Barkweave Crusher", "Noble Hierarch"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Noble Hierarch"
+  run_to turn 1 postcombat_main
+  assert tapped "Noble Hierarch"
+  assert life B 17
+}
+
+scenario "R25 508.4 enlist: a creature put onto the battlefield attacking wasn't declared, so it can't enlist" {
+  # CR 702.154b: a cost paid as attackers are declared (CR 508.1g).
+  battlefield A: "Ilharg, the Raze-Boar", "Hill Giant"
+  hand A: "Coalition Warbrute"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 A: choose "Coalition Warbrute"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert untapped "Hill Giant"
+}
+
+scenario "R25 702.154b enlist: an attacker that has lost its abilities can't enlist" {
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Humility"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert untapped "Hill Giant"
+}
+
+scenario "R25 702.154a enlist: abilities lost with the trigger on the stack, the bonus still comes" {
+  # CR 113.7a: an ability on the stack exists independently of its source.
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R25 702.154a enlist: an uncrewed Vehicle is no creature" {
+  battlefield A: "Barkweave Crusher", "Smuggler's Copter"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Smuggler's Copter"
+}
+
+scenario "R25 702.154a enlist: a crewed Vehicle can be enlisted, though its crew is tapped" {
+  battlefield A: "Barkweave Crusher", "Smuggler's Copter", "Llanowar Elves"
+  turn 1 begin_combat A: activate "Smuggler's Copter"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert tapped "Smuggler's Copter"
+  assert tapped "Llanowar Elves"
+  assert life B 15
+}
+
+scenario "R25 702.154a enlist: an animated land controlled since the turn began" {
+  battlefield A: "Barkweave Crusher", "Mishra's Factory", "Forest"
+  turn 1 begin_combat A: activate "Mishra's Factory"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Mishra's Factory"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Mishra's Factory"
+}
+
+scenario "R25 702.154a enlist: an animated land played this turn can't be tapped" {
+  battlefield A: "Barkweave Crusher", "Forest"
+  hand A: "Mishra's Factory"
+  turn 1 A: play "Mishra's Factory"
+  turn 1 begin_combat A: activate "Mishra's Factory"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Mishra's Factory"
+}
+
+scenario "R25 702.154a enlist: a creature stolen with haste can be enlisted" {
+  battlefield A: "Barkweave Crusher", 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Craw Wurm"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert tapped "Craw Wurm"
+}
+
+scenario "R25 702.154a enlist: a creature stolen this turn without haste can't be" {
+  battlefield A: "Barkweave Crusher", 4 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Craw Wurm"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Craw Wurm"
+}
+
+scenario "R25 702.154a enlist: an opponent's creature can't be enlisted" {
+  battlefield A: "Barkweave Crusher"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Hill Giant"
+}
+
+scenario "R25 702.154a enlist: a creature that can't attack can be enlisted" {
+  # Pacifism forbids attacking and blocking, not being tapped; a creature with defender likewise.
+  battlefield A: "Barkweave Crusher", "Benalish Faithbonder", "Hill Giant", "Wall of Swords"
+  battlefield B: "Pacifism" on "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher", "Benalish Faithbonder"
+  answer A: "Hill Giant"
+  answer A: "Wall of Swords"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Wall of Swords"
+  assert life B 11
+}
+
+scenario "R25 702.154b enlist: tapping an arrested creature, no activated ability of it" {
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Arrest" on "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R25 702.154b enlist: an arrested creature's enlist isn't an activated ability, but it can't attack" {
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Arrest" on "Barkweave Crusher"
+  illegal turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Hill Giant"
+}
+
+scenario "R25 702.154c enlist: a creature can't enlist itself" {
+  # Vigilance leaves the Faithbonder untapped, yet there is nothing to tap.
+  battlefield A: "Benalish Faithbonder"
+  turn 1 A: attack "Benalish Faithbonder"
+  run_to turn 1 postcombat_main
+  assert untapped "Benalish Faithbonder"
+  assert life B 19
+}
+
+scenario "R25 702.154a enlist: again in a second combat phase, and the bonuses add up" {
+  battlefield A: "Barkweave Crusher", "Hill Giant", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 declare_attackers combat 1 A: attack "Barkweave Crusher"
+  turn 1 declare_attackers combat 1 A: choose "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Barkweave Crusher"
+  run_to turn 1 end
+  # 2 + 2, then 2 + 2 + 3: "Untap all creatures that attacked this turn" leaves the enlisted Bears tapped.
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert life B 9
+}
+
+scenario "R25 702.154a enlist: its trigger resolves before Flamesage's own, X counts the bonus" {
+  # Both abilities trigger as attackers are declared; their controller orders them (CR 603.3b).
+  battlefield A: "Keldon Flamesage", "Hill Giant"
+  library A: "Island", "Island", "Island", "Island", "Lightning Bolt", "Forest", "Forest"
+  turn 1 A: attack "Keldon Flamesage"
+  answer A: "Hill Giant"
+  answer A: "Keldon Flamesage"
+  run_to turn 1 declare_blockers
+  assert power "Keldon Flamesage" 5
+}
+
+scenario "R25 702.154c enlist: 'whenever this creature enlists' is for its own enlist only" {
+  battlefield A: "Guardian of New Benalia", "Barkweave Crusher", "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R25 508.1h enlist: a mana creature kept from an attack tax can be enlisted" {
+  # Ghostly Prison's {2} is paid with the two Forests.
+  battlefield A: "Barkweave Crusher", "Llanowar Elves", 2 "Forest"
+  battlefield B: "Ghostly Prison"
+  turn 1 A: attack "Barkweave Crusher"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Forest" 2
+  assert life B 17
+}
+
+scenario "R25 508.1h enlist: a creature tapped for the attack tax can't be tapped again" {
+  battlefield A: "Barkweave Crusher", "Llanowar Elves", "Forest"
+  battlefield B: "Ghostly Prison"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert tapped "Llanowar Elves"
+  assert tapped "Forest"
+  assert life B 18
+}
+
+scenario "R25 702.154a enlist: a Clone of a creature with enlist enlists" {
+  battlefield A: "Barkweave Crusher", "Hill Giant", "Grizzly Bears", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Barkweave Crusher"
+  turn 3 A: attack "Barkweave Crusher", "Barkweave Crusher"
+  turn 3 A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 11
+}
+
+scenario "R25 702.26b enlist: a phased-out creature can't be enlisted" {
+  battlefield A: "Barkweave Crusher", "Hill Giant", "Island"
+  hand A: "Slip Out the Back"
+  turn 1 A: cast "Slip Out the Back" targeting "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R25 702.154a enlist: attacking a planeswalker, the bonus is dealt to it" {
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  battlefield B: "Garruk Wildspeaker" with 7 loyalty
+  turn 1 A: attack "Barkweave Crusher" at "Garruk Wildspeaker"
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Garruk Wildspeaker" loyalty 2
+}
+
+scenario "R25 702.154a enlist: the bonus ends at cleanup, the creature untaps in the next untap step" {
+  battlefield A: "Barkweave Crusher", "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  run_to turn 2 upkeep
+  assert power "Barkweave Crusher" 2
+  assert tapped "Hill Giant"
+  run_to turn 3 upkeep
+  assert untapped "Hill Giant"
+}
+
+scenario "R25 702.154a enlist: the attacker gone, nobody gets the bonus" {
+  battlefield A: "Barkweave Crusher", "Benalish Faithbonder", "Hill Giant"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Doom Blade"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers B: cast "Doom Blade" targeting "Barkweave Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert power "Benalish Faithbonder" 1
+  assert tapped "Hill Giant"
+}
+
+scenario "R25 702.154a enlist: with exert on another attacker, both costs are chosen as they attack" {
+  battlefield A: "Barkweave Crusher", "Glorybringer", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Barkweave Crusher", "Glorybringer"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Craw Wurm"
+  assert life B 8
+}
+
+scenario "R25 702.22c enlist: a band is formed, and its member enlists a creature outside it" {
+  battlefield A: "Barkweave Crusher", "Benalish Hero", "Hill Giant"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Barkweave Crusher", "Benalish Hero"
+  answer A: "Hill Giant"
+  turn 1 declare_attackers A: choose "Barkweave Crusher"
+  turn 1 B: block "Benalish Hero" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  # The whole band is blocked: 2 + 3 + 1 damage to the Angel, none to B.
+  assert life B 20
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R25 702.154a enlist: the power counts pumps and counters" {
+  battlefield A: "Barkweave Crusher", "Grizzly Bears" with 2 +1/+1, "Glorious Anthem"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+# --- 702.155 Read ahead (and 714) ---
+
+scenario "R25 702.155a read ahead: the same jump on a later turn triggers both chapters" {
+  battlefield A: 3 "Plains", 5 "Forest", "Throne of Geth", "Ornithopter", "Grizzly Bears"
+  hand A: "Love Song of Night and Day", "Doubling Season"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Doubling Season"
+  turn 2 upkeep A: activate "Throne of Geth" sacrificing "Ornithopter"
+  turn 2 upkeep A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 2 precombat_main
+  # Doubling Season doubles the Bird too.
+  assert battlefield A contains 2 "Bird"
+  assert graveyard A contains "Love Song of Night and Day"
+}
+
+scenario "R25 702.155b read ahead: a Copy Enchantment copying one chooses its own number" {
+  # The lore counters of the original aren't copied (CR 707.2).
+  battlefield A: 3 "Plains", 3 "Island"
+  hand A: "Love Song of Night and Day", "Copy Enchantment"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Love Song of Night and Day"
+  assert battlefield A contains 1 "Bird"
+  assert counters newest "Love Song of Night and Day" lore 2
+  assert counters oldest "Love Song of Night and Day" lore 1
+}
+
+scenario "R25 702.155b read ahead: with no counters allowed no chapter triggers and it stays" {
+  # Solemnity: the number is chosen, no lore counter is put; the turn-based action (CR 714.3c) puts none either.
+  battlefield A: "Solemnity", 3 "Plains"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "3"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Love Song of Night and Day"
+  assert counters "Love Song of Night and Day" lore 0
+  assert battlefield A lacks "Bird"
+}
+
+scenario "R25 702.155a read ahead: cast in the upkeep, the main phase's counter triggers exactly the next chapter" {
+  # CR 714.3c adds a counter the turn it entered: from 1 to 2, exactly chapter II.
+  battlefield A: "Vedalken Orrery", 3 "Plains"
+  hand A: "Love Song of Night and Day"
+  turn 1 upkeep A: cast "Love Song of Night and Day"
+  turn 1 upkeep A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield A contains 1 "Bird"
+  assert hand A count 2
+  assert hand B count 2
+}
+
+scenario "R25 702.155a read ahead: cast on the opponent's turn, no counter until its controller's main phase" {
+  battlefield A: "Vedalken Orrery", 3 "Plains"
+  hand A: "Love Song of Night and Day"
+  turn 2 upkeep A: cast "Love Song of Night and Day"
+  turn 2 upkeep A: choose "2"
+  run_to turn 2 postcombat_main
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield A contains 1 "Bird"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Love Song of Night and Day"
+  assert battlefield A contains 1 "Bird"
+}
+
+scenario "R25 702.155b read ahead: returned from the graveyard in the upkeep it chooses, and gains one that turn" {
+  battlefield A: "Starfield of Nyx"
+  graveyard A: "Love Song of Night and Day"
+  turn 1 upkeep A: trigger "Starfield of Nyx" targeting "Love Song of Night and Day"
+  turn 1 upkeep A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield A contains 1 "Bird"
+}
+
+scenario "R25 714.3c read ahead: abilities lost afterwards, no counter is added and it isn't sacrificed" {
+  battlefield A: "Opalescence", 3 "Plains", 4 "Plains"
+  hand A: "Love Song of Night and Day", "Humility"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Bird"
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield A contains "Love Song of Night and Day"
+}
+
+scenario "R25 702.155b read ahead: two chosen under an opponent's Vorinclex is one counter" {
+  # The Saga enters with the chosen number, 2; half is 1 (one replacement, not a halving of each part).
+  battlefield A: 3 "Plains"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 1
+  assert hand A count 2
+}
+
+scenario "R25 702.155a read ahead: a counter removed and put back the turn it entered, the chapter triggers again" {
+  # CR 714.2b: the number was less than 2 and became at least 2; it has exactly 2.
+  battlefield A: 3 "Plains", 2 "Forest"
+  hand A: "Love Song of Night and Day", 2 "Clash of the Eikons"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Bird"
+  turn 1 A: cast "Clash of the Eikons" mode 2 targeting "Love Song of Night and Day"
+  turn 1 A: wait
+  turn 1 A: check counters "Love Song of Night and Day" lore 1
+  # Removing a counter triggers nothing: no cards drawn for chapter I (the second Clash is the only card in hand).
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Clash of the Eikons" mode 4 targeting "Love Song of Night and Day"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield A contains 2 "Bird"
+}
+
+scenario "R25 714.4 read ahead: counters removed with the final chapter on the stack, the Saga stays" {
+  battlefield A: 3 "Plains", 2 "Swamp", "Hex Parasite", "Grizzly Bears"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  turn 1 A: wait one
+  turn 1 A: activate "Hex Parasite" x 1 targeting "Love Song of Night and Day"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Love Song of Night and Day"
+  assert counters "Love Song of Night and Day" lore 2
+  assert counters "Grizzly Bears" +1/+1 1
+  turn 3 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert graveyard A contains "Love Song of Night and Day"
+}
+
+scenario "R25 714.4 read ahead: all counters gone, the Saga starts over at chapter I" {
+  battlefield A: 3 "Plains", "Vampire Hexmage"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Love Song of Night and Day"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 0
+  assert battlefield A contains 1 "Bird"
+  assert hand A count 0
+  run_to turn 3 begin_combat
+  assert counters "Love Song of Night and Day" lore 1
+  # The draw of turn 3 and chapter I's two.
+  assert hand A count 3
+}
+
+scenario "R25 714.4 read ahead: the chosen final chapter countered, the Saga is sacrificed" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Love Song of Night and Day"
+  hand B: "Stifle"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  turn 1 precombat_main B: cast "Stifle" targeting "Love Song of Night and Day" in response to trigger "Love Song of Night and Day"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert graveyard A contains "Love Song of Night and Day"
+}
+
+scenario "R25 714.2c read ahead: 'I, II' triggers at the chosen II, once" {
+  battlefield A: 7 "Forest"
+  library A: "Grizzly Bears", 13 "Forest"
+  hand A: "The World Spell"
+  turn 1 A: cast "The World Spell"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "The World Spell" lore 2
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R25 714.2c read ahead: 'I, II' triggers for I and, proliferated the same turn, for II" {
+  battlefield A: 7 "Forest", "Throne of Geth", "Ornithopter"
+  library A: "Grizzly Bears", 6 "Forest", "Hill Giant", 13 "Forest"
+  hand A: "The World Spell"
+  turn 1 A: cast "The World Spell"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Throne of Geth" sacrificing "Ornithopter"
+  turn 1 A: choose "The World Spell"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R25 702.155b read ahead: blinked, a new object chooses again and may trigger the same turn" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  hand A: "Love Song of Night and Day", "Flicker of Fate"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Love Song of Night and Day"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Bird"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert graveyard A contains "Love Song of Night and Day"
+}
+
+scenario "R25 603.3 read ahead: a chapter ability copied resolves twice" {
+  battlefield A: 5 "Plains", "Strionic Resonator"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "2"
+  turn 1 A: activate "Strionic Resonator" targeting "Love Song of Night and Day"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Bird"
+}
+
+scenario "R25 702.155a read ahead: the turn after, a proliferated Saga triggers each chapter in turn" {
+  battlefield A: 3 "Plains", "Throne of Geth", "Ornithopter", "Grizzly Bears"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "1"
+  turn 2 upkeep A: activate "Throne of Geth" sacrificing "Ornithopter"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Bird"
+  turn 3 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 1
+  assert battlefield A contains 1 "Bird"
+}
+
+scenario "R25 702.155a the rule is read ahead's own: an ordinary Saga triggers every chapter reached" {
+  # History of Benalia (I, II: a Knight; III) under Doubling Season enters with two counters: the one ability "I, II"
+  # stands for two chapter abilities (CR 714.2c), and both trigger; each Knight is doubled.
+  battlefield A: 3 "Plains", "Doubling Season"
+  hand A: "History of Benalia"
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 postcombat_main
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 4 "Knight"
+}
+
+scenario "R25 702.155b read ahead: no chapter past the final one can be chosen" {
+  battlefield A: 3 "Plains"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  illegal turn 1 A: choose "4"
+  run_to turn 1 postcombat_main
+  assert counters "Love Song of Night and Day" lore 1
+}
+
+scenario "R25 603.4 read ahead: the Saga stolen, its new controller's main phase adds the counter" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "Love Song of Night and Day"
+  hand B: "Confiscate"
+  battlefield B: 2 "Island"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "1"
+  turn 2 B: cast "Confiscate" targeting "Love Song of Night and Day"
+  run_to turn 2 postcombat_main
+  # Confiscated after B's main phase began: nothing yet.
+  assert counters "Love Song of Night and Day" lore 1
+  run_to turn 3 postcombat_main
+  assert counters "Love Song of Night and Day" lore 1
+  run_to turn 4 postcombat_main
+  assert counters "Love Song of Night and Day" lore 2
+  assert battlefield B contains 1 "Bird"
+}
+
+scenario "R25 714.3a an ordinary Saga under an opponent's Vorinclex: half of one counter is none" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "History of Benalia"
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 postcombat_main
+  assert counters "History of Benalia" lore 0
+}
+
+# --- 702.160 Prototype, 718 Prototype cards ---
+
+# Blitz Automaton {7} 6/4 haste, prototype {2}{R} 3/2. Ruling: "Casting a prototyped spell isn't the same as casting it
+# for an alternative cost, and an alternative cost may be applied to a spell cast this way."
+
+scenario "R25 718.3a prototype: As Foretold with two counters allows neither" {
+  battlefield A: "As Foretold" with 1 time
+  hand A: "Blitz Automaton"
+  turn 1 A: check cannot_cast "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blitz Automaton"
+}
+
+scenario "R25 718.3a prototype: Iona on red forbids the prototyped spell, not the colorless one" {
+  battlefield B: "Iona, Shield of Emeria", 1 "Plains"
+  battlefield A: 7 "Mountain"
+  hand A: "Blitz Automaton"
+  start turn 2 A
+  turn 2 A: check can_cast "Blitz Automaton"
+  turn 2 A: cast "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "R25 718.5 prototype: Meddling Mage's name covers both ways of casting" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 2 "Island", 2 "Plains"
+  hand A: "Blitz Automaton"
+  hand B: "Meddling Mage"
+  start turn 1 B
+  turn 1 B: cast "Meddling Mage"
+  turn 1 B: choose "Blitz Automaton"
+  illegal turn 2 A: cast "Blitz Automaton" prototyped
+  turn 2 A: check cannot_cast "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Blitz Automaton"
+}
+
+scenario "R25 118.9d prototype: a reduction for artifact spells applies to the prototype's mana cost" {
+  battlefield A: "Foundry Inspector", 2 "Mountain"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R25 118.9d prototype: the reduction doesn't touch the coloured symbol" {
+  battlefield A: 3 "Foundry Inspector", "Mountain"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert tapped "Mountain"
+}
+
+scenario "R25 601.2f prototype: Trinisphere makes a two-mana prototype cost three" {
+  battlefield A: "Trinisphere", 2 "Swamp"
+  hand A: "Goring Warplow"
+  turn 1 A: check cannot_cast "Goring Warplow"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Goring Warplow"
+}
+
+scenario "R25 601.2f prototype: under Trinisphere three mana casts it prototyped" {
+  battlefield A: "Trinisphere", 3 "Swamp"
+  hand A: "Goring Warplow"
+  turn 1 A: cast "Goring Warplow" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Goring Warplow" 1 1
+  assert tapped_count "Swamp" 3
+}
+
+scenario "R25 718.3b prototype: mana only for colorless spells pays the normal cast" {
+  battlefield A: "Sage of the Unknowable", 6 "Mountain"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "R25 718.3b prototype: mana only for colorless spells can't pay for the red prototyped spell" {
+  battlefield A: "Sage of the Unknowable", 2 "Mountain"
+  hand A: "Blitz Automaton"
+  illegal turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blitz Automaton"
+}
+
+scenario "R25 718.3b prototype: a prototyped spell is a spell of its color for a cast trigger" {
+  battlefield A: 3 "Mountain", 1 "Mountain"
+  hand A: "Prism Ring", "Blitz Automaton"
+  turn 1 A: cast "Prism Ring"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "R25 718.4 prototype: cast normally it isn't a red spell" {
+  battlefield A: 8 "Mountain"
+  hand A: "Prism Ring", "Blitz Automaton"
+  turn 1 A: cast "Prism Ring"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+  assert life A 20
+}
+
+scenario "R25 718.3c prototype: Echoes of Eternity copies the colorless spell only, the prototyped one is red" {
+  battlefield A: "Echoes of Eternity", 3 "Mountain"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Blitz Automaton"
+}
+
+scenario "R25 718.4 prototype: Echoes of Eternity copies it cast normally" {
+  battlefield A: "Echoes of Eternity", 7 "Mountain"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Blitz Automaton"
+  assert pt all "Blitz Automaton" 6 4
+}
+
+scenario "R25 718.3b prototype: Spell Snare counters a prototyped spell of mana value 2" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  hand A: "Goring Warplow"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Goring Warplow" prototyped
+  turn 1 precombat_main B: cast "Spell Snare" targeting "Goring Warplow"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goring Warplow"
+}
+
+scenario "R25 718.3b prototype: Feed the Swarm costs the prototype's mana value" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: "Blitz Automaton"
+  hand B: "Feed the Swarm"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 2 B: cast "Feed the Swarm" targeting "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  # The permanent as it last existed on the battlefield, not the card of mana value 7 in the graveyard (CR 608.2h).
+  assert life B 17
+}
+
+scenario "R25 718.3b prototype: the prototype's symbols count for devotion" {
+  # Phyrexian Fleshgorger, prototype {1}{B}{B}; Gray Merchant {3}{B}{B}: devotion 4.
+  battlefield A: 8 "Swamp"
+  hand A: "Phyrexian Fleshgorger", "Gray Merchant of Asphodel"
+  turn 1 A: cast "Phyrexian Fleshgorger" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+}
+
+scenario "R25 718.4 prototype: put onto the battlefield it has no coloured symbols" {
+  battlefield A: "Phyrexian Fleshgorger", 5 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R25 718.3b prototype: protection from red stops the prototyped creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: attack "Blitz Automaton"
+  turn 1 B: block "Blitz Automaton" with "Silver Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Silver Knight"
+  assert graveyard A contains "Blitz Automaton"
+}
+
+scenario "R25 718.4 prototype: protection from red doesn't stop the colorless one" {
+  battlefield A: "Blitz Automaton"
+  battlefield B: "Silver Knight"
+  turn 1 A: attack "Blitz Automaton"
+  turn 1 B: block "Blitz Automaton" with "Silver Knight"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Silver Knight"
+  assert battlefield A contains "Blitz Automaton"
+}
+
+scenario "R25 718.3b prototype: Ugin exiles the coloured one and spares the colorless one" {
+  battlefield A: 3 "Mountain", "Ugin, the Spirit Dragon" with 7 loyalty, "Frogmyr Enforcer"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 7
+  run_to turn 1 postcombat_main
+  assert exile A contains "Blitz Automaton"
+  assert battlefield A contains "Frogmyr Enforcer"
+}
+
+scenario "R25 718.4 prototype: in the library its mana value is the card's" {
+  # Tribute Mage looks for an artifact card with mana value 2; Goring Warplow's prototype cost doesn't count.
+  battlefield A: 3 "Island"
+  library A: "Goring Warplow", "Sol Ring", "Mind Stone", 5 "Island"
+  hand A: "Tribute Mage"
+  turn 1 A: cast "Tribute Mage"
+  illegal turn 1 A: choose "Goring Warplow"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Stone"
+  assert library A contains "Goring Warplow"
+}
+
+scenario "R25 718.4 prototype: Recommission can't target it in the graveyard" {
+  # Ruling: "It can't be the target of Recommission".
+  battlefield A: 2 "Plains"
+  graveyard A: "Blitz Automaton", "Ornithopter"
+  hand A: "Recommission"
+  illegal turn 1 A: cast "Recommission" targeting "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blitz Automaton"
+}
+
+scenario "R25 702.26d prototype: phased out and in, it is still prototyped" {
+  # Phasing isn't a zone change (CR 702.26d): the same permanent.
+  battlefield A: 3 "Mountain", "Island"
+  hand A: "Blitz Automaton", "Slip Out the Back"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Blitz Automaton"
+  run_to turn 3 precombat_main
+  assert pt "Blitz Automaton" 4 3
+  assert is "Blitz Automaton" red
+}
+
+scenario "R25 718.3b prototype: a copy effect that ends leaves it prototyped" {
+  battlefield A: 3 "Mountain", "Hill Giant", "Forest", 2 "Island"
+  hand A: "Blitz Automaton", "Cytoshape"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Blitz Automaton"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  run_to turn 2 upkeep
+  assert pt "Blitz Automaton" 3 2
+  assert is "Blitz Automaton" red
+}
+
+scenario "R25 718.3d prototype: a creature that becomes a copy of the prototyped permanent" {
+  battlefield A: 3 "Mountain", "Hill Giant", "Forest", 2 "Island"
+  hand A: "Blitz Automaton", "Cytoshape"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: check pt all "Blitz Automaton" 3 2
+  turn 1 A: check battlefield A contains 2 "Blitz Automaton"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "R25 730.2a prototype: mutated under, the merged permanent is the Heron; over it, still the prototype" {
+  battlefield A: 3 "Mountain", 4 "Island"
+  hand A: "Blitz Automaton", "Dreamtail Heron"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Blitz Automaton"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert is "Blitz Automaton" red
+  assert has "Blitz Automaton" flying
+}
+
+scenario "R25 110.2 prototype: stolen, it is still prototyped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Blitz Automaton"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 2 B: cast "Act of Treason" targeting "Blitz Automaton"
+  run_to turn 2 begin_combat
+  assert pt B "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.3 prototype: a card Maelstrom Wanderer cascades into may be cast prototyped" {
+  # CR 702.85a: the card (mana value 7) and the resulting spell (3) both cost less than 8.
+  battlefield A: 6 "Mountain", "Forest", "Island"
+  hand A: "Maelstrom Wanderer"
+  library A: "Blitz Automaton", "Ornithopter", 10 "Island"
+  turn 1 A: cast "Maelstrom Wanderer"
+  answer A: yes
+  answer A: "cast Blitz Automaton prototyped"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.4 prototype: Bloodbraid Elf's cascade passes it by" {
+  # In exile its mana value is 7, not less than 4.
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Blitz Automaton", "Ornithopter", 10 "Island"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Blitz Automaton"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "R25 718.3 prototype: suspended by Jhoira, it may be cast prototyped with haste" {
+  battlefield A: "Jhoira of the Ghitu", 2 "Island"
+  hand A: "Depth Charge Colossus"
+  turn 1 A: activate "Jhoira of the Ghitu"
+  answer A: "cast Depth Charge Colossus prototyped"
+  run_to turn 9 precombat_main
+  assert pt "Depth Charge Colossus" 6 6
+  assert has "Depth Charge Colossus" haste
+}
+
+scenario "R25 718.3 prototype: a prototyped spell exiled by Delay is the whole card, and cast whole" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Blitz Automaton"
+  hand B: "Delay"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 precombat_main B: cast "Delay" targeting "Blitz Automaton"
+  turn 7 upkeep A: cast "Blitz Automaton"
+  run_to turn 7 precombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "R25 718.3d prototype: a populated copy token of a prototyped permanent" {
+  battlefield A: 3 "Mountain", 4 "Island", 3 "Plains"
+  hand A: "Blitz Automaton", "Quasiduplicate", "Rootborn Defenses"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: cast "Rootborn Defenses"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Blitz Automaton"
+  assert pt all "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.3b prototype: Ratchet Bomb on three destroys only the prototyped one" {
+  battlefield A: 3 "Mountain", "Ratchet Bomb" with 3 charge, "Frogmyr Enforcer"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blitz Automaton"
+  assert battlefield A contains "Frogmyr Enforcer"
+}
+
+scenario "R25 603.10 prototype: dying, its last known power is the prototype's" {
+  # Fling: the sacrificed creature's power as it last existed.
+  battlefield A: 5 "Mountain"
+  hand A: "Blitz Automaton", "Fling"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Fling" sacrificing "Blitz Automaton" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R25 718.3b prototype: Scrap Trawler sees the mana value it had on the battlefield" {
+  # "return to your hand target artifact card in your graveyard with lesser mana value": lesser than 3, not than 7.
+  battlefield A: 3 "Mountain", "Scrap Trawler", "Throne of Geth"
+  graveyard A: "Mind Stone", "Thran Dynamo"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Throne of Geth" sacrificing "Blitz Automaton"
+  illegal turn 1 A: trigger "Scrap Trawler" targeting "Thran Dynamo"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Stone"
+  assert graveyard A contains "Thran Dynamo"
+}
+
+scenario "R25 718.3b prototype: sacrificed to Birthing Pod it counts as mana value 3" {
+  battlefield A: 3 "Mountain", 2 "Forest", "Birthing Pod"
+  library A: "Craw Wurm", "Hill Giant", 5 "Forest"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Birthing Pod" sacrificing "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blitz Automaton"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R25 718.3b prototype: Sunbird's Invocation counts the prototyped spell's mana value, and offers a prototyped one" {
+  # X is 3: three cards are revealed, and Combat Thresher ({7}, prototype {2}{W}) may be cast as a spell of mana value 3.
+  battlefield A: 3 "Mountain", "Sunbird's Invocation"
+  library A: "Island", "Combat Thresher", "Island", "Hill Giant", 8 "Island"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 1 1
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.3b prototype: Abrupt Decay reaches the prototyped permanent" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Swamp", "Forest"
+  hand A: "Blitz Automaton"
+  hand B: "Abrupt Decay"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 2 B: cast "Abrupt Decay" targeting "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Blitz Automaton"
+}
+
+scenario "R25 718.4 prototype: Abrupt Decay can't target one that wasn't cast prototyped" {
+  battlefield A: "Blitz Automaton"
+  battlefield B: "Swamp", "Forest", "Ornithopter"
+  hand B: "Abrupt Decay"
+  illegal turn 2 B: cast "Abrupt Decay" targeting "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Blitz Automaton"
+}
+
+scenario "R25 718.3b prototype: Wash Out on red returns the prototyped one only" {
+  battlefield A: 3 "Mountain", 4 "Island", "Frogmyr Enforcer"
+  hand A: "Blitz Automaton", "Wash Out"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Wash Out"
+  turn 1 A: choose red
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blitz Automaton"
+  assert battlefield A contains "Frogmyr Enforcer"
+}
+
+scenario "R25 718.3 prototype: an opponent's card exiled by Gonti is cast prototyped" {
+  # Ruling: "The prototype ability functions in any zone that the spell could be cast from."
+  battlefield A: 7 "Swamp"
+  library B: "Blitz Automaton", 6 "Island"
+  hand A: "Gonti, Lord of Luxury"
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt A "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.3d prototype: Mirrorweave makes every creature the prototyped one" {
+  battlefield A: 3 "Mountain", 4 "Island", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Blitz Automaton", "Mirrorweave"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Blitz Automaton"
+  assert pt B "Blitz Automaton" 3 2
+  assert is B "Blitz Automaton" red
+}
+
+scenario "R25 702.160a prototype: Etali casts an opponent's card free, prototyped" {
+  battlefield A: "Etali, Primal Storm"
+  library A: 5 "Island"
+  library B: "Blitz Automaton", 5 "Island"
+  turn 1 A: attack "Etali, Primal Storm"
+  answer A: "Blitz Automaton"
+  answer A: yes
+  answer A: "cast Blitz Automaton prototyped"
+  run_to turn 1 postcombat_main
+  assert pt A "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.3a prototype: Lurrus allows the prototyped spell of mana value 2 from the graveyard" {
+  # "you may cast a permanent spell with mana value 2 or less from your graveyard": the spell's, not the card's 6.
+  battlefield A: "Lurrus of the Dream-Den", 6 "Swamp"
+  graveyard A: "Goring Warplow"
+  turn 1 A: cast "Goring Warplow" from graveyard prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Goring Warplow" 1 1
+  assert tapped_count "Swamp" 2
+}
+
+scenario "R25 718.3a prototype: Lurrus doesn't allow it cast whole" {
+  battlefield A: "Lurrus of the Dream-Den", 6 "Island"
+  graveyard A: "Goring Warplow"
+  turn 1 A: check cannot_cast "Goring Warplow"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goring Warplow"
+}
+
+scenario "R25 718.3a prototype: Serra Paragon allows the prototyped spell of mana value 3" {
+  battlefield A: "Serra Paragon", 3 "Mountain"
+  graveyard A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" from graveyard prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R25 718.4 prototype: a token copy of the card in the graveyard is the full-size one" {
+  # Feldon copies the card, which has only its normal characteristics there, though it was a prototyped permanent.
+  battlefield A: 6 "Mountain", "Feldon of the Third Path", "Viscera Seer"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: activate "Feldon of the Third Path" targeting "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+  assert is not "Blitz Automaton" red
+}
+
+scenario "R25 718.3d prototype: a token copy of the creature that died is prototyped" {
+  # Nightmare Shepherd: "create a token that's a copy of that creature, except it's 1/1": as it last existed, red and of
+  # mana value 3 (CR 608.2h).
+  battlefield A: 3 "Mountain", "Nightmare Shepherd", "Viscera Seer"
+  battlefield B: 2 "Swamp"
+  hand A: "Blitz Automaton"
+  hand B: "Feed the Swarm"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Blitz Automaton"
+  turn 1 A: accept "Nightmare Shepherd"
+  turn 1 postcombat_main A: check pt "Blitz Automaton" 1 1
+  turn 1 postcombat_main A: check is "Blitz Automaton" red
+  turn 2 B: cast "Feed the Swarm" targeting "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "R25 718.3b prototype: Forsaken Monument, for colorless creatures and spells only" {
+  battlefield A: 3 "Mountain", "Forsaken Monument", "Frogmyr Enforcer"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert pt "Frogmyr Enforcer" 6 6
+  assert life A 20
+}

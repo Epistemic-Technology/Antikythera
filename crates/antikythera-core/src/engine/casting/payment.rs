@@ -1462,6 +1462,7 @@ impl GameState {
         let emerge = granted.is_some() && self.granted_emerge(spell);
         let changers = self.cost_changers();
         let way = self.way_life(&self.spell_basis(spell, 0, false, 0), &changers);
+        let sneak = o.alt == AltCast::Sneak;
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
@@ -1473,6 +1474,7 @@ impl GameState {
                     || !def.behold_optional()
                     || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell))
             })
+            .filter(|(_, c)| !sneak || !self.sneak_returns(o.controller, c, spell).is_empty())
             .filter(|(i, c)| {
                 let req = self.open_requirements_as(spell, *i == 1, o.cast.mode());
                 if let Some(g) = &granted {
@@ -1798,7 +1800,7 @@ impl GameState {
     }
 
     /// How many times `spell`'s caster could pay its multikicker cost on
-    /// top of its cost (CR 702.33c), at most 15.
+    /// top of its cost (CR 702.33c), at most `CastInfo::MOST_TIMES`.
     pub(in crate::engine) fn multikicker_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -1806,7 +1808,7 @@ impl GameState {
             return 0;
         }
         let mut n = 0;
-        while n < 15 {
+        while n < crate::state::CastInfo::MOST_TIMES {
             let req = self.requirements_with(spell, |c| c.set_kicks(n + 1));
             if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
@@ -1817,7 +1819,7 @@ impl GameState {
     }
 
     /// How many times `spell`'s caster could pay its replicate cost on top
-    /// of its cost (CR 702.56a), at most 15.
+    /// of its cost (CR 702.56a), at most `CastInfo::MOST_TIMES`.
     pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -1827,8 +1829,9 @@ impl GameState {
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
-            0 => 15,
-            e => (self.player(o.controller).energy / u32::from(e)).min(15),
+            0 => crate::state::CastInfo::MOST_TIMES,
+            e => (self.player(o.controller).energy / u32::from(e))
+                .min(crate::state::CastInfo::MOST_TIMES),
         };
         while n < cap {
             let req = self.requirements_with(spell, |c| c.set_replicated(n + 1));
@@ -1959,7 +1962,7 @@ impl GameState {
         };
         for src in self.cost_changers() {
             let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend_abilities
@@ -2203,6 +2206,8 @@ impl GameState {
                     // Equipment" (Saw): not the source's host.
                     && !(f.not_attached
                         && self.attached_or_was(source) == Some(*s))
+                    // "Sacrifice enchanted creature" (Betrothed of Fire).
+                    && !(f.enchanted && self.attached_or_was(source) != Some(*s))
                     // "Sacrifice an Aura attached to this creature"
                     // (Faunsbane Troll): not one on another permanent.
                     && (f.attached_to != Some(crate::card::AttachedTo::Source)
@@ -3131,6 +3136,7 @@ impl GameState {
                                 | AltCast::Retrace
                                 | AltCast::BeamMeUp
                                 | AltCast::Harmonize
+                                | AltCast::GrantedHarmonize
                         )
                         && (def.flashback.is_none() || o.alt != AltCast::None))
                 {
@@ -3213,7 +3219,10 @@ impl GameState {
         };
         let caster = self.objects[spell].controller;
         for (p, r) in riders {
-            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
+            // "with mana value 6 or greater" (Gilanra): X as chosen.
+            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p))
+                && self.status_ok(&r.spells, spell)
+            {
                 // "that spell can't be countered" (Boseiju, Who Shelters
                 // All): as the spell becomes cast, not a trigger that could
                 // be answered.
@@ -3565,9 +3574,8 @@ impl GameState {
         // CR 701.43a: an exerted permanent won't untap during its
         // controller's next untap step.
         if cost.exert
-            && let Some(o) = self.objects.get_mut(this)
+            && let Some(o) = self.objects.get(this)
         {
-            o.marks |= crate::state::OBJ_SKIP_UNTAP;
             let by = o.controller;
             self.exerted.push((this, by));
             self.note_exert(this);
@@ -3650,8 +3658,19 @@ impl GameState {
         // The payer chooses each (CR 601.2h); unanswered, the longest
         // exiled.
         if cost.process > 0 {
-            let cands = self.process_candidates(p);
-            for id in self.choose_cost_picks(p, cands, cost.process as usize, None, false) {
+            let mut cands = self.process_candidates(p);
+            let mut picks: Vec<ObjId> = Vec::new();
+            while picks.len() < cost.process as usize && !cands.is_empty() {
+                // All of them, or alike: nothing to choose.
+                let id = if cands.len() + picks.len() <= cost.process as usize {
+                    cands[0]
+                } else {
+                    self.pick_exiled(p, &cands, false).unwrap_or(cands[0])
+                };
+                cands.retain(|c| *c != id);
+                picks.push(id);
+            }
+            for id in picks {
                 self.move_object(id, Zone::Graveyard, false);
             }
         }
@@ -4922,6 +4941,7 @@ impl GameState {
                     turn: self.turn_number,
                     on_return: None,
                     host: None,
+                    shelved: None,
                 });
             }
         }
@@ -5148,6 +5168,8 @@ impl GameState {
                     for e in &ab.effects {
                         self.apply_effect(&mut ctx, e);
                     }
+                    // The mana's own event, whatever is being paid for.
+                    self.settle_damage();
                     if self.spending.is_some() {
                         self.note_spent_source(perm, self.restricted_pool.len() - base);
                     }
@@ -5335,6 +5357,8 @@ impl GameState {
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);
         }
+        // The mana's own event, whatever is being paid for.
+        self.settle_damage();
     }
 
     /// Pay the "exile cards from your graveyard" cost of mana ability `a`

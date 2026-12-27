@@ -1,0 +1,1101 @@
+# R58: Comprehensive Rules 504 (draw step), 505 (main phase) and 507
+# (beginning of combat step), subrule by subrule.
+
+# --- 504 Draw step ---
+
+scenario "R58 504.1 the draw doesn't use the stack: at the first priority the card is in hand and castable" {
+  # CR 504.1: "This turn-based action doesn't use the stack." CR 504.2: then the active player gets priority.
+  battlefield A: "Mountain", "Island"
+  library A: "Shock", "Plains"
+  hand A: "Stifle"
+  start turn 3 A
+  turn 3 upkeep A: check hand A count 1
+  turn 3 draw A: check stack count 0
+  turn 3 draw A: check hand A count 2
+  turn 3 draw A: check cannot_cast "Stifle"
+  turn 3 draw A: cast "Shock" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 18
+}
+
+scenario "R58 504.1/500.6 a draw trigger and a draw step trigger wait together after the draw" {
+  # Howling Mine triggers as the step begins, Sheoldred as the card is drawn; both are put on the stack at the first priority.
+  battlefield A: "Howling Mine", "Sheoldred, the Apocalypse"
+  start turn 3 A
+  turn 3 draw A: check stack count 2
+  turn 3 draw A: check hand A count 1
+  turn 3 draw A: check life A 20
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 24
+}
+
+scenario "R58 504.1/603.3b the active player's draw step trigger goes under the opponent's draw trigger" {
+  battlefield A: "Howling Mine"
+  battlefield B: "Underworld Dreams"
+  start turn 3 A
+  turn 3 draw A: check stack count 2
+  turn 3 draw A: check stack top "Underworld Dreams"
+  run_to turn 3 precombat_main
+  assert life A 18
+}
+
+scenario "R58 504.1/500.6 the step's trigger was already there when the draw is replaced by its source's death" {
+  # Words of War: "The next time you would draw a card this turn, this enchantment deals 2 damage to any target instead."
+  # The Kami triggers as the step begins, before the turn-based draw; killed in place of the draw, its ability still resolves.
+  battlefield A: "Words of War", "Mountain"
+  battlefield B: "Kami of the Crescent Moon" with 1 -1/-1
+  start turn 3 A
+  turn 3 upkeep A: activate "Words of War" targeting "Kami of the Crescent Moon"
+  turn 3 draw A: check graveyard B contains "Kami of the Crescent Moon"
+  turn 3 draw A: check hand A count 0
+  turn 3 draw A: check stack count 1
+  run_to turn 3 precombat_main
+  assert hand A count 1
+}
+
+scenario "R58 500.6 a draw step trigger flashed in during the upkeep sees the draw step begin" {
+  battlefield A: 3 "Island"
+  hand A: "Dictate of Kruphix"
+  start turn 3 A
+  turn 3 upkeep A: cast "Dictate of Kruphix"
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "R58 500.6 flashed in during the draw step it is too late for this one, not for the next player's" {
+  battlefield A: 3 "Island"
+  hand A: "Dictate of Kruphix"
+  start turn 3 A
+  turn 3 draw A: cast "Dictate of Kruphix"
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  run_to turn 4 precombat_main
+  assert hand B count 2
+}
+
+scenario "R58 504.1/704.3 an empty library loses before the draw step's trigger can do anything" {
+  # State-based actions are checked before anyone gets priority; the Mine's trigger never resolves.
+  battlefield A: "Howling Mine"
+  library A:
+  start turn 3 A
+  run_to end
+  assert winner B
+  assert turn 3
+  assert step draw
+}
+
+scenario "R58 504.1 in the upkeep before, an empty library costs nothing yet" {
+  life B 2
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  library A:
+  start turn 3 A
+  turn 3 upkeep A: cast "Shock" targeting player B
+  run_to end
+  assert winner A
+}
+
+scenario "R58 504.1/704.5b Platinum Angel lost later in the draw step: the failed draw is forgotten" {
+  # CR 704.5b: "a player who attempted to draw a card from a library with no cards in it since the last time state-based actions were checked".
+  battlefield A: "Platinum Angel"
+  battlefield B: 2 "Mountain", 2 "Plains"
+  hand B: "Disenchant"
+  library A:
+  start turn 3 A
+  turn 3 draw B: cast "Disenchant" targeting "Platinum Angel"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Platinum Angel"
+  assert not game_over
+}
+
+scenario "R58 504.1/103.8a the starting player's extra turn after turn 1 has its draw" {
+  # CR 103.8a skips only the draw step of the first turn.
+  battlefield A: 5 "Island"
+  hand A: "Time Warp"
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 1 end
+  assert hand A count 0
+  run_to turn 2 precombat_main
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "R58 504.1/702.52a the first draw dredged, the Mine's draw is the first one drawn in the step" {
+  # Notion Thief: "except the first one they draw in each of their draw steps"; the dredged draw wasn't a draw (CR 614.6).
+  battlefield A: "Howling Mine"
+  battlefield B: "Notion Thief"
+  graveyard A: "Stinkweed Imp"
+  start turn 3 A
+  turn 3 upkeep A: choose "Stinkweed Imp"
+  run_to turn 3 precombat_main
+  assert hand A contains "Stinkweed Imp"
+  assert hand A contains "Plains"
+  assert hand A count 2
+  assert hand B count 0
+}
+
+scenario "R58 504.1/702.52a not dredged, the Mine's draw is the second and goes to the Thief" {
+  battlefield A: "Howling Mine"
+  battlefield B: "Notion Thief"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "R58 504.1 a card drawn in the upkeep under Spirit of the Labyrinth: the step's draw can't happen, its trigger still does" {
+  # Anvil of Bogardan: "that player draws an additional card, then discards a card": no draw, and the discard.
+  battlefield A: "Spirit of the Labyrinth", "Anvil of Bogardan", "Island"
+  hand A: "Opt"
+  start turn 3 A
+  turn 3 upkeep A: cast "Opt"
+  turn 3 draw A: check hand A count 1
+  turn 3 draw A: check stack count 1
+  run_to turn 3 precombat_main
+  assert hand A count 0
+  assert graveyard A count 2
+}
+
+scenario "R58 504.2 no sorcery, creature or land in the draw step, even the card just drawn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Raging Goblin", "Lava Spike", "Shock"
+  library A: "Forest", "Plains"
+  start turn 3 A
+  turn 3 draw A: check cannot_cast "Raging Goblin"
+  turn 3 draw A: check cannot_cast "Lava Spike"
+  turn 3 draw A: check cannot_play "Forest"
+  turn 3 draw A: check can_cast "Shock"
+  turn 3 precombat_main A: check can_cast "Raging Goblin"
+  turn 3 precombat_main A: check can_cast "Lava Spike"
+  turn 3 precombat_main A: check can_play "Forest"
+  run_to turn 3 begin_combat
+}
+
+scenario "R58 504.2/500.5 mana made in the draw step is gone in the main phase" {
+  battlefield A: "Swamp"
+  library A: "Dark Ritual", "Plains"
+  hand A: "Hypnotic Specter"
+  start turn 3 A
+  turn 3 draw A: cast "Dark Ritual"
+  turn 3 precombat_main A: check cannot_cast "Hypnotic Specter"
+  run_to turn 3 begin_combat
+}
+
+scenario "R58 504.2 the nonactive player has priority in the draw step too, after the draw" {
+  # B, given priority with the stack empty, casts Vendilion Clique and takes the card just drawn.
+  battlefield B: 3 "Island"
+  hand B: "Vendilion Clique"
+  library A: "Lava Spike", "Raging Goblin", "Plains"
+  start turn 3 A
+  turn 3 draw B: cast "Vendilion Clique"
+  turn 3 draw B: trigger "Vendilion Clique" targeting player A
+  turn 3 draw B: discard "Lava Spike"
+  run_to turn 3 precombat_main
+  assert hand A lacks "Lava Spike"
+  assert hand A contains "Raging Goblin"
+  assert hand A count 1
+}
+
+scenario "R58 504.1 the turn ended in the draw step: the card is drawn, no main phase, no lore counter" {
+  # CR 724.1; 505.4 needs a precombat main phase.
+  battlefield A: "History of Benalia" with 1 lore, "Hulking Raptor"
+  battlefield B: 6 "Island"
+  hand B: "Time Stop"
+  start turn 3 A
+  turn 3 draw B: cast "Time Stop"
+  run_to turn 4 upkeep
+  assert hand A count 1
+  assert counters "History of Benalia" lore 1
+  assert battlefield A lacks "Knight"
+}
+
+scenario "R58 504.1 Words of Worship once for two draws: the first draw of the step is the one replaced" {
+  battlefield A: "Words of Worship", "Howling Mine", "Plains"
+  start turn 3 A
+  turn 3 upkeep A: activate "Words of Worship"
+  turn 3 draw A: check hand A count 0
+  turn 3 draw A: check life A 25
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert life A 25
+}
+
+# --- 505 Main phase ---
+
+scenario "R58 505.1a the combat phase skipped, the second main phase is still postcombat" {
+  # "This includes the second main phase of a turn in which the combat phase has been skipped."
+  battlefield A: "Neheb, the Eternal", "Hulking Raptor", "Ninja Pizza", "Mountain"
+  battlefield B: "Plains"
+  hand A: "Lava Spike", "Hill Giant"
+  hand B: "Moment of Silence"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 postcombat_main A: check stack count 2
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.1a combat skipped: the first main phase trigger doesn't come again" {
+  battlefield A: "Magus of the Vineyard"
+  battlefield B: "Plains"
+  hand B: "Moment of Silence"
+  hand A: "Grizzly Bears", "Elvish Visionary"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 precombat_main A: check stack top "Magus of the Vineyard"
+  turn 1 postcombat_main A: check stack count 0
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "R58 505.1a/505.4 three main phases, one lore counter" {
+  # The main phases Aggravated Assault adds are postcombat main phases.
+  battlefield A: "The Birth of Meletis" with 1 lore, "Aggravated Assault", 10 "Mountain", "Ninja Pizza"
+  start turn 3 A
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: activate "Aggravated Assault"
+  turn 3 precombat_main A: activate "Aggravated Assault"
+  turn 3 postcombat_main A: check counters "The Birth of Meletis" lore 2
+  run_to turn 3 end
+  assert counters "The Birth of Meletis" lore 2
+  assert battlefield A contains 1 "Wall"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.1a Frontier Siege: each of the main phases, the added one too" {
+  # Khans: "At the beginning of each of your main phases, add {G}{G}." No other green mana: each phase pays for one Bear.
+  battlefield A: "Aggravated Assault", 5 "Mountain", 3 "Island", "Forest"
+  hand A: "Frontier Siege", 3 "Runeclaw Bear"
+  turn 1 A: cast "Frontier Siege"
+  turn 1 A: choose "1"
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: cast "Runeclaw Bear"
+  turn 3 precombat_main A: activate "Aggravated Assault"
+  turn 3 postcombat_main combat 1 A: wait
+  turn 3 postcombat_main combat 1 A: cast "Runeclaw Bear"
+  turn 3 postcombat_main combat 2 A: wait
+  turn 3 postcombat_main combat 2 A: cast "Runeclaw Bear"
+  run_to turn 3 end
+  assert battlefield A contains 3 "Runeclaw Bear"
+}
+
+scenario "R58 505.1a the added main phase isn't a first main phase" {
+  battlefield A: "Aggravated Assault", 5 "Mountain", "Magus of the Vineyard"
+  hand A: 2 "Runeclaw Bear"
+  turn 1 A: wait
+  turn 1 A: cast "Runeclaw Bear"
+  turn 1 A: wait
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 postcombat_main combat 1 A: check cannot_cast "Runeclaw Bear"
+  turn 1 postcombat_main combat 2 A: check cannot_cast "Runeclaw Bear"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Runeclaw Bear"
+}
+
+scenario "R58 505.1a Neheb in each postcombat main phase, however many" {
+  battlefield A: "Neheb, the Eternal", "Aggravated Assault", 6 "Mountain"
+  hand A: "Lava Spike"
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 postcombat_main A: check stack top "Neheb, the Eternal"
+  turn 1 postcombat_main combat 2 A: check stack top "Neheb, the Eternal"
+  run_to turn 1 end
+}
+
+scenario "R58 505.1b 'second main phase' counts this turn's phases only" {
+  # "count the number of main phases that have occurred only in the current turn"
+  battlefield A: "Ninja Pizza"
+  run_to turn 1 postcombat_main
+  run_to turn 1 end
+  assert battlefield A contains 1 "Food"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Food"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "R58 505.1b Full Throttle in the first main phase: the second main phase comes after three combats" {
+  battlefield A: "Ninja Pizza", "Raging Goblin", 6 "Mountain"
+  hand A: "Full Throttle"
+  turn 1 A: cast "Full Throttle"
+  turn 1 declare_attackers combat 1 A: attack "Raging Goblin"
+  turn 1 declare_attackers combat 2 A: attack "Raging Goblin"
+  turn 1 declare_attackers combat 3 A: attack "Raging Goblin"
+  turn 1 end_combat combat 3 A: check battlefield A lacks "Food"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.1b a Food at the second main phase, entered during combat" {
+  # Not there for the first main phase; the count is the turn's, not the enchantment's.
+  battlefield A: "Vedalken Orrery", 3 "Forest"
+  hand A: "Ninja Pizza"
+  turn 1 begin_combat A: cast "Ninja Pizza"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.2/500.2 after an instant resolves, the main phase goes on" {
+  # The stack becoming empty doesn't end the phase: both players get priority again in it.
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Mountain", "Island"
+  hand B: "Shock", "Opt"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check graveyard A contains "Grizzly Bears"
+  turn 1 precombat_main B: check stack count 0
+  turn 1 precombat_main B: cast "Opt"
+  run_to turn 1 begin_combat
+  assert hand B count 1
+}
+
+scenario "R58 505.2/500.5 mana lasts through any number of resolutions within the main phase" {
+  battlefield A: "Swamp"
+  hand A: 2 "Dark Ritual", "Hypnotic Specter", "Vampire Hexmage"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Hexmage"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hypnotic Specter"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Hypnotic Specter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vampire Hexmage"
+  assert battlefield A contains "Hypnotic Specter"
+}
+
+scenario "R58 505.2/500.5 mana of the first main phase is gone at the beginning of combat" {
+  battlefield A: "Swamp", "Vedalken Orrery"
+  hand A: "Dark Ritual", "Vampire Hexmage"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Vampire Hexmage"
+  turn 1 begin_combat A: check cannot_cast "Vampire Hexmage"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R58 505.4 every Saga gets its counter at once; the chapters and the phase's trigger go on the stack together" {
+  battlefield A: "The Birth of Meletis" with 1 lore, "History of Benalia" with 1 lore, "Hulking Raptor"
+  start turn 3 A
+  turn 3 A: check stack count 3
+  turn 3 A: check counters "The Birth of Meletis" lore 2
+  turn 3 A: check counters "History of Benalia" lore 2
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Wall"
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "R58 505.4/603.3b the chapter and the phase's trigger are ordered by their controller" {
+  battlefield A: "The Birth of Meletis" with 1 lore, "Hulking Raptor"
+  start turn 3 A
+  turn 3 A: trigger "Hulking Raptor"
+  turn 3 A: check stack top "The Birth of Meletis"
+  run_to turn 3 begin_combat
+}
+
+scenario "R58 505.4 a stolen Saga gets its counter in the thief's turn, not its owner's" {
+  # "each Saga they control"
+  battlefield A: "The Birth of Meletis" with 1 lore
+  battlefield B: "Confiscate" on "The Birth of Meletis"
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert counters "The Birth of Meletis" lore 1
+  run_to turn 4 begin_combat
+  assert counters "The Birth of Meletis" lore 2
+  assert battlefield B contains 1 "Wall"
+}
+
+scenario "R58 505.4 flashed in during the draw step, a Saga gets a second counter the same turn" {
+  battlefield A: "Vedalken Orrery", 3 "Plains"
+  hand A: "History of Benalia"
+  start turn 3 A
+  turn 3 draw A: cast "History of Benalia"
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 2 "Knight"
+}
+
+scenario "R58 505.4 cast in the precombat main phase, a Saga gets no counter for that phase" {
+  battlefield A: 3 "Plains"
+  hand A: "History of Benalia"
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 end
+  assert counters "History of Benalia" lore 1
+  run_to turn 2 end
+  assert counters "History of Benalia" lore 1
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 2
+}
+
+scenario "R58 505.4 a turn-based action is no effect: Doubling Season doesn't double the lore counter" {
+  # Doubling Season: "If an effect would put one or more counters on a permanent you control"; CR 505.4: "This turn-based action".
+  battlefield A: "The Birth of Meletis" with 1 lore, "Doubling Season"
+  start turn 3 A
+  turn 3 A: check counters "The Birth of Meletis" lore 2
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Wall"
+  assert life A 20
+}
+
+scenario "R58 505.4 Vorinclex doubles it: 'if you would put'; both chapters trigger, and the Saga goes" {
+  battlefield A: "The Birth of Meletis" with 1 lore, "Vorinclex, Monstrous Raider"
+  start turn 3 A
+  turn 3 A: check stack count 2
+  turn 3 A: check counters "The Birth of Meletis" lore 3
+  run_to turn 3 begin_combat
+  assert graveyard A contains "The Birth of Meletis"
+  assert life A 22
+  assert battlefield A contains 1 "Wall"
+}
+
+scenario "R58 505.4 under Solemnity no counter is put and no chapter triggers" {
+  battlefield A: "The Birth of Meletis" with 1 lore, "Solemnity"
+  start turn 3 A
+  turn 3 A: check stack count 0
+  run_to turn 3 end
+  assert counters "The Birth of Meletis" lore 1
+  assert battlefield A lacks "Wall"
+}
+
+scenario "R58 505.4 an extra turn has its own precombat main phase" {
+  battlefield A: "The Birth of Meletis" with 1 lore, 5 "Island"
+  hand A: "Time Warp"
+  start turn 3 A
+  turn 3 A: wait
+  turn 3 A: cast "Time Warp" targeting player A
+  run_to turn 4 begin_combat
+  assert graveyard A contains "The Birth of Meletis"
+  assert life A 22
+}
+
+scenario "R58 505.4 destroyed in the draw step, the Saga never gets its last counter" {
+  battlefield A: "The Birth of Meletis" with 2 lore
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 3 A
+  turn 3 draw B: cast "Disenchant" targeting "The Birth of Meletis"
+  run_to turn 3 begin_combat
+  assert life A 20
+}
+
+scenario "R58 505.4/505.6 no response before the counter: Disenchant in the main phase leaves the chapter on the stack" {
+  battlefield A: "The Birth of Meletis" with 2 lore
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Disenchant" targeting "The Birth of Meletis"
+  run_to turn 3 begin_combat
+  assert life A 22
+}
+
+scenario "R58 505.6b a chapter on the stack as the main phase begins: no land, no sorcery until it resolves" {
+  battlefield A: "The Birth of Meletis" with 1 lore, "Mountain"
+  hand A: "Forest", "Lava Spike", "Shock"
+  start turn 3 A
+  turn 3 A: check cannot_play "Forest"
+  turn 3 A: check cannot_cast "Lava Spike"
+  turn 3 A: check can_cast "Shock"
+  turn 3 A: wait
+  turn 3 A: check can_play "Forest"
+  turn 3 A: check can_cast "Lava Spike"
+  run_to turn 3 begin_combat
+}
+
+scenario "R58 505.6a the nonactive player can't cast artifact, creature, enchantment or sorcery spells in it" {
+  battlefield B: 8 "Mountain"
+  hand B: "Raging Goblin", "Lava Spike", "Howling Mine", "Blood Moon", "Chandra, Torch of Defiance", "Shock", "Forest"
+  turn 1 precombat_main B: check cannot_cast "Raging Goblin"
+  turn 1 precombat_main B: check cannot_cast "Lava Spike"
+  turn 1 precombat_main B: check cannot_cast "Howling Mine"
+  turn 1 precombat_main B: check cannot_cast "Blood Moon"
+  turn 1 precombat_main B: check cannot_cast "Chandra, Torch of Defiance"
+  turn 1 precombat_main B: check cannot_play "Forest"
+  turn 1 precombat_main B: check can_cast "Shock"
+  run_to turn 1 begin_combat
+}
+
+scenario "R58 505.6a the active player can, in either main phase, and not in the combat between" {
+  battlefield A: 8 "Mountain"
+  hand A: "Raging Goblin", "Lava Spike", "Howling Mine", "Blood Moon", "Chandra, Torch of Defiance", "Forest"
+  turn 1 precombat_main A: check can_cast "Raging Goblin"
+  turn 1 precombat_main A: check can_cast "Howling Mine"
+  turn 1 precombat_main A: check can_cast "Blood Moon"
+  turn 1 precombat_main A: check can_cast "Chandra, Torch of Defiance"
+  turn 1 begin_combat A: check cannot_cast "Raging Goblin"
+  turn 1 begin_combat A: check cannot_cast "Howling Mine"
+  turn 1 begin_combat A: check cannot_cast "Blood Moon"
+  turn 1 begin_combat A: check cannot_cast "Chandra, Torch of Defiance"
+  turn 1 begin_combat A: check cannot_play "Forest"
+  turn 1 postcombat_main A: check can_cast "Raging Goblin"
+  turn 1 postcombat_main A: check can_cast "Lava Spike"
+  turn 1 postcombat_main A: check can_cast "Howling Mine"
+  turn 1 postcombat_main A: check can_cast "Blood Moon"
+  turn 1 postcombat_main A: check can_cast "Chandra, Torch of Defiance"
+  turn 1 postcombat_main A: check can_play "Forest"
+  run_to turn 1 end
+}
+
+scenario "R58 505.6b a land with one's own spell on the stack: not until it has resolved" {
+  battlefield A: "Mountain"
+  hand A: "Shock", "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: wait
+  turn 1 A: check can_play "Forest"
+  run_to turn 1 begin_combat
+}
+
+scenario "R58 505.6b playing a land uses no stack: a sorcery may follow at once" {
+  battlefield A: "Swamp"
+  battlefield B: "Island"
+  hand A: "Mountain", "Lava Spike"
+  hand B: "Stifle"
+  turn 1 A: play "Mountain"
+  turn 1 A: check stack count 0
+  turn 1 A: check can_cast "Lava Spike"
+  illegal turn 1 precombat_main B: cast "Stifle" targeting "Mountain"
+  run_to turn 1 begin_combat
+}
+
+scenario "R58 505.6b one land over both main phases and an added one" {
+  battlefield A: "Aggravated Assault", 5 "Mountain"
+  hand A: 2 "Forest"
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 A: wait
+  turn 1 postcombat_main combat 1 A: play "Forest"
+  turn 1 postcombat_main combat 1 A: check cannot_play "Forest"
+  turn 1 postcombat_main combat 2 A: check cannot_play "Forest"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R58 505.6b the land play saved for the added main phase" {
+  battlefield A: "Aggravated Assault", 5 "Mountain"
+  hand A: 2 "Forest"
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 postcombat_main combat 2 A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "R58 505.6b Growth Spiral puts a land in the draw step without using the land play" {
+  battlefield A: "Forest", "Island"
+  hand A: "Growth Spiral", 2 "Swamp"
+  start turn 3 A
+  turn 3 draw A: cast "Growth Spiral"
+  turn 3 draw A: choose "Swamp"
+  turn 3 A: play "Swamp"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Swamp"
+}
+
+# --- 507 Beginning of combat step ---
+
+scenario "R58 507.2 the nonactive player may tap a creature before attackers are declared" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Island"
+  hand B: "Twiddle"
+  turn 1 begin_combat B: cast "Twiddle" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R58 507.2 a creature with haste cast in the step attacks" {
+  battlefield A: "Vedalken Orrery", "Mountain"
+  hand A: "Raging Goblin"
+  turn 1 begin_combat A: cast "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R58 507.1/500.6 cast during the step, Goblin Rabblemaster is too late for its own trigger" {
+  battlefield A: "Vedalken Orrery", 3 "Mountain"
+  hand A: "Goblin Rabblemaster"
+  turn 1 begin_combat A: cast "Goblin Rabblemaster"
+  run_to turn 1 end
+  assert battlefield A lacks "Goblin"
+}
+
+scenario "R58 507.1/500.8 and in time for an additional combat phase's" {
+  battlefield A: "Vedalken Orrery", 8 "Mountain", "Aggravated Assault"
+  hand A: "Goblin Rabblemaster"
+  turn 1 begin_combat combat 1 A: cast "Goblin Rabblemaster"
+  turn 1 postcombat_main combat 1 A: activate "Aggravated Assault"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Goblin"
+}
+
+scenario "R58 507.1 the step comes though nothing can attack, and its trigger with it" {
+  battlefield A: "Tribble Cluster" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Tribble Cluster" 2 2
+}
+
+scenario "R58 507.1 the triggers' targets are chosen before any of them makes a creature" {
+  # CR 603.3d: Rabblemaster's Goblin doesn't exist yet when Blood Mist goes on the stack.
+  battlefield A: "Blood Mist", "Goblin Rabblemaster"
+  turn 1 begin_combat A: check stack count 2
+  turn 1 begin_combat A: check battlefield A lacks "Goblin"
+  run_to turn 1 declare_attackers
+  assert has "Goblin Rabblemaster" double_strike
+}
+
+scenario "R58 507.1 combat skipped: no beginning of combat, and a 'next combat phase this turn' waits in vain" {
+  # Feral Encounter: "At the beginning of the next combat phase this turn, ..."
+  battlefield A: "Craw Wurm", 2 "Forest"
+  battlefield B: "Hill Giant", "Plains"
+  hand A: "Feral Encounter"
+  hand B: "Moment of Silence"
+  turn 1 A: cast "Feral Encounter"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  run_to turn 3 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R58 507.1 the first combat phase skipped, Feral Encounter strikes in the added one" {
+  battlefield A: "Craw Wurm", 2 "Forest", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Hill Giant", "Plains"
+  hand A: "Feral Encounter"
+  hand B: "Moment of Silence"
+  turn 1 A: cast "Feral Encounter"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R58 507.1 'the next combat phase' happens once, not again in the added one" {
+  battlefield A: "Craw Wurm", 2 "Forest", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Hill Giant", "Gray Ogre"
+  hand A: "Feral Encounter"
+  turn 1 A: cast "Feral Encounter"
+  turn 1 begin_combat combat 1 A: trigger "Feral Encounter" targeting "Craw Wurm", "Hill Giant"
+  turn 1 postcombat_main combat 1 A: activate "Aggravated Assault"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Gray Ogre"
+}
+
+scenario "R58 507.2/500.5 mana made in the step is gone when attackers are declared" {
+  battlefield A: "Swamp", "Vedalken Orrery"
+  hand A: "Dark Ritual", "Vampire Hexmage"
+  turn 1 begin_combat A: cast "Dark Ritual"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check can_cast "Vampire Hexmage"
+  turn 1 end_combat A: check cannot_cast "Vampire Hexmage"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R58 507.1 the step is part of combat: Basandra already stops spells, a combat-only ability already works" {
+  # Jade Statue: "Activate only during combat."
+  battlefield A: "Basandra, Battle Seraph", "Mountain", "Jade Statue", 2 "Forest"
+  hand A: "Shock"
+  turn 1 precombat_main A: check can_cast "Shock"
+  turn 1 precombat_main A: check cannot_activate "Jade Statue"
+  turn 1 begin_combat A: check cannot_cast "Shock"
+  turn 1 begin_combat A: check can_activate "Jade Statue"
+  turn 1 postcombat_main A: check can_cast "Shock"
+  turn 1 postcombat_main A: check cannot_activate "Jade Statue"
+  run_to turn 1 end
+}
+
+scenario "R58 507.2/500.5a animated 'until end of combat' in the step, Jade Statue attacks" {
+  battlefield A: "Jade Statue", 2 "Forest"
+  turn 1 begin_combat A: activate "Jade Statue"
+  turn 1 A: attack "Jade Statue"
+  turn 1 end_combat A: check is "Jade Statue" creature
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is not "Jade Statue" creature
+}
+
+scenario "R58 507.1/603.4 Surrak: the power gone in response, no haste" {
+  # Formidable checks 8 power as it triggers and as it resolves.
+  battlefield A: "Surrak, the Hunt Caller", "Grizzly Bears", "Hill Giant" 
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert has not "Surrak, the Hunt Caller" haste
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "R58 507.1/603.4 Surrak: the power reached during the step is too late" {
+  battlefield A: "Surrak, the Hunt Caller", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 begin_combat A: check stack count 0
+  turn 1 begin_combat A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "R58 507.1 Odric at the beginning of each combat, the added one too" {
+  battlefield B: "Odric, Lunarch Marshal", "Serra Angel", "Grizzly Bears"
+  battlefield A: "Aggravated Assault", 5 "Mountain"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 begin_combat combat 1 A: check stack count 1
+  turn 1 begin_combat combat 2 A: check stack count 1
+  run_to turn 1 end
+  assert has "Grizzly Bears" flying
+}
+
+scenario "R58 504.1 Jace, Wielder of Mysteries: the draw step's draw from an empty library wins" {
+  battlefield A: "Jace, Wielder of Mysteries" with 4 loyalty
+  battlefield B: "Underworld Dreams"
+  library A:
+  start turn 3 A
+  run_to end
+  assert winner A
+  assert step draw
+}
+
+scenario "R58 504.1/724.1 the turn ended with the draw step's trigger on the stack: only the turn's own card" {
+  battlefield A: "Howling Mine", "Sundial of the Infinite", "Plains"
+  start turn 3 A
+  turn 3 draw A: activate "Sundial of the Infinite"
+  run_to turn 4 upkeep
+  assert hand A count 1
+}
+
+scenario "R58 504.2/507.2 equip and loyalty abilities wait for a main phase, instants' timing aside" {
+  battlefield A: "Bonesplitter", "Grizzly Bears", "Plains", "Vedalken Orrery", "Jace, Wielder of Mysteries" with 4 loyalty
+  hand A: "Forest"
+  start turn 3 A
+  turn 3 draw A: check cannot_activate "Bonesplitter"
+  turn 3 draw A: check cannot_activate "Jace, Wielder of Mysteries"
+  turn 3 draw A: check cannot_play "Forest"
+  turn 3 precombat_main A: check can_activate "Bonesplitter"
+  turn 3 precombat_main A: check can_activate "Jace, Wielder of Mysteries"
+  turn 3 begin_combat A: check cannot_activate "Bonesplitter"
+  turn 3 begin_combat A: check cannot_activate "Jace, Wielder of Mysteries"
+  turn 3 begin_combat A: check cannot_play "Forest"
+  turn 3 postcombat_main A: check can_activate "Jace, Wielder of Mysteries"
+  run_to turn 3 end
+}
+
+scenario "R58 505.2 one loyalty activation a turn, not one a main phase" {
+  battlefield A: "Jace, Wielder of Mysteries" with 4 loyalty, "Aggravated Assault", 5 "Mountain"
+  turn 1 A: activate "Jace, Wielder of Mysteries" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 postcombat_main combat 1 A: check cannot_activate "Jace, Wielder of Mysteries"
+  turn 1 postcombat_main combat 2 A: check cannot_activate "Jace, Wielder of Mysteries"
+  run_to turn 1 end
+  assert counters "Jace, Wielder of Mysteries" loyalty 5
+}
+
+scenario "R58 505.1a/500.11 combat skipped, World at War's own combat still follows the second main phase" {
+  battlefield A: "Raging Goblin", 5 "Mountain"
+  battlefield B: "Plains"
+  hand A: "World at War"
+  hand B: "Moment of Silence"
+  turn 1 A: cast "World at War"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 declare_attackers combat 1 A: attack "Raging Goblin"
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R58 505.6a a sorcery in the opponent's main phase needs a permission; a land has none" {
+  # CR 505.6b: only the active player plays lands; Vedalken Orrery is about spells.
+  battlefield B: "Vedalken Orrery", "Mountain"
+  hand B: "Lava Spike", "Forest"
+  turn 1 precombat_main B: check cannot_play "Forest"
+  turn 1 precombat_main B: cast "Lava Spike" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 17
+}
+
+scenario "R58 507.1/724.1 the turn ended in the step: no attack, no second main phase" {
+  battlefield A: "Raging Goblin", "Ninja Pizza", "Goblin Rabblemaster"
+  battlefield B: 6 "Island"
+  hand B: "Time Stop"
+  turn 1 begin_combat B: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Food"
+  assert battlefield A lacks "Goblin"
+  assert life B 20
+}
+
+scenario "R58 507.1/500.8 a combat phase added straight after combat has its own beginning" {
+  battlefield A: "Goblin Rabblemaster", 5 "Mountain"
+  hand A: "Savage Beating"
+  turn 1 end_combat combat 1 A: cast "Savage Beating" mode 2
+  turn 1 end_combat combat 1 A: check battlefield A contains 1 "Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "R58 507.1/500.6 'the next combat phase', said in the beginning of combat step, is the one after" {
+  # The step's beginning has passed: Feral Encounter waits for the added combat phase.
+  battlefield A: "Craw Wurm", "Vedalken Orrery", 2 "Forest", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Feral Encounter"
+  turn 1 begin_combat combat 1 A: cast "Feral Encounter"
+  turn 1 postcombat_main combat 1 A: check battlefield B contains "Hill Giant"
+  turn 1 postcombat_main combat 1 A: activate "Aggravated Assault"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R58 507.1/113.7a Rabblemaster killed in response still makes its Goblin, which needn't attack" {
+  battlefield A: "Goblin Rabblemaster"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 begin_combat B: cast "Shock" targeting "Goblin Rabblemaster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+  assert life B 20
+}
+
+scenario "R58 507.1/603.3a Rabblemaster stolen in response: the Goblin is the ability's controller's" {
+  battlefield A: "Goblin Rabblemaster"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 begin_combat B: cast "Act of Aggression" targeting "Goblin Rabblemaster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+  assert battlefield B contains "Goblin Rabblemaster"
+  assert battlefield B lacks "Goblin"
+}
+
+scenario "R58 507.1/500.6 a permanent made by a beginning of combat trigger is too late for its own" {
+  # Saheeli: "you may pay {E}{E}{E}. When you do, create a token that's a copy of target ..."
+  energy A: 3
+  battlefield A: "Saheeli, Radiant Creator", "Tribble Cluster"
+  turn 1 begin_combat A: trigger "Tribble Cluster"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Tribble Cluster"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert battlefield A contains 2 "Tribble Cluster"
+  assert pt oldest A "Tribble Cluster" 2 2
+  assert pt newest A "Tribble Cluster" 5 5
+}
+
+scenario "R58 507.2 a creature with flash cast in the step may block" {
+  battlefield A: "Raging Goblin"
+  battlefield B: 2 "Forest"
+  hand B: "Ambush Viper"
+  turn 1 begin_combat B: cast "Ambush Viper"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 B: block "Raging Goblin" with "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert life B 20
+}
+
+scenario "R58 507.1/603.3b both players' beginning of combat triggers: the active player's go on the stack first" {
+  battlefield A: "Goblin Rabblemaster"
+  battlefield B: "Odric, Lunarch Marshal"
+  turn 1 begin_combat A: check stack count 2
+  turn 1 begin_combat A: check stack top "Odric, Lunarch Marshal"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Goblin"
+}
+
+# --- skipped phases, later phases and corners of the three entries together ---
+
+scenario "R58 505.1b/500.11 the first combat phase skipped, the added one is the turn's first: Karlach" {
+  # "if it's the first combat phase of the turn": a skipped phase is passed "as though it didn't exist" (CR 500.11).
+  battlefield A: "Karlach, Fury of Avernus", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Plains"
+  hand B: "Moment of Silence"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 1 A: attack "Karlach, Fury of Avernus"
+  turn 1 declare_attackers combat 2 A: attack "Karlach, Fury of Avernus"
+  run_to turn 1 end
+  assert life B 10
+}
+
+scenario "R58 505.1b/500.11 the first combat phase skipped, the added one is the turn's first: Finest Hour" {
+  # Exalted, then "if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase."
+  battlefield A: "Finest Hour", "Grizzly Bears", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Plains"
+  hand B: "Moment of Silence"
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 13
+}
+
+scenario "R58 505.1/614.10 both main phases skipped: 'your next main phase' is the next turn's first" {
+  # Mana Sculpt: "add an amount of {C} equal to the amount of mana spent to cast that spell at the beginning of your next main phase."
+  battlefield A: "Fugitive Wizard", 3 "Island"
+  battlefield B: "Fatespinner", 3 "Mountain", "Forest"
+  hand A: "Mana Sculpt", "Howling Mine"
+  hand B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 precombat_main A: cast "Mana Sculpt" targeting "Hill Giant"
+  turn 3 upkeep A: choose "2"
+  turn 3 end A: check stack count 0
+  turn 3 end A: check hand A count 2
+  turn 5 upkeep A: choose "1"
+  turn 5 precombat_main A: check stack count 1
+  run_to turn 5 begin_combat
+}
+
+scenario "R58 504.1/500.11 the draw step skipped by Fatespinner: Howling Mine has no step to trigger in" {
+  battlefield A: "Howling Mine"
+  battlefield B: "Fatespinner"
+  start turn 3 A
+  turn 3 upkeep A: choose "1"
+  run_to turn 3 begin_combat
+  assert hand A count 0
+}
+
+scenario "R58 504.1/121.3 no draw is attempted when none is allowed: an empty library doesn't lose" {
+  # Spirit of the Labyrinth: one card drawn in the upkeep, the last of the library; the draw step's draw can't happen (CR 101.2).
+  battlefield A: "Spirit of the Labyrinth", "Island"
+  hand A: "Opt"
+  library A: "Plains"
+  start turn 3 A
+  turn 3 upkeep A: cast "Opt"
+  run_to turn 3 begin_combat
+  assert not game_over
+  assert library A count 0
+}
+
+scenario "R58 504.1/614.10 Living Conundrum: with an empty library the draw is skipped, the Mine's too" {
+  battlefield A: "Living Conundrum", "Howling Mine"
+  library A:
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert not game_over
+  assert hand A count 0
+}
+
+scenario "R58 505.4 a Saga creature that lost its abilities has no chapter: no counter" {
+  # "each Saga they control with one or more chapter abilities"
+  battlefield A: "Summon: Anima" with 1 lore, 2 "Island"
+  hand A: "Dress Down"
+  start turn 3 A
+  turn 3 draw A: cast "Dress Down"
+  run_to turn 3 begin_combat
+  assert counters "Summon: Anima" lore 1
+  assert battlefield A contains "Summon: Anima"
+  assert life A 20
+  run_to turn 5 begin_combat
+  assert counters "Summon: Anima" lore 2
+  assert life A 19
+}
+
+scenario "R58 505.4 a control effect ended before the main phase: the owner's turn gives the counter again" {
+  battlefield A: "The Birth of Meletis" with 1 lore, 2 "Plains"
+  battlefield B: "Confiscate" on "The Birth of Meletis"
+  hand A: "Disenchant"
+  start turn 3 A
+  turn 3 draw A: cast "Disenchant" targeting "Confiscate"
+  run_to turn 3 begin_combat
+  assert counters "The Birth of Meletis" lore 2
+  assert battlefield A contains 1 "Wall"
+}
+
+scenario "R58 507.1/723.1 Secret of Bloodbending: the opponent's combat phase is controlled from its beginning step" {
+  # "You control target opponent during their next combat phase": A picks Blood Mist's target; the main phase was B's.
+  battlefield A: 4 "Island"
+  battlefield B: "Blood Mist", "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Secret of Bloodbending"
+  hand B: "Raging Goblin"
+  turn 1 A: cast "Secret of Bloodbending" targeting player B
+  turn 2 precombat_main B: cast "Raging Goblin"
+  turn 2 begin_combat A: trigger "Blood Mist" targeting "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert has "Raging Goblin" double_strike
+  assert life A 20
+}
+
+scenario "R58 507.1 'at the beginning of each combat' in the opponent's turn too" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Timin, Youthful Geist"
+  turn 1 begin_combat B: trigger "Timin, Youthful Geist" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R58 505.2/724.1 the turn ended in the first main phase: no combat, no second main phase" {
+  battlefield A: "Ninja Pizza", "Goblin Rabblemaster", "Sundial of the Infinite", "Plains"
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Food"
+  assert battlefield A lacks "Goblin"
+}
+
+scenario "R58 505.1a/500.8 two uses of Aggravated Assault: the phases come one pair after the other" {
+  # After this main phase: combat, main, combat, main; then the turn's own combat and last main phase: three attacks.
+  battlefield A: "Aggravated Assault", 10 "Mountain", "Serra Angel", "Ninja Pizza"
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 A: wait
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 1 A: attack "Serra Angel"
+  turn 1 declare_attackers combat 2 A: attack "Serra Angel"
+  turn 1 declare_attackers combat 3 A: attack "Serra Angel"
+  run_to turn 1 end
+  assert life B 8
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.1b/500.8 Aggravated Assault, then Full Throttle: the latest phases come first, so three combats before the second main phase" {
+  # Combat, combat (Full Throttle), combat, main (Aggravated Assault), combat, main.
+  battlefield A: "Aggravated Assault", 11 "Mountain", "Serra Angel", "Ninja Pizza"
+  hand A: "Full Throttle"
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 A: wait
+  turn 1 A: cast "Full Throttle"
+  turn 1 end_combat combat 1 A: check battlefield A lacks "Food"
+  turn 1 end_combat combat 2 A: check battlefield A lacks "Food"
+  turn 1 end_combat combat 3 A: check battlefield A lacks "Food"
+  turn 1 end_combat combat 4 A: check battlefield A contains 1 "Food"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 505.1b/500.8 Full Throttle, then Aggravated Assault: the second main phase comes after one combat" {
+  # Combat, main (Aggravated Assault), combat, combat (Full Throttle), combat, main.
+  battlefield A: "Aggravated Assault", 11 "Mountain", "Ninja Pizza"
+  hand A: "Full Throttle"
+  turn 1 A: cast "Full Throttle"
+  turn 1 A: wait
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 end_combat combat 1 A: check battlefield A lacks "Food"
+  turn 1 begin_combat combat 2 A: check battlefield A contains 1 "Food"
+  turn 1 begin_combat combat 4 A: check battlefield A contains 1 "Food"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R58 504.1/505.4 a Saga cast by Omen Machine in the draw step has its second counter in the main phase" {
+  battlefield B: "Omen Machine"
+  library A: "History of Benalia", "Plains"
+  start turn 3 A
+  turn 3 draw A: check hand A count 0
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 2 "Knight"
+}
+
+scenario "R58 505.6a under an opponent's Teferi, instants too wait for one's own main phase and an empty stack" {
+  # Teferi, Time Raveler: "Each opponent can cast spells only any time they could cast a sorcery."
+  battlefield A: 2 "Mountain"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  hand A: 2 "Shock"
+  start turn 3 A
+  turn 3 draw A: check cannot_cast "Shock"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: check cannot_cast "Shock"
+  turn 3 begin_combat A: check cannot_cast "Shock"
+  turn 3 postcombat_main A: check can_cast "Shock"
+  run_to turn 3 end
+  assert life B 18
+}

@@ -1,0 +1,33 @@
+# CR 601.2f: reductions apply in any order the player likes; "This effect
+# can't reduce the mana in that cost to less than one mana" limits only that
+# effect.
+
+scenario "Battlefield Butcher: Training Grounds applied first, then its own reduction down to nothing" {
+  # CR 601.2f: the player chooses the order of reductions; Training Grounds: "can't reduce the mana in that cost to less than one mana".
+  battlefield A: "Battlefield Butcher", "Training Grounds"
+  graveyard A: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Battlefield Butcher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Training Grounds: applied before a power-up's own reduction, the ability is free" {
+  battlefield A: 3 "Forest", "Training Grounds"
+  hand A: "Hercules, Prince of Power"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hercules, Prince of Power"
+  turn 1 A: wait
+  turn 1 A: activate "Hercules, Prince of Power"
+  run_to turn 1 postcombat_main
+  assert counters "Hercules, Prince of Power" +1/+1 1
+}
+
+# Alone, it still leaves one mana to pay.
+scenario "Heartstone: a cost of {1} stays {1}" {
+  battlefield A: "Heartstone", "Zirda, the Dawnwaker"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Zirda, the Dawnwaker" targeting "Zirda, the Dawnwaker"
+  run_to turn 1 end
+  assert untapped "Zirda, the Dawnwaker"
+}

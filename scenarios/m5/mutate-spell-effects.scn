@@ -1,0 +1,62 @@
+# CR 702.140f: "Any effect that refers to or modifies the mutating creature
+# spell refers to or modifies the mutated permanent it merges with as it
+# resolves."
+
+scenario "702.140f mutate: haste given to the spell by the mana spent is the merged creature's" {
+  # "Any effect that refers to or modifies the mutating creature spell refers to or modifies the mutated permanent."
+  battlefield A: 2 "Island", "Generator Servant", 2 "Forest"
+  hand A: "Dreamtail Heron", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Generator Servant"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  run_to turn 2 upkeep
+  assert has not "Dreamtail Heron" haste
+}
+
+scenario "702.140f mutate: a spell turned white makes the merged permanent white, on top" {
+  battlefield A: 4 "Island", "Plains", "Grizzly Bears", "Crusade"
+  hand A: "Dreamtail Heron", "Purelace"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: cast "Purelace" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert is "Dreamtail Heron" white
+  assert is not "Dreamtail Heron" blue
+  assert pt "Dreamtail Heron" 4 5
+}
+
+scenario "702.140f mutate: a spell turned white makes the merged permanent white, though put under" {
+  battlefield A: 4 "Island", "Plains", "Grizzly Bears", "Crusade"
+  hand A: "Dreamtail Heron", "Purelace"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: cast "Purelace" targeting "Dreamtail Heron"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" white
+  assert is not "Grizzly Bears" green
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "702.140f mutate: Hall of the Bandit Lord's haste stays on the merged creature" {
+  battlefield A: 3 "Island", "Hall of the Bandit Lord", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Hall of the Bandit Lord"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert has "Dreamtail Heron" haste
+  assert life A 17
+}
+
+scenario "702.140f mutate: The Tomb of Aclazotz makes the merged creature a Vampire" {
+  battlefield A: 4 "Island", "The Tomb of Aclazotz", "Grizzly Bears"
+  graveyard A: "Dreamtail Heron"
+  turn 1 A: activate "The Tomb of Aclazotz"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" from graveyard mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Dreamtail Heron" Vampire
+  assert counters "Dreamtail Heron" finality 0
+}

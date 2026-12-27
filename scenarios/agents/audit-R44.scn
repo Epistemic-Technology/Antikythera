@@ -1,0 +1,403 @@
+# CR 210 Defense (with 310.4, 122.1g, 614.12). Rules 211 and 212 are about
+# vanguard cards, of which the pool has none.
+
+# 310.4b "This ability creates a replacement effect (see rule 614.1c)"; 122.6:
+# counters it enters with are counters put on it. "that many plus one".
+scenario "R44 210.1 Pir: a Siege enters with one defense counter more than its printed defense" {
+  battlefield A: 3 "Plains", "Pir, Imaginative Rascal"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 6
+  assert life A 24
+}
+
+# "If an opponent would put one or more counters on a permanent ..., they put
+# half that many ..., rounded down." 122.6a: the battle's controller puts them.
+scenario "R44 210.1 an opponent's Vorinclex: a printed defense of 5 is 2 on the battlefield" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+# ... and the last of those two gone defeats it (310.12b).
+scenario "R44 310.4c halved to 2 defense, 2 damage defeats it" {
+  battlefield A: 3 "Plains", "Mountain"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Invasion of Dominaria", "Shock"
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 postcombat_main A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+# 616.1: the affected object's controller orders the replacement effects.
+scenario "R44 210.1 Vorinclex, then Doc Samson: 3 doubled plus one is 7" {
+  battlefield A: 4 "Forest", "Vorinclex, Monstrous Raider", "Doc Samson, Super Psychiatrist"
+  hand A: "Invasion of Zendikar"
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: apply "Vorinclex, Monstrous Raider"
+  run_to turn 1 end
+  assert counters "Invasion of Zendikar" defense 7
+}
+
+scenario "R44 210.1 Doc Samson, then Vorinclex: 3 plus one doubled is 8" {
+  battlefield A: 4 "Forest", "Vorinclex, Monstrous Raider", "Doc Samson, Super Psychiatrist"
+  hand A: "Invasion of Zendikar"
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: apply "Doc Samson, Super Psychiatrist"
+  run_to turn 1 end
+  assert counters "Invasion of Zendikar" defense 8
+}
+
+# 4 halved is 2, plus one is 3; 4 plus one is 5, halved 2.
+scenario "R44 210.1 an opponent's Vorinclex, then Doc Samson: 4 becomes 3" {
+  battlefield A: 5 "Forest", "Doc Samson, Super Psychiatrist"
+  battlefield B: "Vorinclex, Monstrous Raider", "Coral Merfolk"
+  hand A: "Invasion of Ravnica"
+  turn 1 A: cast "Invasion of Ravnica"
+  turn 1 A: apply "Vorinclex, Monstrous Raider"
+  run_to turn 1 end
+  assert counters "Invasion of Ravnica" defense 3
+}
+
+scenario "R44 210.1 Doc Samson, then an opponent's Vorinclex: 4 becomes 2" {
+  battlefield A: 5 "Forest", "Doc Samson, Super Psychiatrist"
+  battlefield B: "Vorinclex, Monstrous Raider", "Coral Merfolk"
+  hand A: "Invasion of Ravnica"
+  turn 1 A: cast "Invasion of Ravnica"
+  turn 1 A: apply "Doc Samson, Super Psychiatrist"
+  run_to turn 1 end
+  assert counters "Invasion of Ravnica" defense 2
+}
+
+# Solemnity: "Counters can't be put on artifacts, creatures, enchantments, or
+# lands." A battle is none of these.
+scenario "R44 210.1 Solemnity doesn't keep defense counters off a battle" {
+  battlefield A: 3 "Plains", "Solemnity"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+# 614.12: its characteristics as it would exist on the battlefield: an
+# enchantment, so no counters. 310.7: with defense 0 it stays while its
+# enters ability hasn't left the stack, then goes to the graveyard; no last
+# counter was removed, so it isn't defeated.
+scenario "R44 210.1 Solemnity and Enchanted Evening: no defense counters, gone once its trigger has resolved" {
+  battlefield A: 3 "Plains", "Solemnity", "Enchanted Evening"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains "Invasion of Dominaria"
+  turn 1 A: check counters "Invasion of Dominaria" defense 0
+  run_to turn 1 end
+  assert life A 24
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+# Winding Constrictor: "an artifact or creature you control".
+scenario "R44 210.1 Winding Constrictor adds nothing to a plain battle" {
+  battlefield A: 3 "Plains", "Winding Constrictor"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+# 707.2, 310.4c: becoming a copy of a battle brings no counters: defense 0,
+# and 310.7 puts it into the graveyard. Another Siege keeps the counters it has.
+scenario "R44 310.4c Mirrorform: a creature that becomes a Siege has defense 0; another Siege keeps its own counters" {
+  battlefield A: 6 "Island", "Invasion of Zendikar" with 2 defense, "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  hand A: "Mirrorform"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorform" targeting "Invasion of Zendikar"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Invasion of Zendikar"
+  assert counters oldest "Invasion of Zendikar" defense 2
+  assert counters newest "Invasion of Zendikar" defense 5
+  assert battlefield A count 8
+}
+
+# The land becomes a Siege with no defense counters.
+scenario "R44 310.4c Shifting Woodland as a copy of a battle card has defense 0" {
+  battlefield A: "Shifting Woodland", 4 "Forest"
+  graveyard A: "Invasion of Dominaria", "Grizzly Bears", "Shock", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifting Woodland" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Shifting Woodland"
+  assert life A 20
+}
+
+scenario "R44 310.4c Shifting Woodland with defense counters is a battle with that defense for the turn" {
+  battlefield A: "Shifting Woodland" with 2 defense, 4 "Forest", "Mountain"
+  graveyard A: "Invasion of Dominaria", "Grizzly Bears", "Giant Growth", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifting Woodland" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert is "Invasion of Dominaria" battle
+  assert counters "Invasion of Dominaria" defense 2
+  run_to turn 2 upkeep
+  assert is "Shifting Woodland" land
+  assert is not "Shifting Woodland" battle
+  assert counters "Shifting Woodland" defense 2
+}
+
+# 400.7: returned, it is a new object, with its printed defense again.
+scenario "R44 210.1 Flicker: a damaged battle comes back with its printed defense" {
+  battlefield A: 2 "Plains", "Invasion of Dominaria" with 1 defense
+  hand A: "Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flicker" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+}
+
+# 702.26d: phasing isn't a zone change; it doesn't enter again.
+scenario "R44 310.4c a phased-out battle keeps the defense it had" {
+  battlefield A: 3 "Plains", "Invasion of Dominaria" with 3 defense
+  hand A: "Teferi's Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi's Protection"
+  run_to turn 3 precombat_main
+  assert counters "Invasion of Dominaria" defense 3
+  assert life A 20
+}
+
+# 608.3f: a copy of a permanent spell becomes a token as it resolves; it has
+# the printed defense (707.2) and so the counters.
+scenario "R44 210.1 a copy of a battle spell enters as a token with its defense" {
+  battlefield A: 4 "Plains", "Overloaded Mage-Ring"
+  hand A: "Invasion of Dominaria"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 A: activate "Overloaded Mage-Ring" targeting "Invasion of Dominaria" in response to "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Invasion of Dominaria"
+  assert counters oldest "Invasion of Dominaria" defense 5
+  assert counters newest "Invasion of Dominaria" defense 5
+  assert life A 28
+}
+
+# Each has its own printed number: 3, 4 and 5, each with Pir's one more.
+scenario "R44 210.1 Begin the Invasion: three battles enter, each with its own defense" {
+  battlefield A: 4 "Plains", "Island", "Swamp", "Mountain", "Forest", "Pir, Imaginative Rascal"
+  library A: "Invasion of Zendikar", "Invasion of Ravnica", "Invasion of Kylem", "Forest"
+  hand A: "Begin the Invasion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Begin the Invasion" x 3
+  turn 1 A: choose "Invasion of Zendikar"
+  turn 1 A: choose "Invasion of Ravnica"
+  turn 1 A: choose "Invasion of Kylem"
+  run_to turn 1 end
+  assert counters "Invasion of Zendikar" defense 4
+  assert counters "Invasion of Ravnica" defense 5
+  assert counters "Invasion of Kylem" defense 6
+}
+
+# 120.10: excess damage to a battle is the damage beyond its defense, the
+# counters it has (310.4c), not the number printed: 5 - 3 = 2 cards.
+scenario "R44 310.4c Nahiri's Warcrafting: excess damage over the defense it has left" {
+  battlefield A: 5 "Mountain", "Invasion of Dominaria" with 3 defense
+  library A: "Shock", "Raging Goblin", "Hill Giant", "Forest"
+  hand A: "Nahiri's Warcrafting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Dominaria"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 1 end
+  assert exile A contains "Raging Goblin"
+  assert unknown A "Hill Giant"
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+# 5 damage to a battle with 5 defense: no excess, X is 0.
+scenario "R44 310.4c Nahiri's Warcrafting: defense 5 leaves no excess damage" {
+  battlefield A: 5 "Mountain", "Invasion of Dominaria" with 5 defense
+  library A: "Shock", "Raging Goblin", "Hill Giant", "Forest"
+  hand A: "Nahiri's Warcrafting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A count 0
+  assert unknown A "Shock"
+}
+
+# 122.5: moving a counter removes it: the last one defeats the Siege.
+scenario "R44 310.4c Nesting Grounds moves the last defense counter to another battle" {
+  battlefield A: "Nesting Grounds", "Plains", "Invasion of Dominaria" with 1 defense, "Invasion of Zendikar" with 3 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Invasion of Dominaria", "Invasion of Zendikar"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert counters "Invasion of Zendikar" defense 4
+}
+
+# Removed as a cost, the last counter defeats it too.
+scenario "R44 310.4c O'aka removes the last defense counter as a cost" {
+  battlefield A: "O'aka, Traveling Merchant", "Invasion of Dominaria" with 1 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "O'aka, Traveling Merchant"
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R44 310.4c Aether Snap: every battle loses its defense and is defeated" {
+  battlefield A: 5 "Swamp", "Invasion of Dominaria" with 5 defense, "Invasion of Zendikar" with 3 defense
+  hand A: "Aether Snap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert battlefield A contains "Awakened Skyclave"
+}
+
+scenario "R44 310.4c Render Inert: five of six defense counters, not defeated" {
+  battlefield A: 3 "Swamp", "Invasion of Ikoria" with 6 defense
+  hand A: "Render Inert"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Render Inert" targeting "Invasion of Ikoria"
+  run_to turn 1 end
+  assert counters "Invasion of Ikoria" defense 1
+}
+
+# Vorinclex: "If you would put ... counters on a permanent", whoever's it is.
+scenario "R44 310.4c Vorinclex doubles the counter Portent Tracker puts on an opponent's Siege" {
+  battlefield A: "Portent Tracker", "Vorinclex, Monstrous Raider"
+  battlefield B: "Invasion of Dominaria" with 3 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "Portent Tracker" ability 2 targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+# Once an artifact, it can't have counters put on it under Solemnity; those it
+# has stay.
+scenario "R44 310.4c Solemnity and a Siege made an artifact: no counter is added" {
+  battlefield A: "Portent Tracker", "Liquimetal Coating", "Solemnity"
+  battlefield B: "Invasion of Dominaria" with 3 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Portent Tracker" ability 2 targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert tapped "Portent Tracker"
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# 120.3e and 120.3h both apply: a 3/3 (its mana value) with 5 defense.
+scenario "R44 310.4c a battle that is also a creature: 2 damage is marked and removes 2 defense counters" {
+  battlefield A: "Liquimetal Coating", "March of the Machines", "Mountain", "Invasion of Dominaria" with 5 defense
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert pt "Invasion of Dominaria" 3 3
+  assert damage "Invasion of Dominaria" 2
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# Lethal damage destroys the creature though defense is left (704.5g): the
+# graveyard, not exile, and it isn't defeated.
+scenario "R44 310.4c a battle that is also a creature dies to lethal damage with defense left" {
+  battlefield A: "Liquimetal Coating", "March of the Machines", "Mountain", "Invasion of Dominaria" with 5 defense
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+# A copy effect covers the battle for a turn: no battle, so its counters mean
+# nothing; afterwards it is the same permanent with the same defense.
+scenario "R44 310.4c Cytoshape: a Siege that is a Bear for a turn keeps its counters" {
+  battlefield A: "Liquimetal Coating", "March of the Machines", "Forest", 2 "Island", "Grizzly Bears", "Invasion of Dominaria" with 4 defense
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Invasion of Dominaria"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert counters newest "Grizzly Bears" defense 4
+  run_to turn 2 upkeep
+  assert is "Invasion of Dominaria" battle
+  assert counters "Invasion of Dominaria" defense 4
+  assert life A 20
+}
+
+# 3 damage to a 3/3 with 3 defense: the last counter goes and state-based
+# actions destroy it in the same check; its defeat ability finds nothing to exile (400.7).
+scenario "R44 310.4c a battle creature dealt lethal damage and its last defense at once stays in the graveyard" {
+  battlefield A: "Liquimetal Coating", "March of the Machines", "Mountain", "Invasion of Dominaria" with 3 defense
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+# 205.1b: "becomes a ... creature" replaces its card types; the counters stay.
+scenario "R44 310.4c Mercurial Transformation: a Siege that is an Octopus is no battle; its defense is back with it" {
+  battlefield A: 2 "Island", 2 "Mountain", "Invasion of Dominaria" with 4 defense
+  hand A: "Mercurial Transformation", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mercurial Transformation" targeting "Invasion of Dominaria"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert pt "Invasion of Dominaria" 4 4
+  assert is not "Invasion of Dominaria" battle
+  assert damage "Invasion of Dominaria" 2
+  assert counters "Invasion of Dominaria" defense 4
+  run_to turn 2 upkeep
+  assert is "Invasion of Dominaria" battle
+  assert counters "Invasion of Dominaria" defense 4
+}
+
+# 707.2: the printed defense is copied, counters aren't: 5, whatever the
+# original has left.
+scenario "R44 210.1 Saheeli copies a battle with 1 defense left: the token has its printed 5" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Saheeli, Radiant Creator"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters oldest "Invasion of Dominaria" defense 1
+  assert counters newest "Invasion of Dominaria" defense 5
+  assert pt newest "Invasion of Dominaria" 5 5
+  assert life A 24
+}
+
+# 614.12: the token is an artifact creature as it enters: no counters under
+# Solemnity; it leaves once its enters ability has resolved (310.7).
+scenario "R44 210.1 Saheeli copies a battle under Solemnity: an artifact creature gets no defense counters" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Saheeli, Radiant Creator", "Solemnity"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert battlefield A contains 1 "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 1
+}

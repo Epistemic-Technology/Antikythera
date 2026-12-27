@@ -1,0 +1,17 @@
+# A copy of a kicked spell is kicked (CR 707.10), so it has what kicking gives.
+
+scenario "702.61a a copy of a kicked Molten Disaster is kicked, so it has split second" {
+  # Ruling: "If you copy a kicked spell on the stack, the copy is also kicked."
+  battlefield A: "Swarm Intelligence", 4 "Mountain"
+  battlefield B: "Chalice of the Void" with 3 charge, "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Molten Disaster" kicked x 1
+  turn 1 B: wait one
+  turn 1 B: check graveyard A contains "Molten Disaster"
+  turn 1 B: wait one
+  turn 1 B: check stack count 1
+  turn 1 B: check cannot_cast "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

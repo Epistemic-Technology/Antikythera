@@ -1,0 +1,22 @@
+# CR 613.1f, 702.37a: a creature that lost its abilities has no morph ability.
+
+scenario "Backslide: a creature that lost its abilities has no morph ability" {
+  # CR 613.1f, 702.37a: under Dress Down it has no morph ability, so it is no legal target. ObjFilter `morph` reads the printed card.
+  battlefield A: "Battering Craghorn", 4 "Island"
+  hand A: "Dress Down", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Backslide" targeting "Battering Craghorn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Battering Craghorn"
+}
+
+scenario "Backslide: a creature with its morph ability is a legal target" {
+  battlefield A: "Battering Craghorn", 2 "Island"
+  hand A: "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Backslide" targeting "Battering Craghorn"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Battering Craghorn"
+}

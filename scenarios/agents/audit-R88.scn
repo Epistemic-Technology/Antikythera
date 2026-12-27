@@ -1,0 +1,184 @@
+# CR 733 Handling Illegal Actions. A cast is offered from what the game looks like with the card still where it is; moving it to
+# the stack (CR 601.2a) can make it illegal: Sylvan Yeti's power is the number of cards in your hand, so at four cards Smite the
+# Monstrous ("power 4 or greater") has no target once it is on the stack. `targeting auto` is needed: a named target that turns
+# out to have nothing legal in its place fails the script. If the offer ever foresees this, these scripts have to change.
+
+# "No abilities trigger ... as a result of an undone action"; "the spell returns to the zone it came from"; CR 733.2: the
+# player keeps priority and may take another action.
+scenario "R88 733.1 a cast undone for want of a target: back in hand, nothing paid, no cast trigger, another spell cast" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", "Mountain", "Young Pyromancer"
+  hand A: "Smite the Monstrous", "Shock", 2 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: check hand A contains "Smite the Monstrous"
+  turn 1 A: check pt "Sylvan Yeti" 4 4
+  turn 1 A: check stack count 0
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Smite the Monstrous"
+  assert untapped_count "Plains" 4
+  assert life B 18
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "R88 733.1 an undone cast is no spell cast this turn: storm" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", 2 "Mountain"
+  hand A: "Smite the Monstrous", "Grapeshot", 2 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R88 733.1 an undone cast is no spell cast this turn: Rule of Law" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", "Mountain", "Rule of Law"
+  hand A: "Smite the Monstrous", "Shock", 2 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R88 733.1 an undone cast is no other spell cast this turn: Rally the Monastery costs its full cost" {
+  battlefield A: "Sylvan Yeti", 3 "Plains", "Mountain"
+  hand A: "Smite the Monstrous", "Rally the Monastery", 2 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Rally the Monastery" mode 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Monk"
+  assert tapped_count "Plains" 3
+  assert tapped "Mountain"
+}
+
+scenario "R88 733.1 an undone cast is not the first instant of the turn: Melek's reduction is still there" {
+  battlefield A: "Sylvan Yeti", "Melek, Reforged Researcher", 2 "Plains", "Mountain"
+  graveyard A: "Opt"
+  hand A: "Smite the Monstrous", "Lava Axe", 2 "Forest"
+  # Smite the Monstrous for {W} (three generic less), undone; then Lava Axe for {1}{R}.
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert untapped_count "Plains" 1
+}
+
+scenario "R88 733.1 an opponent's Rhystic Study doesn't see an undone cast" {
+  battlefield A: "Sylvan Yeti", 5 "Plains"
+  battlefield B: "Rhystic Study"
+  hand A: "Smite the Monstrous", 3 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert untapped_count "Plains" 5
+}
+
+# CR 733.1: "Each player may also reverse any legal mana abilities": mana made before the cast began is still there.
+scenario "R88 733.1 mana already in the pool stays there when a cast is undone" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", "Solar Transformer"
+  energy A: 1
+  hand A: "Smite the Monstrous", "Shock", 2 "Forest"
+  turn 1 A: activate "Solar Transformer"
+  turn 1 A: choose red
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Plains" 4
+}
+
+# The escape cost exiles three other cards; Enigma Drake (instants and sorceries in the graveyard) is 3/3 once the spell is on the stack.
+scenario "R88 733.1 an escape undone: the card is back in the graveyard, no card exiled, nothing paid" {
+  battlefield A: "Enigma Drake", 6 "Plains", "Underworld Breach"
+  graveyard A: "Smite the Monstrous", 3 "Opt"
+  turn 1 A: cast "Smite the Monstrous" from graveyard escaped targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert exile A count 0
+  assert untapped_count "Plains" 6
+}
+
+# CR 701.57a: "If you don't cast it, put that card into your hand." Cosmogoyf's power is the number of cards you own in exile: 4 with the card there, 3 as it is cast.
+scenario "R88 733.1 a discovered card whose cast is undone goes to the hand" {
+  battlefield A: "Cosmogoyf", 2 "Forest", 5 "Mountain"
+  hand A: "Geological Appraiser"
+  exile A: 3 "Opt"
+  library A: "Reprisal", 5 "Plains"
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Reprisal"
+}
+
+# Grim Strider gets -1/-1 for each card in your hand: 2/2, then 3/3 with Connive ("power 2 or less") on the stack.
+scenario "R88 733.1 one half of a split card undone, the other half cast" {
+  battlefield A: "Grim Strider", 3 "Island", 3 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Connive // Concoct", 3 "Plains"
+  turn 1 A: check pt "Grim Strider" 2 2
+  turn 1 A: cast "Connive" targeting auto
+  turn 1 A: cast "Concoct"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R88 733.1 an undone cast, then the same card cycled" {
+  battlefield A: "Grim Strider", 3 "Swamp"
+  hand A: "Swat", 3 "Plains"
+  turn 1 A: cast "Swat" targeting auto
+  turn 1 A: activate "Swat"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swat"
+  assert hand A count 4
+  assert battlefield A contains "Grim Strider"
+}
+
+# CR 700.2a: Maro, 4/4 with four cards in hand, is 3/3 as Destroy Evil (toughness 4 or greater; enchantment) leaves it.
+scenario "R88 733.1 a modal spell with no mode left once it is on the stack" {
+  battlefield A: "Maro", 2 "Plains"
+  hand A: "Destroy Evil", 3 "Forest"
+  turn 1 A: cast "Destroy Evil" targeting auto
+  run_to turn 1 postcombat_main
+  assert hand A contains "Destroy Evil"
+  assert untapped_count "Plains" 2
+}
+
+# CR 733.2.
+scenario "R88 733.1 a response undone: the player still has priority and responds with another spell" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Smite the Monstrous", "Opt", 2 "Forest"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Smite the Monstrous" targeting auto
+  turn 2 precombat_main A: check stack count 1
+  turn 2 precombat_main A: cast "Opt" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Opt"
+  assert hand A contains "Smite the Monstrous"
+  assert life A 18
+}
+
+# Orysa costs {3} less with total toughness 10 or more among your creatures: Maro is 5/5 with five cards in hand, 4/4 with Orysa on
+# the stack; the cost is then {4}{U}, more than the three lands pay (her ruling: "that new toughness will be used").
+scenario "R88 733.1 a cast undone because the total cost grew: the lands pay for another spell" {
+  battlefield A: "Maro", "Colossapede", 2 "Island", "Mountain"
+  hand A: "Orysa, Tide Choreographer", "Shock", 3 "Forest"
+  turn 1 A: cast "Orysa, Tide Choreographer"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Island" 2
+  assert hand A contains "Orysa, Tide Choreographer"
+}
+
+# CR 733.2: "The player may redo the reversed action in a legal way": with five cards in hand the Yeti is 4/4 as the spell is cast.
+scenario "R88 733.2 the undone spell cast later in the turn, once it is legal" {
+  battlefield A: "Sylvan Yeti", 4 "Plains", 3 "Island"
+  hand A: "Smite the Monstrous", "Divination", 2 "Forest"
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" targeting "Sylvan Yeti"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sylvan Yeti"
+  assert graveyard A contains "Smite the Monstrous"
+}
