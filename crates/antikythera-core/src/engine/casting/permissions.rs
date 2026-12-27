@@ -1372,6 +1372,7 @@ impl GameState {
     /// The permissions for `p` to play `card` from the top of their library
     /// as `def`, with the characteristics `chars` and mana value `mv` (X
     /// counted as 0).
+    #[allow(clippy::too_many_lines)] // one check per kind of permission
     fn top_permissions_for(
         &self,
         p: PlayerId,

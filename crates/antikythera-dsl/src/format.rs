@@ -18433,6 +18433,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
 
 /// `color of choice except blue`, `creature type of choice`, `land type
 /// of choice`, `Plains or Island` (`of choice` only with `of_choice`).
+#[allow(clippy::too_many_lines)] // one line per kind
 fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
     let of = if of_choice { " of choice" } else { "" };
     match k {
