@@ -1823,8 +1823,13 @@ scenario "R49 309.5a an opponent's Silence or Rule of Law doesn't stop a venture
   assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
 }
 
-# Archive: "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead." All the cards drawn are "them" (CR 121.6a, 614.6).
-scenario "R49 309.4c Mad Wizard's Lair with Alhammarret's Archive: six cards drawn, any one of them cast" {
+# Archive: "If you would draw a card except the first one you draw in each of
+# your draw steps, draw two cards instead." All three draws are replaced, so
+# none of the six cards is one of "them": nothing is revealed or may be cast
+# (CR 121.6c, 614.11b: "not performed on any cards that are drawn as a result of
+# that replacement effect"; Jace, Mirror Mage's ruling: "even if the draw was
+# replaced by one or more card draws").
+scenario "R49 309.4c Mad Wizard's Lair with Alhammarret's Archive: six cards drawn, none of them cast" {
   battlefield A: "Secret Door", 35 "Island", "Alhammarret's Archive"
   library A: "Plains", "Swamp", "Forest", "Mountain", "Shock", "Hill Giant", "Serra Angel"
   start turn 1 A precombat_main
@@ -1844,12 +1849,10 @@ scenario "R49 309.4c Mad Wizard's Lair with Alhammarret's Archive: six cards dra
   turn 1 A: activate "Secret Door"
   turn 1 A: wait
   turn 1 A: activate "Secret Door"
-  turn 1 A: choose "Hill Giant"
-  turn 1 A: wait
   run_to turn 1 begin_combat
-  assert battlefield A contains "Hill Giant"
-  assert hand A count 5
-  assert known B "Shock"
+  assert hand A contains "Hill Giant"
+  assert hand A count 6
+  assert unknown B "Shock"
   assert library A contains "Serra Angel"
   assert completed A 1
 }

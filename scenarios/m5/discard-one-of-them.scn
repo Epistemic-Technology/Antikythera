@@ -60,3 +60,16 @@ scenario "121.6c Krovikan Sorcerer: one of the two cards drawn is discarded" {
   assert hand A contains "Grizzly Bears"
   assert graveyard A count 2
 }
+
+# The instruction itself was replaced ("you draw that many cards plus one
+# instead"). Jace, Mirror Mage's ruling: "If the card draw ... is modified by a
+# replacement effect, you don't reveal any card".
+scenario "121.6c Krovikan Sorcerer with Quantum Riddler: three cards and no discard" {
+  battlefield A: "Krovikan Sorcerer", "Quantum Riddler"
+  hand A: "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krovikan Sorcerer" ability 2 discarding "Dark Ritual"
+  run_to turn 1 end
+  assert hand A count 3
+  assert graveyard A count 1
+}
