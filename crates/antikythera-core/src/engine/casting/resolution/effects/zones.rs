@@ -418,14 +418,17 @@ impl GameState {
             }
         }
         // "For each card exiled this way, search ...": with none
-        // exiled, no search and no shuffle (Reap Intellect's ruling).
-        if names.is_empty() && what == Recipient::ExiledThisWay {
-            return;
-        }
+        // exiled, no search (Reap Intellect's ruling), but "Then that
+        // player shuffles" is an instruction of its own (CR 608.2c).
+        let search = !(names.is_empty() && what == Recipient::ExiledThisWay);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
+            if !search {
+                self.shuffle_library(p);
+                continue;
+            }
             self.note_search(ctx.controller, p);
             let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
@@ -1258,9 +1261,6 @@ impl GameState {
         }
     }
 
-    /// `Effect::FlickerWith`.
-    pub(in crate::engine::casting) fn flicker_with_effect(
-        &mut self,
     /// The card `id`, turned to its back face or flipped half to enter that
     /// way, didn't: it is `was` again.
     fn front_face_again(&mut self, id: ObjId, was: crate::card::CardRef) {
@@ -1270,6 +1270,9 @@ impl GameState {
         self.face_statuses.retain(|s| s.obj != id);
     }
 
+    /// `Effect::FlickerWith`.
+    pub(in crate::engine::casting) fn flicker_with_effect(
+        &mut self,
         ctx: &mut EffectCtx,
         also: &ObjFilter,
     ) {

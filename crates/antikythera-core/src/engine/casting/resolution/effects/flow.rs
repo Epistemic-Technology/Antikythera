@@ -1318,7 +1318,13 @@ impl GameState {
                     ctx.revealed.push(id);
                 }
                 ChooseAct::HandToBottom => {
-                    self.move_object(id, Zone::Library, false);
+                    let new = self.move_object(id, Zone::Library, false);
+                    // The player who put it there knows where it is.
+                    if let Some(o) = self.objects.get_mut(new)
+                        && o.zone == Zone::Library
+                    {
+                        o.revealed |= 1 << p.index().min(7);
+                    }
                 }
                 ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     ctx.created = Some(self.move_object(id, Zone::Library, true));
