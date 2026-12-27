@@ -13546,7 +13546,16 @@ impl GameState {
                     skip.sort_unstable();
                     let mut skip = skip.into_iter().peekable();
                     let pool = self.pool.nameable();
-                    let mut options: Vec<Choice> = Vec::with_capacity(known.len() + pool.len());
+                    // With the answer known (the action is replayed), the
+                    // list is needed only as far as that; two options, so
+                    // that it was a question.
+                    let enough = self
+                        .mid
+                        .answers
+                        .get(self.mid.next)
+                        .map_or(usize::MAX, |a| *a as usize + 2);
+                    let enough = enough.min(known.len() + pool.len());
+                    let mut options: Vec<Choice> = Vec::with_capacity(enough.max(known.len()));
                     options.extend(known.iter().map(|(_, _, def)| Choice::Discard {
                         card: ObjId::default(),
                         def: *def,
@@ -13554,6 +13563,9 @@ impl GameState {
                     // Ranks count from 1.
                     let mut last = 0;
                     for c in pool {
+                        if options.len() >= enough {
+                            break;
+                        }
                         while skip.next_if(|r| *r < c.rank).is_some() {}
                         if c.rank == last
                             || skip.peek() == Some(&c.rank)

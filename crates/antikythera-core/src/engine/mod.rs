@@ -1263,8 +1263,15 @@ impl GameState {
         loop {
             // A decision was needed in the middle of an event: stop here;
             // the `Engine` rolls back and asks (see `Engine::advance`).
-            if self.mid.pending.is_some() {
-                return StepResult::Decision(self.mid.pending.clone().expect("checked"));
+            // It takes the question from there: a list of card names is
+            // too long to copy.
+            if let Some(d) = &self.mid.pending {
+                return StepResult::Decision(Decision {
+                    player: d.player,
+                    kind: d.kind,
+                    options: Vec::new(),
+                    labels: Vec::new(),
+                });
             }
             // CR 727: an ability that restarts the game has finished its
             // resolution's part in this one.
