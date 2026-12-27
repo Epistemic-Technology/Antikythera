@@ -9580,13 +9580,16 @@ impl GameState {
                     || alt.relation != crate::card::Relation::Any
                     || f.matches(id, o.controller, &c, None, None);
             }
-            let mut base = f.clone();
-            base.or = None;
-            let side = |g: &crate::card::ObjFilter| {
-                g.matches(id, o.controller, &c, None, None) && self.status_ok(g, id)
-            };
-            return side(&base) || side(alt);
+            return f.matches_one(id, o.controller, &c, None, None)
+                && (!f.needs_state_own() || self.status_ok_own(f, id))
+                || alt.matches(id, o.controller, &c, None, None) && self.status_ok(alt, id);
         }
+        self.status_ok_own(f, id)
+    }
+
+    /// `status_ok` of this side of the filter alone, its alternative
+    /// (`ObjFilter::or`) aside.
+    fn status_ok_own(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
@@ -12062,14 +12065,22 @@ impl GameState {
         source: ObjId,
     ) -> bool {
         use crate::card::StaticCondition as C;
-        let count = |filter: &crate::card::ObjFilter, whose: PlayerId| {
+        // How many there are, as far as `most`.
+        let count = |filter: &crate::card::ObjFilter, whose: PlayerId, most: usize| {
             let filter = &*self.source_filter(filter, Some(source), None);
+            // Read in place where no other values hold for now.
+            let view = (!self.damage_judging && !crate::layers::in_pass())
+                .then(|| self.battlefield_chars());
             self.battlefield
                 .iter()
                 .filter(|id| {
                     let o = &self.objects[**id];
-                    self.characteristics(**id).is_some_and(|c| {
-                        filter.matches(**id, o.controller, &c, Some(source), Some(whose))
+                    let matches = |c: &Characteristics| {
+                        filter.matches(**id, o.controller, c, Some(source), Some(whose))
+                    };
+                    (match &view {
+                        Some(view) => view.get(**id, o).is_some_and(matches),
+                        None => self.characteristics(**id).is_some_and(|c| matches(&c)),
                     }) && self.status_ok(filter, **id)
                         && self.combat_with_ok(filter.combat_with, Some(source), **id)
                         // "if you control three or more permanents you
@@ -12080,6 +12091,7 @@ impl GameState {
                         && (!filter.status.player_quals()
                             || self.player_quals_ok(&filter.status, **id, whose))
                 })
+                .take(most)
                 .count()
         };
         match cond {
@@ -12098,9 +12110,9 @@ impl GameState {
             // "there are five or more Islands on the battlefield": the
             // filter names no controller.
             C::YouControl { filter, at_least } | C::OnBattlefield { filter, at_least } => {
-                count(filter, you) >= *at_least as usize
+                count(filter, you, *at_least as usize) >= *at_least as usize
             }
-            C::YouControlNone(filter) => count(filter, you) == 0,
+            C::YouControlNone(filter) => count(filter, you, 1) == 0,
             C::PlayerControlsNone(filter) => {
                 let filter = &*self.source_filter(filter, Some(source), None);
                 self.players_in_game().any(|p| {
@@ -12111,16 +12123,16 @@ impl GameState {
                     })
                 })
             }
-            C::YouControlAtMost { filter, n } => count(filter, you) <= *n as usize,
-            C::YouControlEach(filters) => filters.iter().all(|f| count(f, you) > 0),
+            C::YouControlAtMost { filter, n } => count(filter, you, *n as usize + 1) <= *n as usize,
+            C::YouControlEach(filters) => filters.iter().all(|f| count(f, you, 1) > 0),
             // CR 506.2: in the combat phase the defending player, whoever
             // asks ("Activate only during combat and only if defending
             // player controls a snow land", Arcum's Sleigh); before it, any
             // player `you` could attack.
             C::DefenderControls { filter, at_least } => {
                 let holds = |p: PlayerId| match *at_least {
-                    0 => count(filter, p) == 0,
-                    n => count(filter, p) >= n as usize,
+                    0 => count(filter, p, 1) == 0,
+                    n => count(filter, p, n as usize) >= n as usize,
                 };
                 if self.in_combat_phase() {
                     holds(self.defending_player(None, Some(source)))

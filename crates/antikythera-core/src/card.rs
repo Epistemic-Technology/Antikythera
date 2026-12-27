@@ -3901,7 +3901,7 @@ impl ObjFilter {
     }
 
     #[allow(clippy::too_many_lines)] // one check per qualifier
-    fn matches_one(
+    pub(crate) fn matches_one(
         &self,
         obj: crate::ids::ObjId,
         obj_controller: crate::ids::PlayerId,
@@ -3977,10 +3977,14 @@ impl ObjFilter {
         if !c.keywords.contains_all(self.keywords) || c.keywords.intersects(self.not_keywords) {
             return false;
         }
-        if c.subtypes.iter().any(|s| self.not_subtypes.contains(s))
-            || self.subtypes.iter().any(|s| !c.has_subtype(*s))
-            || (c.every_creature_type() && self.not_subtypes.iter().any(|s| s.is_creature_type()))
+        if !self.not_subtypes.is_empty()
+            && (c.subtypes.iter().any(|s| self.not_subtypes.contains(s))
+                || (c.every_creature_type()
+                    && self.not_subtypes.iter().any(|s| s.is_creature_type())))
         {
+            return false;
+        }
+        if !self.subtypes.is_empty() && self.subtypes.iter().any(|s| !c.has_subtype(*s)) {
             return false;
         }
         if !self.any_types.is_empty() && !c.types.intersects(self.any_types) {
