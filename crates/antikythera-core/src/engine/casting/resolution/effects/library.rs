@@ -480,7 +480,13 @@ impl GameState {
                     || (o.zone == Zone::Exile
                         && (matches!(what, crate::card::Recipient::Target(_))
                             || (what == crate::card::Recipient::Source
-                                && self.current_object_from_battlefield(ctx.source) == Some(id))))
+                                && self.current_object_from_battlefield(ctx.source) == Some(id)
+                                // Not one discarded for the cost into exile
+                                // instead (Kogla and Yidaro).
+                                && self
+                                    .lki
+                                    .get(&ctx.source)
+                                    .is_none_or(|l| l.object.zone != Zone::Hand))))
             }) {
                 if place == LibraryPlace::Shuffle
                     && let Some(p) = self.owner_as_known(id)
@@ -532,6 +538,18 @@ impl GameState {
         // "You may put it on the bottom of its owner's library. If you do,
         // ..." (Neera, Wild Mage): not if it had gone (CR 608.2c).
         if !any {
+            // CR 701.24c: the library is shuffled even if what was to be
+            // shuffled into it isn't where it is expected to be.
+            if place == LibraryPlace::Shuffle
+                && what == Recipient::Source
+                && let Some(owner) = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.owner)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.owner))
+            {
+                self.shuffle_library(owner);
+            }
             ctx.nothing_done();
         }
     }
@@ -740,7 +758,7 @@ impl GameState {
         let controllers: Vec<PlayerId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
             log.moved
                 .iter()
-                .filter(|m| m.is(*verb) && self.moved_matches(ctx, m, filter))
+                .filter(|m| m.is(*verb) && !m.component() && self.moved_matches(ctx, m, filter))
                 .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                 .collect()
         });
@@ -2265,10 +2283,15 @@ impl GameState {
                         continue;
                     }
                     let o = &self.objects[*id];
-                    let c = self.zone_characteristics(*id, o);
+                    let mut c = self.zone_characteristics(*id, o);
+                    let variant = self.hexproof_variant_sought(filter, &c);
+                    if variant {
+                        c.keywords = c.keywords.with(crate::card::Keyword::Hexproof);
+                    }
                     let card_name = &self.pool.get(o.def).name;
                     if filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                        && self.status_ok(filter, *id)
+                        // (`status_ok` would read the card's own keywords.)
+                        && (variant || self.status_ok(filter, *id))
                         // "When that creature dies this turn, search your
                         // library for a creature card with lesser mana
                         // value" (Rushed Rebirth): than the triggering
@@ -2715,7 +2738,17 @@ impl GameState {
             self.shuffle_library(lp);
         }
         // Put there after the shuffle, so where it is is known: to every
-        // player if it was revealed (CR 701.20a), else to the searcher.
+        // player if it was revealed (CR 701.20a), else to the searcher. Of
+        // several unlike cards the order isn't revealed (Congregation at
+        // Dawn's ruling), so only the searcher knows each one's place.
+        let ordered = top
+            .iter()
+            .any(|id| self.objects[*id].def != self.objects[top[0]].def);
+        let placed = if reveal && ordered {
+            top.clone()
+        } else {
+            Vec::new()
+        };
         for id in top {
             let lib = &mut self.player_mut(lp).library;
             lib.retain(|x| *x != id);
@@ -2726,6 +2759,25 @@ impl GameState {
                 o.revealed |= 1 << p.index().min(7);
             }
         }
+        self.known_only_to(p, &placed);
+    }
+
+    /// Whether `filter` looks for a card with hexproof and the card with
+    /// characteristics `c` has "hexproof from [quality]", which such an
+    /// effect finds too (CR 702.11e).
+    fn hexproof_variant_sought(
+        &self,
+        filter: &ObjFilter,
+        c: &crate::state::Characteristics,
+    ) -> bool {
+        std::iter::successors(Some(filter), |f| f.or.as_deref())
+            .any(|f| f.keywords.contains(crate::card::Keyword::Hexproof))
+            && c.abilities.iter().any(|a| {
+                matches!(
+                    self.pool.ability(*a),
+                    crate::card::AbilityDef::HexproofFrom(_)
+                )
+            })
     }
 
     /// `Effect::Piles` (CR 700.3): the separator puts cards in the first

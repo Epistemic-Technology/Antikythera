@@ -2182,6 +2182,13 @@ impl LinkedExile {
 }
 
 impl Moved {
+    /// A further card of a merged or melded permanent, held apart until the
+    /// permanent left the battlefield: that was one permanent (CR 730.3,
+    /// 712.21), counted by its own entry.
+    pub fn component(&self) -> bool {
+        self.from == Zone::PhasedOut
+    }
+
     /// Whether this zone change was `verb` ("exiled", "discarded").
     pub fn is(&self, verb: crate::card::ThisWay) -> bool {
         use crate::card::ThisWay;
@@ -8281,6 +8288,19 @@ impl GameState {
             .count()
     }
 
+    /// The cards in `p`'s hand. A token returned there isn't a card (CR
+    /// 108.2b), though it is in the hand until state-based actions are next
+    /// checked (CR 704.5d).
+    pub fn cards_in_hand(&self, p: PlayerId) -> usize {
+        let hand = &self.player(p).hand;
+        if self.stray_tokens.is_empty() {
+            return hand.len();
+        }
+        hand.iter()
+            .filter(|id| self.objects[**id].kind != ObjKind::Token)
+            .count()
+    }
+
     pub fn cards_in_graveyard(&self, p: PlayerId) -> usize {
         self.player(p)
             .graveyard
@@ -11728,7 +11748,7 @@ impl GameState {
         match cond {
             C::PlayerHand { who, n, at_most } => {
                 self.hand_player_any(*who, you, source, that, |p| {
-                    let h = self.player(p).hand.len();
+                    let h = self.cards_in_hand(p);
                     if *at_most {
                         h <= *n as usize
                     } else {
@@ -11782,7 +11802,7 @@ impl GameState {
                 }
             }),
             C::PlayerMoreHand(who) => self.hand_player_any(*who, you, source, that, |p| {
-                self.player(p).hand.len() > self.player(you).hand.len()
+                self.cards_in_hand(p) > self.cards_in_hand(you)
             }),
             C::And(a, b) if that.is_some() => {
                 self.condition_about(a, you, source, trigger_obj, that)
@@ -12349,9 +12369,9 @@ impl GameState {
             C::LibraryAtMost(n) => self
                 .players_in_game()
                 .any(|p| self.player(p).library.len() <= *n as usize),
-            C::HandExactly(n) => self.player(you).hand.len() == *n as usize,
+            C::HandExactly(n) => self.cards_in_hand(you) == *n as usize,
             C::CardsInHand { n, at_most } => {
-                let h = self.player(you).hand.len();
+                let h = self.cards_in_hand(you);
                 if *at_most {
                     h <= *n as usize
                 } else {
@@ -12562,7 +12582,7 @@ impl GameState {
                         .unwrap_or(i64::MAX),
                         crate::card::MoreWhat::Life => i64::from(self.player(p).life),
                         crate::card::MoreWhat::CardsInHand => {
-                            i64::try_from(self.player(p).hand.len()).unwrap_or(i64::MAX)
+                            i64::try_from(self.cards_in_hand(p)).unwrap_or(i64::MAX)
                         }
                     }
                 };
@@ -12758,9 +12778,9 @@ impl GameState {
             C::Night => self.desig.day_night == DayNight::Night,
             C::NthResolution(n) => self.resolution_number == *n,
             C::MoreCardsInHand => {
-                let mine = self.player(you).hand.len();
+                let mine = self.cards_in_hand(you);
                 self.players_in_game()
-                    .all(|p| p == you || self.player(p).hand.len() < mine)
+                    .all(|p| p == you || self.cards_in_hand(p) < mine)
             }
             // "That player" unknown here: only the defending player.
             C::PlayerHand { .. } | C::PlayerMoreHand(_) => {
@@ -12945,7 +12965,7 @@ impl GameState {
             .unwrap_or(i64::MAX),
             crate::card::MoreWhat::Life => i64::from(self.player(p).life),
             crate::card::MoreWhat::CardsInHand => {
-                i64::try_from(self.player(p).hand.len()).unwrap_or(i64::MAX)
+                i64::try_from(self.cards_in_hand(p)).unwrap_or(i64::MAX)
             }
         }
     }

@@ -1,0 +1,88 @@
+# Who knows where a card is in a library.
+
+scenario "Into the Fire: the cards put on the bottom are known to their owner only" {
+  battlefield A: 3 "Mountain"
+  hand A: "Into the Fire", "Shock"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Fire" mode 2
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A contains "Shock"
+  assert known A "Shock"
+  assert unknown B "Shock"
+}
+
+scenario "Sawtooth Loon: the cards put on the bottom are known to their owner only" {
+  battlefield A: 2 "Plains", 2 "Island", "Savannah Lions"
+  hand A: "Sawtooth Loon", "Shock", "Opt"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sawtooth Loon"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert library A contains "Shock"
+  assert known A "Shock"
+  assert known A "Opt"
+  assert unknown B "Shock"
+  assert unknown B "Opt"
+}
+
+scenario "Congregation at Dawn: the order isn't known to the opponent" {
+  # Ruling: "The order in which the cards are placed on top of the library
+  # isn't revealed."
+  battlefield A: 2 "Forest", "Plains"
+  hand A: "Congregation at Dawn"
+  library A: "Island", "Hill Giant", "Island", "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Congregation at Dawn"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert known A "Grizzly Bears"
+  assert unknown B "Hill Giant"
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Congregation at Dawn: a single card's place is known to all" {
+  battlefield A: 2 "Forest", "Plains"
+  hand A: "Congregation at Dawn"
+  library A: "Island", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Congregation at Dawn"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert known B "Hill Giant"
+}
+
+scenario "Mwonvuli Beast Tracker: finds a card with hexproof from a color" {
+  # CR 702.11e: "Any effect that looks for a card with hexproof will find a
+  # card with a "hexproof from [quality]" ability."
+  battlefield A: 3 "Forest"
+  hand A: "Mwonvuli Beast Tracker"
+  library A: "Island", "Knight of Grace", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mwonvuli Beast Tracker"
+  turn 1 A: choose "Knight of Grace"
+  run_to turn 1 postcombat_main
+  assert known B "Knight of Grace"
+}
+
+scenario "Scouting Trek: the order of several lands isn't known to the opponent" {
+  # CR 401.4: "That library's owner doesn't reveal the order in which the cards
+  # go into the library."
+  battlefield A: 2 "Forest"
+  library A: "Shock", "Island", "Swamp", "Shock"
+  hand A: "Scouting Trek"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scouting Trek"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert known A "Island"
+  assert known A "Swamp"
+  assert unknown B "Island"
+  assert unknown B "Swamp"
+}
