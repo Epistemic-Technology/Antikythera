@@ -623,7 +623,7 @@ impl Effect {
             | Effect::GraveyardToHand { .. }
             | Effect::Airbend { .. }
             | Effect::TokenPtX(..)
-            | Effect::CreatedPt { .. }
+            | Effect::TokenPt { .. }
             | Effect::ExchangeControl { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifePt { .. }

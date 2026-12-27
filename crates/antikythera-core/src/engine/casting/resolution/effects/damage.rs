@@ -56,7 +56,8 @@ impl GameState {
         }
     }
 
-    /// What an `Effect::DealDamage` to `to` deals damage to.
+    /// What an `Effect::DealDamage` or `Effect::DamageFrom` to `to` deals
+    /// damage to.
     fn damage_recipients(&mut self, ctx: &EffectCtx, to: Recipient) -> SmallVec<[Target; 2]> {
         // Damage "to defending player" is printed today as "to the
         // player or planeswalker that creature is attacking" (Raid
@@ -213,33 +214,37 @@ impl GameState {
             x.and_then(|t| on_battlefield(self, t)),
             y.and_then(|t| on_battlefield(self, t)),
         ) {
-            let power = |st: &GameState, id| {
-                st.characteristics(id)
-                    .filter(|c| c.is_creature())
-                    .map(|c| u32::try_from(c.power).unwrap_or(0))
-            };
-            // CR 701.14b: if either is no longer a creature, neither fights.
-            let (Some(px), Some(py)) = (power(self, x), power(self, y)) else {
-                return;
-            };
-            if x == y {
-                // CR 701.14c: twice its power, dealt at once.
-                self.deal_damage(x, Target::Object(x), px.saturating_mul(2), false);
-            } else {
-                self.deal_damage(x, Target::Object(y), px, false);
-                self.deal_damage(y, Target::Object(x), py, false);
-            }
-            // "Whenever a creature you control fights" (CR 701.14).
-            let fought = [x, y];
-            for id in fought.into_iter().take(if x == y { 1 } else { 2 }) {
-                if let Some(player) = self.objects.get(id).map(|o| o.controller) {
-                    self.emit(Event::Acted {
-                        player,
-                        obj: Some(id),
-                        action: crate::card::KeywordAction::Fights,
-                        n: 1,
-                    });
-                }
+            self.fight(x, y);
+        }
+    }
+
+    /// CR 701.14a: the creatures `x` and `y` fight each other. If either is
+    /// no longer a creature, neither does (CR 701.14b).
+    pub(in crate::engine::casting) fn fight(&mut self, x: ObjId, y: ObjId) {
+        let power = |st: &GameState, id| {
+            st.characteristics(id)
+                .filter(|c| c.is_creature())
+                .map(|c| u32::try_from(c.power).unwrap_or(0))
+        };
+        let (Some(px), Some(py)) = (power(self, x), power(self, y)) else {
+            return;
+        };
+        if x == y {
+            // CR 701.14c: twice its power, dealt at once.
+            self.deal_damage(x, Target::Object(x), px.saturating_mul(2), false);
+        } else {
+            self.deal_damage(x, Target::Object(y), px, false);
+            self.deal_damage(y, Target::Object(x), py, false);
+        }
+        // "Whenever a creature you control fights" (CR 701.14).
+        for id in [x, y].into_iter().take(if x == y { 1 } else { 2 }) {
+            if let Some(player) = self.objects.get(id).map(|o| o.controller) {
+                self.emit(Event::Acted {
+                    player,
+                    obj: Some(id),
+                    action: crate::card::KeywordAction::Fights,
+                    n: 1,
+                });
             }
         }
     }
@@ -455,7 +460,7 @@ impl GameState {
             return;
         }
         let n = self.eval_num(amount, ctx);
-        let to_all = self.recipients(ctx, to);
+        let to_all = self.damage_recipients(ctx, to);
         for x in sources {
             for &y in &to_all {
                 self.deal_damage(x, y, n, false);

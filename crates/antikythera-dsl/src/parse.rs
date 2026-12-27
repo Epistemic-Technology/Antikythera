@@ -1013,6 +1013,19 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::OpponentOrTheirs,
     ),
     (
+        &[
+            "artifact",
+            ",",
+            "creature",
+            ",",
+            "planeswalker",
+            ",",
+            "or",
+            "opponent",
+        ],
+        TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent,
+    ),
+    (
         &["opponent", "or", "planeswalker"],
         TargetSpec::OpponentOrPlaneswalker,
     ),
@@ -4545,6 +4558,38 @@ impl P {
                     antikythera_core::card::PlayerStaticKind::EnchantedUntargetable(ban),
                 )
             }
+            // "Each opponent who cast a spell this turn can't attack with
+            // creatures." (Angelic Arbiter).
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "who",
+                    "cast",
+                    "spell",
+                    "this",
+                    "turn",
+                    "can't",
+                    "attack",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CastersCantAttack)
+            }
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "who",
+                    "attacked",
+                    "this",
+                    "turn",
+                    "can't",
+                    "cast",
+                    "spells",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::AttackersCantCast)
+            }
             // "You can cast spells only during your turn and you can cast
             // no more than two spells each turn." (Fires of Invention).
             "you"
@@ -4555,6 +4600,23 @@ impl P {
             {
                 self.pos += 12;
                 self.player_static(antikythera_core::card::PlayerStaticKind::OwnTurnTwoSpells)
+            }
+            // Teferi, Who Slows the Sunset's emblem.
+            "you"
+                if self.at_words(&[
+                    "you",
+                    "draw",
+                    "during",
+                    "each",
+                    "opponent's",
+                    "draw",
+                    "step",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::DrawInOpponentsDrawSteps,
+                )
             }
             // Tomik, Distinguished Advokist (CR 115.4, 305.1).
             "lands"
@@ -6247,6 +6309,7 @@ impl P {
                 let your_turn = self.eat_words(&["your", "turn"]);
                 let owned = self.eat_word("owned");
                 let not_owned = !owned && self.eat_words(&["not", "owned"]);
+                let by_you = self.eat_words(&["by", "you"]);
                 let counter = if self.eat_word("with") {
                     Some(self.counter_kind()?)
                 } else {
@@ -6260,6 +6323,7 @@ impl P {
                 let mut more = crate::ast::PlayExiledMore {
                     counter,
                     not_owned,
+                    by_you,
                     among,
                     once,
                     once_late,
@@ -24018,6 +24082,23 @@ impl P {
                 // you don't control.": two targets named at once.
                 // "Choose target opponent and up to one target creature
                 // they control." (Cloak and Dagger, Entwined).
+                // "Choose up to one target artifact, up to one target
+                // creature, and up to one target land." (Teferi, Who Slows
+                // the Sunset).
+                if let Recipient::Target(i) = first
+                    && self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("up")
+                {
+                    self.pos += 1;
+                    let second = self.recipient()?;
+                    self.expect(&Tok::Comma)?;
+                    self.expect_word("and")?;
+                    let third = self.recipient()?;
+                    if second != Recipient::Target(i + 1) || third != Recipient::Target(i + 2) {
+                        return self.fail("expected three new targets");
+                    }
+                    return Ok(Effect::ChooseTarget(Recipient::Targets(i, 3)));
+                }
                 if let Recipient::Target(i) = first
                     && (self.at_words(&["and", "target"]) || self.at_words(&["and", "up", "to"]))
                 {
@@ -30263,6 +30344,11 @@ impl P {
         if self.eat_words(&["their", "drawn", "this", "turn"]) {
             return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Drawn));
         }
+        if self.eat_words(&["their", "life", "paid", "this", "way"]) {
+            return Ok(CountExpr::Their(
+                antikythera_core::card::PlayerCount::LifePaidThisWay,
+            ));
+        }
         if self.eat_words(&["their", "drawn", "this", "way"]) {
             return Ok(CountExpr::Their(
                 antikythera_core::card::PlayerCount::DrawnThisWay,
@@ -32822,6 +32908,11 @@ impl P {
                 .push(Target::Spec(TargetSpec::AnyOpponentChooses));
             return Ok(Recipient::Target(self.targets.len() - 1));
         }
+        // "any target of their choice" (Pandemonium).
+        if self.eat_words(&["any", "target", "of", "their", "choice"]) {
+            self.targets.push(Target::Spec(TargetSpec::AnyTheirChoice));
+            return Ok(Recipient::Target(self.targets.len() - 1));
+        }
         if self.eat_words(&["any", "target", "other", "than", "that", "permanent"]) {
             self.targets
                 .push(Target::Spec(TargetSpec::AnyNotTriggering));
@@ -33512,6 +33603,8 @@ impl P {
             (5, SameRef::ExiledType)
         } else if self.at_words(&["that", "shares", "color", "with"]) {
             (4, SameRef::ExiledColor)
+        } else if self.at_words(&["that", "shares", "color", "or", "mana", "value", "with"]) {
+            (7, SameRef::ExiledColorOrValue)
         } else {
             return None;
         };
@@ -33907,7 +34000,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
 (
                                 Some("of"),
                                 Some(
-                                    "chosen" | "that" | "opponent" | "its" | "your" | "defending"
+                                    "chosen"
+                                        | "that"
+                                        | "opponent"
+                                        | "its"
+                                        | "your"
+                                        | "defending"
+                                        // "of the creature type of your choice".
+                                        | "creature"
                                 )
                             ) |
 (Some("another"), Some("player"))
@@ -37239,7 +37339,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         "`this or other ...`: write `this or <filter>` (\"or another ...\" is implied)",
                     );
                 }
-                return Ok(TriggerObj::ThisOr(self.filter()?));
+                // `this or a Dragon you control`: "this creature or a Dragon
+                // you control" (Dragon-Kami's Egg).
+                let article = self.at_word("a") && self.eat_word("a");
+                let mut f = self.filter()?;
+                f.alt_article |= article;
+                return Ok(TriggerObj::ThisOr(f));
             }
             return Ok(TriggerObj::This);
         }
@@ -38623,6 +38728,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         // "Whenever you play a card" (Null Profusion): a land played or a
         // spell cast (CR 305.1, 601.2).
         if self.eat_words(&["you", "play", "a", "card"]) {
+            if self.eat_words(&[
+                "with", "same", "name", "as", "one", "of", "the", "exiled", "cards",
+            ]) {
+                return Ok(Trigger::PlaysNamesake);
+            }
             // "Whenever you play a card from exile" (Prosper, Tome-Bound).
             let from = if self.eat_words(&["from", "exile"]) {
                 antikythera_core::card::SpellFrom::Exile
@@ -39567,6 +39677,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                             || p.word_at(n + 2).as_deref() == Some("symbols")))
                     || (p.word_at(n).as_deref() == Some("that")
                         && p.word_at(n + 1).as_deref() == Some("has"))
+                    // "a spell that shares a color or mana value with the
+                    // exiled card" (Thought Prison).
+                    || (p.word_at(n).as_deref() == Some("that")
+                        && p.word_at(n + 1).as_deref() == Some("shares"))
                     // "a spell, if it has a single target," (Captured by
                     // the Consulate).
                     || (p.word_at(n).as_deref() == Some("if")
@@ -39605,6 +39719,16 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 };
                 self.expect_word("spell")?;
                 self.spell_suffix(&mut filter);
+                if filter.same.is_none()
+                    && let Some((n, mk)) = self.at_exiled_relation()
+                {
+                    self.pos += n;
+                    let one_of = self.eat_words(&["card", "exiled", "with", "this"]);
+                    if !one_of {
+                        self.expect_words(&["exiled", "card"])?;
+                    }
+                    filter.same = Some(mk(one_of));
+                }
                 filter.targeting = self.spell_targeting()?;
                 // `Equipment spell or spell that targets creature you
                 // control`: "an Equipment spell or a spell that targets a

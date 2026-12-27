@@ -1,0 +1,50 @@
+# "Whenever equipped creature attacks, it deals damage equal to its power to the
+# player or planeswalker it's attacking" (Mage Slayer): the creature deals the
+# damage, to what it is attacking (CR 506.4c, 608.2h).
+
+scenario "Mage Slayer: attacking a planeswalker, the damage is dealt to the planeswalker" {
+  battlefield A: "Hill Giant", "Mage Slayer" on "Hill Giant"
+  battlefield B: "Jace Beleren" with 8 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  # Ruling: "This ability triggers and resolves in the declare attackers step."
+  turn 1 declare_blockers A: check counters "Jace Beleren" loyalty 5
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert life B 20
+}
+
+scenario "Mage Slayer: the attacker of a planeswalker killed in response still hits the planeswalker" {
+  battlefield A: "Hill Giant", "Mage Slayer" on "Hill Giant"
+  battlefield B: "Jace Beleren" with 8 loyalty, "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert counters "Jace Beleren" loyalty 5
+  assert life B 20
+}
+
+scenario "Mage Slayer: the planeswalker returned to hand in response, its controller isn't damaged" {
+  battlefield A: "Hill Giant", "Mage Slayer" on "Hill Giant"
+  battlefield B: "Jace Beleren" with 8 loyalty, 2 "Island"
+  hand B: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Jace Beleren"
+  assert life B 20
+}
+
+scenario "Mage Slayer: attacking a player" {
+  battlefield A: "Hill Giant", "Mage Slayer" on "Hill Giant"
+  battlefield B: "Jace Beleren" with 8 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert counters "Jace Beleren" loyalty 8
+}
