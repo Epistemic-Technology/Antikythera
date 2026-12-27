@@ -30,3 +30,80 @@ scenario "712.12 Glasspool Mimic: cast, it still enters as a copy" {
   run_to turn 1 end
   assert battlefield A contains 2 "Grizzly Bears"
 }
+
+# "You may play a land from the top of your library or cast a spell ...": a
+# modal double-faced card may be played as its land face (CR 712.12).
+scenario "712.12 Ziatora's Envoy: the land face of a modal double-faced card may be played" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Kazandu Mammoth", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  turn 1 combat_damage A: decline "Kazandu Mammoth"
+  run_to turn 1 postcombat_main
+  # The spell declined, the land is still on offer (and taken unscripted).
+  assert battlefield A contains "Kazandu Valley"
+  assert hand A count 0
+}
+
+scenario "712.12 Ziatora's Envoy: the spell face is still cast" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Kazandu Mammoth", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kazandu Mammoth"
+}
+
+scenario "712.12 Ziatora's Envoy: no land play left, no land face" {
+  battlefield A: "Ziatora's Envoy"
+  hand A: "Swamp"
+  library A: "Kazandu Mammoth", "Forest"
+  turn 1 A: play "Swamp"
+  turn 1 A: attack "Ziatora's Envoy"
+  turn 1 combat_damage A: decline "Kazandu Mammoth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Kazandu Mammoth"
+}
+
+# Both faces are lands: either may be played.
+scenario "712.12 Ziatora's Envoy: the back of a Pathway" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Barkchannel Pathway", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  turn 1 combat_damage A: choose "Barkchannel Pathway"
+  turn 1 combat_damage A: choose "play Tidechannel Pathway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tidechannel Pathway"
+}
+
+# "You may play lands and cast spells from among cards exiled this way".
+scenario "712.12 Gix, Yawgmoth Praetor: the land face of an exiled card is played" {
+  battlefield A: "Gix, Yawgmoth Praetor", 7 "Swamp"
+  hand A: "Shock"
+  library B: "Kazandu Mammoth", "Forest"
+  turn 1 A: activate "Gix, Yawgmoth Praetor" x 1 targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Kazandu Valley"
+}
+
+# "You may play that card without paying its mana cost."
+scenario "712.12 Djinn of Wishes: the land face is played" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Kazandu Mammoth", "Forest"
+  turn 1 A: activate "Djinn of Wishes"
+  turn 1 A: choose "play Kazandu Valley"
+  run_to turn 1 end
+  assert battlefield A contains "Kazandu Valley"
+}
+
+# "You may play lands and cast spells from one of those piles."
+scenario "712.12 Brilliant Ultimatum: the land face is played from the pile" {
+  battlefield A: 2 "Plains", 3 "Island", 2 "Swamp"
+  hand A: "Brilliant Ultimatum"
+  library A: "Kazandu Mammoth", 4 "Hill Giant", "Island"
+  turn 1 A: cast "Brilliant Ultimatum"
+  turn 1 B: choose "Kazandu Mammoth"
+  turn 1 B: choose done
+  turn 1 A: choose "1"
+  turn 1 A: choose "play Kazandu Valley"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kazandu Valley"
+}

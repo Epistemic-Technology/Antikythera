@@ -2991,24 +2991,10 @@ impl GameState {
                     if o.zone != Zone::Exile {
                         continue;
                     }
-                    if self.pool.get(o.def).is_land() {
-                        if !self.may_play_land_resolving(me, card) {
-                            continue;
-                        }
-                        let k = self.choose_mid(
-                            me,
-                            DecisionKind::CastFromExile {
-                                card: shown(&shown_as, card),
-                            },
-                            vec![Choice::Accept, Choice::Decline],
-                        );
-                        if k == 0 {
-                            let from = self.objects[card].zone;
-                            let new = self.put_onto_battlefield(card, me);
-                            self.land_played(me, new, from);
-                        }
+                    let s = shown(&shown_as, card);
+                    if self.played_as_land(me, card) {
+                        self.play_or_cast_free(me, card, s, AltCast::Free);
                     } else {
-                        let s = shown(&shown_as, card);
                         self.offer_exile_cast_shown(card, AltCast::Free, me, s);
                     }
                 }

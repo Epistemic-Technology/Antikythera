@@ -163,26 +163,25 @@ impl GameState {
     }
 
     /// Lands among `cards` played as an effect resolves: only on the
-    /// player's own turn, with a land play left (CR 305.1, 305.2).
+    /// player's own turn, with a land play left (CR 305.1, 305.2); a modal
+    /// double-faced card as its land face (CR 712.12).
     fn play_lands_among(&mut self, p: PlayerId, cards: &[ObjId]) -> bool {
         let mut any = false;
-        while self.active_player == p && self.may_play_another_land(p) {
+        loop {
             let lands: Vec<ObjId> = cards
                 .iter()
                 .copied()
                 .filter(|c| {
-                    self.objects.get(*c).is_some_and(|o| {
-                        matches!(o.zone, Zone::Exile | Zone::Library)
-                            && self.pool.get(o.def).is_land()
-                    })
+                    self.objects
+                        .get(*c)
+                        .is_some_and(|o| matches!(o.zone, Zone::Exile | Zone::Library))
+                        && !self.playable_land_faces(p, *c).is_empty()
                 })
                 .collect();
             let Some(card) = self.pick_or_stop(p, &lands, Choice::Done) else {
                 break;
             };
-            let from = self.objects[card].zone;
-            let new = self.put_onto_battlefield(card, p);
-            self.land_played(p, new, from);
+            self.play_as_a_land(p, card);
             any = true;
         }
         any
@@ -193,9 +192,8 @@ impl GameState {
         let Some(top) = self.player(p).library.last().copied() else {
             return;
         };
-        let played = if self.pool.get(self.objects[top].def).is_land() {
-            self.play_lands_among(p, &[top])
-        } else {
+        let spell = !self.pool.get(self.objects[top].def).is_land();
+        if spell {
             ctx.created = Some(top);
             self.cast_free(
                 ctx,
@@ -208,8 +206,9 @@ impl GameState {
                     ..CastFreeMore::default()
                 },
             );
-            ctx.did
-        };
+        }
+        // Not cast, a modal double-faced card may be played as a land.
+        let played = spell && ctx.did || self.play_lands_among(p, &[top]);
         if !played {
             // Put into the hand, not drawn (CR 121.5).
             self.move_object(top, Zone::Hand, false);

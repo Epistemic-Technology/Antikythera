@@ -659,8 +659,6 @@ touch the most played cards come first.
   - Altaïr Ibn-La'Ahad's tokens aren't doubled by Doubling Season; Etched
     Slith's "when you do" triggers once under it, where its ruling says once
     for each counter (Red Hulk has the same form).
-  - Ziatora's Envoy doesn't offer the land back face of a modal double-faced
-    card (Kazandu Mammoth).
   - Lazav, Dimir Mastermind copies nothing when the creature card is exiled
     from the graveyard in response (its ruling: last known information).
   - Resplendent Marshal can exile itself as the "another creature card".
