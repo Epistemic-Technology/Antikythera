@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/an/AliFromCairoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AliFromCairoTest.testCard" {
+  # from cards/single/an/AliFromCairoTest.java
+  battlefield A: "Ali from Cairo"
+  battlefield A: 12 "Mountain"
+  battlefield B: "Soulfire Grand Master"
+  battlefield B: "Mountain"
+  hand A: 7 "Lightning Bolt"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_through turn 1 begin_combat
+  assert life A 1
+  assert life B 23
+}

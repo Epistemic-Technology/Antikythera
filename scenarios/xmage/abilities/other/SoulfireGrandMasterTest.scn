@@ -1,0 +1,169 @@
+# Converted from XMage's cards/abilities/other/SoulfireGrandMasterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoulfireGrandMasterTest.testSpellsGainLifelink" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Soulfire Grand Master"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert hand A lacks "Lightning Bolt"
+  assert life B 17
+  assert life A 23
+}
+
+scenario "SoulfireGrandMasterTest.testSpellsReturnToHand" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Soulfire Grand Master"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Soulfire Grand Master" targeting auto
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 end
+  assert graveyard A lacks "Lightning Bolt"
+  assert hand A contains 1 "Lightning Bolt"
+  assert life A 23
+  assert life B 17
+}
+
+scenario "SoulfireGrandMasterTest.testSearingBlood1" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Searing Blood"
+  battlefield A: "Soulfire Grand Master"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Searing Blood" any_cost targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Soulfire Grand Master"
+  assert graveyard A contains 1 "Searing Blood"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert life B 17
+  assert life A 25
+}
+
+scenario "SoulfireGrandMasterTest.testSearinBlood2" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Searing Blood"
+  hand A: "Lightning Bolt"
+  battlefield A: "Soulfire Grand Master"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Searing Blood" any_cost targeting any "Pillarfield Ox"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Pillarfield Ox"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soulfire Grand Master"
+  assert graveyard A contains 1 "Searing Blood"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Pillarfield Ox"
+  assert life B 17
+  assert life A 28
+}
+
+scenario "SoulfireGrandMasterTest.test_CopiesMustHaveGainedLifelink" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Soulfire Grand Master"
+  battlefield A: "Nivix Guildmage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: activate "Nivix Guildmage" ability 2 targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: check stack count 2
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Soulfire Grand Master"
+  assert battlefield A contains 1 "Nivix Guildmage"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life B 14
+  assert life A 26
+}
+
+scenario "SoulfireGrandMasterTest.testActivatedAbility" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  lenient targets
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield A: "Soulfire Grand Master"
+  battlefield A: "Rod of Ruin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Rod of Ruin" targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Soulfire Grand Master"
+  assert battlefield A contains 1 "Rod of Ruin"
+  assert life B 19
+  assert life A 20
+}
+
+scenario "SoulfireGrandMasterTest.testSoulfireLeft" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield A: "Soulfire Grand Master"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Soulfire Grand Master"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Soulfire Grand Master"
+  assert life B 17
+  assert life A 20
+}
+
+scenario "SoulfireGrandMasterTest.testSoulfireCounteredSpellDontGoesBack" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 8 "Mountain"
+  hand A: "Stoke the Flames"
+  battlefield A: "Soulfire Grand Master"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  battlefield B: "Whisperwood Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Soulfire Grand Master" targeting auto
+  turn 1 postcombat_main A: cast "Stoke the Flames" any_cost targeting any "Whisperwood Elemental"
+  turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Stoke the Flames"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Counterspell"
+  assert graveyard A contains 1 "Stoke the Flames"
+  assert life B 20
+  assert life A 20
+}
+
+scenario "SoulfireGrandMasterTest.testWithDeflectingPalm" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  hand A: "Deflecting Palm"
+  battlefield A: "Soulfire Grand Master"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Deflecting Palm" any_cost targeting auto in response to "Lightning Bolt"
+  answer A: "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Deflecting Palm"
+  assert life B 17
+  assert life A 23
+}

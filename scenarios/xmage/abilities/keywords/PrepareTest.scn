@@ -201,6 +201,22 @@ scenario "PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast" {
   assert battlefield A contains 1 "Treasure"
 }
 
+scenario "PrepareTest.preparedCopyDoesNotTriggerEffectsThatRequireCastingACard" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: "Eye of the Storm"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Treasure"
+  assert exile A count 0
+}
+
 scenario "PrepareTest.preparedCopyCountsAsCastFromExile" {
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
