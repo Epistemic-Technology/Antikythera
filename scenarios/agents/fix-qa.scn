@@ -1,0 +1,180 @@
+# Faults of audits Q01 and Q03: abilities whose words were changed (CR 612)
+# and cards in graveyards that have lost all abilities (Yixlid Jailer).
+
+# ---- An ability whose own text was changed resolves with its new words ----
+
+# CR 612.2: "replacing all instances of one basic land type with another".
+scenario "fix-qa Spectral Shift: a fetch land finds the new type" {
+  battlefield A: 2 "Island", "Arid Mesa"
+  hand A: "Spectral Shift"
+  library A: "Forest", "Mountain", 10 "Island"
+  turn 1 A: cast "Spectral Shift" mode 1 targeting "Arid Mesa"
+  turn 1 A: choose Mountain
+  turn 1 A: choose Forest
+  turn 1 A: wait
+  turn 1 A: activate "Arid Mesa"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert library A contains "Mountain"
+}
+
+# The source is still there as the ability resolves.
+scenario "fix-qa Glamerdye: Circle of Protection: Red stops a black source" {
+  battlefield A: 2 "Island", "Circle of Protection: Red", "Plains"
+  battlefield B: "Bog Wraith"
+  hand A: "Glamerdye"
+  turn 1 A: cast "Glamerdye" targeting "Circle of Protection: Red"
+  turn 1 A: choose red
+  turn 1 A: choose black
+  turn 2 B: attack "Bog Wraith"
+  turn 2 declare_blockers A: activate "Circle of Protection: Red"
+  run_to turn 2 end
+  assert life A 20
+}
+
+# A triggered ability; the token it creates is part of the text (CR 612.1).
+scenario "fix-qa Swirl the Mists: Doomed Traveler makes a blue Spirit" {
+  battlefield A: 4 "Island", "Mountain", "Doomed Traveler"
+  hand A: "Swirl the Mists", "Shock"
+  turn 1 A: cast "Swirl the Mists"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Doomed Traveler"
+  run_to turn 1 end
+  assert is "Spirit" blue
+}
+
+# ---- Conditions kept in the pool are text too (CR 612.1) ----
+
+# Ruling (Mind Bend): card names aren't changed. The Fish now needs a Swamp
+# to stay.
+scenario "fix-qa Mind Bend: Island Fish Jasconius needs a Swamp" {
+  battlefield A: "Island Fish Jasconius", "Island", "Forest"
+  hand A: "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "Island Fish Jasconius"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island Fish Jasconius"
+}
+
+scenario "fix-qa Mind Bend: Barbarian Outcast stays without a Swamp" {
+  battlefield A: "Barbarian Outcast", "Swamp", "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Mind Bend"
+  hand B: "Stone Rain"
+  turn 1 A: cast "Mind Bend" targeting "Barbarian Outcast"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Island
+  turn 2 B: cast "Stone Rain" targeting "Swamp"
+  run_to turn 2 end
+  assert graveyard A contains "Swamp"
+  assert battlefield A contains "Barbarian Outcast"
+}
+
+# "Activate only if you control a Swamp."
+scenario "fix-qa Mind Bend: Tainted Peak looks for a Forest" {
+  battlefield A: "Tainted Peak", "Swamp", "Island"
+  hand A: "Mind Bend", "Raging Goblin"
+  turn 1 A: cast "Mind Bend" targeting "Tainted Peak"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Forest
+  illegal turn 1 postcombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+}
+
+# "Then if you control a blue creature, draw a card, then discard a card.":
+# a condition inside a spell's instructions.
+scenario "fix-qa Glamerdye: Statute of Denial asks for a green creature" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Statute of Denial", "Glamerdye", "Plains"
+  hand B: "Shock"
+  library A: 5 "Plains"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Statute of Denial" targeting "Shock" in response to "Shock"
+  turn 1 A: cast "Glamerdye" targeting "Statute of Denial" in response to "Statute of Denial"
+  turn 1 A: choose blue
+  turn 1 A: choose green
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A count 3
+}
+
+# ---- Yixlid Jailer ----
+
+# Ruling: a card with changeling in a graveyard still has all creature types
+# (CR 604.3, 613.1d).
+scenario "fix-qa Yixlid Jailer: a changeling card is still a Zombie card" {
+  battlefield A: "Yixlid Jailer", "Unholy Grotto", "Swamp"
+  graveyard A: "Woodland Changeling"
+  library A: 5 "Plains"
+  turn 1 A: activate "Unholy Grotto" targeting "Woodland Changeling"
+  run_to turn 1 end
+  assert library A contains "Woodland Changeling"
+}
+
+# "This card is every creature type" written as a type, not the keyword.
+scenario "fix-qa Yixlid Jailer: Mistform Ultimus is still a Zombie card" {
+  battlefield A: "Yixlid Jailer", "Unholy Grotto", "Swamp"
+  graveyard A: "Mistform Ultimus"
+  library A: 5 "Plains"
+  turn 1 A: activate "Unholy Grotto" targeting "Mistform Ultimus"
+  run_to turn 1 end
+  assert library A contains "Mistform Ultimus"
+}
+
+# CR 613.6: Grist's ability starts to apply in layer 4, before the Jailer
+# takes it away, so Grist is still a creature card.
+scenario "fix-qa Yixlid Jailer: Grist is still a creature card" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp"
+  graveyard A: "Grist, the Hunger Tide"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}
+
+# Ruling: replacement effects of how a permanent enters apply to a card put
+# onto the battlefield from the graveyard (CR 614.12).
+scenario "fix-qa Yixlid Jailer: Triskelion returns with its counters" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp"
+  graveyard A: "Triskelion"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Triskelion"
+  run_to turn 1 end
+  assert pt "Triskelion" 4 4
+}
+
+scenario "fix-qa Yixlid Jailer: Rimewood Falls returns tapped" {
+  battlefield A: "Yixlid Jailer", 6 "Plains"
+  graveyard A: "Rimewood Falls"
+  hand A: "Sun Titan"
+  turn 1 A: cast "Sun Titan"
+  turn 1 A: trigger "Sun Titan" targeting "Rimewood Falls"
+  run_to turn 1 end
+  assert tapped "Rimewood Falls"
+}
+
+# "Enters as a copy", then the copy's own counters.
+scenario "fix-qa Yixlid Jailer: a returned Clone of Triskelion has its counters" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp", "Triskelion"
+  graveyard A: "Clone"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Clone"
+  turn 1 A: copy "Triskelion"
+  run_to turn 1 end
+  assert pt newest A "Triskelion" 4 4
+}
+
+# A card that can't enter (Grafdigger's Cage) stays, without abilities.
+scenario "fix-qa Yixlid Jailer: a card that stays in the graveyard has no abilities" {
+  battlefield A: "Yixlid Jailer", "Grafdigger's Cage", 6 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Reassembling Skeleton"
+  illegal turn 1 postcombat_main A: activate "Reassembling Skeleton"
+  run_to turn 1 end
+  assert graveyard A contains "Reassembling Skeleton"
+}

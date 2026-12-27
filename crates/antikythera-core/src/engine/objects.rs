@@ -703,8 +703,15 @@ impl GameState {
         }
         let entering = self.entering.len();
         self.entering.push(id);
+        if self.text_active {
+            self.text_entering(id);
+        }
         let new = self.put_onto_battlefield_inner(id, controller, enter);
         self.entering.truncate(entering);
+        // One that stayed in its graveyard is again as the others there.
+        if new == id {
+            self.sync_text();
+        }
         // CR 701.40f, 701.58f: a card that can't enter face down
         // (Grafdigger's Cage) stays where it is, unmodified.
         if new == id

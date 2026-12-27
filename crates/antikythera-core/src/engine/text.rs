@@ -118,7 +118,10 @@ impl GameState {
     /// All that is done to the text of `id`, in timestamp order (CR
     /// 613.7). A static change reaches spells and permanents; cards in
     /// other zones but the library take it too, so that what a spell cast
-    /// from there could target is judged by the words it will have.
+    /// from there could target is judged by the words it will have. One
+    /// entering the battlefield from a graveyard has its abilities: "enters
+    /// tapped" and "enters with counters" apply to it as it would exist on
+    /// the battlefield (CR 614.12; Yixlid Jailer's ruling).
     fn text_map(
         &self,
         id: ObjId,
@@ -136,12 +139,27 @@ impl GameState {
             );
         }
         all.sort_by_key(|(t, _)| *t);
-        let first = if bare && zone == Zone::Graveyard {
+        let first = if bare && zone == Zone::Graveyard && !self.entering.contains(&id) {
             TextMap::bare()
         } else {
             TextMap::default()
         };
         all.into_iter().fold(first, |m, (_, next)| m.then(next))
+    }
+
+    /// `id`, now in `entering`, has back what it lacks only in a graveyard
+    /// (`text_map`).
+    #[cold]
+    pub(super) fn text_entering(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Graveyard) else {
+            return;
+        };
+        let map = self.text_map(id, o.zone, &self.text_statics(), false);
+        let def = self.pool.with_text(o.def, map);
+        if def != o.def {
+            self.objects[id].def = def;
+            self.cbump();
+        }
     }
 
     /// The definition an object moving to `to` with `def` has, by the
