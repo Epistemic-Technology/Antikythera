@@ -39,16 +39,25 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::ObjKind;
 use crate::state::{
-    CombatState, DamageAssignment, Duration, Flow, GameResult, GameState, PlayerState, Target, Zone,
+    CombatState, DamageAssignment, Duration, Flow, GameResult, GameState, HeldCreatures,
+    PlayerState, SkipSpan, Target, Zone,
 };
 use crate::turn::Step;
 
 /// Above this many enumerated options, attacker and blocker declarations
 /// fall back to incremental mode (design §4.7, open question 2).
 pub const MAX_SET_OPTIONS: usize = 1024;
-/// Above this many combat damage divisions, only canonical divisions are
-/// offered.
+/// Above this many combat damage divisions, the damage is divided a
+/// recipient at a time (`Flow::AssignDamage`).
 pub const MAX_DIVISION_OPTIONS: usize = 512;
+
+/// One way in which a step or phase is skipped (`ways_to_skip`): whose
+/// effect, and the entry of `GameState::step_skips` it uses up, if any.
+#[derive(Copy, Clone, Debug)]
+struct SkipWay {
+    def: CardRef,
+    once: Option<usize>,
+}
 const MAX_MULLIGANS: u8 = 7;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -429,6 +438,8 @@ impl Engine {
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
+        // The turn's own upkeep is over: one added now isn't its first.
+        state.upkeeps_this_turn = u8::from(setup.step > Step::Upkeep);
         state.set_up_in_first_draw = setup.step == Step::Draw && setup.turn_number == 1;
         // The turns each player has begun, taking turns in order with the
         // active player's being this one ("your first, second, or third
@@ -944,14 +955,9 @@ impl GameState {
                     drew_from_empty_library: false,
                     lost: None,
                     mulligans_taken: 0,
-                    skip_draw: 0,
-                    skip_combat: 0,
-                    skip_creature_untap: 0,
+                    creatures_held: HeldCreatures::None,
                     skip_untap: 0,
                     skip_turns: 0,
-                    skip_combat_this_turn: 0,
-                    skip_combats_turns: 0,
-                    fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
                     treasure_mana: crate::mana::ManaPool::default(),
@@ -1160,12 +1166,15 @@ impl GameState {
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
-            pending_combat_attackers: None,
+            pending_combat_attackers: Vec::new(),
             combat_attackers: None,
             resume_step: None,
             combats_this_turn: 0,
             end_steps_this_turn: 0,
             upkeeps_this_turn: 0,
+            upkeeps_begun: 0,
+            combat_skipped: false,
+            step_skips: Vec::new(),
             mains_this_turn: 0,
             late_combats: smallvec::SmallVec::new(),
             late_combats_queued: smallvec::SmallVec::new(),
@@ -1358,7 +1367,7 @@ impl GameState {
                                     .is_some_and(|c| !chosen.iter().all(|t| c.types.contains(*t)))
                         })
                         .collect();
-                    if self.next_may_not_untap(active, &[], &keep).is_some() {
+                    if self.asks_what_untaps(active, &[], &keep) {
                         self.flow = Flow::ChoosingUntap {
                             asked: keep.clone(),
                             keep,
@@ -1371,7 +1380,7 @@ impl GameState {
                     let active = self.active_player;
                     // CR 502.3: under an untap limit the player chooses
                     // which untaps, the first in order first (as unasked).
-                    if self.next_may_not_untap_kw(active, &asked).is_none()
+                    if self.next_may_not_untap(active, &asked).is_none()
                         && let Some(cands) = self.untap_limit_choice(active, &asked, &keep)
                     {
                         return StepResult::Decision(Decision {
@@ -1384,7 +1393,7 @@ impl GameState {
                             labels: Vec::new(),
                         });
                     }
-                    if let Some(id) = self.next_may_not_untap(active, &asked, &keep) {
+                    if let Some(id) = self.next_may_not_untap(active, &asked) {
                         // "Unscripted" (the first option) untaps it.
                         return StepResult::Decision(Decision {
                             player: active,
@@ -3228,14 +3237,18 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::AssignDamage { queue, assigned } => {
+                Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given,
+                } => {
                     let Some(attacker) = queue.first().copied() else {
                         self.deal_combat_damage(assigned);
                         continue;
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker, &assigned, &queue[1..])
+                        .damage_divisions(attacker, &assigned, &given, &queue[1..])
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -3318,6 +3331,25 @@ impl GameState {
                     });
                 }
                 Flow::EndStep => self.end_step(),
+                // CR 616.1: `Choice::Replacement`, by its place in
+                // `ways_to_skip`.
+                Flow::ChoosingSkip { next, .. } => {
+                    let options = self
+                        .ways_to_skip(next)
+                        .iter()
+                        .enumerate()
+                        .map(|(index, way)| Choice::Replacement {
+                            index,
+                            def: way.def,
+                        })
+                        .collect();
+                    return StepResult::Decision(Decision {
+                        player: self.active_player,
+                        kind: DecisionKind::ChooseReplacement,
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
             }
         }
     }
@@ -3420,6 +3452,14 @@ impl GameState {
                     };
                 }
             }
+            // Which of several effects skips the step (CR 616.1).
+            (Flow::ChoosingSkip { next, extra }, Choice::Replacement { index, .. }) => {
+                if let Some(i) = self.ways_to_skip(next).get(index).and_then(|w| w.once) {
+                    self.step_skips.remove(i);
+                }
+                let (next, extra) = self.after_skipped(next, extra);
+                self.proceed(next, extra);
+            }
             // Storage Matrix: artifact, creature, or land.
             (Flow::ChoosingUntapType { mut chosen }, Choice::Mode(k)) => {
                 use crate::card::CardType;
@@ -3439,7 +3479,7 @@ impl GameState {
                 },
                 c @ (Choice::Accept | Choice::Decline),
             ) => {
-                if let Some(id) = self.next_may_not_untap(self.active_player, &asked, &keep) {
+                if let Some(id) = self.next_may_not_untap(self.active_player, &asked) {
                     asked.push(id);
                     if c == Choice::Accept {
                         keep.push(id);
@@ -4209,9 +4249,22 @@ impl GameState {
                 Flow::AssignDamage {
                     mut queue,
                     mut assigned,
+                    ..
                 },
                 Choice::Division(div),
             ) => {
+                // What the first recipients get, the rest still to divide.
+                if queue
+                    .first()
+                    .is_some_and(|id| self.division_goes_on(*id, &div))
+                {
+                    self.flow = Flow::AssignDamage {
+                        queue,
+                        assigned,
+                        given: div,
+                    };
+                    return;
+                }
                 let source = queue.remove(0);
                 for (target, amount) in div {
                     assigned.push(DamageAssignment {
@@ -4220,7 +4273,11 @@ impl GameState {
                         amount,
                     });
                 }
-                self.flow = Flow::AssignDamage { queue, assigned };
+                self.flow = Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given: Vec::new(),
+                };
             }
             (
                 Flow::TurningFaceUp { obj },
@@ -5110,30 +5167,43 @@ impl GameState {
         // CR 502.3: "Players can't untap more than one creature during
         // their untap steps.": past the limit, the rest stay tapped, those
         // the player chose to untap first.
-        let limits = self.untap_limits(active);
-        let mut kept: Vec<ObjId>;
+        let limits = self.untap_limit_groups(active);
+        let (mut kept, mut untaps): (Vec<ObjId>, Vec<ObjId>);
         let keep = if limits.is_empty() {
             keep
         } else {
-            kept = keep.to_vec();
-            for (n, filter, src, who) in limits {
-                let cands = self.untap_limited(active, filter, src, who);
-                let (chosen, rest): (Vec<ObjId>, Vec<ObjId>) = cands
-                    .into_iter()
-                    .filter(|id| !kept.contains(id))
-                    .partition(|id| asked.contains(id));
-                kept.extend(chosen.into_iter().chain(rest).skip(usize::from(n)));
+            (kept, untaps) = (keep.to_vec(), Vec::new());
+            let mut counts = vec![0; limits.len()];
+            for first in [true, false] {
+                for id in limits.iter().flat_map(|(_, group)| group) {
+                    if asked.contains(id) != first || kept.contains(id) || untaps.contains(id) {
+                        continue;
+                    }
+                    let of = |i: usize| limits[i].1.contains(id);
+                    if (0..limits.len()).any(|i| of(i) && counts[i] >= limits[i].0) {
+                        kept.push(*id);
+                    } else {
+                        for (i, n) in counts.iter_mut().enumerate() {
+                            *n += usize::from(of(i));
+                        }
+                        untaps.push(*id);
+                    }
+                }
             }
             &kept
         };
         // "Creatures don't untap during target player's next untap step":
-        // this one, every creature (any player's, Seedborn Muse's too).
-        let no_creatures = self.player(active).skip_creature_untap > 0;
-        if no_creatures {
-            self.player_mut(active).skip_creature_untap -= 1;
+        // this one, every creature (any player's, Seedborn Muse's too);
+        // "Creatures target player controls don't": only that player's.
+        let held = std::mem::take(&mut self.player_mut(active).creatures_held);
+        self.untap_all(active, keep, held != HeldCreatures::None);
+        self.untap_others(active, held == HeldCreatures::All);
+        // CR 611.2b: "for as long as this creature remains tapped" ends as
+        // it untaps, before the upkeep begins and looks for whose upkeep
+        // triggers whose permanents have.
+        if self.linked_durations > 0 && self.expire_linked() {
+            self.sync_control();
         }
-        self.untap_all(active, keep, no_creatures);
-        self.untap_others(active, no_creatures);
         // Land plays are counted per turn (CR 305.2): an additional
         // beginning phase's untap step (CR 500.8) doesn't start them over.
         if self.resume_step.is_none() {
@@ -5143,20 +5213,6 @@ impl GameState {
             }
         }
         self.flow = Flow::EndStep;
-    }
-
-    /// The next tapped permanent of `active` with "You may choose not to
-    /// untap this creature during your untap step" not yet `asked` about
-    /// (CR 502.3); one that phases out instead (CR 702.26a), or that
-    /// wouldn't untap anyway, isn't asked about.
-    fn next_may_not_untap(
-        &self,
-        active: PlayerId,
-        asked: &[ObjId],
-        keep: &[ObjId],
-    ) -> Option<ObjId> {
-        self.next_may_not_untap_kw(active, asked)
-            .or_else(|| self.next_untap_limited(active, asked, keep))
     }
 
     /// How many "each player chooses artifact, creature, or land during
@@ -5210,15 +5266,14 @@ impl GameState {
         who: PlayerId,
     ) -> Vec<ObjId> {
         let f = self.pool.filter(filter);
-        let no_creatures = self.player(active).skip_creature_untap > 0;
+        let no_creatures = self.player(active).creatures_held != HeldCreatures::None;
         self.permanents_of(active)
             .filter(|id| {
                 let o = &self.objects[*id];
                 o.tapped
-                    && !self.skips_untap(*id, active)
+                    && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
                     && self.characteristics(*id).is_some_and(|c| {
-                        !c.has(Keyword::Phasing)
-                            && !c.has(Keyword::DoesntUntap)
+                        !c.has(Keyword::DoesntUntap)
                             && !c.has(Keyword::CantBecomeUntapped)
                             && (!no_creatures || !c.is_creature())
                             && f.matches(*id, active, &c, Some(src), Some(who))
@@ -5227,67 +5282,66 @@ impl GameState {
             .collect()
     }
 
-    /// The next permanent to ask about under an untap limit (CR 502.3):
-    /// `Accept` keeps it tapped. None once the choice is made: as many
-    /// chosen to untap as may, or no more left than may untap.
-    fn next_untap_limited(
-        &self,
-        active: PlayerId,
-        asked: &[ObjId],
-        keep: &[ObjId],
-    ) -> Option<ObjId> {
-        for (n, filter, src, who) in self.untap_limits(active) {
-            let cands = self.untap_limited(active, filter, src, who);
-            let left = cands.iter().filter(|id| !keep.contains(id)).count();
-            let chosen = cands
-                .iter()
-                .filter(|id| asked.contains(id) && !keep.contains(id))
-                .count();
-            if left > usize::from(n)
-                && chosen < usize::from(n)
-                && let Some(id) = cands.iter().find(|id| !asked.contains(id))
-            {
-                return Some(*id);
-            }
-        }
-        None
-    }
-
-    /// Under an untap limit still to be chosen (CR 502.3,
-    /// `next_untap_limited`), the permanents that may be chosen to untap.
+    /// Under an untap limit still to be chosen (CR 502.3), the permanents
+    /// that may be chosen to untap: not one more than another limit allows
+    /// with those chosen already ("Players can't untap more than one land"
+    /// and "... more than one creature" both count Dryad Arbor). None once
+    /// the choice is made: whatever is still open can untap together.
     fn untap_limit_choice(
         &self,
         active: PlayerId,
         asked: &[ObjId],
         keep: &[ObjId],
     ) -> Option<Vec<ObjId>> {
-        for (n, filter, src, who) in self.untap_limits(active) {
-            let cands = self.untap_limited(active, filter, src, who);
-            let left = cands.iter().filter(|id| !keep.contains(id)).count();
-            let chosen = cands
+        let limits = self.untap_limit_groups(active);
+        let chosen = |group: &[ObjId]| {
+            group
                 .iter()
                 .filter(|id| asked.contains(id) && !keep.contains(id))
-                .count();
-            if left > usize::from(n) && chosen < usize::from(n) {
-                let open: Vec<ObjId> = cands
-                    .into_iter()
-                    .filter(|id| !asked.contains(id) && !keep.contains(id))
-                    .collect();
-                if !open.is_empty() {
-                    return Some(open);
-                }
-            }
-        }
-        None
+                .count()
+        };
+        limits.iter().find_map(|(n, group)| {
+            let open: Vec<ObjId> = group
+                .iter()
+                .copied()
+                .filter(|id| {
+                    !asked.contains(id)
+                        && !keep.contains(id)
+                        && limits
+                            .iter()
+                            .all(|(m, other)| !other.contains(id) || chosen(other) < *m)
+                })
+                .collect();
+            (!open.is_empty() && chosen(group) + open.len() > *n).then_some(open)
+        })
     }
 
-    /// The next tapped permanent with "You may choose not to untap this
-    /// creature" not yet asked about (`next_may_not_untap`).
-    fn next_may_not_untap_kw(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
+    /// Each untap limit with the permanents it counts (`untap_limited`).
+    fn untap_limit_groups(&self, active: PlayerId) -> Vec<(usize, Vec<ObjId>)> {
+        self.untap_limits(active)
+            .into_iter()
+            .map(|(n, filter, src, who)| {
+                (usize::from(n), self.untap_limited(active, filter, src, who))
+            })
+            .collect()
+    }
+
+    /// Whether the active player has something to decide about what untaps
+    /// (CR 502.3): "You may choose not to untap this creature", or which
+    /// under an untap limit.
+    fn asks_what_untaps(&self, active: PlayerId, asked: &[ObjId], keep: &[ObjId]) -> bool {
+        self.next_may_not_untap(active, asked).is_some()
+            || self.untap_limit_choice(active, asked, keep).is_some()
+    }
+
+    /// The next tapped permanent of `active` with "You may choose not to
+    /// untap this creature during your untap step" not yet `asked` about
+    /// (CR 502.3); one that wouldn't untap anyway isn't asked about.
+    fn next_may_not_untap(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
         self.permanents_of(active).find(|id| {
             let o = &self.objects[*id];
             o.tapped
-                && !self.skips_untap(*id, active)
+                && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
                 && !asked.contains(id)
                 && self.characteristics(*id).is_some_and(|c| {
                     c.has(Keyword::MayNotUntap)
@@ -5295,14 +5349,6 @@ impl GameState {
                         && !c.has(Keyword::CantBecomeUntapped)
                 })
         })
-    }
-
-    /// Whether `id`, which `active` controls, stays tapped in `active`'s next
-    /// untap step because of an effect about that one step.
-    fn skips_untap(&self, id: ObjId, active: PlayerId) -> bool {
-        self.objects[id].marks & crate::state::OBJ_SKIP_UNTAP != 0
-            || self.exerted.contains(&(id, active))
-            || self.stays_tapped.contains(&(id, active))
     }
 
     /// Marks the permanents in `list` that stay tapped in `active`'s untap
@@ -5327,11 +5373,16 @@ impl GameState {
         list
     }
 
-    /// CR 502.1: the active player's phased-out permanents phase in and
-    /// their permanents with phasing phase out, all at once (CR 702.26a),
-    /// before anything else in the untap step.
-    fn untap_step_phasing(&mut self, active: PlayerId) {
-        // Judged before any phases in: those don't phase out again.
+    /// CR 502.1, 702.26a: the active player's permanents with phasing phase
+    /// out and those that phased out under their control phase in, all at
+    /// once: which do is settled before any does.
+    fn phase_permanents(&mut self, active: PlayerId) {
+        let back =
+            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
+                smallvec::SmallVec::new()
+            } else {
+                self.phasing_in(active)
+            };
         let phasing: smallvec::SmallVec<[ObjId; 2]> = self
             .permanents_of(active)
             .filter(|id| {
@@ -5340,19 +5391,29 @@ impl GameState {
                     && !self.no_phase_out.iter().any(|(x, _)| x == id)
             })
             .collect();
-        if !self.phased_out.is_empty() && !self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
-            self.phase_in_all(active);
-        }
-        for id in phasing {
+        // CR 702.26h: one whose host phases out too does so indirectly.
+        let direct: smallvec::SmallVec<[ObjId; 2]> = phasing
+            .iter()
+            .copied()
+            .filter(|id| {
+                let host = |x: ObjId| self.objects.get(x).and_then(|o| o.attached_to);
+                std::iter::successors(host(*id), |x| host(*x))
+                    .take(self.battlefield.len())
+                    .all(|x| !phasing.contains(&x))
+            })
+            .collect();
+        for id in direct {
             self.phase_out(id, false);
+        }
+        if !back.is_empty() {
+            self.phase_in(back);
         }
     }
 
-    /// CR 502.3: the active player's permanents untap, all at once: what
-    /// keeps a permanent from untapping is judged before any untaps ("for
-    /// as long as this creature remains tapped"). `keep` stay tapped by
-    /// their controller's choice.
-    fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
+    /// What effects have made "don't untap during your next untap step" in
+    /// `active`'s untap step, beginning now (CR 502.3): judged once
+    /// phasing is done (CR 502.1), for what phased in too.
+    fn mark_untap_step(&mut self, active: PlayerId) {
         // CR 701.43a: an exerted permanent stays tapped through the untap
         // step of the player who exerted it, not another controller's.
         // So for "doesn't untap during your next untap step".
@@ -5367,6 +5428,13 @@ impl GameState {
         if !self.untap_locks.is_empty() {
             self.apply_untap_locks(active);
         }
+    }
+
+    /// CR 502.3: the active player's permanents untap, all at once: what
+    /// keeps a permanent from untapping is judged before any untaps ("for
+    /// as long as this creature remains tapped"). `keep` stay tapped by
+    /// their controller's choice.
+    fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // Sized up front: a filtered iterator would grow it push by push.
         let mut perms: Vec<(ObjId, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {
@@ -5375,15 +5443,23 @@ impl GameState {
                 .is_some_and(|c| c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()));
             (id, stays || keep.contains(&id))
         }));
-        for (id, doesnt_untap) in perms {
+        for (id, stays) in perms {
             let o = &mut self.objects[id];
-            o.controlled_since_turn_start = true;
             let skip = o.marks & crate::state::OBJ_SKIP_UNTAP != 0;
             o.marks &= !crate::state::OBJ_SKIP_UNTAP;
-            if skip || doesnt_untap {
+            if skip || stays {
                 continue;
             }
             self.untap(id);
+        }
+        // For what is phased out this was its controller's next untap step
+        // too: it untaps in the one after it phases in.
+        for x in &self.phased_out {
+            if x.controller == active
+                && let Some(o) = self.objects.get_mut(x.id)
+            {
+                o.marks &= !crate::state::OBJ_SKIP_UNTAP;
+            }
         }
     }
 
@@ -5410,13 +5486,38 @@ impl GameState {
         }
     }
 
+    /// CR 302.6: as a turn begins, the active player controls what they
+    /// control now "continuously since the turn began", whether or not the
+    /// untap step happens (phased out or not, CR 702.26d).
+    fn note_controlled_since_turn_start(&mut self, active: PlayerId) {
+        for id in &self.battlefield {
+            if let Some(o) = self.objects.get_mut(*id)
+                && o.controller == active
+            {
+                o.controlled_since_turn_start = true;
+            }
+        }
+        for x in &self.phased_out {
+            if let Some(o) = self.objects.get_mut(x.id)
+                && o.controller == active
+            {
+                o.controlled_since_turn_start = true;
+            }
+        }
+    }
+
     /// Turn-based actions at the start of the current step (CR 500.1 and the
     /// step rules), then priority or straight to the end of the step.
     #[allow(clippy::too_many_lines)] // one arm per step
     fn begin_step(&mut self) {
         let active = self.active_player;
+        // An additional beginning phase isn't the turn's beginning.
+        if self.step == Step::Untap && self.resume_step.is_none() {
+            self.note_controlled_since_turn_start(active);
+        }
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            self.upkeeps_begun = self.upkeeps_begun.wrapping_add(1);
             if !self.no_phase_out.is_empty() {
                 self.no_phase_out.retain(|(_, p)| *p != active);
             }
@@ -5475,11 +5576,13 @@ impl GameState {
         self.emit(Event::StepBegin { step: self.step });
         match self.step {
             Step::Untap => {
-                self.untap_step_phasing(active);
+                // CR 502.1: phasing comes before everything else.
+                self.phase_permanents(active);
                 // CR 502.2, 731.2: day may become night, or night day.
                 if self.desig.day_night != crate::state::DayNight::Neither {
                     self.day_night_check();
                 }
+                self.mark_untap_step(active);
                 // "each player chooses artifact, creature, or land during
                 // their untap step" (Storage Matrix): chosen first.
                 if self.untap_type_choices() > 0 {
@@ -5488,7 +5591,7 @@ impl GameState {
                 }
                 // CR 502.3: "You may choose not to untap this creature
                 // during your untap step": asked first.
-                if self.next_may_not_untap(active, &[], &[]).is_some() {
+                if self.asks_what_untaps(active, &[], &[]) {
                     self.flow = Flow::ChoosingUntap {
                         asked: Vec::new(),
                         keep: Vec::new(),
@@ -5526,6 +5629,8 @@ impl GameState {
                 self.combat = Some(CombatState::default());
                 self.ninjutsu.clear();
                 self.combat_started_at = self.next_timestamp;
+                // None have attacked in this combat yet.
+                self.combat_attacks_from = self.player_attackers_this_turn.len();
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
                 // "You control target opponent during their next combat
                 // phase": the next one they take, a skipped one not
@@ -5571,7 +5676,12 @@ impl GameState {
                 // and there is nothing to block.
                 if !self.creatures_attacked() {
                     self.flow = Flow::EndStep;
-                } else if self
+                    return;
+                }
+                if let Some(c) = self.combat.as_mut() {
+                    c.blockers_step = true;
+                }
+                if self
                     .combat
                     .as_ref()
                     .is_some_and(|c| !c.attackers.is_empty())
@@ -5951,7 +6061,7 @@ impl GameState {
         if self.combat.take().is_some() {
             self.combat_bump();
         }
-        self.pending_combat_attackers = None;
+        self.pending_combat_attackers.clear();
         self.combat_attackers = None;
         self.extra_phases.clear();
         self.extra_steps.clear();
@@ -5965,10 +6075,10 @@ impl GameState {
     /// Effects that last "until the end of your next upkeep" expire as that
     /// step ends.
     fn end_upkeep_effects(&mut self) {
-        let (active, turn) = (self.active_player, self.turn_number);
+        let (active, begun) = (self.active_player, self.upkeeps_begun);
         let over = |e: &crate::state::ContinuousEffect| {
             matches!(e.duration, Duration::UntilEndOfYourNextUpkeep(p, from)
-                if p == active && turn > from)
+                if p == active && begun > from)
         };
         if self.effects.iter().any(over) {
             self.effects.retain(|e| !over(e));
@@ -6080,8 +6190,11 @@ impl GameState {
                 if p == d.controller
                     && turn > d.turn
                     && matches!(pool.ability(d.ability.ability),
-                        crate::card::AbilityDef::Triggered(t)
-                            if matches!(t.trigger, crate::card::TriggerSpec::OnNextTurn(_)))
+                    crate::card::AbilityDef::Triggered(t)
+                        if matches!(&t.trigger, crate::card::TriggerSpec::OnNextTurn(on)
+                            if !matches!(**on, crate::card::TriggerSpec::BeginningOfStep {
+                                whose: crate::card::Who::Any, ..
+                            })))
                 {
                     return false;
                 }
@@ -6372,12 +6485,12 @@ impl GameState {
         }
         if self.extra_phases.first() == Some(&next) {
             if next == Step::BeginningOfCombat
-                && self
+                && let Some(i) = self
                     .pending_combat_attackers
-                    .as_ref()
-                    .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
+                    .iter()
+                    .position(|(_, after)| *after + 1 == self.extra_phases.len())
             {
-                self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
+                self.combat_attackers = Some(self.pending_combat_attackers.swap_remove(i).0);
             }
             // "At the beginning of that combat" (World at War): its delayed
             // trigger is bound to this turn now.
@@ -6406,23 +6519,147 @@ impl GameState {
         }
     }
 
-    /// What follows a skipped combat phase (CR 500.11): the postcombat
-    /// main phase, or for an additional combat phase (`queued`) the phase
-    /// that comes after it, an additional main phase only if one was
-    /// added with it. `queued` becomes whether that one is additional too.
-    fn after_skipped_combat(&mut self, queued: &mut bool) -> Step {
-        if !*queued {
-            return Step::PostcombatMain;
+    /// What comes after the current step: the next additional step added
+    /// after it (CR 500.9; true), or the next step or phase, an additional
+    /// phase (CR 500.8) taken off the queue. `None` after cleanup.
+    fn following(&mut self) -> Option<(Step, bool)> {
+        if !self.extra_steps.is_empty() {
+            return Some((self.extra_steps.remove(0), true));
         }
-        let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
-            *queued = false;
-            return Step::PostcombatMain;
+        let next = self.next_step()?;
+        self.take_extra_phase(next);
+        Some((next, false))
+    }
+
+    /// What follows a skipped step or phase (CR 500.11), itself perhaps an
+    /// additional one (`extra`: a step, CR 500.9).
+    fn after_skipped(&mut self, skipped: Step, extra: bool) -> (Step, bool) {
+        if extra {
+            return self.following().unwrap_or((Step::Cleanup, false));
+        }
+        let turns_own = match skipped {
+            Step::Upkeep if !self.upkeep_phase => return (Step::Draw, false),
+            Step::Upkeep | Step::Draw => Step::PrecombatMain,
+            Step::PrecombatMain => Step::BeginningOfCombat,
+            Step::BeginningOfCombat => Step::PostcombatMain,
+            _ => Step::End,
         };
-        *queued = self.extra_phases.first() == Some(&after);
-        // The combat phase is over before it began.
+        self.combat_skipped |= skipped == Step::BeginningOfCombat;
+        // The whole phase is over: additional phases come next, then what
+        // the turn resumes with.
+        let resume = self.resume_step.unwrap_or(turns_own);
+        let after = self.extra_phases.first().copied().unwrap_or(resume);
+        if !self.extra_phases.is_empty() {
+            self.resume_step = Some(resume);
+        }
         self.combat_attackers = None;
         self.begin_phase(after);
-        after
+        (after, false)
+    }
+
+    /// The ways in which the active player's `step`, or the phase it
+    /// begins, is skipped (CR 614.10): what is used up by it first, one of
+    /// each kind, then one that lasts ("Skip your draw step.", "skips each
+    /// instance of the chosen step or phase this turn").
+    fn ways_to_skip(&self, step: Step) -> smallvec::SmallVec<[SkipWay; 2]> {
+        let mut out: smallvec::SmallVec<[SkipWay; 2]> = smallvec::SmallVec::new();
+        let p = self.active_player;
+        let mut lasting = None;
+        if !self.step_skips.is_empty()
+            && let Some(part) = crate::state::SkipPart::begun_by(step)
+        {
+            for span in [SkipSpan::Next, SkipSpan::NextThisTurn, SkipSpan::ThisTurn] {
+                let found = self
+                    .step_skips
+                    .iter()
+                    .position(|s| s.player == p && s.part == part && s.span == span);
+                if let Some(i) = found {
+                    let def = self.step_skips[i].def;
+                    if span == SkipSpan::ThisTurn {
+                        lasting = Some(def);
+                    } else {
+                        out.push(SkipWay { def, once: Some(i) });
+                    }
+                }
+            }
+        }
+        if lasting.is_none() {
+            lasting = self.step_skipped_by(p, step).map(|id| self.objects[id].def);
+        }
+        out.extend(lasting.map(|def| SkipWay { def, once: None }));
+        out
+    }
+
+    /// The turn goes on with `next` (`extra`: an additional step, CR
+    /// 500.9), or with what comes after it if it is skipped (CR 500.11).
+    fn proceed(&mut self, mut next: Step, mut extra: bool) {
+        loop {
+            // CR 103.8a: the starting player skips the draw step of their
+            // first turn; nothing triggers at its beginning. That is the
+            // draw step the turn has by itself: one an effect adds, as a
+            // step or in an additional beginning phase (CR 500.8, 500.9),
+            // happens.
+            let first_draw = !extra
+                && self.resume_step.is_none()
+                && next == Step::Draw
+                && self.turn_number == 1
+                && self.active_player == self.starting_player;
+            if !first_draw {
+                match self.ways_to_skip(next).as_slice() {
+                    [] => break,
+                    [way] => {
+                        if let Some(i) = way.once {
+                            self.step_skips.remove(i);
+                        }
+                    }
+                    // CR 614.10, 616.1: skipping is a replacement effect;
+                    // the player whose step it is chooses which applies.
+                    _ => {
+                        self.flow = Flow::ChoosingSkip { next, extra };
+                        return;
+                    }
+                }
+            }
+            (next, extra) = self.after_skipped(next, extra);
+        }
+        self.enter_step(next);
+    }
+
+    /// The step `next` is the current one.
+    fn enter_step(&mut self, next: Step) {
+        if self.step == Step::Upkeep && !self.fought_since_upkeep.is_empty() {
+            let p = self.active_player;
+            self.fought_since_upkeep.retain(|(q, _)| *q != p);
+        }
+        self.step = next;
+        // "Unblocked attacking Ninjas you control have lifelink"
+        // (Throatseeker): an attacker is blocked or unblocked only from
+        // the declare blockers step on (CR 509.1h), and the filter reads
+        // the step.
+        if next == Step::DeclareBlockers && self.combat.is_some() {
+            self.combat_bump();
+        }
+        // "Until your next end step": the permission ends as it begins.
+        if next == Step::End
+            && let Some(e) = &mut self.exile_casts
+            && !e.playable.is_empty()
+        {
+            let active = self.active_player;
+            e.playable.retain(|pe| {
+                pe.until != crate::card::PlayUntil::YourNextEndStep || pe.player != active
+            });
+        }
+        // A static ability conditioned on a part of the turn (CR
+        // 611.3a) changes with the step.
+        if self.turn_static_sources > 0
+            && self
+                .battlefield
+                .iter()
+                .any(|id| self.pool.get(self.objects[*id].def).step_static)
+        {
+            self.cbump();
+        }
+        self.flow = Flow::BeginStep;
     }
 
     /// The player whose extra turn comes next, if one is in the game.
@@ -6702,131 +6939,8 @@ impl GameState {
             self.flow = Flow::BeginStep;
             return;
         }
-        // CR 500.10: an additional step comes directly after the step it
-        // was added after.
-        let added = if self.extra_steps.is_empty() {
-            None
-        } else {
-            Some(self.extra_steps.remove(0))
-        };
-        if let Some(mut next) = added.or_else(|| self.next_step()) {
-            // An additional phase (CR 500.8), taken off the queue as it
-            // begins.
-            let mut queued =
-                added.is_none() && self.phase_ends() && self.extra_phases.first() == Some(&next);
-            if added.is_none() {
-                self.take_extra_phase(next);
-            }
-            // CR 500.11: a skipped step or phase doesn't happen; the game
-            // proceeds to the one after it.
-            let ap = self.active_player.index();
-            // "Players skip their upkeep steps.", "Skip your draw step."
-            // (static abilities; the turn's own beginning phase only).
-            if added.is_none() && self.player_static_sources > 0 && !self.upkeep_phase {
-                if next == Step::Upkeep
-                    && self.step == Step::Untap
-                    && self.step_skipped(self.active_player, Step::Upkeep)
-                {
-                    next = Step::Draw;
-                }
-                if next == Step::Draw && self.step_skipped(self.active_player, Step::Draw) {
-                    next = Step::PrecombatMain;
-                }
-            }
-            // An additional beginning phase of only an upkeep step (Obeka,
-            // Splitter of Seconds) is skipped whole with its upkeep ("Players
-            // skip their upkeep steps.", CR 500.11); the turn goes on with
-            // the phase after it.
-            while added.is_none()
-                && self.upkeep_phase
-                && next == Step::Upkeep
-                && self.step_skipped(self.active_player, Step::Upkeep)
-            {
-                let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
-                    break;
-                };
-                self.begin_phase(after);
-                next = after;
-            }
-            // CR 103.8a: the starting player skips the draw step of their
-            // first turn; nothing triggers at its beginning. That is the
-            // draw step the turn has by itself: one an effect adds, as a
-            // step or in an additional beginning phase (CR 500.8, 500.9),
-            // happens.
-            if added.is_none()
-                && self.resume_step.is_none()
-                && next == Step::Draw
-                && self.turn_number == 1
-                && self.active_player == self.starting_player
-            {
-                next = Step::PrecombatMain;
-            }
-            if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
-                self.players[ap].skip_draw -= 1;
-                next = Step::PrecombatMain;
-            } else if added.is_none()
-                && next == Step::BeginningOfCombat
-                && (self.players[ap].skip_combat > 0 || self.players[ap].skip_combat_this_turn > 0)
-            {
-                let p = &mut self.players[ap];
-                if p.skip_combat_this_turn > 0 {
-                    p.skip_combat_this_turn -= 1;
-                } else {
-                    p.skip_combat -= 1;
-                }
-                next = self.after_skipped_combat(&mut queued);
-            }
-            // "The player skips each instance of the chosen step or phase
-            // this turn." (Fatespinner, CR 500.11).
-            let fate = self.players[ap].fate_skip;
-            if fate != 0 {
-                use crate::state::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN};
-                loop {
-                    next = match next {
-                        Step::Draw if fate & FATE_SKIP_DRAW != 0 => Step::PrecombatMain,
-                        Step::PrecombatMain if fate & FATE_SKIP_MAIN != 0 => {
-                            Step::BeginningOfCombat
-                        }
-                        Step::BeginningOfCombat if fate & FATE_SKIP_COMBAT != 0 => {
-                            self.after_skipped_combat(&mut queued)
-                        }
-                        Step::PostcombatMain if fate & FATE_SKIP_MAIN != 0 => Step::End,
-                        _ => break,
-                    };
-                }
-            }
-            if self.step == Step::Upkeep && !self.fought_since_upkeep.is_empty() {
-                let p = self.active_player;
-                self.fought_since_upkeep.retain(|(q, _)| *q != p);
-            }
-            self.step = next;
-            // "Unblocked attacking Ninjas you control have lifelink"
-            // (Throatseeker): an attacker is blocked or unblocked only from
-            // the declare blockers step on (CR 509.1h), and the filter reads
-            // the step.
-            if next == Step::DeclareBlockers && self.combat.is_some() {
-                self.combat_bump();
-            }
-            // "Until your next end step": the permission ends as it begins.
-            if next == Step::End
-                && let Some(e) = &mut self.exile_casts
-                && !e.playable.is_empty()
-            {
-                let active = self.active_player;
-                e.playable.retain(|pe| {
-                    pe.until != crate::card::PlayUntil::YourNextEndStep || pe.player != active
-                });
-            }
-            // A static ability conditioned on a part of the turn (CR
-            // 611.3a) changes with the step.
-            if self.turn_static_sources > 0
-                && self
-                    .battlefield
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).step_static)
-            {
-                self.cbump();
-            }
+        if let Some((next, extra)) = self.following() {
+            self.proceed(next, extra);
         } else {
             // A delayed trigger about an object that has left keeps its
             // last known information ("at the beginning of the next end
@@ -6942,9 +7056,10 @@ impl GameState {
             self.mains_this_turn = 0;
             self.late_combats.clear();
             self.late_combats_queued.clear();
+            self.combat_skipped = false;
+            self.step_skips
+                .retain(|s| !matches!(s.span, SkipSpan::NextThisTurn | SkipSpan::ThisTurn));
             for p in &mut self.players {
-                p.skip_combat_this_turn = 0;
-                p.fate_skip = 0;
                 p.keep_red_turn = false;
             }
             let cast = self.turn_log.tally[crate::card::TurnEvent::Cast as usize];
@@ -7123,10 +7238,12 @@ impl GameState {
                 }
                 // "skips all combat phases of their next turn" (False
                 // Peace, CR 500.11): that turn is this one.
-                let p = &mut self.players[next.index()];
-                if p.skip_combats_turns > 0 {
-                    p.skip_combats_turns -= 1;
-                    p.fate_skip |= crate::state::FATE_SKIP_COMBAT;
+                if let Some(s) = self
+                    .step_skips
+                    .iter_mut()
+                    .find(|s| s.player == next && s.span == SkipSpan::NextTurn)
+                {
+                    s.span = SkipSpan::ThisTurn;
                 }
                 break next;
             };
@@ -7290,8 +7407,8 @@ impl GameState {
                 turn: self.turn_number,
                 player: self.active_player,
             });
+            self.flow = Flow::BeginStep;
         }
-        self.flow = Flow::BeginStep;
     }
 }
 

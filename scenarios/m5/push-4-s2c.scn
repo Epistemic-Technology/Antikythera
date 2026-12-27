@@ -66,7 +66,8 @@ scenario "eon hub: obeka's additional upkeep steps are skipped (CR 500.11)" {
 # CR 614.10a and the rulings: a "skips their next draw step" one-shot
 # waits for a draw step that isn't skipped for another reason. With Dragon
 # Appeasement skipping A's draw steps, Fatigue's skip waits until the
-# Appeasement is gone. (The engine already does this.)
+# Appeasement is gone, if A applies the Appeasement's effect to this one
+# (CR 616.1; the other choice is in steps-skipped-and-added.scn).
 
 scenario "fatigue: the skip waits for a draw step dragon appeasement doesn't skip (CR 614.10a)" {
   battlefield A: "Dragon Appeasement", 2 "Plains"
@@ -75,6 +76,7 @@ scenario "fatigue: the skip waits for a draw step dragon appeasement doesn't ski
   hand B: "Fatigue"
   start turn 2 B precombat_main
   turn 2 B: cast "Fatigue" targeting player A
+  turn 3 upkeep A: apply "Dragon Appeasement"
   turn 3 A: check hand A count 1
   turn 3 A: cast "Disenchant" targeting "Dragon Appeasement"
   run_to turn 5 precombat_main

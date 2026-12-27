@@ -355,6 +355,8 @@ struct Runner {
     wait_from: std::collections::HashMap<usize, usize>,
     /// `lenient combat`.
     lenient_combat: bool,
+    /// Where the scenario began.
+    began: Position,
     /// `lenient targets`.
     lenient_targets: bool,
     /// `lenient targets own`.
@@ -523,6 +525,10 @@ impl Runner {
             lenient_own: sc.setup.lenient_own,
             targeting: None,
             picking: [false; 2],
+            began: Position {
+                turn: setup.turn_number,
+                step: setup.step,
+            },
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             held: std::collections::HashSet::new(),
@@ -915,11 +921,26 @@ impl Runner {
                         .map(|at| at.blockers.to_vec())
                         .unwrap_or_default();
                     let mut amounts = Vec::new();
+                    let mut taken = Vec::new();
                     while amounts.len() < blockers.len()
-                        && let Some((_, Queued::X(n))) = self.answers[p].front().cloned()
+                        && let Some((line, Queued::X(n))) = self.answers[p].front().cloned()
                     {
                         self.answers[p].pop_front();
                         amounts.push(n);
+                        taken.push((line, Queued::X(n)));
+                    }
+                    // Asked a recipient at a time, they answer each of
+                    // those questions in turn.
+                    let want: Vec<(Target, u32)> = blockers
+                        .iter()
+                        .map(|b| Target::Object(*b))
+                        .zip(amounts.iter().copied())
+                        .collect();
+                    if let Some((idx, false)) = next_division(d, &want) {
+                        for x in taken.into_iter().rev() {
+                            self.answers[p].push_front(x);
+                        }
+                        return Ok(Some(idx_u32(idx)));
                     }
                     let found = d.options.iter().position(|c| match c {
                         Choice::Division(parts) => blockers.iter().zip(&amounts).all(|(b, n)| {
@@ -1786,6 +1807,27 @@ impl Runner {
     /// action whose decision was never offered at all (for example a block
     /// when the player has no untapped creature) counts as satisfied.
     fn check_overdue(&mut self, pos: Position) -> Res<()> {
+        // An `illegal` line for the upkeep, which was over as the scenario
+        // began, when an additional upkeep step has begun after all: it
+        // would pass without being judged there.
+        if pos.step == Step::Upkeep
+            && self.began.turn == pos.turn
+            && self.began.step > Step::Upkeep
+            && let Some(a) = self.actions.iter().find(|a| {
+                a.illegal
+                    && a.turn == pos.turn
+                    && a.step == Some(Step::Upkeep)
+                    && a.upkeep.is_none()
+            })
+        {
+            return fail(
+                a.line,
+                format!(
+                    "illegal {} is for an upkeep step that was over when the scenario began; for an additional one give its number (`upkeep 2`)",
+                    a.action.kind_name()
+                ),
+            );
+        }
         for i in 0..self.actions.len() {
             if self.fired[i] {
                 continue;
@@ -1803,6 +1845,16 @@ impl Runner {
                 let combats = self.state().combats_this_turn;
                 overdue = combats > n
                     || (combats == n && overdue)
+                    || pos.step >= antikythera_core::turn::Step::End;
+            }
+            // `upkeep N`: the same, for an upkeep step that may come after
+            // the main phases.
+            if let Some(n) = a.upkeep
+                && a.turn == pos.turn
+            {
+                let upkeeps = self.state().upkeeps_this_turn;
+                overdue = upkeeps > n
+                    || (upkeeps == n && overdue)
                     || pos.step >= antikythera_core::turn::Step::End;
             }
             // Lenient: an attack or block there was no legal way to make is
@@ -1860,6 +1912,7 @@ impl Runner {
                     && a.player == player
                     && a.turn == pos.turn
                     && a.combat.is_none_or(|n| self.state().combats_this_turn == n)
+                    && a.upkeep.is_none_or(|n| self.state().upkeeps_this_turn == n)
                     && (if any_step {
                         a.step.is_none() || a.step == Some(pos.step)
                     } else {
@@ -2401,6 +2454,7 @@ impl Runner {
             !*fired
                 && b.turn == a.turn
                 && b.combat == a.combat
+                && b.upkeep == a.upkeep
                 && (b.player == a.player || a.illegal)
                 && b.step.is_some_and(|s| {
                     a.step.is_none_or(|t| s == t)
@@ -3426,6 +3480,9 @@ impl Runner {
                             &["activate"]
                         };
                         let cast = verbs[0] == "cast";
+                        if let Some(n) = nth {
+                            self.check_ability_number(a.line, name, n)?;
+                        }
                         let can = d.options.iter().any(|c| {
                             // A face by its own name (a split half, an
                             // adventure, a prepare spell).
@@ -3443,6 +3500,14 @@ impl Runner {
                                 }) {
                                     return true;
                                 }
+                            }
+                            // An aftermath half, by its own name: the cast
+                            // offered is of the card (CR 702.127a).
+                            if cast
+                                && let Choice::Cast(id) = c
+                                && self.aftermath_in_graveyard(*id, name)
+                            {
+                                return true;
                             }
                             // `ability N`: the Nth activated ability the
                             // permanent has.
@@ -5496,6 +5561,23 @@ impl Runner {
             .map_or(0, idx_u32)
     }
 
+    /// Whether the division `want` can be made from here, `idx` being the
+    /// option that begins it: tried on a copy of the game.
+    fn division_completes(&self, idx: usize, want: &[(Target, u32)]) -> bool {
+        let mut probe = self.engine.clone();
+        let mut idx = idx;
+        loop {
+            match probe.step(idx_u32(idx)) {
+                Ok(StepResult::Decision(d)) => match next_division(d, want) {
+                    Some((_, true)) => return true,
+                    Some((next, false)) => idx = next,
+                    None => return false,
+                },
+                _ => return false,
+            }
+        }
+    }
+
     fn assign_damage(&mut self, d: &Decision, pos: Position, attacker: ObjId) -> Res<ChoiceId> {
         let name = self.state().name_of(attacker).to_string();
         let idxs = self.matching(
@@ -5571,15 +5653,17 @@ impl Runner {
         let mut want = division.clone();
         want.retain(|(_, n)| *n > 0);
         want.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-        let found = d.options.iter().position(|c| match c {
-            Choice::Division(div) => {
-                let mut have = div.clone();
-                have.retain(|(_, n)| *n > 0);
-                have.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-                have == want
+        let found = match next_division(d, &want) {
+            // Asked a recipient at a time: the line answers until all of
+            // the damage is divided.
+            Some((idx, false)) if !a.illegal => {
+                self.fired[i] = false;
+                return Ok(idx_u32(idx));
             }
-            _ => false,
-        });
+            Some((idx, false)) => self.division_completes(idx, &want).then_some(idx),
+            Some((idx, true)) => Some(idx),
+            None => None,
+        };
         match (a.illegal, found) {
             (true, Some(_)) => fail(
                 a.line,
@@ -5881,6 +5965,51 @@ impl Runner {
             })
     }
 
+    /// Whether `id` is a card in a graveyard with an aftermath half named
+    /// `name`.
+    fn aftermath_in_graveyard(&self, id: ObjId, name: &str) -> bool {
+        let st = self.state();
+        st.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+            && st.def_of(id).is_some_and(|def| {
+                def.faces.iter().any(|f| {
+                    let f = st.pool.get(*f);
+                    f.name == name && f.keywords.contains(Keyword::Aftermath)
+                })
+            })
+    }
+
+    /// `cannot_activate "X" ability N` would pass without testing anything
+    /// if N is past X's last activated ability, now or as printed (it may
+    /// have lost them). One past it says that X hasn't been given another;
+    /// more is an error.
+    fn check_ability_number(&self, line: usize, name: &str, n: usize) -> Res<()> {
+        let st = self.state();
+        let most = st
+            .objects
+            .iter()
+            .filter(|(id, _)| st.name_of(*id) == name)
+            .map(|(id, o)| {
+                let printed = st.pool.get(o.def).abilities.iter();
+                let printed = printed.filter(|a| matches!(a, AbilityDef::Activated(_)));
+                let now = st.characteristics(id).map_or(0, |ch| {
+                    let all = ch.abilities.iter().copied();
+                    all.filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
+                        .count()
+                });
+                now.max(printed.count())
+            })
+            .max();
+        match most {
+            Some(most) if most + 1 < n => fail(
+                line,
+                format!("\"{name}\" has no activated ability {n}: it has {most}"),
+            ),
+            _ => Ok(()),
+        }
+    }
+
     fn in_graveyard(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
         self.state()
             .player(p)
@@ -5891,13 +6020,7 @@ impl Runner {
             // 702.127a).
             .find(|id| {
                 let st = self.state();
-                st.name_of(*id) == name
-                    || st.def_of(*id).is_some_and(|def| {
-                        def.faces.iter().any(|f| {
-                            let f = st.pool.get(*f);
-                            f.name == name && f.keywords.contains(Keyword::Aftermath)
-                        })
-                    })
+                st.name_of(*id) == name || self.aftermath_in_graveyard(*id, name)
             })
             // One in another player's graveyard that they may cast ("you
             // may cast a spell from among those cards", Locke).
@@ -6989,6 +7112,34 @@ impl ZoneFree for antikythera_core::state::PlayerState {
     }
 }
 
+/// The option of a combat damage division that gives `want`, and true; or,
+/// asked a recipient at a time (`Flow::AssignDamage`), the one that gives
+/// the next recipient what `want` does, and false.
+fn next_division(d: &Decision, want: &[(Target, u32)]) -> Option<(usize, bool)> {
+    let total = |div: &[(Target, u32)]| div.iter().map(|(_, n)| *n).sum::<u32>();
+    let to =
+        |div: &[(Target, u32)], t: Target| div.iter().find(|(x, _)| *x == t).map_or(0, |(_, n)| *n);
+    if want.is_empty() {
+        let none = |c: &Choice| matches!(c, Choice::Division(div) if div.is_empty());
+        return d.options.iter().position(none).map(|i| (i, true));
+    }
+    // All of the damage: some option gives it all.
+    let power = d.options.iter().filter_map(|c| match c {
+        Choice::Division(div) => Some(total(div)),
+        _ => None,
+    });
+    let power = power.max()?;
+    if total(want) != power {
+        return None;
+    }
+    d.options.iter().enumerate().find_map(|(i, c)| match c {
+        Choice::Division(div) if div.iter().all(|(t, n)| to(want, *t) == *n) => {
+            (!div.is_empty()).then_some((i, total(div) == power))
+        }
+        _ => None,
+    })
+}
+
 fn index_of(d: &Decision, c: &Choice) -> Option<ChoiceId> {
     d.options.iter().position(|o| o == c).map(idx_u32)
 }
@@ -7277,6 +7428,34 @@ mod tests {
         );
         let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
         assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `cannot_activate "X" ability N`: one past the last ability, it has no
+    /// other; further past tests nothing.
+    #[test]
+    fn a_check_of_an_ability_it_lacks_fails() {
+        let run = |check: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: "Prodigal Sorcerer" tapped
+  start turn 1 A precombat_main
+  turn 1 A: check {check}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 1"#),
+            None
+        );
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 2"#),
+            None
+        );
+        let m = run(r#"cannot_activate "Prodigal Sorcerer" ability 3"#).expect("no ability 3");
+        assert!(m.contains("no activated ability 3"), "{m}");
     }
 
     /// `paying_life N` that nothing asked about: fine where life was the

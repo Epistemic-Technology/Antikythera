@@ -1,0 +1,25 @@
+# CR 702.127a: `check can_cast` with the name of an aftermath half looks at
+# the cast from the graveyard, which is offered as one of the whole card.
+
+scenario "702.127a an aftermath half in the graveyard can be cast, the first half can't" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Cut // Ribbons"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Ribbons"
+  turn 1 A: check cannot_cast "Cut"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "702.127a an aftermath half can't be cast without its mana, nor from hand" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Cut // Ribbons"
+  hand A: "Cut // Ribbons"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Ribbons"
+  turn 1 A: check can_cast "Cut"
+  run_to turn 1 end
+  assert life B 20
+}

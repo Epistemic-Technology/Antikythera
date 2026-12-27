@@ -6555,17 +6555,14 @@ impl GameState {
         }
     }
 
-    /// CR 702.26a: the permanents that phased out under `p`'s control
-    /// phase in, with those that phased out with them (CR 702.26g);
-    /// returns them.
-    pub(super) fn phase_in_all(&mut self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
-        let back: SmallVec<[ObjId; 2]> = self
-            .phased_out
+    /// CR 702.26a: the permanents that phased out under `p`'s control, to
+    /// phase in in their untap step.
+    pub(super) fn phasing_in(&self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
+        self.phased_out
             .iter()
             .filter(|x| x.controller == p && !x.indirect && !self.phase_locked(x.lock))
             .map(|x| x.id)
-            .collect();
-        self.phase_in(back)
+            .collect()
     }
 
     /// Phased-out permanents phase in together, with those that phased out

@@ -80,6 +80,13 @@ pub enum Flow {
     ChoosingUntapType {
         chosen: Vec<crate::card::CardType>,
     },
+    /// Several effects would skip the step or phase that `next` begins
+    /// (`extra`: an additional step, CR 500.9): the active player chooses
+    /// which does (CR 614.10, 616.1), `Choice::Replacement`.
+    ChoosingSkip {
+        next: crate::turn::Step,
+        extra: bool,
+    },
     /// Perform the turn-based actions of the current step.
     BeginStep,
     /// `priority` holds priority and must act.
@@ -102,10 +109,14 @@ pub enum Flow {
         chosen: Vec<(ObjId, ObjId)>,
         incremental: bool,
     },
-    /// Combat damage assignments still needing a player's division.
+    /// Combat damage assignments still needing a player's division: the
+    /// first of `queue` divides now. With too many divisions to list
+    /// (`MAX_DIVISION_OPTIONS`) it is asked a recipient at a time; `given`
+    /// is what those asked about get.
     AssignDamage {
         queue: Vec<ObjId>,
         assigned: Vec<DamageAssignment>,
+        given: Vec<(Target, u32)>,
     },
     /// Cleanup discard to maximum hand size (CR 514.1).
     Discarding,

@@ -454,6 +454,10 @@ pub struct ScriptedAction {
     /// phase of the turn (additional combat phases, CR 500.8), counted
     /// from 1; `None`, the first time the step is reached.
     pub combat: Option<u8>,
+    /// `turn 1 upkeep 2 A: ...`: only in that upkeep step of the turn
+    /// (additional ones, CR 500.8, 500.9), counted from 1, wherever in the
+    /// turn it comes; `None`, any upkeep step before the turn's next step.
+    pub upkeep: Option<u8>,
     pub player: PlayerId,
     pub action: Action,
     /// `illegal ...`: the action must *not* be offered when its point is

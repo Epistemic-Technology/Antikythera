@@ -17,7 +17,7 @@ Some lists would be too long, so the engine changes the question:
 | Decision | Normally | On a large board |
 |---|---|---|
 | Attackers, blockers | One option for each legal declaration | One creature at a time, above `MAX_SET_OPTIONS` declarations |
-| Dividing combat damage | Every division | A limited set of divisions, above `MAX_DIVISION_OPTIONS` |
+| Dividing combat damage | Every division | The amount for one creature or player at a time, at `MAX_DIVISION_OPTIONS` divisions or more |
 | Paying mana | The engine picks a plan | |
 
 Casting is several decisions in a row; see [Casting and resolution](casting-and-resolution.md).

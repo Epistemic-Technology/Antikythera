@@ -681,6 +681,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
     } else {
         None
     };
+    let upkeep = if explicit_step == Some(Step::Upkeep) && matches!(line.peek(), Some(Tok::Num(_)))
+    {
+        Some(u8::try_from(line.unsigned()?).unwrap_or(u8::MAX))
+    } else {
+        None
+    };
     let player = line.player()?;
     line.colon()?;
     let verb = line.ident()?;
@@ -1255,6 +1261,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         turn,
         step: explicit_step.or(default_step),
         combat,
+        upkeep,
         player,
         action,
         illegal,

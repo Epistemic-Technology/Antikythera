@@ -330,7 +330,7 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     return;
                 };
-                let duration = Duration::UntilEndOfYourNextUpkeep(me, self.turn_number);
+                let duration = Duration::UntilEndOfYourNextUpkeep(me, self.upkeeps_begun);
                 self.effect_on(
                     ctx,
                     this,

@@ -1,0 +1,95 @@
+# Combat damage with too many divisions to list: asked a recipient at a time (CR
+# 510.1c-d).
+
+# Sixteen damage and four blockers: any division, not only the engine's own.
+scenario "510.1c a 16/16 blocked by four divides as its controller chooses" {
+  battlefield A: "Impervious Greatwurm"
+  battlefield B: "Wall of Stone", "Hill Giant", "Palace Guard", "Grizzly Bears"
+  turn 1 A: attack "Impervious Greatwurm"
+  turn 1 B: block "Impervious Greatwurm" with "Wall of Stone"
+  turn 1 B: block "Impervious Greatwurm" with "Hill Giant"
+  turn 1 B: block "Impervious Greatwurm" with "Palace Guard"
+  turn 1 B: block "Impervious Greatwurm" with "Grizzly Bears"
+  turn 1 A: assign "Impervious Greatwurm" to "Wall of Stone" 0, "Hill Giant" 3, "Palace Guard" 4, "Grizzly Bears" 9
+  run_through turn 1 combat_damage
+  assert damage "Wall of Stone" 0
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Palace Guard"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "510.1c a 15/15 trampler blocked by four may give the player nothing" {
+  battlefield A: "Worldspine Wurm"
+  battlefield B: "Wall of Stone", "Hill Giant", "Elvish Mystic", "Grizzly Bears"
+  turn 1 A: attack "Worldspine Wurm"
+  turn 1 B: block "Worldspine Wurm" with "Wall of Stone"
+  turn 1 B: block "Worldspine Wurm" with "Hill Giant"
+  turn 1 B: block "Worldspine Wurm" with "Elvish Mystic"
+  turn 1 B: block "Worldspine Wurm" with "Grizzly Bears"
+  turn 1 A: assign "Worldspine Wurm" to "Wall of Stone" 9, "Hill Giant" 3, "Elvish Mystic" 1, "Grizzly Bears" 2
+  run_through turn 1 combat_damage
+  assert graveyard B contains "Wall of Stone"
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "510.1d a big blocker of four attackers divides as its controller chooses" {
+  battlefield A: "Wall of Stone", "Hill Giant", "Craw Wurm", "Grizzly Bears", "Rolling Stones"
+  battlefield B: "Impervious Greatwurm", "Entangler" on "Impervious Greatwurm"
+  turn 1 A: attack "Wall of Stone", "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  turn 1 B: block "Wall of Stone" with "Impervious Greatwurm"
+  turn 1 B: block "Hill Giant" with "Impervious Greatwurm"
+  turn 1 B: block "Craw Wurm" with "Impervious Greatwurm"
+  turn 1 B: block "Grizzly Bears" with "Impervious Greatwurm"
+  turn 1 B: assign "Impervious Greatwurm" to "Hill Giant" 3, "Craw Wurm" 4, "Grizzly Bears" 9
+  run_through turn 1 combat_damage
+  assert damage "Wall of Stone" 0
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "510.1c a 9/9 blocked by five divides as its controller chooses" {
+  battlefield A: "Craw Wurm", "Forest"
+  hand A: "Giant Growth"
+  battlefield B: "Wall of Stone", "Hill Giant", "Grizzly Bears", "Glory Seeker", "Elvish Mystic"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 B: block "Craw Wurm" with "Glory Seeker"
+  turn 1 B: block "Craw Wurm" with "Elvish Mystic"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Craw Wurm"
+  turn 1 A: assign "Craw Wurm" to "Hill Giant" 3, "Grizzly Bears" 2, "Glory Seeker" 2, "Elvish Mystic" 2
+  run_through turn 1 combat_damage
+  assert damage "Wall of Stone" 0
+  assert battlefield B count 1
+}
+
+scenario "510.1c a trampler blocked by four can't send damage past a creature without lethal damage" {
+  battlefield A: "Worldspine Wurm"
+  battlefield B: "Wall of Stone", "Hill Giant", "Elvish Mystic", "Grizzly Bears"
+  turn 1 A: attack "Worldspine Wurm"
+  turn 1 B: block "Worldspine Wurm" with "Wall of Stone"
+  turn 1 B: block "Worldspine Wurm" with "Hill Giant"
+  turn 1 B: block "Worldspine Wurm" with "Elvish Mystic"
+  turn 1 B: block "Worldspine Wurm" with "Grizzly Bears"
+  illegal turn 1 A: assign "Worldspine Wurm" to "Wall of Stone" 7, "Hill Giant" 3, "Elvish Mystic" 1, "Grizzly Bears" 2, player B 2
+  run_through turn 1 combat_damage
+  # Unscripted: lethal damage to each, the rest to the player.
+  assert battlefield B count 0
+  assert life B 19
+}
+
+scenario "510.1c unscripted: lethal damage to each of four blockers in turn, the rest to the last" {
+  battlefield A: "Impervious Greatwurm"
+  battlefield B: "Hill Giant", "Palace Guard", "Grizzly Bears", "Wall of Stone"
+  turn 1 A: attack "Impervious Greatwurm"
+  turn 1 B: block "Impervious Greatwurm" with "Hill Giant"
+  turn 1 B: block "Impervious Greatwurm" with "Palace Guard"
+  turn 1 B: block "Impervious Greatwurm" with "Grizzly Bears"
+  turn 1 B: block "Impervious Greatwurm" with "Wall of Stone"
+  run_through turn 1 combat_damage
+  assert damage "Wall of Stone" 7
+  assert battlefield B count 1
+}

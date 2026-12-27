@@ -2432,7 +2432,11 @@ impl GameState {
                 _ => queue.push(*b),
             }
         }
-        self.flow = Flow::AssignDamage { queue, assigned };
+        self.flow = Flow::AssignDamage {
+            queue,
+            assigned,
+            given: Vec::new(),
+        };
     }
 
     /// Lethal damage for a blocker from this source (CR 702.19b, 702.2c).
@@ -2489,44 +2493,31 @@ impl GameState {
 
     /// All divisions of a blocker's combat damage among the creatures it
     /// blocks (CR 510.1d): any split, as its controller chooses.
-    fn blocker_divisions(&self, blocker: ObjId) -> Vec<Vec<(Target, u32)>> {
+    fn blocker_divisions(
+        &self,
+        blocker: ObjId,
+        given: &[(Target, u32)],
+    ) -> Vec<Vec<(Target, u32)>> {
         let combat = self.combat.as_ref().expect("in combat");
         let attackers = self.live_blocked_by(combat, blocker);
         let power = self
             .characteristics(blocker)
             .map_or(0, |c| combat_damage_of(&c));
-        let n = attackers.len();
-        let mut out = Vec::new();
-        let mut current = vec![0u32; n];
-        compose(power, 0, &mut current, &mut |parts| {
-            out.push(parts.to_vec());
-            out.len() < MAX_DIVISION_OPTIONS
-        });
-        if out.len() >= MAX_DIVISION_OPTIONS {
-            // Too many: lethal damage to each in turn, the rest to the last.
-            out.clear();
-            let mut canonical = vec![0u32; n];
-            let mut left = power;
-            for (i, a) in attackers.iter().enumerate() {
-                let give = self.lethal_for(blocker, *a).min(left);
-                canonical[i] = give;
-                left -= give;
-            }
-            if n > 0 {
-                canonical[n - 1] += left;
-            }
-            out.push(canonical);
-        }
-        out.into_iter()
-            .map(|parts| {
-                attackers
-                    .iter()
-                    .map(|a| Target::Object(*a))
-                    .zip(parts)
-                    .filter(|(_, amt)| *amt > 0)
-                    .collect()
-            })
-            .collect()
+        let lethal: Vec<u32> = attackers
+            .iter()
+            .map(|a| self.lethal_for(blocker, *a))
+            .collect();
+        let recipients: Vec<Target> = attackers.into_iter().map(Target::Object).collect();
+        divide_among(&recipients, &lethal, power, given, &|_| true)
+    }
+
+    /// Whether `div`, chosen for the combat damage of `source`, is only
+    /// what its first recipients get (`divide_among`).
+    pub(super) fn division_goes_on(&self, source: ObjId, div: &[(Target, u32)]) -> bool {
+        !div.is_empty()
+            && self
+                .characteristics(source)
+                .is_some_and(|c| div.iter().map(|(_, n)| *n).sum::<u32>() < combat_damage_of(&c))
     }
 
     /// Whether the attacker `id` assigns its combat damage as though it
@@ -2554,16 +2545,18 @@ impl GameState {
     /// All legal divisions of an attacker's damage (CR 510.1c, 702.19b),
     /// or of a blocker's that blocks several attackers (CR 510.1d).
     /// `assigned` is what others assign in the same step, `later` those
-    /// still to assign theirs.
+    /// still to assign theirs. Too many to list are asked a recipient at a
+    /// time (`divide_among`), `given` what the first ones get.
     #[allow(clippy::too_many_lines)] // the recipients, then the divisions among them
     pub(super) fn damage_divisions(
         &self,
         attacker: ObjId,
         assigned: &[DamageAssignment],
+        given: &[(Target, u32)],
         later: &[ObjId],
     ) -> Vec<Vec<(Target, u32)>> {
         let Some(a) = self.dealing_attacker(attacker) else {
-            return self.blocker_divisions(attacker);
+            return self.blocker_divisions(attacker, given);
         };
         let c = self.characteristics(attacker).expect("attacker exists");
         let power = combat_damage_of(&c);
@@ -2617,10 +2610,9 @@ impl GameState {
             recipients.push(t);
         }
         let n = recipients.len();
-        // Enumerate compositions of `power` into n parts, filtering trample's
-        // lethal rule: the player slot may be nonzero only if every blocker
-        // has at least lethal. Of blockers it shares with other tramplers
-        // the total counts (CR 510.1e, `SharedLethal`).
+        // Trample's lethal rule: the player slot may be nonzero only if
+        // every blocker has at least lethal. Of blockers it shares with
+        // other tramplers the total counts (CR 510.1e, `SharedLethal`).
         let legal = |parts: &[u32]| {
             let beyond = through.is_some() && parts[n - 1] > 0;
             match &shared {
@@ -2631,48 +2623,11 @@ impl GameState {
                 None => !beyond || parts[..n - 1].iter().zip(&lethal).all(|(p, l)| p >= l),
             }
         };
-        let mut out = Vec::new();
-        let mut current = vec![0u32; n];
-        compose(power, 0, &mut current, &mut |parts| {
-            if !legal(parts) {
-                return true;
-            }
-            out.push(parts.to_vec());
-            out.len() < MAX_DIVISION_OPTIONS
-        });
-        if out.len() >= MAX_DIVISION_OPTIONS {
-            // Too many: offer the canonical divisions only.
-            let first = out.swap_remove(0);
-            out.clear();
-            let mut canonical = vec![0u32; n];
-            let mut left = power;
-            for (i, l) in lethal.iter().enumerate() {
-                let give = (*l).min(left);
-                canonical[i] = give;
-                left -= give;
-            }
-            if n > 0 {
-                // Remainder to the player (trample) or the last blocker.
-                canonical[n - 1] += left;
-            }
-            // Or one that gives a shared blocker what an earlier trampler
-            // left to this creature.
-            out.push(if legal(&canonical) { canonical } else { first });
-        }
-        let mut out: Vec<Vec<(Target, u32)>> = out
-            .into_iter()
-            .map(|parts| {
-                recipients
-                    .iter()
-                    .copied()
-                    .zip(parts)
-                    .filter(|(_, amt)| *amt > 0)
-                    .collect()
-            })
-            .collect();
+        let mut out = divide_among(&recipients, &lethal, power, given, &legal);
         // "as though it weren't blocked": all of it to what it attacks,
         // offered last (the usual division stays the default).
-        if a.blocked
+        if given.is_empty()
+            && a.blocked
             && c.has(Keyword::AssignsAsUnblocked)
             && let Some(t) = self.attack_target_live(&a)
         {
@@ -3173,6 +3128,88 @@ impl BlockRequirements {
                 .count()
     }
 }
+
+/// The divisions of `power` damage among `recipients` that are `legal`
+/// (judged by the amounts in their order), without the recipients that get
+/// none. With `MAX_DIVISION_OPTIONS` or more, the amounts for the next
+/// recipient instead, each with what those before it were `given` (a 0
+/// too): only those some legal division goes on from. Of these, and once
+/// something is given, the first is the usual one: `lethal` damage to each
+/// recipient in turn, the rest to the last.
+fn divide_among(
+    recipients: &[Target],
+    lethal: &[u32],
+    power: u32,
+    given: &[(Target, u32)],
+    legal: &dyn Fn(&[u32]) -> bool,
+) -> Vec<Vec<(Target, u32)>> {
+    let (n, next) = (recipients.len(), given.len());
+    let mut parts = vec![0u32; n];
+    for (part, (_, amount)) in parts.iter_mut().zip(given) {
+        *part = *amount;
+    }
+    let left = power.saturating_sub(parts.iter().sum());
+    let mut out: Vec<Vec<u32>> = Vec::new();
+    compose(left, next, &mut parts.clone(), &mut |all| {
+        if legal(all) {
+            out.push(all.to_vec());
+        }
+        out.len() < MAX_DIVISION_OPTIONS
+    });
+    let many = out.len() >= MAX_DIVISION_OPTIONS;
+    if many || next > 0 {
+        let mut usual = parts.clone();
+        let mut rest = left;
+        for (part, need) in usual.iter_mut().zip(lethal).skip(next) {
+            *part = rest.min(*need);
+            rest -= *part;
+        }
+        if let Some(last) = usual.last_mut() {
+            *last += rest;
+        }
+        if !legal(&usual)
+            && let Some(first) = out.first()
+        {
+            usual.clone_from(first);
+        }
+        if many {
+            let mut amounts = vec![usual[next]];
+            for amount in (0..=left).filter(|k| *k != usual[next]) {
+                let (mut found, mut tries) = (false, 0);
+                parts[next] = amount;
+                compose(left - amount, next + 1, &mut parts, &mut |all| {
+                    found = legal(all);
+                    tries += 1;
+                    !found && tries < MAX_COMPLETIONS
+                });
+                if found {
+                    amounts.push(amount);
+                }
+            }
+            return amounts
+                .into_iter()
+                .map(|k| {
+                    let mut div = given.to_vec();
+                    div.push((recipients[next], k));
+                    div
+                })
+                .collect();
+        }
+        if let Some(i) = out.iter().position(|p| *p == usual) {
+            out[..=i].rotate_right(1);
+        }
+    }
+    out.into_iter()
+        .map(|all| {
+            let each = recipients.iter().copied().zip(all);
+            each.filter(|(_, k)| *k > 0).collect()
+        })
+        .collect()
+}
+
+/// How many divisions `divide_among` looks through for a legal one that
+/// gives a recipient some amount.
+const MAX_COMPLETIONS: u32 = 4096;
 
 /// Visit every way of writing `total` as an ordered sum of `parts.len()`
 /// non-negative parts. The visitor returns `false` to stop.

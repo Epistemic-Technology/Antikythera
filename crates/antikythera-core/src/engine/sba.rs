@@ -16,7 +16,7 @@ impl GameState {
     /// control. Whether any ended.
     #[cold]
     #[inline(never)]
-    fn expire_linked(&mut self) -> bool {
+    pub(super) fn expire_linked(&mut self) -> bool {
         use crate::state::Duration;
         let holds = |st: &GameState, d: Duration| {
             let on = |id| st.objects.get(id).filter(|o| o.zone == Zone::Battlefield);
