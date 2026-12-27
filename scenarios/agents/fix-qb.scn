@@ -141,3 +141,15 @@ scenario "707.2 Lazav, Dimir Mastermind: a dead Clone exiled in response is a Cl
   assert exile B contains "Clone"
   assert graveyard A contains "Lazav, Dimir Mastermind"
 }
+
+# "another creature card": the card it became as it died is the Marshal still
+# (CR 603.10a).
+scenario "603.10a Resplendent Marshal: alone in the graveyard, it exiles nothing" {
+  battlefield A: "Resplendent Marshal", "Restoration Angel"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 precombat_main B: cast "Murder" targeting "Resplendent Marshal"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Resplendent Marshal"
+  assert counters "Restoration Angel" +1/+1 0
+}

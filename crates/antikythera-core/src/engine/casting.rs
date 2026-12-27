@@ -3624,6 +3624,14 @@ impl GameState {
                 && self.status_ok(filter, id)
                 && !moved_here(id)
         };
+        // "When this creature dies, exile another card from a graveyard"
+        // (Cemetery Desecrator, Resplendent Marshal): other than the card
+        // the source became too (CR 603.10a).
+        let not_the_source = |id: ObjId| {
+            filter.relation != crate::card::Relation::Other
+                || ctx.source_left
+                || self.current_object_from_battlefield(ctx.source) != Some(id)
+        };
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
         // the player's own (CR 701.21a).
@@ -3766,7 +3774,7 @@ impl GameState {
                 .graveyard
                 .iter()
                 .copied()
-                .filter(|id| card_ok(*id))
+                .filter(|id| card_ok(*id) && not_the_source(*id))
                 // "If you sacrificed a permanent this way, you may return
                 // another permanent card from your graveyard" (Deadly
                 // Brew): other than what the resolution took off the
@@ -3960,14 +3968,7 @@ impl GameState {
                         };
                         f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
                     })
-                    // "When this creature dies, exile another card from a
-                    // graveyard" (Cemetery Desecrator): other than the card
-                    // the source became too (CR 603.10a).
-                    .filter(|id| {
-                        filter.relation != crate::card::Relation::Other
-                            || ctx.source_left
-                            || self.current_object_from_battlefield(ctx.source) != Some(*id)
-                    })
+                    .filter(|id| not_the_source(*id))
                     .collect()
             }
             // CR 404.2: the most recent matching cards first.
