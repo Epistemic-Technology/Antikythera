@@ -10384,6 +10384,11 @@ impl GameState {
             };
             return;
         }
+        // CR 601.2c: abilities that trigger as something becomes the target
+        // trigger as the targets are chosen, before costs are paid: one
+        // sacrificed for this spell's cost still triggers. (Only here is
+        // the cast sure not to be taken back.)
+        self.emit_targeted_objects(spell);
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
@@ -11326,7 +11331,7 @@ impl GameState {
                 t.ability.trigger_amount = n;
             }
         }
-        self.emit_targeted(spell);
+        self.check_crime(spell);
         self.give_priority(caster);
     }
 

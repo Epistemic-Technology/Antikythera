@@ -1,0 +1,37 @@
+# CR 601.2c: "Any abilities that trigger when those objects become the target
+# of a spell trigger at this point": before costs are paid (601.2h), so also
+# if their source is sacrificed for that cost.
+
+scenario "601.2c valiant: the target sacrificed for the cost still triggers" {
+  # CR 601.2c: the trigger happens as the target is chosen, before costs are paid, and waits.
+  battlefield A: "Emberheart Challenger", "Swamp"
+  hand A: "Bone Splinters"
+  library A: "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Bone Splinters" sacrificing "Emberheart Challenger" targeting "Emberheart Challenger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Emberheart Challenger"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "601.2c the target sacrificed for casualty was a target when it was chosen" {
+  # Emberheart Challenger itself is sacrificed for casualty with the original spell aimed at it.
+  battlefield A: "Silverquill, the Disputant", "Emberheart Challenger", "Mountain"
+  hand A: "Shock"
+  library A: "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Shock" sacrificing "Emberheart Challenger" targeting "Emberheart Challenger"
+  turn 1 A: choose "player B"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Emberheart Challenger"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "601.2c Horobi sacrificed for the cost had seen the target chosen" {
+  # CR 601.2c: "Any abilities that trigger when those objects become the target of a spell trigger at this point."
+  battlefield A: "Horobi, Death's Wail", 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Fling"
+  turn 1 A: cast "Fling" sacrificing "Horobi, Death's Wail" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Horobi, Death's Wail"
+  assert graveyard B contains "Colossal Dreadmaw"
+}
