@@ -2273,14 +2273,18 @@ impl Moved {
 
 /// Whether a replacement effect is of a kind that asks nothing as it
 /// applies: it prevents, multiplies or adds to the event, or moves it
-/// elsewhere, with no "you may" and no effects of its own. (Two that meet
+/// elsewhere, with no "you may" and no effects of its own but taking
+/// counters of one kind off itself (Phantom Tiger). (Two that meet
 /// on one event still ask their order, CR 616.1.) For
 /// `GameState::asking_replacement_in_play`; a kind not listed is taken to
 /// ask.
 fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
     use crate::card::Replacement;
     !r.may
-        && r.then.is_empty()
+        && r.then.iter().all(|e| {
+            matches!(e, crate::card::Effect::RemoveCounters { kind, to: crate::card::Recipient::Source, .. }
+                if *kind != CounterKind::Any)
+        })
         // The order of several cards on the bottom (Wheel of Sun and Moon).
         && !matches!(
             r.replaces,
@@ -2311,6 +2315,8 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::LoseInstead
                 | Replacement::Instead(_)
                 | Replacement::SkipDraw
+                | Replacement::DrawTwo
+                | Replacement::WinGame
                 | Replacement::EnterTapped
         )
 }
@@ -7690,6 +7696,16 @@ impl GameState {
                 }
             }
         }
+        // An emblem's (Ajani Steadfast's).
+        for id in &self.emblems {
+            for a in &self.pool.get(self.objects[*id].def).ability_ids {
+                if let crate::card::AbilityDef::Replacement(r) = self.pool.ability(*a)
+                    && meets(&r.replaces)
+                {
+                    return true;
+                }
+            }
+        }
         false
     }
 
@@ -7782,13 +7798,17 @@ impl GameState {
     /// that ends. Whose they are doesn't matter (control may change), and a
     /// phased-out one may phase in. What enters, or becomes a copy as a
     /// spell or ability resolves, is judged by the stack and land-play
-    /// checks of `may_need_mid_decision`.
+    /// checks of `may_need_mid_decision`. With `returning`, the cards in
+    /// exile until something leaves the battlefield are judged as if they
+    /// were on it.
     #[cold]
     #[inline(never)]
-    fn legends_may_meet(&self) -> bool {
+    fn legends_may_meet(&self, returning: bool) -> bool {
         let mut names: SmallVec<[&str; 8]> = SmallVec::new();
         let phased = self.phased_out.iter().map(|x| x.id);
-        for id in self.battlefield.iter().copied().chain(phased) {
+        let linked = self.linked_exiles.iter().filter(|_| returning);
+        let linked = linked.map(|le| le.card);
+        for id in self.battlefield.iter().copied().chain(phased).chain(linked) {
             let Some(o) = self.objects.get(id) else {
                 continue;
             };
@@ -7838,7 +7858,11 @@ impl GameState {
     /// returning with it).
     #[cold]
     #[inline(never)]
-    fn linked_return_may_ask(&self, replacers: usize) -> bool {
+    fn linked_return_may_ask(
+        &self,
+        replacers: usize,
+        action: Option<&crate::decision::Choice>,
+    ) -> bool {
         // A card returning to its owner's hand (Kitesail Freebooter) asks
         // nothing: no replacement effect applies to a move to a hand
         // (`GameState::applies` knows moves to a graveyard or the
@@ -7847,19 +7871,31 @@ impl GameState {
             (le.until || le.host.is_some())
                 && !le.to_hand
                 && !le.to_graveyard
-                && (replacers >= 1
-                    || self.objects.get(le.card).is_some_and(|o| {
-                        [o.def, o.card].into_iter().any(|r| {
-                            let d = self.pool.get(r);
-                            d.flags().has_enters_choice()
-                                || d.read_ahead
-                                // An Aura returning asks what it
-                                // enchants (CR 303.4f).
-                                || d.enchant().is_some()
-                                || d.has_mid_choice()
-                                || d.is_legendary()
-                        })
-                    }))
+                && self.objects.get(le.card).is_some_and(|o| {
+                    [o.def, o.card].into_iter().any(|r| {
+                        let d = self.pool.get(r);
+                        // Its own replacement and one in play: which
+                        // applies first (CR 616.1). Two in play, or one
+                        // that asks by itself, are judged apart.
+                        (replacers >= 1
+                            && (d.modifies_entering()
+                                || d.compleated
+                                || self.others_enter_may()))
+                            || d.flags().has_enters_choice()
+                            || d.read_ahead
+                            // An Aura returning asks what it enchants (CR
+                            // 303.4f).
+                            || d.enchant().is_some()
+                            // What its other abilities ask, they ask as
+                            // they resolve, from the stack.
+                            || (d.has_mid_choice() && d.modifies_entering())
+                            // Its namesake must be there or return too, or
+                            // enter from the stack.
+                            || (d.is_legendary()
+                                && ((!self.stack.is_empty() && !self.stack_stays(action))
+                                    || self.legends_may_meet(true)))
+                    })
+                })
         })
     }
 
@@ -7979,19 +8015,7 @@ impl GameState {
             // for each as it is paid (CR 601.2h): a spell's, at whichever
             // action finishes casting it, or an ability's being activated
             // (its X or targets still to choose).
-            // Playing a land, or activating an ability with no spell
-            // being cast, pays no spell's cost (the ability's own is
-            // judged above).
-            || (self.pick_cost_cards > 0
-                && !matches!(action, None | Some(crate::decision::Choice::Pass))
-                && !(matches!(self.flow, Flow::Priority)
-                    && matches!(
-                        action,
-                        Some(
-                            crate::decision::Choice::Activate { .. }
-                                | crate::decision::Choice::PlayLand(_)
-                        )
-                    )))
+            || (self.pick_cost_cards > 0 && self.picked_cost_may_be_paid(action))
             || (!matches!(self.flow, Flow::Priority)
                 && self
                     .stack
@@ -8024,13 +8048,17 @@ impl GameState {
                 && self.asking_replacement_in_play())
             // Kira Nerys: a creature entering attacking asks what it
             // attacks, during combat.
-            || (self.pool.enters_attacking && replacers >= 1 && self.combat.is_some())
+            || (self.pool.enters_attacking
+                && replacers >= 1
+                && self.combat.is_some()
+                && self.asking_replacement_in_play())
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers
                 && self.replacement_sources >= 1
                 && !self.stack.is_empty()
-                && !self.stack_stays(action))
+                && !self.stack_stays(action)
+                && self.asking_replacement_in_play())
             // "If damage is prevented this way, you may have Channel Harm
             // deal that much damage to target creature.": a spell's
             // stored prevention asks as whatever damage it meets is dealt.
@@ -8048,7 +8076,7 @@ impl GameState {
             // what that card is decides whether its entering asks (most
             // linked exiles in random games are other cards: checking
             // the whole game's counts snapshotted every action).
-            || (!self.linked_exiles.is_empty() && self.linked_return_may_ask(replacers))
+            || (!self.linked_exiles.is_empty() && self.linked_return_may_ask(replacers, action))
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
@@ -8057,7 +8085,7 @@ impl GameState {
             || self.group_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
-            || ((self.legendary_count >= 2 || self.legends_shift) && self.legends_may_meet())
+            || ((self.legendary_count >= 2 || self.legends_shift) && self.legends_may_meet(false))
             // An effect can make a permanent legendary or name it at any
             // time (CR 704.5j then asks which to keep).
             || self.renamed
@@ -8167,6 +8195,79 @@ impl GameState {
             && !self.desig.live
     }
 
+    /// For `may_need_mid_decision`, with cards in the game whose cost is
+    /// several things of the player's choice (`pick_cost_cards`): whether
+    /// `action` could be one that pays such a cost. An attack or block pays
+    /// no spell's cost (what it does cost is judged apart), nor does
+    /// damage dealt, a land played, or an ability activated with no spell
+    /// being cast (the ability's own is judged apart). A card cast from the
+    /// hand in the plain way, or a target chosen for a spell cast without
+    /// an alternative cost, pays its own cost, to which only what is on the
+    /// battlefield or spliced from the hand can add.
+    #[cold]
+    #[inline(never)]
+    fn picked_cost_may_be_paid(&self, action: Option<&crate::decision::Choice>) -> bool {
+        use crate::card::AbilityDef;
+        use crate::decision::Choice;
+        // Whether the spell's own cost is such a one; `None` if not known.
+        // The front of a card with other faces may be cast for theirs.
+        let own = |o: &GameObject| {
+            let d = self.pool.get(o.def);
+            d.faces.is_empty().then_some(d.pick_cost)
+        };
+        let own = match (&self.flow, action) {
+            (_, None | Some(Choice::Pass))
+            | (
+                Flow::DeclareAttackers { .. }
+                | Flow::AttackTargets { .. }
+                | Flow::DeclareBlockers { .. }
+                | Flow::AssignDamage { .. }
+                | Flow::OrderTriggers { .. }
+                | Flow::Mulligan { .. }
+                | Flow::Bottoming { .. },
+                _,
+            )
+            | (Flow::Priority, Some(Choice::Activate { .. } | Choice::PlayLand(_))) => {
+                return false;
+            }
+            (Flow::Priority, Some(Choice::Cast(id))) => self
+                .objects
+                .get(*id)
+                .filter(|o| o.zone == Zone::Hand)
+                .and_then(own),
+            (Flow::Casting { spell, .. }, _) => match self.objects.get(*spell) {
+                // An ability: its own cost is judged apart, but a mana
+                // ability that pays for it may ask (Molt Tender).
+                Some(o) if o.ability.is_some() => Some(false),
+                Some(o) if o.alt == AltCast::None => own(o),
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some(own) = own else {
+            return true;
+        };
+        own || self.grant_sources > 0
+            || !self.emblems.is_empty()
+            || !self.splices.is_empty()
+            || self.exile_casts.is_some()
+            || !self.grave_cast_spells.is_empty()
+            || !self.grave_turn_grants.is_empty()
+            || self.battlefield.iter().any(|id| {
+                let o = &self.objects[*id];
+                [o.def, o.card].into_iter().any(|r| {
+                    let d = self.pool.get(r);
+                    d.pick_cost && d.abilities.iter().any(AbilityDef::lends_picked_cost)
+                })
+            })
+            || self.players.iter().any(|p| {
+                p.hand.iter().any(|id| {
+                    let d = self.pool.get(self.objects[*id].def);
+                    d.pick_cost && d.splice.is_some()
+                })
+            })
+    }
+
     /// For `may_need_mid_decision`: whether some replacement effect in
     /// play could ask a question as it applies, by itself. Looked for
     /// among the stored effects and the abilities of permanents and
@@ -8208,19 +8309,33 @@ impl GameState {
     }
 
     /// For `rare_mid_choices`: whether two effects that change how many
-    /// counters a player gets could be in play (two replacements, or one
-    /// and a player-level static ability; `replace::player_counters` asks
+    /// counters a player gets could be in play (two replacements, two
+    /// player-level static abilities, or one of each; `replace::player_counters` asks
     /// their order).
     fn player_counter_mods_in_play(&self) -> bool {
         use crate::card::{AbilityDef, PlayerStaticKind, Replacement, Replaces};
-        let mut n = usize::from(self.player_static_in_play(|k| {
+        let static_mod = |k: PlayerStaticKind| {
             matches!(
                 k,
                 PlayerStaticKind::GetCountersPlusOne
                     | PlayerStaticKind::EnergyPlusOne
                     | PlayerStaticKind::PoisonOnce
             )
-        }));
+        };
+        let mut n = usize::from(self.player_static_in_play(static_mod));
+        // Two such static abilities (Melira and Winding Constrictor).
+        if n > 0 && self.player_static_sources >= 2 {
+            let own = |id: &ObjId| {
+                self.own_abilities(*id)
+                    .iter()
+                    .filter(|a| {
+                        matches!(self.pool.ability(**a),
+                            AbilityDef::PlayerStatic { kind, .. } if static_mod(*kind))
+                    })
+                    .count()
+            };
+            n = n.max(self.player_static_ids().iter().map(own).sum());
+        }
         let granted = self.grant_sources > 0;
         for id in &self.battlefield {
             let o = &self.objects[*id];
@@ -8307,7 +8422,8 @@ impl GameState {
             || !self.melded.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
-                    || self.replacement_sources >= 2)
+                    || self.replacement_sources >= 2
+                    || self.player_static_sources >= 2)
                 && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
             || (self.pool.loss_replacers
                 && self.player_static_sources > 0
