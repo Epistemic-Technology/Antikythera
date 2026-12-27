@@ -481,8 +481,6 @@ pub struct ExileCasts {
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
     pub then_graveyard: Vec<ObjId>,
-    /// Pending cards ripple revealed, still in the library.
-    pub rippled: Vec<ObjId>,
     /// Pending cards to be cast transformed, with the face they are cast
     /// as (CR 712.11a: a defeated Siege).
     pub transformed: Vec<(ObjId, CardRef)>,
@@ -525,10 +523,24 @@ pub struct ExileCasts {
     /// permission says "If you cast a spell this way, that creature enters
     /// with a finality counter on it." (`PlayExiledMore::finality`).
     pub finality: Vec<ObjId>,
-    /// Pending cards found by discover (CR 701.57a): one not cast after
-    /// all ("If you don't cast it, put that card into your hand"), its
-    /// targets gone as the cast begins, goes to its owner's hand.
-    pub discovered: Vec<ObjId>,
+    /// Pending cards, and the one being cast, whose effect says where they
+    /// go if they aren't cast: one not cast after all, its targets gone as
+    /// the cast begins or the cast undone (CR 733.1), goes there.
+    pub if_uncast: Vec<(ObjId, IfUncast)>,
+}
+
+/// Where a card an effect let a player cast goes if they don't.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum IfUncast {
+    /// Its owner's hand (discover, CR 701.57a).
+    Hand,
+    /// The bottom of its owner's library (cascade, CR 702.85a; ripple, CR
+    /// 702.60a).
+    LibraryBottom,
+    Graveyard,
+    Exile,
+    /// Its owner's graveyard, still the discarded card (CR 702.35a).
+    Madness,
 }
 
 /// `PlayableExile::own_ends` for a warped card exiled this turn: castable

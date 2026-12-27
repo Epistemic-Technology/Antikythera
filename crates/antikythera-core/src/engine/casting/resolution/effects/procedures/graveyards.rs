@@ -363,6 +363,7 @@ impl GameState {
                     if like {
                         if self.is_in(new, Zone::Exile) && self.offer_cast(ctx, p, new, false) {
                             cast.push(new);
+                            self.if_uncast(new, crate::state::IfUncast::LibraryBottom);
                         }
                         break;
                     }

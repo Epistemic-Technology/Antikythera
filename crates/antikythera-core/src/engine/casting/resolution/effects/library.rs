@@ -1556,8 +1556,19 @@ impl GameState {
             ctx.did = !taken.is_empty();
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.ordered = true;
+            // Not cast after all, one goes with the rest.
+            let rest = if *rest_graveyard {
+                Some(crate::state::IfUncast::Graveyard)
+            } else if *rest_hand {
+                Some(crate::state::IfUncast::Hand)
+            } else if *rest_exile {
+                Some(crate::state::IfUncast::Exile)
+            } else {
+                (!*shuffle).then_some(crate::state::IfUncast::LibraryBottom)
+            };
             for id in taken.iter().rev() {
                 e.pending.push((p, *id, AltCast::Free));
+                e.if_uncast.extend(rest.map(|to| (*id, to)));
             }
         } else if *exile {
             // "You may exile a creature card from among them." (CR

@@ -7,7 +7,7 @@ use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCast, EffectCtx, mv_fits};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{AltCast, Duration, GameState, ObjKind, Target, Zone};
+use crate::state::{AltCast, Duration, GameState, IfUncast, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -660,18 +660,12 @@ impl GameState {
             }
         };
         self.objects[card].alt = AltCast::None;
-        if !self.offer_exile_cast(card, alt) && kind == crate::card::ExileCast::Madness {
-            // Marks the move for `madness_uncast` (CR 400.7k).
-            self.objects[card].alt = AltCast::Madness;
-            let new = self.move_object(card, Zone::Graveyard, true);
-            // CR 400.7k, 702.35c: effects about the discarded card find it
-            // there ("if you discarded this card this turn").
-            if self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Graveyard)
-            {
-                self.note_discarded(new);
+        let cast = self.offer_exile_cast(card, alt);
+        if kind == crate::card::ExileCast::Madness {
+            if cast {
+                self.if_uncast(card, IfUncast::Madness);
+            } else {
+                self.decline_madness(card);
             }
         }
     }
@@ -1230,6 +1224,15 @@ impl GameState {
         }
     }
 
+    /// `card`, to be cast as the resolution finishes, goes `to` if it isn't
+    /// cast after all.
+    pub(in crate::engine::casting) fn if_uncast(&mut self, card: ObjId, to: IfUncast) {
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .if_uncast
+            .push((card, to));
+    }
+
     /// CR 702.85a: exile cards from the top of the library until a nonland
     /// card with lesser mana value; it may be cast free; the rest go to the
     /// bottom in a random order.
@@ -1278,11 +1281,13 @@ impl GameState {
                 } else {
                     exiled.push(h);
                 }
-            } else if discover.is_some() {
-                self.exile_casts
-                    .get_or_insert_with(Box::default)
-                    .discovered
-                    .push(h);
+            } else {
+                let to = if discover.is_some() {
+                    IfUncast::Hand
+                } else {
+                    IfUncast::LibraryBottom
+                };
+                self.if_uncast(h, to);
             }
         }
         rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);

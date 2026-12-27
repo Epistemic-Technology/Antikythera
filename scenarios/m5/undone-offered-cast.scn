@@ -1,0 +1,57 @@
+# A card an effect lets a player cast, whose cast is begun and undone (CR
+# 733.1), wasn't cast: it goes where the effect puts a card not cast.
+# Cosmogoyf's power is the number of cards its owner owns in exile, so
+# Reprisal ("power 4 or greater") has a target until it leaves exile.
+
+scenario "Bloodbraid Elf: a card not cast after all goes on the bottom of the library" {
+  # CR 702.85a: "Then put all cards exiled this way that weren't cast on the bottom of your library".
+  battlefield A: "Cosmogoyf", 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  exile A: 3 "Opt"
+  library A: "Reprisal", 5 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 3 precombat_main
+  assert exile A count 3
+  assert battlefield A contains "Cosmogoyf"
+  assert hand A count 1
+  assert hand A contains "Plains"
+  assert library A contains "Reprisal"
+}
+
+scenario "Breaching Dragonstorm: a card not cast after all goes to the hand" {
+  # "If you don't cast that card, put it into your hand."
+  battlefield A: "Cosmogoyf", 5 "Mountain"
+  hand A: "Breaching Dragonstorm"
+  exile A: 3 "Opt"
+  library A: "Reprisal", 5 "Plains"
+  turn 1 A: cast "Breaching Dragonstorm"
+  run_to turn 1 begin_combat
+  assert exile A count 3
+  assert hand A contains "Reprisal"
+}
+
+scenario "Chaos Wand: a card not cast after all goes on the bottom of that library" {
+  # "put the exiled cards that weren't cast this way on the bottom of that library in a random order".
+  battlefield A: "Chaos Wand", 4 "Plains"
+  battlefield B: "Cosmogoyf"
+  exile B: 3 "Opt"
+  library B: "Reprisal", 5 "Plains"
+  turn 1 A: activate "Chaos Wand" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Cosmogoyf"
+  assert exile B count 3
+  assert library B count 6
+}
+
+scenario "Breaching Dragonstorm: with another card in exile Reprisal is cast" {
+  battlefield A: "Cosmogoyf", 5 "Mountain"
+  hand A: "Breaching Dragonstorm"
+  exile A: 4 "Opt"
+  library A: "Reprisal", 5 "Plains"
+  turn 1 A: cast "Breaching Dragonstorm"
+  turn 1 A: wait
+  turn 1 A: cast "Reprisal" targeting "Cosmogoyf"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cosmogoyf"
+  assert graveyard A contains "Reprisal"
+}
