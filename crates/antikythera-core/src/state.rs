@@ -5806,14 +5806,22 @@ impl GameState {
         (hand, other)
     }
 
+    /// Whether card `id` is in `p`'s own hand, "your hand": a card `p` may
+    /// play from another player's (Sen Triplets, Silent-Blade Oni) is
+    /// "anywhere other than your hand".
+    pub(crate) fn in_own_hand(&self, id: ObjId, p: PlayerId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Hand && o.owner == p)
+    }
+
     /// Whether `p` can't cast card `id` from the zone it's in
     /// (`play_from_bans`).
     pub fn play_from_banned(&self, id: ObjId, p: PlayerId) -> bool {
-        self.player_static_sources > 0
-            && self.objects.get(id).is_some_and(|o| {
-                let (hand, other) = self.play_from_bans(p);
-                if o.zone == Zone::Hand { hand } else { other }
-            })
+        self.player_static_sources > 0 && self.objects.contains_key(id) && {
+            let (hand, other) = self.play_from_bans(p);
+            if self.in_own_hand(id, p) { hand } else { other }
+        }
     }
 
     /// Whether `p` can't play lands: "You can't play lands." (CR 305.1).
@@ -7505,7 +7513,8 @@ impl GameState {
     /// hands." (`hand_only_casts`).
     pub fn cast_from_hand_only(&self, id: ObjId, p: PlayerId) -> bool {
         !self.hand_only_casts.is_empty()
-            && self.objects.get(id).is_some_and(|o| o.zone != Zone::Hand)
+            && self.objects.contains_key(id)
+            && !self.in_own_hand(id, p)
             && self.hand_only_casts.iter().any(|q| *q != p)
     }
 
@@ -10863,10 +10872,7 @@ impl GameState {
             Zone::Battlefield if o.prepared() => Some(Zone::Exile),
             z => Some(z),
         });
-        if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {
-            return from != SpellFrom::Hand && (from == SpellFrom::NotHand || from.allows(zone));
-        }
-        from.allows(zone)
+        from.allows_of(zone, o.is_none_or(|o| o.owner == p))
     }
 
     /// `protected_attachment` for an Aura or Equipment with the

@@ -420,17 +420,27 @@ impl GameState {
                     self.cast_refined(ctx.source, me);
                 }
             }
-            P::FloodThatLand => {
+            P::FloodThatLand
+            | P::FloodIntoPlains
+            | P::FloodIntoSwamp
+            | P::FloodIntoMountain
+            | P::FloodIntoForest => {
                 let Some(land) = named.iter().find_map(|t| match t {
                     Target::Object(id) => Some(*id),
                     Target::Player(_) => None,
                 }) else {
                     return;
                 };
-                self.flood_land(ctx, land);
+                if let Some(kind) = what.land() {
+                    self.flood_land(ctx, land, kind);
+                }
             }
-            P::DrainFloods => {
-                if self.all_lands_islands() {
+            P::DrainFloods
+            | P::DrainFloodsPlains
+            | P::DrainFloodsSwamps
+            | P::DrainFloodsMountains
+            | P::DrainFloodsForests => {
+                if what.land().is_some_and(|c| self.all_lands_are(c)) {
                     let lands: Vec<ObjId> = self
                         .battlefield
                         .iter()
@@ -651,10 +661,11 @@ impl GameState {
         self.rest_to_bottom(rest);
     }
 
-    /// Quicksilver Fountain. The land is an Island, and no other land type
+    /// Quicksilver Fountain. The land is an Island (`kind`, by its color:
+    /// its text may have been changed, CR 612.1), and no other land type
     /// (CR 305.7), while it has a flood counter, whatever becomes of the
     /// Fountain (its ruling).
-    fn flood_land(&mut self, ctx: &EffectCtx, land: ObjId) {
+    fn flood_land(&mut self, ctx: &EffectCtx, land: ObjId, kind: crate::mana::Color) {
         if !self.is_in(land, Zone::Battlefield) {
             return;
         }
@@ -664,7 +675,7 @@ impl GameState {
             self.effect_on(
                 ctx,
                 land,
-                smallvec::smallvec![Modification::SetLandType(crate::mana::Color::Blue)],
+                smallvec::smallvec![Modification::SetLandType(kind)],
                 crate::state::Duration::WhileCounter(land, CounterKind::Flood),
             );
         }

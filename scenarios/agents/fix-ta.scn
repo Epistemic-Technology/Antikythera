@@ -1,0 +1,201 @@
+# Faults of audit T00, fixed: what is read as a permanent leaves, "your hand"
+# with an opponent's hand shared (Sen Triplets), and Quicksilver Fountain with
+# its text changed.
+
+# Whether graveyards are bare is asked as the permanent leaves: nothing kept
+# from when it was there may answer (`--verify-cache`).
+scenario "Guile: with Yixlid Jailer it stays in the graveyard" {
+  battlefield A: "Guile"
+  battlefield B: 3 "Swamp", "Yixlid Jailer"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Guile"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Guile"
+}
+
+scenario "Yixlid Jailer: a Drannith Magistrate dies" {
+  battlefield A: "Drannith Magistrate"
+  battlefield B: 3 "Swamp", "Yixlid Jailer"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Drannith Magistrate"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Drannith Magistrate"
+}
+
+# "Creatures lose all abilities": once Humility has left, the Jailer has its
+# ability again.
+scenario "Yixlid Jailer: Humility leaves" {
+  battlefield A: "Yixlid Jailer", "Drannith Magistrate", 2 "Swamp"
+  battlefield B: "Humility", 2 "Plains"
+  hand B: "Disenchant"
+  graveyard B: "Think Twice"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disenchant" targeting "Humility"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Humility"
+  assert pt "Yixlid Jailer" 2 1
+}
+
+# "from anywhere other than their hands": that hand is another player's.
+scenario "Sen Triplets: Drannith Magistrate" {
+  battlefield A: "Sen Triplets", "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 begin_combat
+  assert hand B contains "Shock"
+}
+
+scenario "Sen Triplets: Avatar's Wrath bans another player's hand" {
+  battlefield A: "Sen Triplets", "Mountain"
+  battlefield B: 4 "Plains"
+  hand B: "Avatar's Wrath", "Shock"
+  start turn 4 B precombat_main
+  turn 4 B: cast "Avatar's Wrath" targeting "Sen Triplets"
+  turn 5 A: check cannot_cast "Shock"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Sen Triplets"
+  assert hand B contains "Shock"
+}
+
+# The same for a spell an effect lets a player cast from such a hand.
+scenario "Silent-Blade Oni: Drannith Magistrate" {
+  battlefield A: "Silent-Blade Oni"
+  battlefield B: "Drannith Magistrate"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand B contains "Hill Giant"
+}
+
+# "You can't play lands or cast spells from your hand."
+scenario "Sen Triplets: Experimental Frenzy bans only your own hand" {
+  battlefield A: "Sen Triplets", "Experimental Frenzy", "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "Sen Triplets: Experimental Frenzy and a land of that hand" {
+  battlefield A: "Sen Triplets", "Experimental Frenzy"
+  hand B: "Island"
+  library A: "Shock", "Shock"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+}
+
+# "... and they can't play cards from their hand."
+scenario "Sen Triplets: Memory Vessel bans only your own hand" {
+  battlefield A: "Sen Triplets", "Memory Vessel", 4 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  library A: 10 "Forest"
+  library B: 10 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: activate "Memory Vessel"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# "the next time you cast an instant or sorcery spell from your hand this
+# turn"
+scenario "Sen Triplets: Soulfire Grand Master returns a spell cast from your own hand" {
+  battlefield A: "Sen Triplets", "Soulfire Grand Master", 7 "Mountain", "Island"
+  battlefield A: "Island"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: activate "Soulfire Grand Master"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand B lacks "Shock"
+  assert graveyard B contains "Shock"
+}
+
+# "Whenever you play a land or cast a spell from anywhere other than your
+# hand": both.
+scenario "Sen Triplets: Shadow of the Goblin sees a land and a spell of that hand" {
+  battlefield A: "Sen Triplets", "Shadow of the Goblin"
+  hand B: "Mountain", "Shock"
+  start turn 1 A upkeep
+  turn 1 A: play "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+# "if you've played a land or cast a spell this turn from anywhere other than
+# your hand"
+scenario "Sen Triplets: Spider-Man 2099 and a land of that hand" {
+  battlefield A: "Sen Triplets", "Spider-Man 2099"
+  hand B: "Mountain"
+  start turn 1 A upkeep
+  turn 1 A: play "Mountain"
+  turn 1 end A: trigger "Spider-Man 2099" targeting player B
+  run_to turn 1 cleanup
+  assert life B 18
+}
+
+# "This mana can't be spent to cast spells from your hand."
+scenario "Sen Triplets: Heartwood Crafter's mana casts a spell of that hand" {
+  battlefield A: "Sen Triplets", "Heartwood Crafter"
+  hand A: "Pithing Needle"
+  hand B: "Sol Ring"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Pithing Needle"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sol Ring"
+  assert hand A contains "Pithing Needle"
+  assert hand B lacks "Sol Ring"
+}
+
+# CR 612.1: "target non-Swamp land", "is a Swamp".
+scenario "Quicksilver Fountain: its text changed by Mind Bend" {
+  battlefield A: "Quicksilver Fountain", 2 "Island"
+  battlefield B: "Forest", "Swamp"
+  hand A: "Mind Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Bend" targeting "Quicksilver Fountain"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 2 precombat_main
+  assert counters "Forest" flood 1
+  assert is "Forest" Swamp
+  assert is not "Forest" Island
+}
+
+# Its other ability too: "if all lands on the battlefield are Swamps".
+scenario "Quicksilver Fountain: changed by Mind Bend, the counters go once all lands are Swamps" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Swamp"
+  hand A: "Mind Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Bend" targeting "Quicksilver Fountain"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 3 precombat_main
+  assert is "Forest" Swamp
+  assert is "Island" Swamp
+  assert is not "Island" Island
+  run_to turn 4 upkeep
+  assert counters "Forest" flood 0
+  assert counters "Island" flood 0
+  assert is "Forest" Forest
+  assert is "Island" Island
+}

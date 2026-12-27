@@ -336,7 +336,15 @@ impl GameState {
             | P::CastOpponentsTops
             | P::RefinedCast
             | P::FloodThatLand
+            | P::FloodIntoPlains
+            | P::FloodIntoSwamp
+            | P::FloodIntoMountain
+            | P::FloodIntoForest
             | P::DrainFloods
+            | P::DrainFloodsPlains
+            | P::DrainFloodsSwamps
+            | P::DrainFloodsMountains
+            | P::DrainFloodsForests
             | P::CastOneMilled
             | P::BaseSpellsYouOwn => self.graveyards_procedure(ctx, what, &named),
             P::CreaturesOutOfTime
