@@ -652,6 +652,9 @@ touch the most played cards come first.
   the Jailer entered (Snapcaster Mage's flashback) stay, where the later
   timestamp should remove them (CR 613.7).
   `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
+- **Metamorphic Alteration after it loses its abilities.** The enchanted
+  creature goes on being a copy when the Aura loses its abilities after it
+  entered; the copy effect should end with the ability (CR 613.6).
 - **Quicksilver Elemental and a granter that has left.** If Hankyu leaves the
   battlefield after the Elemental gained its "{T}: Put an aim counter on
   Hankyu", the ability isn't offered; activating it would be legal and would
