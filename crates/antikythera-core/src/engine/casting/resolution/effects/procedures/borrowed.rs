@@ -111,7 +111,9 @@ impl GameState {
                 if !self.shared_hands.contains(&(me, q)) {
                     self.shared_hands.push((me, q));
                 }
-                self.bump();
+                // Their mana abilities are barred: the lists of mana
+                // sources are kept by `cversion`.
+                self.cbump();
             }
             // Giant Oyster's and Ria Ivor's are other effects by the time
             // they get here.
