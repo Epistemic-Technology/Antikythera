@@ -647,6 +647,37 @@ touch the most played cards come first.
   the Jailer entered (Snapcaster Mage's flashback) stay, where the later
   timestamp should remove them (CR 613.7).
   `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
+- **Faults the audit of 27 December found in the newest cards, not yet
+  fixed.** Each has a failing scenario in the audit's `faults-Q*.scn` files
+  (kept outside the repository until the fix lands).
+  - *Panic:* an activated or triggered ability whose own text was changed
+    (Glamerdye, Spectral Shift, Swirl the Mists on Circle of Protection: Red,
+    Doomed Traveler, Arid Mesa) crashes the engine as it resolves: an index
+    out of bounds in `ability_links_exile`.
+  - Glasspool Mimic // Glasspool Shore played as its land face enters as a
+    copy of a creature you control: the copy choice is read from the front
+    card, not the face played.
+  - A text change doesn't rewrite a state trigger's condition ("When you
+    control no Islands": Dandân, Island Fish Jasconius).
+  - Altaïr Ibn-La'Ahad's tokens aren't doubled by Doubling Season; Etched
+    Slith's "when you do" triggers once under it, where its ruling says once
+    for each counter (Red Hulk has the same form).
+  - Ziatora's Envoy doesn't offer the land back face of a modal double-faced
+    card (Kazandu Mammoth).
+  - Lazav, Dimir Mastermind copies nothing when the creature card is exiled
+    from the graveyard in response (its ruling: last known information).
+  - Resplendent Marshal can exile itself as the "another creature card".
+  - Ochre Jelly's token doesn't split when it dies (ruling: five, two, one).
+  - Abilities that name their granter (Leonin Bola, Hankyu), taken from an
+    equipped creature by Quicksilver Elemental or Scheming Fence, are never
+    offered.
+  - Shuriken's "unless it was unattached from a Ninja" is judged as the
+    ability resolves, not as the cost was paid.
+  - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps
+    the X it triggered with when the doubling resolves first.
+  - Under Yixlid Jailer a changeling card in a graveyard loses its creature
+    types, and a card put onto the battlefield from a graveyard loses
+    "enters with counters" (Triskelion) and "enters tapped" (Rimewood Falls).
 
 ## 3. The engine chooses for the player
 
