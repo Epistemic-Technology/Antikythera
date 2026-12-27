@@ -11,6 +11,7 @@ impl GameState {
     /// `source`, controlled by `you`.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one arm per event
     pub(super) fn one_off_trigger(
         &self,
         t: OneOffTrigger,

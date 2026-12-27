@@ -17405,17 +17405,18 @@ impl P {
         }
         // "When a creature is put onto the battlefield this way" (Vivien's
         // Invocation).
-        const PUT: [&str; 6] = ["is", "put", "onto", "battlefield", "this", "way"];
+        let put_words = ["is", "put", "onto", "battlefield", "this", "way"];
         if self.at_word("when")
             && (1..6).any(|k| {
-                PUT.iter()
+                put_words
+                    .iter()
                     .enumerate()
                     .all(|(i, w)| self.word_at(k + i).as_deref() == Some(*w))
             })
         {
             self.pos += 1;
             let filter = self.filter()?;
-            self.expect_words(&PUT)?;
+            self.expect_words(&put_words)?;
             let c = crate::ast::ThisWayCond {
                 verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
                 filter: Some(filter),
