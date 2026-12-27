@@ -6398,9 +6398,6 @@ impl GameState {
             return;
         }
         let controller = o.controller;
-        // "Whenever this creature phases out" looks back in time (CR
-        // 603.10): it triggers while the source is still there.
-        self.note_act(controller, Some(id), crate::card::KeywordAction::PhaseOut);
         let attached: SmallVec<[ObjId; 2]> = self
             .battlefield
             .iter()
@@ -6421,6 +6418,13 @@ impl GameState {
                     }
                 }
                 i += 1;
+            }
+            all.retain(|x| !self.no_phase_out.iter().any(|(y, _)| y == x));
+            // "Whenever this creature phases out" looks back in time (CR
+            // 603.10): it triggers while the source is still there.
+            for x in &all {
+                let controller = self.objects[*x].controller;
+                self.note_act(controller, Some(*x), crate::card::KeywordAction::PhaseOut);
             }
             for x in all {
                 self.note_phasing_out(x);
@@ -6456,10 +6460,12 @@ impl GameState {
             indirect,
             lock: crate::state::PhaseLock::None,
         });
+        // Before what is attached follows: its static abilities have
+        // stopped applying.
+        self.cbump();
         for a in attached {
             self.phase_out(a, true);
         }
-        self.cbump();
     }
 
     /// A permanent about to phase out, as it last existed: its abilities
