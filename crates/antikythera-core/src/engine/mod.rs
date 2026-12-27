@@ -1404,28 +1404,9 @@ impl GameState {
                     if let Some((p, card, alt)) =
                         self.exile_casts.as_mut().and_then(|e| e.pending.pop())
                     {
-                        // A discovered card (CR 701.57a) not cast after all
-                        // goes to its owner's hand.
-                        let discovered = self.exile_casts.as_mut().is_some_and(|e| {
-                            let i = e.discovered.iter().position(|c| *c == card);
-                            i.map(|i| e.discovered.swap_remove(i)).is_some()
-                        });
                         let uncast = |s: &mut Self| {
                             s.take_own_way(card);
-                            if discovered
-                                && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
-                            {
-                                s.move_object(card, Zone::Hand, false);
-                            }
-                            // Ripple's go on the bottom with the rest (CR
-                            // 702.60a).
-                            if s.objects.get(card).is_some_and(|o| o.zone == Zone::Library)
-                                && s.exile_casts
-                                    .as_ref()
-                                    .is_some_and(|e| e.rippled.contains(&card))
-                            {
-                                s.move_object(card, Zone::Library, false);
-                            }
+                            s.put_uncast(card, card);
                         };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
@@ -1520,6 +1501,9 @@ impl GameState {
                             e.effect_riders.retain(|r| r.1 != card);
                         }
                         continue;
+                    }
+                    if let Some(e) = self.exile_casts.as_mut() {
+                        e.if_uncast.clear();
                     }
                     if let Some(e) = self.exile_casts.as_mut()
                         && !e.then_graveyard.is_empty()
@@ -5939,11 +5923,86 @@ impl GameState {
                     l.card = card;
                 }
             }
+            let offered = self
+                .cast_origin
+                .filter(|(s, ..)| *s == spell)
+                .is_some_and(|(_, was, _)| self.put_uncast(was, card));
             self.give_priority(controller);
-            self.undone_cast = Some((card, self.version));
+            if !offered {
+                self.undone_cast = Some((card, self.version));
+            }
             return;
         }
         self.give_priority(controller);
+    }
+
+    /// The card an effect offered as `was`, now `card`, hasn't been cast:
+    /// it goes where the effect puts a card not cast
+    /// (`ExileCasts::if_uncast`). Whether the effect says where.
+    fn put_uncast(&mut self, was: ObjId, card: ObjId) -> bool {
+        use crate::state::IfUncast;
+        let Some(e) = self.exile_casts.as_mut() else {
+            return false;
+        };
+        // "Then that player puts the rest into their graveyard." (Talent of
+        // the Telepath), once nothing is pending.
+        if let Some(c) = e.then_graveyard.iter_mut().find(|c| **c == was) {
+            *c = card;
+            return true;
+        }
+        let Some(i) = e.if_uncast.iter().position(|(c, _)| *c == was) else {
+            return false;
+        };
+        let to = e.if_uncast.swap_remove(i).1;
+        let Some(o) = self
+            .objects
+            .get_mut(card)
+            .filter(|o| matches!(o.zone, Zone::Exile | Zone::Library))
+        else {
+            return true;
+        };
+        match to {
+            IfUncast::Hand => {
+                // What players saw of it they still know in the hand.
+                let seen = o.revealed;
+                let new = self.move_object(card, Zone::Hand, false);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Hand
+                {
+                    o.revealed = seen;
+                }
+            }
+            IfUncast::LibraryBottom => {
+                self.move_object(card, Zone::Library, false);
+            }
+            IfUncast::Graveyard => {
+                self.move_object(card, Zone::Graveyard, false);
+            }
+            IfUncast::Exile => {
+                if o.zone != Zone::Exile {
+                    self.move_object(card, Zone::Exile, false);
+                }
+            }
+            IfUncast::Madness => self.decline_madness(card),
+        }
+        true
+    }
+
+    /// CR 702.35a: a card discarded into exile with madness and not cast
+    /// goes to its owner's graveyard.
+    fn decline_madness(&mut self, card: ObjId) {
+        // Marks the move for `madness_uncast` (CR 400.7k).
+        self.objects[card].alt = crate::state::AltCast::Madness;
+        let new = self.move_object(card, Zone::Graveyard, true);
+        // CR 400.7k, 702.35c: effects about the discarded card find it
+        // there ("if you discarded this card this turn").
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+        {
+            self.note_discarded(new);
+        }
     }
 
     fn give_priority(&mut self, p: PlayerId) {

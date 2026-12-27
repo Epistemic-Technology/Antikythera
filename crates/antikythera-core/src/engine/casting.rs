@@ -4320,10 +4320,12 @@ impl GameState {
         }
         // The decision names the card as it was in the library, which
         // existed before the resolution began.
-        if let Some((h, shown)) = hit
-            && !self.offer_exile_cast_shown(h, AltCast::Free, p, shown)
-        {
-            exiled.push(h);
+        if let Some((h, shown)) = hit {
+            if self.offer_exile_cast_shown(h, AltCast::Free, p, shown) {
+                self.if_uncast(h, crate::state::IfUncast::LibraryBottom);
+            } else {
+                exiled.push(h);
+            }
         }
         rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
         for id in exiled {
@@ -7289,8 +7291,8 @@ impl GameState {
                 rest.push(id);
             }
         }
-        if let Some(e) = self.exile_casts.as_mut() {
-            e.rippled = cast;
+        for id in cast {
+            self.if_uncast(id, crate::state::IfUncast::LibraryBottom);
         }
         self.put_on_bottom_in_order(p, rest);
     }
@@ -18178,6 +18180,36 @@ impl GameState {
         })
     }
 
+    /// The cards `what` leaves out as they are to be cast go `to` with the
+    /// others if they aren't cast after all.
+    fn note_if_uncast(&mut self, ctx: &EffectCtx, what: CardSet, to: CardDest) {
+        use crate::state::IfUncast;
+        let to = match to {
+            CardDest::Hand => IfUncast::Hand,
+            CardDest::Graveyard => IfUncast::Graveyard,
+            CardDest::LibraryBottom => IfUncast::LibraryBottom,
+            CardDest::Exile => IfUncast::Exile,
+            CardDest::Battlefield { .. } => return,
+        };
+        let Some(e) = self.exile_casts.as_mut() else {
+            return;
+        };
+        for (_, card, _) in &e.pending {
+            let left_out = match what {
+                CardSet::ItUnlessCast => ctx.created == Some(*card),
+                CardSet::RestOfExiled => self.this_way.as_ref().is_some_and(|log| {
+                    log.moved
+                        .iter()
+                        .any(|m| m.new == *card && m.is(crate::card::ThisWay::Exiled))
+                }),
+                _ => false,
+            };
+            if left_out {
+                e.if_uncast.push((*card, to));
+            }
+        }
+    }
+
     /// `Effect::PutCard`: move the resolution's card, or its revealed
     /// cards still in their library, to `to`.
     #[allow(clippy::too_many_lines)] // one arm per destination
@@ -18227,6 +18259,7 @@ impl GameState {
                 })
                 .collect(),
         };
+        self.note_if_uncast(ctx, what, to);
         let mut cards = cards;
         if random {
             rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
