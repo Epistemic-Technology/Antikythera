@@ -653,7 +653,7 @@ impl GameState {
             o.marks &= !crate::state::OBJ_ECHO_OWED;
         }
         // "You may pay {0} rather than pay the echo cost for
-        // permanents you control." (CR 118.9): the engine takes it.
+        // permanents you control." (CR 118.9): offered by `free_echo_effect`.
         ctx.echo_free =
             self.has_player_static(ctx.controller, crate::card::PlayerStaticKind::EchoFree);
     }

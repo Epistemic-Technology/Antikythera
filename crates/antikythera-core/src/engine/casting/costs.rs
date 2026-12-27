@@ -1854,12 +1854,19 @@ impl GameState {
             && let Target::Object(id) = t
             && let Some(o) = self.objects.get(id)
         {
+            // (None from a creature that has lost its abilities: Humility.)
             let off = u32::from(self.pool.get(o.def).equip_discount);
+            let off = if off > 0 && self.printed_abilities_lost(id) {
+                0
+            } else {
+                off
+            };
             req.generic -= off.min(req.generic);
         } else if self.pool.equip_discounts
             && let Target::Object(id) = t
             && let Some(o) = self.objects.get(id)
             && self.pool.get(o.def).equipment_discount
+            && !self.printed_abilities_lost(id)
             && self.objects.get(source).is_some_and(|s| s.controller == p)
             && self
                 .characteristics(source)

@@ -10283,7 +10283,12 @@ impl Compiler<'_> {
             Effect::IfTarget(n, f, inner, check) => {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfTarget {
-                    n: if *n == crate::ast::IT_TRIGGER {
+                    n: if *n == crate::ast::IT_TRIGGER
+                        && check.card
+                        && walk::names(inner, |n| n == "TriggeringCard")
+                    {
+                        antikythera_core::card::IF_TRIGGER_CARD
+                    } else if *n == crate::ast::IT_TRIGGER {
                         antikythera_core::card::IF_TRIGGER_OBJ
                     } else {
                         u8::try_from(*n).unwrap_or(u8::MAX)
@@ -11368,9 +11373,16 @@ impl Compiler<'_> {
                         crate::ast::DiesWord::About => false,
                         _ => !*this_turn,
                     };
+                // "When a creature dealt damage this way dies this turn":
+                // none if the damage was prevented (CR 615.6).
+                let about = if *dies_word == crate::ast::DiesWord::DamagedThisWay {
+                    CoreRecipient::DamagedThisWay
+                } else {
+                    r(*about)
+                };
                 let delayed = CoreEffect::Delayed {
                     ability: id,
-                    about: r(*about),
+                    about,
                     this_turn: *this_turn,
                     watch_source,
                 };
@@ -12804,12 +12816,22 @@ impl Compiler<'_> {
                     })
                     .collect();
                 for to in tapped.into_iter().rev() {
-                    out.push(CoreEffect::SkipNextUntap { to, yours: false });
+                    out.push(CoreEffect::SkipNextUntap {
+                        to,
+                        whose: antikythera_core::card::NextUntap::Controllers,
+                    });
                 }
             }
-            Effect::SkipNextUntap { to, .. } => {
-                let yours = your_untap_step(self.card, *to);
-                out.push(CoreEffect::SkipNextUntap { to: r(*to), yours });
+            Effect::SkipNextUntap { to, steps } => {
+                use antikythera_core::card::NextUntap;
+                let whose = if your_untap_step(self.card, *to) {
+                    NextUntap::Yours
+                } else if let Some(n) = crate::ast::that_players_untap(self.card, *to, *steps) {
+                    NextUntap::TargetPlayers(n)
+                } else {
+                    NextUntap::Controllers
+                };
+                out.push(CoreEffect::SkipNextUntap { to: r(*to), whose });
             }
             Effect::ExtraTurns {
                 who,
@@ -13837,11 +13859,16 @@ impl Compiler<'_> {
             Trigger::SacrificedCastingEmerge => TriggerSpec::SacrificedCastingEmerge,
             Trigger::ScriesToBottom => TriggerSpec::ScriesToBottom,
             Trigger::SourceDealsDamage {
-                from, to, combat, ..
+                from,
+                source,
+                to,
+                combat,
+                ..
             } => TriggerSpec::SourceDealsDamage {
                 from: self.filter(from),
                 to: *to,
                 combat: *combat,
+                permanent: !*source,
             },
             Trigger::YouOrYoursTargeted {
                 whose,

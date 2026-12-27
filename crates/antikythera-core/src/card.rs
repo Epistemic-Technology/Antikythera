@@ -11698,10 +11698,7 @@ pub enum Effect {
     },
     SkipNextUntap {
         to: Recipient,
-        /// "during your next untap step" (Reveka, Wizard Savant): the
-        /// controller of this effect's, whoever controls the permanent by
-        /// then; else its controller's.
-        yours: bool,
+        whose: NextUntap,
     },
     /// "that player chooses draw step, main phase, or combat phase. The
     /// player skips each instance of the chosen step or phase this turn."
@@ -12198,6 +12195,25 @@ pub const MOVE_X: u32 = u32::MAX - 1;
 /// a target ("If that land is a Mountain, add {R}."), judged as it is or
 /// as it last existed (CR 608.2h).
 pub const IF_TRIGGER_OBJ: u8 = 254;
+
+/// Whose next untap step `Effect::SkipNextUntap` is about.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum NextUntap {
+    /// "its controller's".
+    Controllers,
+    /// "your next untap step" (Reveka, Wizard Savant): the controller of
+    /// the effect's, whoever controls the permanent by then.
+    Yours,
+    /// "that player's next untap step" (Sleep): likewise the target
+    /// player's, the effect's target of this number.
+    TargetPlayers(u8),
+}
+
+/// `Effect::IfTarget::n` for a check of the card the triggering object
+/// became ("return that card to the battlefield ... if it's a Samurai
+/// card", Oathkeeper, Takeno's Daisho), not of the object as it last
+/// existed.
+pub const IF_TRIGGER_CARD: u8 = 253;
 
 /// One step of `Effect::Balance`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -14349,6 +14365,14 @@ impl Affects {
 }
 
 impl Replaces {
+    /// Whether this is about counters put on the source itself, which it
+    /// may enter with (CR 122.6, 614.12; Mowu, Loyal Companion).
+    #[must_use]
+    pub fn counters_on_this(&self) -> bool {
+        matches!(self, Replaces::PlusCounters { on, .. } | Replaces::AnyCounters { on, .. }
+            if on.relation == Relation::This)
+    }
+
     /// The damage event's filters with "of the color of your choice" filled
     /// in from the choice made as the effect was created (CR 608.2d).
     pub fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
@@ -15739,6 +15763,9 @@ pub enum TriggerSpec {
         from: ObjFilter,
         to: DamageVictim,
         combat: bool,
+        /// "a permanent", "a creature" rather than "a source": on the
+        /// battlefield, or last known there (CR 109.2).
+        permanent: bool,
     },
     /// "Whenever this Equipment becomes attached to a creature"
     /// (`attached`), "Whenever this Equipment becomes unattached from a

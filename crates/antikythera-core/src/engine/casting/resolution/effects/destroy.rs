@@ -209,7 +209,7 @@ impl GameState {
                             && self.characteristics(*id).is_some_and(|c| {
                                 filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                             })
-                            && self.status_ok(filter, *id)
+                            && self.status_ok_from(filter, *id, ctx.source)
                             // "a creature of their choice that's blocking
                             // it": the creature that became blocked
                             // (Labyrinth Raptor).

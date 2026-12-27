@@ -9446,6 +9446,22 @@ impl GameState {
         out
     }
 
+    /// `status_ok` for a filter matched relative to `source`: with an
+    /// alternative, "another" excepts the source only from the side it is
+    /// said of ("another creature or a token", Old Man Willow).
+    pub fn status_ok_from(&self, f: &crate::card::ObjFilter, id: ObjId, source: ObjId) -> bool {
+        self.status_ok(f, id)
+            && (id != source
+                || f.relation != crate::card::Relation::Other
+                || f.or.as_deref().is_none_or(|alt| {
+                    // "Another" keeps the source out of the first side.
+                    self.objects.get(id).is_some_and(|o| {
+                        self.characteristics(id)
+                            .is_some_and(|c| alt.matches(id, o.controller, &c, Some(id), None))
+                    }) && self.status_ok_from(alt, id, source)
+                }))
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip

@@ -3728,7 +3728,7 @@ impl GameState {
                                 Some(p),
                             )
                         })
-                        && self.status_ok(filter, *id)
+                        && self.status_ok_from(filter, *id, ctx.source)
                         && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
@@ -13924,6 +13924,29 @@ impl GameState {
         });
     }
 
+    /// `Recipient::TriggeringCard`: the card the triggering object became,
+    /// where it went.
+    fn triggering_card(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        let o = ctx.trigger_obj?;
+        // "Whenever a Desert card is put into your graveyard from your hand
+        // or library": the event names the card where it went.
+        let there = self
+            .objects
+            .get(o)
+            .is_some_and(|x| x.zone == Zone::Graveyard);
+        let id = if there {
+            o
+        } else {
+            // Gone from the graveyard since, that card is a new object the
+            // ability can't find (CR 400.7).
+            let l = self.lki.get(&o)?;
+            (l.object.zone != Zone::Graveyard)
+                .then_some(l.moved_to)
+                .flatten()?
+        };
+        Some(self.madness_uncast(id).unwrap_or(id)).filter(|id| self.objects.contains_key(*id))
+    }
+
     /// Who or what a `Recipient` denotes while `ctx`'s effects resolve.
     #[allow(clippy::too_many_lines)] // one arm per recipient kind
     pub(super) fn recipients(&mut self, ctx: &EffectCtx, r: Recipient) -> SmallVec<[Target; 2]> {
@@ -14151,31 +14174,7 @@ impl GameState {
                 );
             }
             Recipient::TriggeringCard => {
-                if let Some(id) = ctx
-                    .trigger_obj
-                    .and_then(|o| {
-                        // "Whenever a Desert card is put into your graveyard
-                        // from your hand or library": the event names the
-                        // card where it went.
-                        let there = self
-                            .objects
-                            .get(o)
-                            .is_some_and(|x| x.zone == Zone::Graveyard);
-                        if there {
-                            return Some(o);
-                        }
-                        // Gone from the graveyard since, that card is a new
-                        // object the ability can't find (CR 400.7).
-                        let l = self.lki.get(&o)?;
-                        (l.object.zone != Zone::Graveyard)
-                            .then_some(l.moved_to)
-                            .flatten()
-                    })
-                    .map(|id| self.madness_uncast(id).unwrap_or(id))
-                    .filter(|id| self.objects.contains_key(*id))
-                {
-                    out.push(Target::Object(id));
-                }
+                out.extend(self.triggering_card(ctx).map(Target::Object));
             }
             // `EffectCtx::trigger_other` holds the damage's source in what a
             // damage replacement does (CR 615.5).
@@ -17226,7 +17225,7 @@ impl GameState {
                 yours,
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase, *yours),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
-            Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
+            Effect::SkipNextUntap { to, whose } => self.skip_next_untap_effect(ctx, *to, *whose),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
             Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {
@@ -17547,7 +17546,7 @@ impl GameState {
                 self.bounce_each_unless_pays_effect(ctx, *what, mana);
             }
             Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
-                ctx.echo_free = false;
+                self.free_echo_effect(ctx, effect);
             }
             Effect::UnlessPays { .. } => self.unless_pays_effect(ctx, effect),
             Effect::UnlessPaysCost {
@@ -18751,6 +18750,11 @@ impl GameState {
         // "If it's a Spider, ...": the triggering object (CR 608.2h).
         let id = if n == crate::card::IF_TRIGGER_OBJ {
             let Some(id) = ctx.trigger_obj else {
+                return false;
+            };
+            id
+        } else if n == crate::card::IF_TRIGGER_CARD {
+            let Some(id) = self.triggering_card(ctx) else {
                 return false;
             };
             id

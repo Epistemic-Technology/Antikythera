@@ -7644,6 +7644,20 @@ pub enum Recipient {
     Those(Those),
 }
 
+/// The target player whose next untap step `those creatures doesn't untap
+/// next untap step` is about: "Tap all creatures target player controls.
+/// Those creatures don't untap during that player's next untap step."
+/// (Sleep).
+pub(crate) fn that_players_untap(card: &Card, to: Recipient, steps: bool) -> Option<u8> {
+    if to != Recipient::Those(Those::Creatures) || steps {
+        return None;
+    }
+    card.groups.iter().find_map(|g| match g.that_player {
+        Some(antikythera_core::card::ThatPlayer::Target(n)) if g.all => Some(n),
+        _ => None,
+    })
+}
+
 /// How a delayed "dies this turn" trigger about a target names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub enum DiesWord {

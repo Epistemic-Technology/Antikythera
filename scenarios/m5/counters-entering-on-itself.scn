@@ -1,0 +1,21 @@
+# CR 122.6, 614.12: counters it enters with are put on it.
+
+scenario "Mowu: entering with a +1/+1 counter it gets one more" {
+  # Ruling. Renata: "Each other creature you control enters with an additional +1/+1 counter on it."
+  battlefield A: "Renata, Called to the Hunt", 4 "Forest"
+  hand A: "Mowu, Loyal Companion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mowu, Loyal Companion"
+  run_to turn 1 begin_combat
+  assert counters "Mowu, Loyal Companion" +1/+1 2
+}
+
+scenario "Mowu: entering with two +1/+1 counters it gets one more" {
+  # Same ruling. Master Biomancer (power 2): "Each other creature you control enters with a number of additional +1/+1 counters on it equal to Master Biomancer's power".
+  battlefield A: "Master Biomancer", 4 "Forest"
+  hand A: "Mowu, Loyal Companion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mowu, Loyal Companion"
+  run_to turn 1 begin_combat
+  assert counters "Mowu, Loyal Companion" +1/+1 3
+}
