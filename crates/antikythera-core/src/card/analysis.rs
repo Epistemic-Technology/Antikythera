@@ -325,7 +325,7 @@ impl Effect {
             | Effect::SpendOnly { .. }
             | Effect::SpendRider { .. }
             | Effect::SacrificeChosen { .. }
-            | Effect::SacrificeBoth { .. }
+            | Effect::SacrificeParts { .. }
             | Effect::SacrificeInOrder { .. }
             | Effect::ReturnChosen { .. }
             | Effect::ExileChosen { .. }
@@ -561,6 +561,8 @@ impl Effect {
             | Effect::GrantShared { .. }
             | Effect::GainControl { .. }
             | Effect::CreateToken { .. }
+            | Effect::AtOnce(..)
+            | Effect::OneByOne { .. }
             | Effect::Attach { .. }
             | Effect::Unattach { .. }
             | Effect::Animate { .. }

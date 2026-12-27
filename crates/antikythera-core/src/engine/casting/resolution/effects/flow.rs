@@ -299,11 +299,35 @@ impl GameState {
             }
             let created = ctx.created;
             ctx.created = created.or(discarded);
+            // "If a card with the chosen name was milled this way, you gain
+            // life equal to its mana value." (Lammastide Weave) with more
+            // than one milled (CR 701.17d): those that match.
+            let milled = (cond.verb == crate::card::ThisWay::Milled
+                && ctx.milled_together().len() > 1)
+                .then(|| ctx.milled.clone());
+            if milled.is_some()
+                && let Some(f) = &cond.filter
+                && let Some(log) = self.this_way.as_ref()
+            {
+                let matches = |id: &ObjId| {
+                    let m = log.moved.iter().rev().find(|m| m.new == *id);
+                    m.is_some_and(|m| self.moved_matches(ctx, m, f))
+                };
+                let those: SmallVec<[ObjId; 2]> =
+                    ctx.milled.iter().copied().filter(matches).collect();
+                if let Some(last) = those.last() {
+                    ctx.created = Some(*last);
+                    ctx.milled = those;
+                }
+            }
             for e in then {
                 self.apply_effect(ctx, e);
             }
-            if discarded.is_some() {
+            if discarded.is_some() || milled.is_some() {
                 ctx.created = created;
+            }
+            if let Some(m) = milled {
+                ctx.milled = m;
             }
             ctx.trigger_amount = outer;
             // "... its controller may search ... Otherwise, ...":

@@ -1,0 +1,35 @@
+# CR 701.50e.
+
+# "If a permanent would connive 0, no connive event occurs. Abilities that trigger whenever a permanent connives won't trigger." No creature died, so X is 0: Iron Monger puts no counter.
+scenario "connive 0 is no connive event" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Iron Monger, Sadistic Tycoon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spymaster's Vault" targeting "Iron Monger, Sadistic Tycoon"
+  run_to turn 1 begin_combat
+  assert counters "Iron Monger, Sadistic Tycoon" +1/+1 0
+  assert hand A count 0
+}
+
+# Leader: "If a creature you control would connive, instead you draw a card, then that creature connives." With X 0 it wouldn't connive (CR 701.50e): no card.
+scenario "connive 0 isn't replaced" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Leader, Super-Genius"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spymaster's Vault" targeting "Leader, Super-Genius"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 40
+}
+
+# The pair to the above: with X 1 it connives.
+scenario "connive 1 is a connive event" {
+  battlefield A: "Spymaster's Vault", "Swamp", "Mountain", "Iron Monger, Sadistic Tycoon", "Grizzly Bears"
+  hand A: "Shock"
+  library A: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Spymaster's Vault" targeting "Iron Monger, Sadistic Tycoon"
+  run_to turn 1 begin_combat
+  assert counters "Iron Monger, Sadistic Tycoon" +1/+1 1
+  assert hand A count 0
+}

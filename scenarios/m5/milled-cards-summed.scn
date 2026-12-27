@@ -1,0 +1,40 @@
+# CR 701.17d: "If these answers are used to determine the value of a variable, the sum of the answers is used."
+
+scenario "Heed the Mists: under Bruvac two cards are milled and both count" {
+  battlefield A: 5 "Island"
+  battlefield B: "Bruvac the Grandiloquent"
+  library A: "Hill Giant", "Grizzly Bears", 8 "Forest"
+  hand A: "Heed the Mists"
+  turn 1 A: cast "Heed the Mists"
+  run_to turn 1 begin_combat
+  assert hand A count 6
+}
+
+scenario "Mindshrieker: under Bruvac the bonus is the sum of both milled cards" {
+  battlefield A: "Mindshrieker", 2 "Island", "Bruvac the Grandiloquent"
+  library B: "Hill Giant", "Grizzly Bears", 8 "Forest"
+  turn 1 A: activate "Mindshrieker" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 2
+  assert pt "Mindshrieker" 7 7
+}
+
+scenario "Heed the Mists: Bruvac's second card a land" {
+  battlefield A: 5 "Island"
+  battlefield B: "Bruvac the Grandiloquent"
+  library A: "Forest", "Hill Giant", 8 "Forest"
+  hand A: "Heed the Mists"
+  turn 1 A: cast "Heed the Mists"
+  run_to turn 1 begin_combat
+  assert graveyard A count 3
+  assert hand A count 4
+}
+
+scenario "Infernal Genesis: under Bruvac a Minion for each point of both cards" {
+  battlefield A: "Infernal Genesis"
+  battlefield B: "Bruvac the Grandiloquent"
+  library A: "Goblin Piker", "Lightning Bolt", 8 "Forest"
+  start turn 1 A
+  run_to turn 1 draw
+  assert battlefield A contains 3 "Minion"
+}

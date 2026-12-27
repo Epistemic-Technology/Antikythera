@@ -1,0 +1,54 @@
+# CR 701.6b, 601.2a: the player who cast a countered spell is the one "you've
+# cast" is about, whoever controlled it as it was countered.
+
+# CR 701.6b: "The player who cast a countered spell": taking control of it doesn't change who cast it.
+scenario "Multani's Presence: your spell, Commandeered and then countered, is still one you cast" {
+  battlefield A: "Multani's Presence", "Mountain", 2 "Island"
+  hand A: "Shock", "Counterspell"
+  battlefield B: 7 "Island"
+  hand B: "Commandeer"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Shock"
+  turn 1 B: wait
+  turn 1 A: wait one
+  turn 1 A: cast "Counterspell" targeting "Shock"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A count 1
+  assert life A 20
+  assert life B 20
+}
+
+# CR 701.6b: it isn't a spell B has cast.
+scenario "Multani's Presence: a spell you only took with Commandeer isn't one you've cast" {
+  battlefield A: "Mountain", 2 "Island"
+  hand A: "Shock", "Counterspell"
+  battlefield B: "Multani's Presence", 7 "Island"
+  hand B: "Commandeer"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Shock"
+  turn 1 B: wait
+  turn 1 A: wait one
+  turn 1 A: cast "Counterspell" targeting "Shock"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand B count 0
+}
+
+# "If a creature spell you cast this turn was countered by a spell or ability an opponent controlled".
+scenario "Summoning Trap: your creature spell, taken with Aethersnatch, is countered by the thief's spell" {
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears", "Summoning Trap"
+  library A: "Hill Giant", 9 "Island"
+  battlefield B: 8 "Island"
+  hand B: "Aethersnatch", "Counterspell"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 A: wait one
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Summoning Trap" alternative
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

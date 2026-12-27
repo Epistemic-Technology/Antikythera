@@ -1,0 +1,28 @@
+# CR 701.17d.
+
+# 701.17d: Lammastide Weave under Bruvac: "a card with the chosen name was milled ... its mana value": both cards have the name: 6 + 6.
+scenario "Lammastide Weave: both milled cards have the chosen name, the sum of their mana values" {
+  battlefield A: "Forest", "Plains", "Bruvac the Grandiloquent"
+  hand A: "Lammastide Weave"
+  library B: 2 "Craw Wurm", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lammastide Weave" targeting player B
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Craw Wurm"
+  assert life A 32
+}
+
+# Only the one with the chosen name counts, whichever was milled first.
+scenario "Lammastide Weave: one of the two milled cards has the chosen name" {
+  battlefield A: "Forest", "Plains", "Bruvac the Grandiloquent"
+  hand A: "Lammastide Weave"
+  library B: "Craw Wurm", "Grizzly Bears", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lammastide Weave" targeting player B
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 26
+}

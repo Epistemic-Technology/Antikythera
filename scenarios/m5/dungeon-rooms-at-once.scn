@@ -1,0 +1,66 @@
+# CR 309.4c, 101.4, 608.2e, 603.10a.
+
+# CR 608.2e/101.4: the choices are made in APNAP order, then the actions happen at the same time; A's Blood Artist sees B's Bears die with it (CR 603.10a): two triggers.
+scenario "Sandfall Cell: the players sacrifice at the same time" {
+  battlefield A: "Secret Door", 15 "Island", "Blood Artist"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Blood Artist"
+  turn 1 precombat_main B: choose "1"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Blood Artist"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 15
+  assert life A 19
+}
+
+# "sacrifice a creature, an artifact, and a land" is one instruction: Disciple of the Vault, the creature sacrificed, sees the Sol Ring go with it (CR 603.10a).
+scenario "Oubliette: the three are sacrificed together" {
+  battlefield A: "Secret Door", 10 "Island", "Disciple of the Vault", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Disciple of the Vault"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Disciple of the Vault"
+  assert graveyard A contains "Sol Ring"
+  assert life A 19
+  assert life B 18
+}
+
+# An artifact creature fills one of the three places, not two.
+scenario "Oubliette: an artifact creature is the artifact or the creature" {
+  battlefield A: "Secret Door", 10 "Island", "Ornithopter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains 1 "Island"
+  assert battlefield A contains "Secret Door"
+}

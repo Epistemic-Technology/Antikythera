@@ -1001,7 +1001,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `when this becomes targeted` | becomes the target of a spell or ability. With `by spell`, `by opponent` and `first time each turn`, `it` is the spell or ability (`counter that creature`), so `sacrifice it` and `it phases out` are refused there: write `sacrifice this` (prints "sacrifice it") |
 | `whenever this becomes targeted` | "Whenever this creature becomes the target of a spell or ability" (`when` prints "When") |
 | `whenever this becomes tapped`, `whenever this becomes untapped` | |
-| `whenever one or more +1/+1 counters put on this` | "Whenever one or more +1/+1 counters are put on this creature" (CR 122.1): once per instruction putting counters of that kind on it (adapt, a spell), however many; `put on plural planeswalker you control` prints the filter plural, "Whenever one or more loyalty counters are put on planeswalkers you control" (Bioessence Hydra; wording only, each planeswalker its own event) |
+| `whenever one or more +1/+1 counters put on this` | "Whenever one or more +1/+1 counters are put on this creature" (CR 122.1): once per instruction putting counters of that kind on it (adapt, a spell), however many; `put on plural planeswalker you control` prints the filter plural, "Whenever one or more loyalty counters are put on planeswalkers you control" (Bioessence Hydra: once for all of them that one instruction puts counters on, `that much` the counters on all of them) |
 | `whenever +1/+1 counter removed from this`, `whenever counter removed from this` | "Whenever a +1/+1 counter is removed from this creature" (Protean Hydra), "Whenever a counter is removed from ...": once for each counter of that kind (any kind) removed from a matching permanent, however it goes: an effect, a cost, a prevention's follow-up, or a +1/+1 and a -1/-1 counter annihilating (CR 704.5q) |
 | `when nth 4 plan counter put on this` | "When the fourth plan counter is put on this enchantment" (the Plans): counters of that kind put on the source take their number from below 4 to 4 or more, once. `put 1 +1/+1 counter on target creature you control and put 1 plan counter on this` prints "put a +1/+1 counter on target creature you control and a plan counter on this enchantment" |
 | `whenever one or more creature card put into your graveyard from anywhere`, `whenever one or more creature you control become tapped` | "Whenever one or more creature cards are put into your graveyard from anywhere", "Whenever one or more creatures you control become tapped" (CR 603.2c): the per-object trigger batched, once for the matching objects of events before the next time a player would receive priority (a creature card dying with another, attackers tapped together); their number is `that much` |
@@ -2377,7 +2377,7 @@ Whole events of one or more (CR 614.1a), once for each instruction:
 `replace opponent mills: plus 4` prints "If an opponent would mill one or
 more cards, they mill that many cards plus four instead." (The Water
 Crystal; `double`: "twice that many cards", Bruvac; `you mill`, `a player
-mills` too; the milling player orders several, doubling first).
+mills` too; the milling player orders several, CR 616.1).
 `replace you draw cards while hand 1 or less: plus one` prints "As long as
 you have one or fewer cards in hand, if you would draw one or more cards,
 you draw that many cards plus one instead." (Quantum Riddler: a draw

@@ -8838,10 +8838,9 @@ impl Compiler<'_> {
                 if let Some(b) = and {
                     let (n, f) = &**b;
                     let second = self.filter(f);
-                    out.push(CoreEffect::SacrificeBoth {
+                    out.push(CoreEffect::SacrificeParts {
                         who: r(*who),
-                        first: (*count, filter),
-                        second: (*n, second),
+                        parts: vec![(*count, filter), (*n, second)],
                     });
                 } else {
                     out.push(CoreEffect::SacrificeChosen {
@@ -9577,12 +9576,23 @@ impl Compiler<'_> {
                     Effect::InvestigateCount { count, .. } => (*count, CoreRecipient::You),
                     _ => unreachable!(),
                 };
-                out.push(CoreEffect::CreateToken {
+                let clue = CoreEffect::CreateToken {
                     token,
-                    count: n,
+                    count: Num::N(1),
                     who,
                     tapped: false,
                     attached: None,
+                };
+                // "If you're instructed to investigate multiple times,
+                // those actions are sequential, meaning you'll create that
+                // many Clue tokens one at a time." (its ruling).
+                out.push(if n == Num::N(1) {
+                    clue
+                } else {
+                    CoreEffect::OneByOne {
+                        times: n,
+                        effects: vec![clue],
+                    }
                 });
             }
             Effect::Surveil(n) | Effect::SurveilYou(n) => {
@@ -11654,15 +11664,14 @@ impl Compiler<'_> {
                 keyword: false,
             }),
             Effect::EndTurn => out.push(CoreEffect::EndTurn),
-            // CR 701.41a: one counter on each target.
+            // CR 701.41a: one counter on each target, all in one event.
             Effect::Support(to) => {
-                for t in to {
-                    out.push(CoreEffect::AddCounters {
-                        kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
-                        count: Num::N(1),
-                        to: r(*t),
-                    });
-                }
+                let each = to.iter().map(|t| CoreEffect::AddCounters {
+                    kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
+                    count: Num::N(1),
+                    to: r(*t),
+                });
+                out.push(CoreEffect::AtOnce(each.collect()));
             }
             Effect::Recruit { .. } => {
                 let Some(token) = self.pool.lookup(HUMAN_SOLDIER) else {
@@ -13382,10 +13391,19 @@ impl Compiler<'_> {
                 whose: *whose,
             },
             Trigger::BecomesUntapped(o) => TriggerSpec::BecomesUntapped(self.trigger_obj(o)),
-            Trigger::CountersPut { obj, kind } => TriggerSpec::CountersPut {
-                what: self.trigger_obj(obj),
-                kind: *kind,
-            },
+            Trigger::CountersPut { obj, kind } => {
+                let put = TriggerSpec::CountersPut {
+                    what: self.trigger_obj(obj),
+                    kind: *kind,
+                };
+                // "are put on planeswalkers you control" (Bioessence
+                // Hydra): once for all of them (CR 603.2c).
+                if matches!(obj, crate::ast::TriggerObj::Filter(f) if f.plural) {
+                    TriggerSpec::Batch(Box::new(put))
+                } else {
+                    put
+                }
+            }
             Trigger::NthCounterPut { kind, n } => TriggerSpec::NthCounterPut { kind: *kind, n: *n },
             Trigger::LastCounterRemoved { kind } => TriggerSpec::LastCounterRemoved { kind: *kind },
             Trigger::CountersRemoved {
