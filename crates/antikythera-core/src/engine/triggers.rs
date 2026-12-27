@@ -5414,13 +5414,23 @@ impl GameState {
     /// abilities go on the stack in APNAP order, each controller choosing
     /// the order of their own (CR 603.3b). Returns whether anything was
     /// done; the caller re-enters the loop (which may yield a decision).
+    #[inline]
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
-        if !self.pending_triggers.is_empty() && self.pool.exact_losses {
-            self.drop_inexact_losses();
-        }
         if self.pending_triggers.is_empty() {
             self.trigger_rounds = (0, self.next_timestamp);
             return false;
+        }
+        self.put_pending_triggers()
+    }
+
+    /// `put_triggers_on_stack` with some pending.
+    fn put_pending_triggers(&mut self) -> bool {
+        if self.pool.exact_losses {
+            self.drop_inexact_losses();
+            if self.pending_triggers.is_empty() {
+                self.trigger_rounds = (0, self.next_timestamp);
+                return false;
+            }
         }
         let mut p = self.active_player;
         for _ in 0..self.num_players() {

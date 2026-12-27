@@ -1018,7 +1018,10 @@ impl GameState {
         const HALF: u32 = MAX_RESOLUTIONS_PER_TURN / 2;
         self.resolutions_this_turn += 1;
         if self.resolutions_this_turn == HALF {
-            self.falling_life = (0, self.players.iter().map(|p| p.life).collect());
+            self.falling_life.0 = 0;
+            for (low, p) in self.falling_life.1.iter_mut().zip(&self.players) {
+                *low = p.life;
+            }
         } else if self.resolutions_this_turn == MAX_RESOLUTIONS_PER_TURN
             && self.falling_life.0 < MAX_CAP_EXTENSIONS
         {
