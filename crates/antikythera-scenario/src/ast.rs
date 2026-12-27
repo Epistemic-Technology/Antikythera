@@ -1,6 +1,7 @@
 //! Syntax tree for scenario files. See `design.md` §7.1 and `SYNTAX.md`.
 
 use antikythera_core::ids::PlayerId;
+use antikythera_core::mana::Mana;
 use antikythera_core::state::Zone;
 use antikythera_core::turn::Step;
 
@@ -94,6 +95,9 @@ pub struct SetupSpec {
     /// target that may be the player is (as `XMage`'s test player aims
     /// what helps).
     pub lenient_own: bool,
+    /// `pay_by_hand A`: the player is asked how each cost is paid
+    /// (`Engine::set_pay_by_hand`).
+    pub pay_by_hand: [bool; 2],
 }
 
 #[derive(Clone, Debug)]
@@ -387,6 +391,16 @@ pub enum Action {
     /// `choose red`, `choose Island`, `choose "Merfolk"`: a color or type
     /// chosen as a permanent enters or an effect resolves.
     Choose(String),
+    /// `pay with "Plains", "Mox Diamond" for green, pool red`: how the cost
+    /// of the action above is paid (CR 601.2g-h), step by step; what the
+    /// line leaves, the engine pays.
+    Pay(Vec<PayStep>),
+    /// `tap "Taiga" for green`: tap a permanent for mana at priority (CR
+    /// 605.3a); without a color, the first it makes.
+    Tap {
+        source: String,
+        mana: Option<Mana>,
+    },
     /// `loop 40`: how many more times to repeat the loop the player has
     /// gone round (CR 732.2a); or, for the opponent, after how many of
     /// them to get priority, `at 2` the second place in the cycle where
@@ -411,6 +425,54 @@ pub enum Action {
     },
 }
 
+/// What one step of a `pay with` line uses.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub enum PaySource {
+    /// `"Forest"`: tap it, or activate a mana ability of it.
+    Permanent(String),
+    /// `pool red`: mana in the pool; `pool restricted red`: mana that may
+    /// be spent only on some things (CR 106.6).
+    Pool { restricted: bool },
+}
+
+/// One step of a `pay with` line: `"Taiga" for green`, `"Phyrexian Altar"
+/// for red sacrificing "Grizzly Bears"`, `pool red`.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub struct PayStep {
+    pub source: PaySource,
+    /// All the mana it makes, where the line says; the mana spent, for one
+    /// from the pool.
+    pub mana: Vec<Mana>,
+    /// What an activation's cost gives up.
+    pub giving: Option<String>,
+}
+
+impl std::fmt::Display for PayStep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.source {
+            PaySource::Permanent(name) => write!(f, "\"{name}\"")?,
+            PaySource::Pool { restricted } => {
+                write!(
+                    f,
+                    "{}mana of the pool",
+                    if *restricted { "restricted " } else { "" }
+                )?;
+            }
+        }
+        for (i, m) in self.mana.iter().enumerate() {
+            let name = match m {
+                Mana::Colored(c) => format!("{c:?}").to_lowercase(),
+                _ => "colorless".to_string(),
+            };
+            write!(f, "{}{name}", if i == 0 { " for " } else { " " })?;
+        }
+        if let Some(g) = &self.giving {
+            write!(f, " giving up \"{g}\"")?;
+        }
+        Ok(())
+    }
+}
+
 impl Action {
     pub fn kind_name(&self) -> &'static str {
         match self {
@@ -428,6 +490,8 @@ impl Action {
             Action::YouMay { accept: false, .. } => "decline",
             Action::Copy(_) => "copy",
             Action::Choose(_) => "choose",
+            Action::Pay(_) => "pay",
+            Action::Tap { .. } => "tap",
             Action::Loop { .. } => "loop",
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",

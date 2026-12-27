@@ -122,6 +122,10 @@ enum Command {
         agent: String,
         #[arg(long, default_value_t = 1)]
         seed: u64,
+        /// Choose which lands to tap, mana abilities to activate and mana
+        /// to spend for each of your costs.
+        #[arg(long)]
+        by_hand: bool,
         /// Write the record (JSON) of the game or match to this file when
         /// it ends or you quit.
         #[arg(long)]
@@ -220,7 +224,16 @@ fn main() -> Result<()> {
             seed,
             record,
             matches,
-        } => play::run(&deck, &opponent, &agent, seed, record.as_deref(), &matches)?,
+            by_hand,
+        } => play::run(
+            &deck,
+            &opponent,
+            &agent,
+            seed,
+            record.as_deref(),
+            &matches,
+            by_hand,
+        )?,
         Command::Deck { name, seed } => {
             let pool = builtin_pool();
             let Some(deck) = antikythera_sim::decks::by_name_seeded(&pool, &name, seed) else {

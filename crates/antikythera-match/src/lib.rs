@@ -117,6 +117,9 @@ pub struct MatchConfig {
     pub seed: u64,
     /// Keep the games' event logs.
     pub logging: bool,
+    /// The players asked how each cost is paid
+    /// (`Engine::set_pay_by_hand`).
+    pub pay_by_hand: [bool; 2],
 }
 
 impl MatchConfig {
@@ -134,6 +137,7 @@ impl MatchConfig {
             starting_life: 20,
             seed,
             logging: false,
+            pay_by_hand: [false; 2],
         }
     }
 
@@ -640,7 +644,13 @@ impl Match {
             sideboards: self.decks.iter().map(|d| d.sideboard.clone()).collect(),
             starting_player: Some(starting_player),
         };
-        let engine = Engine::new(self.pool.clone(), &config);
+        let mut engine = Engine::new(self.pool.clone(), &config);
+        for (p, on) in [PlayerId(0), PlayerId(1)]
+            .into_iter()
+            .zip(self.config.pay_by_hand)
+        {
+            engine.set_pay_by_hand(p, on);
+        }
         self.stage = Stage::Game(Box::new(Current {
             config,
             engine,

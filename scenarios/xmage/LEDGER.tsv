@@ -638,7 +638,7 @@ pass	cards/abilities/keywords/DredgeTest.java	DredgeTest.testSultaiSoothsayerWit
 pass	cards/abilities/keywords/DredgeTest.java	DredgeTest.testDredgeWithSidisiBroodTyrant	
 pass	cards/abilities/keywords/EarthbendTest.java	EarthbendTest.testMultipleEarthbend	
 pass	cards/abilities/keywords/EarthbendTest.java	EarthbendTest.testEarthbendTDFC	
-known-issue	cards/abilities/keywords/EchoTest.java	EchoTest.testEchoTriggerChecksIdentity	Which lands pay a cost is chosen for the player (ran: tapped permanents named "Plains" is 1, expected 4)
+pass	cards/abilities/keywords/EchoTest.java	EchoTest.testEchoTriggerChecksIdentity	
 pass	cards/abilities/keywords/EchoTest.java	EchoTest.testEchoTriggerClone	
 pass	cards/abilities/keywords/EmbalmTest.java	EmbalmTest.testCreatureWithEmbalmJustCastAndTarget	
 untranslated	cards/abilities/keywords/EmbalmTest.java	EmbalmTest.testCreatureETBAfterEmbalm	activateAbility source: 0 match(es) for "Embalm"
@@ -1644,7 +1644,7 @@ untranslated	cards/abilities/other/FeatherTheRedeemedTest.java	FeatherTheRedeeme
 pass	cards/abilities/other/FeatherTheRedeemedTest.java	FeatherTheRedeemedTest.test_Adventure	
 internals	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.test_AttachmentSingleton	alias: @attach.1; alias: @attach.2; internals: raw Java
 internals	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.test_AttachmentUnique	alias: @attach.1; alias: @attach.2; internals: raw Java
-known-issue	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.testGainAbilityControlledSpells	Which creatures convoke taps is chosen for the player (ran: cast "Shock" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.testGainAbilityControlledSpells	
 ignored	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.testGainAbilityControlledSpellsOnly	ignored in XMage
 pass	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.nextSpellCastHasConvoke	
 pass	cards/abilities/other/GainAbilitiesTest.java	GainAbilitiesTest.onlyNextSpellCastHasConvoke	
@@ -1795,7 +1795,7 @@ pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testAr
 pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testArtifactWontBeDestroyed	
 pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testArtifactWillBeDestroyedAfterDeath	
 pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testSnowMana	
-known-issue	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testSnowMana2	Which lands pay a cost is chosen for the player (ran: cast "Search for Glory" is not legal for A at turn 1 postcombat_main; legal options: [pass])
+pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testSnowMana2	
 pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testSnowMana3	
 untranslated	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testTreasureMana	unsupported: activateManaAbility
 pass	cards/conditional/ManaWasSpentToCastTest.java	ManaWasSpentToCastTest.testTreasureMana2	
@@ -2278,7 +2278,7 @@ internals	cards/copy/CopySpellTest.java	CopySpellTest.test_SimpleCopy_Card	inter
 internals	cards/copy/CopySpellTest.java	CopySpellTest.test_SimpleCopy_SplitCard	internals: raw Java
 internals	cards/copy/CopySpellTest.java	CopySpellTest.test_SimpleCopy_AdventureCard	internals: raw Java
 internals	cards/copy/CopySpellTest.java	CopySpellTest.test_SimpleCopy_MDFC	internals: raw Java
-known-issue	cards/copy/CopySpellTest.java	CopySpellTest.copySpellWithKicker	Which lands pay a cost is chosen for the player (ran: cast "Double Major" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/copy/CopySpellTest.java	CopySpellTest.copySpellWithKicker	
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyNeverwinterHydra	uncovered card: Magus Lucea Kane; uncovered card: Neverwinter Hydra; unsupported: activateManaAbility; unsupported: setDieRollResult
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyHydradoodle	uncovered card: Hydradoodle; unsupported: setDieRollResult
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyApocalypseHydra	uncovered card: Magus Lucea Kane; unsupported: activateManaAbility
@@ -2642,7 +2642,7 @@ pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.Redu
 pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.AnimarSoulOfElementsTest	
 pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CanPlayWithReduction	
 pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CantPlayOnProtection	
-known-issue	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	Which lands pay a cost is chosen for the player (ran: cast "Engulfing Flames" is not legal for A; legal options: [pass])
+pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	
 pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse	
 internals	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Single	internals: raw Java; unsupported: addTargetAmount
 pass	cards/cost/modification/CostModificationTest.java	CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multiple	
@@ -3127,7 +3127,7 @@ internals	cards/mana/TappedForManaRelatedTest.java	TappedForManaRelatedTest.Test
 internals	cards/mana/TappedForManaRelatedTest.java	TappedForManaRelatedTest.TestViridianJoiner	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/TappedForManaRelatedTest.java	TappedForManaRelatedTest.TestPriestOfYawgmoth	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/TappedForManaRelatedTest.java	TappedForManaRelatedTest.TestParadiseMantle	internals: raw Java; internals: XMage mana options API
-pass	cards/mana/WaterbendTest.java	WaterbendTest.testJustMana	without prompts the engine doesn't show
+pass	cards/mana/WaterbendTest.java	WaterbendTest.testJustMana	
 pass	cards/mana/WaterbendTest.java	WaterbendTest.testNoMana	
 pass	cards/mana/WaterbendTest.java	WaterbendTest.testManaAndCreature	
 pass	cards/mana/WaterbendTest.java	WaterbendTest.testX	
@@ -3378,7 +3378,7 @@ untranslated	cards/replacement/RegenerateTest.java	RegenerateTest.test_Attached_
 pass	cards/replacement/SanctifierEnVecTest.java	SanctifierEnVecTest.testEntersBattlefieldAbility	
 pass	cards/replacement/SanctifierEnVecTest.java	SanctifierEnVecTest.testReplacementEffect	
 pass	cards/replacement/SanctifierEnVecTest.java	SanctifierEnVecTest.testEtbWithPaintersServant	
-known-issue	cards/replacement/SanctifierEnVecTest.java	SanctifierEnVecTest.testReplacementWithPaintersServant	Which lands pay a cost is chosen for the player (ran: cast "Lightning Bolt" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/replacement/SanctifierEnVecTest.java	SanctifierEnVecTest.testReplacementWithPaintersServant	
 pass	cards/replacement/ScorchingLavaTest.java	ScorchingLavaTest.testTargetGetExiled	
 pass	cards/replacement/ShieldCounterTest.java	ShieldCounterTest.testNoncombatDamage	
 pass	cards/replacement/ShieldCounterTest.java	ShieldCounterTest.testCombatDamage	
@@ -3576,11 +3576,11 @@ untranslated	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.te
 pass	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.test_AlternativeCostSourceAbility_OneCardMustNotAffectAnother	
 pass	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.test_AlternativeCostSourceAbility_PlayerAlternativeCostMustAffectAllCards	
 untranslated	cards/rules/AttachmentTest.java	AttachmentTest.testAttachNonAttachable	assertAttachedTo form
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionPreventsAttachment	Which lands pay a cost is chosen for the player (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionPreventsAttachment	
 untranslated	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionShedsAttachments	assertAttachedTo form
 pass	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTarget	
 pass	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalEquipmentTarget	
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	Which lands pay a cost is chosen for the player (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	
 untranslated	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalPlayerAuraTarget	assertAttachedTo form
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalCardAuraTarget	uncovered card: Spellweaver Volute; assertAttachedTo form
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testCurseFallsOffFromGainedProtection	uncovered card: Curse of Opulence
@@ -3648,7 +3648,7 @@ pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTri
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureAbility_Copy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquippedCreatureAbility_NoCopy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy	
-known-issue	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Llanowar Elves" on the battlefield are tapped)
+pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	
 untranslated	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_UnboundFlourishing_ManaAbilityWithX_TriggersWithoutCopy	unsupported: activateManaAbility; unsupported: checkStackObject
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_MagusLuceaKane_ManaAbilityWithX_UsesUpDelayedTrigger	uncovered card: Magus Lucea Kane; unsupported: activateManaAbility; unsupported: setChoiceAmount
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_CyclingTriggers_ManaPaidWhileCycling_OneTriggerEach	
@@ -4482,7 +4482,7 @@ pass	cards/single/emn/TamiyoFieldResearcherTest.java	TamiyoFieldResearcherTest.t
 pass	cards/single/emn/TamiyoFieldResearcherTest.java	TamiyoFieldResearcherTest.testFieldResearcherFirstAbilityTargetOpponentCreatures	
 pass	cards/single/emn/TreeOfPerditionTest.java	TreeOfPerditionTest.testTreeOfPerditionBouncedAndReplayed	
 pass	cards/single/emn/TreeOfPerditionTest.java	TreeOfPerditionTest.testTreeOfPerditionOnlyGainsToughnessEqualToLife	
-known-issue	cards/single/eoc/BalothPrimeTest.java	BalothPrimeTest.test_Simple	Which lands pay a cost is chosen for the player (ran: activating "Baloth Prime" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/single/eoc/BalothPrimeTest.java	BalothPrimeTest.test_Simple	
 pass	cards/single/eoc/TannukSteadfastSecondTest.java	TannukSteadfastSecondTest.testWarpSingleFaced	
 pass	cards/single/eoc/TannukSteadfastSecondTest.java	TannukSteadfastSecondTest.testWarpTransformingDoubleFaced	
 pass	cards/single/eoc/TannukSteadfastSecondTest.java	TannukSteadfastSecondTest.testWarpTransformingDoubleFacedCastFromExile	
@@ -4660,7 +4660,7 @@ pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.gra
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.cipherTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.cdaTest	
 untranslated	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOppsLand	activateAbility source: 0 match(es) for "{T}: Add {U}"
-known-issue	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOwnLand	Which lands pay a cost is chosen for the player (ran: life of A is 20, expected 18)
+pass	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOwnLand	
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.narcomoebaBaseCase	
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulBaseCase	
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWrathBaseCase	
@@ -4694,7 +4694,7 @@ pass	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_Calc
 internals	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_OwnCounts	internals: raw Java
 pass	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_OpponentDontCounts	
 pass	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_WaitStackResolvedWithBolts	
-known-issue	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_GetControlNotCounts	Which lands pay a cost is chosen for the player (ran: cast "Lightning Bolt" is not legal for B at turn 2 end; legal options: [pass])
+pass	cards/single/grn/ThousandYearStormTest.java	ThousandYearStormTest.test_GetControlNotCounts	
 pass	cards/single/grn/WandOfVertebraeTest.java	WandOfVertebraeTest.canChoosePreviouslyBuggedCard	
 pass	cards/single/gtc/DiluvianPrimordialTest.java	DiluvianPrimordialTest.test_MDFC	
 pass	cards/single/gtc/DiluvianPrimordialTest.java	DiluvianPrimordialTest.test_Split	
@@ -4719,9 +4719,9 @@ pass	cards/single/hob/BolgOfTheNorthTest.java	BolgOfTheNorthTest.decliningSacrif
 untranslated	cards/single/hob/BolgsCompanyTest.java	BolgsCompanyTest.test_ManaAbilityDoesNotUseTheStack	unsupported: activateManaAbility; unsupported: checkManaPool
 pass	cards/single/hob/BolgsCompanyTest.java	BolgsCompanyTest.test_PaysWhileCastingASpell	
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw	
-known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Llanowar Elves" on the battlefield are tapped)
+pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OnlyOnceEachTurn	
-known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Forest" on the battlefield are tapped)
+pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OpponentActivates_NoTrigger	
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_AbilityOfCreatureCardInHand_NoTrigger	
 untranslated	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_Flicker_ReturnNewObjects	unsupported: addCounters
@@ -5236,7 +5236,7 @@ pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast
 pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast2	
 pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolLeaves	
 pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolPanharmonicon	
-known-issue	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice	Two activations of Idol of Endurance allow only one spell (ran: "Glory Seeker" is not in A's graveyard (graveyard: nothing))
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice	
 pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice2	
 pass	cards/single/m21/SeeTheTruthTest.java	SeeTheTruthTest.castFromHand	
 untranslated	cards/single/m21/SeeTheTruthTest.java	SeeTheTruthTest.castFromGraveyard	activateAbility source: 0 match(es) for "Flashback"
@@ -5833,7 +5833,7 @@ pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimic
 untranslated	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureOnBattlefield_NoCopy	unknown name: becomes a copy
 untranslated	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureCardInGraveyard_NoCopy	unknown name: becomes a copy
 pass	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	without prompts the engine doesn't show
-known-issue	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	Teamwork's creatures are chosen for the player (ran: 0 of 1 "Agent Maria Hill" on the battlefield are untapped)
+pass	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	without prompts the engine doesn't show
 pass	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	
 pass	cards/single/ncc/AnheloTest.java	AnheloTest.testWorksForFirstOnly	
 pass	cards/single/ncc/AnheloTest.java	AnheloTest.testNonSorceryOrInstant	
@@ -6125,7 +6125,7 @@ uncovered	cards/single/rex/IndoraptorThePerfectHybridTests.java	IndoraptorThePer
 pass	cards/single/rix/AzorTheLawbringerTest.java	AzorTheLawbringerTest.test_EntersOnYourTurn_CantCastDuringOpponentsNextTurn	
 internals	cards/single/rix/AzorTheLawbringerTest.java	AzorTheLawbringerTest.test_EntersOnOpponentsTurn_CantCastDuringItsNextTurn	internals: card built in Java; activateAbility source: 0 match(es) for "target blink"
 pass	cards/single/rix/ReleaseToTheWindTest.java	ReleaseToTheWindTest.test_Exile_PermanentCard	
-known-issue	cards/single/rix/ReleaseToTheWindTest.java	ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard	Which lands pay a cost is chosen for the player (ran: cast "Release to the Wind" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/single/rix/ReleaseToTheWindTest.java	ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard	
 pass	cards/single/rix/SphinxsDecreeTest.java	SphinxsDecreeTest.test_CantCastDuringNextTurn	
 pass	cards/single/rix/SphinxsDecreeTest.java	SphinxsDecreeTest.test_NothingCastDuringNextTurn_LaterTurnFree	
 internals	cards/single/rix/VonasHungerTest.java	VonasHungerTest.test_NoAscend_Normal	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
@@ -6481,7 +6481,7 @@ pass	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testDoubl
 untranslated	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testLeavesBattlefieldWhenFirstAbilityInStack	unknown name: enters
 internals	cards/single/tor/RadiateTest.java	RadiateTest.test_Play_Manual	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/tor/RadiateTest.java	RadiateTest.test_Play_AI	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
-known-issue	cards/single/tor/RebornHeroTest.java	RebornHeroTest.test_ReturnUnderYourControl	Which lands pay a cost is chosen for the player (ran: copies of "Reborn Hero" in A's Battlefield is 0, expected 1)
+pass	cards/single/tor/RebornHeroTest.java	RebornHeroTest.test_ReturnUnderYourControl	
 untranslated	cards/single/tor/RebornHeroTest.java	RebornHeroTest.test_Return_NewObjectInGraveyard	unknown name: you may pay
 pass	cards/single/tor/SternJudgeTest.java	SternJudgeTest.testCounts	
 pass	cards/single/trc/USSDefiantMirrorMigrantTest.java	USSDefiantMirrorMigrantTest.test_PhaseOut	
@@ -6694,7 +6694,7 @@ multiplayer	cards/single/woe/AlelaCunningConquerorTest.java	AlelaCunningConquero
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.noCelebration	
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.celebrationItselfAndBear	
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.noCelebrationOnLand	
-known-issue	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.celebrationBearThenItself	Which lands pay a cost is chosen for the player (ran: cast "Ash, Party Crasher" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.celebrationBearThenItself	
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.celebrationDoubleBear	
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.celebrationRaiseTheAlarm	
 pass	cards/single/woe/AshPartyCrasherTest.java	AshPartyCrasherTest.noCelebrationOpponentRaiseTheAlarm	

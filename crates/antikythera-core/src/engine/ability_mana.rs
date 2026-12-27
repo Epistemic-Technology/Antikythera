@@ -58,8 +58,14 @@ const GENERIC_ONLY: Kinds = 1 << 6;
 
 /// Most activations of one ability the planner considers.
 const MAX_TIMES: u8 = 3;
-/// Most combinations of activations tried for one cost.
+/// Most combinations of activations tried for one cost. Where the counts
+/// have to be cut to stay within it, every activation at once is tried
+/// after them (`every_activation`).
 const MAX_COMBOS: usize = 256;
+/// Most kinds of activation combined, and most activations of one kind:
+/// few enough that the number of combinations can be computed.
+const MAX_KINDS: usize = 8;
+const MAX_OF_KIND: u8 = 15;
 /// With more symbols than this to pay, the matching first looks for an
 /// unassigned unit before moving assigned ones (`augment`).
 const MANY_SYMS: usize = 32;
@@ -198,10 +204,11 @@ impl CouldLand {
 }
 
 /// How the mana one activation adds relates.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Default, Eq, PartialEq, Debug)]
 enum Tie {
     /// Each mana's kind is its own ("Add {B}{R}", "Add one mana of any
     /// color").
+    #[default]
     Free,
     /// "Two mana of any one color": all the same color.
     Same,
@@ -354,6 +361,9 @@ impl GameState {
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
                     let other_colors = self.devotion_colors(p, id, ab, &m);
+                    if self.mana_trigger_sources > 0 {
+                        self.one_kind_boosts(p, &m, &mut out);
+                    }
                     out.push(m);
                     out.extend(other_colors);
                 }
@@ -443,6 +453,39 @@ impl GameState {
         out
     }
 
+    /// `m`, one mana of a choice of kinds that nothing `boost_outs` foresees
+    /// is added to, as the same activation for each kind something is added
+    /// to: under Caged Sun naming green, Karplusan Forest tapped for {G}
+    /// makes {G}{G}. The planner activates only one of them, as they share a
+    /// {T}.
+    #[cold]
+    #[inline(never)]
+    fn one_kind_boosts(&self, p: PlayerId, m: &AbilityMana, out: &mut Vec<AbilityMana>) {
+        let [own] = m.out.as_slice() else {
+            return;
+        };
+        if !m.tap
+            || m.boosted
+            || own.n != 1
+            || own.kinds.is_power_of_two()
+            || !self.mana_boosted(m.id)
+        {
+            return;
+        }
+        for bit in (0..6).map(|k| 1 << k).filter(|bit| own.kinds & bit != 0) {
+            let one = Run { kinds: bit, ..*own };
+            let Some((extra, tie)) = self.boost_outs(p, m.id, &[one]) else {
+                continue;
+            };
+            let mut made = m.clone();
+            made.out = smallvec::smallvec![one];
+            made.out.extend(extra);
+            made.tie = tie;
+            made.boosted = true;
+            out.push(made);
+        }
+    }
+
     /// Plain sources (`mana_sources`) whose mana triggered mana abilities
     /// add to (CR 605.1b: Wild Growth's {G} as the land is tapped), as
     /// activations making both: the planner may then count a land as two
@@ -470,12 +513,12 @@ impl GameState {
                 n: 1,
                 snow: false,
             };
-            let Some((extra, tie)) = self.boost_outs(p, *id, &[own]) else {
-                continue;
-            };
+            let extra = self.boost_outs(p, *id, &[own]);
+            let foreseen = extra.is_some();
+            let (extra, tie) = extra.unwrap_or_default();
             let mut made: Outs = smallvec::smallvec![own];
             made.extend(extra);
-            out.push(AbilityMana {
+            let tap = AbilityMana {
                 id: *id,
                 ability: BOOSTED_TAP,
                 cost: ManaRequirement::default(),
@@ -493,11 +536,16 @@ impl GameState {
                 times: 1,
                 out: made,
                 tie,
-                boosted: true,
+                boosted: foreseen,
                 own: 1,
                 ask_from: None,
                 weight: 1,
-            });
+            };
+            if foreseen {
+                out.push(tap);
+            } else {
+                self.one_kind_boosts(p, &tap, out);
+            }
         }
     }
 
@@ -931,8 +979,12 @@ impl GameState {
         if times > 1 {
             // Three times as much of that mana: of a permanent making
             // mana of known kinds, as much again of the same kinds.
+            // One mana of a choice of kinds: more of the kind chosen.
             if own.iter().any(|r| r.kinds.count_ones() != 1) {
-                return None;
+                if amount(own) != 1 || !triggers.is_empty() {
+                    return None;
+                }
+                tie = Tie::Same;
             }
             let snow = self.is_snow(tapped);
             for r in own {
@@ -941,12 +993,14 @@ impl GameState {
         }
         for b in triggers {
             // "Whenever you tap a land for {C}": only if it makes that
-            // kind (a permanent that may make others isn't foreseen).
+            // kind, whatever else it makes (Gruul Turf's {R}{G} for green).
+            // One that may make others is planned as each of its kinds
+            // (`one_kind_boosts`).
             if let Some(need) = b.made {
                 if all & need == 0 {
                     continue;
                 }
-                if all != need {
+                if !own.iter().any(|r| r.kinds & !need == 0) {
                     return None;
                 }
             }
@@ -1665,9 +1719,12 @@ impl GameState {
             && self.mana_trigger_sources > 0
             && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
         {
-            if tie != Tie::Free || extra_tie != Tie::Free {
+            // One mana and more of the kind chosen for it are tied; more
+            // than one can't be planned so.
+            if tie != Tie::Free || (extra_tie != Tie::Free && amount(&out) != 1) {
                 return None;
             }
+            tie = extra_tie;
             if out.iter().fold(0, |k, m| k | m.kinds).count_ones() > 1 {
                 ask_from = u8::try_from(out.len()).ok();
             }
@@ -1968,6 +2025,59 @@ impl GameState {
         }
         plan_with_abilities(sources, &base, &snow, pool, req, life, &abilities)
     }
+
+    /// `plan`, a payment of `req` that taps each of its permanents for one
+    /// mana, paid instead with fewer of the same permanents, counting the
+    /// mana triggered mana abilities and multipliers add (four Mountains
+    /// under Mana Flare make eight mana: two pay {3}{R}). `sources` is
+    /// what `plan` was made from. `None` if it takes them all.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn fewer_taps(
+        &self,
+        p: PlayerId,
+        plan: &[(ObjId, Mana)],
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> Option<AbilityPlan> {
+        let mut boosted = Vec::new();
+        self.boosted_taps(p, Barred::default(), &mut boosted);
+        // One whose extra mana depends on the kind it is tapped for is
+        // listed once for each (`one_kind_boosts`): counted as one mana.
+        let ids: SmallVec<[ObjId; 8]> = boosted.iter().map(|a| a.id).collect();
+        boosted.retain(|a| {
+            plan.iter().any(|(id, _)| *id == a.id)
+                && ids.iter().filter(|i| **i == a.id).count() == 1
+        });
+        if boosted.is_empty() {
+            return None;
+        }
+        // The last tapped (those with other uses, those sacrificed) are
+        // the first spared.
+        boosted.sort_by_key(|a| plan.iter().position(|(id, _)| *id == a.id));
+        let mut rest: Sources = sources
+            .iter()
+            .copied()
+            .filter(|(id, _)| {
+                plan.iter().any(|(t, _)| t == id) && boosted.iter().all(|a| a.id != *id)
+            })
+            .collect();
+        let pool = &self.player(p).mana_pool;
+        let mut acts: SmallVec<[&AbilityMana; 4]> = boosted.iter().collect();
+        // Permanents making one mana are spared before those making more.
+        while let Some((last, _)) = rest.last().copied() {
+            let fewer: Sources = rest.iter().copied().filter(|(id, _)| *id != last).collect();
+            let units = plain_units(&fewer, &fewer, &[]);
+            if match_payment(&units, pool, req, 0, &acts, false).is_none() {
+                break;
+            }
+            rest = fewer;
+        }
+        let units = plain_units(&rest, &rest, &[]);
+        acts.sort_by_key(|a| a.sac);
+        let best = fewest(&units, pool, req, 0, acts)?;
+        (best.taps.len() + best.acts.len() < plan.len()).then_some(best)
+    }
 }
 
 /// A unit of mana the matching may assign: from the pool, a plain
@@ -2020,16 +2130,13 @@ struct Kind<'a> {
     cap: u8,
 }
 
-#[allow(clippy::too_many_lines)] // setup, bound, combinations, search
-fn plan_with_abilities(
+/// `sources` as units the matching assigns, one for each permanent;
+/// `base` is what each makes by its own mana abilities.
+fn plain_units(
     sources: &[(ObjId, Mana)],
     base: &[(ObjId, Mana)],
     snow: &[ObjId],
-    pool: &ManaPool,
-    req: &ManaRequirement,
-    life: i32,
-    abilities: &[AbilityMana],
-) -> Option<AbilityPlan> {
+) -> SmallVec<[Plain; 16]> {
     let mut plain: SmallVec<[Plain; 16]> = SmallVec::new();
     for (id, m) in sources {
         match plain.iter_mut().find(|u| u.id == *id) {
@@ -2048,6 +2155,76 @@ fn plan_with_abilities(
             u.cost_kinds |= kinds_of(*m);
         }
     }
+    plain
+}
+
+/// A payment that starts from every activation that costs no mana and no
+/// life (each permanent used once), then gives up those it can do without,
+/// the dearest first. For boards with more activations than the
+/// combinations cover: ten Mountains under Mana Flare beside other
+/// sources of several mana.
+#[cold]
+fn every_activation(
+    plain: &[Plain],
+    pool: &ManaPool,
+    expansions: &[(ManaRequirement, u32)],
+    life: i32,
+    abilities: &[AbilityMana],
+) -> Option<AbilityPlan> {
+    let mut order: Vec<&AbilityMana> = abilities
+        .iter()
+        .filter(|a| a.cost.total() == 0 && a.life == 0 && a.times > 0)
+        .collect();
+    order.sort_by_key(|a| (std::cmp::Reverse(amount(&a.out)), a.weight));
+    let mut acts: SmallVec<[&AbilityMana; 4]> = SmallVec::new();
+    for a in order {
+        if acts.iter().any(|b| b.id == a.id) {
+            continue;
+        }
+        for _ in 0..a.times {
+            acts.push(a);
+        }
+    }
+    acts.sort_by_key(|a| (a.sac, a.weight));
+    expansions.iter().find_map(|(r, l)| {
+        if i64::from(*l) > i64::from(life) {
+            return None;
+        }
+        fewest(plain, pool, r, *l, acts.clone())
+    })
+}
+
+/// The payment `acts` and `plain` make, less every activation it can do
+/// without, the last first; `None` if all of them don't pay.
+fn fewest(
+    plain: &[Plain],
+    pool: &ManaPool,
+    req: &ManaRequirement,
+    life: u32,
+    mut acts: SmallVec<[&AbilityMana; 4]>,
+) -> Option<AbilityPlan> {
+    let mut best = match_payment(plain, pool, req, life, &acts, false)?;
+    for i in (0..acts.len()).rev() {
+        let gone = acts.remove(i);
+        match match_payment(plain, pool, req, life, &acts, false) {
+            Some(found) => best = found,
+            None => acts.insert(i, gone),
+        }
+    }
+    Some(best)
+}
+
+#[allow(clippy::too_many_lines)] // setup, bound, combinations, search
+fn plan_with_abilities(
+    sources: &[(ObjId, Mana)],
+    base: &[(ObjId, Mana)],
+    snow: &[ObjId],
+    pool: &ManaPool,
+    req: &ManaRequirement,
+    life: i32,
+    abilities: &[AbilityMana],
+) -> Option<AbilityPlan> {
+    let plain = plain_units(sources, base, snow);
     let mut kinds: Vec<Kind> = Vec::new();
     for a in abilities {
         match kinds.iter_mut().find(|k| {
@@ -2068,10 +2245,6 @@ fn plan_with_abilities(
         }
     }
     kinds.sort_by_key(|k| k.rep.weight);
-    kinds.truncate(8);
-    for k in &mut kinds {
-        k.cap = k.cap.min(4);
-    }
     // Not enough mana even with every activation's net gain.
     let need = req.colored.iter().sum::<u32>()
         + req.colorless
@@ -2090,6 +2263,12 @@ fn plan_with_abilities(
     if (pool.total() as usize) + plain.len() + gain < need as usize {
         return None;
     }
+    let mut cut = kinds.len() > MAX_KINDS;
+    kinds.truncate(MAX_KINDS);
+    for k in &mut kinds {
+        cut |= k.cap > MAX_OF_KIND;
+        k.cap = k.cap.min(MAX_OF_KIND);
+    }
     // Combinations of activation counts, cheapest first.
     let mut product: usize = kinds.iter().map(|k| usize::from(k.cap) + 1).product();
     while product > MAX_COMBOS {
@@ -2098,6 +2277,7 @@ fn plan_with_abilities(
         };
         product = product / (usize::from(k.cap) + 1) * usize::from(k.cap);
         k.cap -= 1;
+        cut = true;
     }
     let mut combos: Vec<SmallVec<[u8; 8]>> = vec![SmallVec::new()];
     for k in &kinds {
@@ -2138,9 +2318,13 @@ fn plan_with_abilities(
             }
         }
     }
-    // Nothing without it: one activation's mana may pay for another
+    // Nothing without it, and nothing with every activation where the
+    // combinations left some out: one activation's mana may pay for another
     // activated after it (CR 605.3a), a Signet's or a filter land's for
     // the next one.
+    if cut && let Some(plan) = every_activation(&plain, pool, &expansions, life, abilities) {
+        return Some(plan);
+    }
     if kinds.iter().all(|k| k.rep.cost.total() == 0) {
         return None;
     }

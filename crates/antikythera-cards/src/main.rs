@@ -289,9 +289,10 @@ fn skipped(text: &str, message: &str, verdict: Option<&(String, String)>) -> Str
 
 /// The verdicts on failing converted tests, by `Class.method`: `rules` (the
 /// test expects what the Comprehensive Rules do not; the note cites the
-/// rule), `engine` (our bug; the note names its KNOWN-ISSUES.md entry), or
+/// rule), `engine` (our bug; the note names its KNOWN-ISSUES.md entry),
 /// `prompt` (the test answers a question the engine doesn't ask; the note
-/// says why it needn't, see `without_prompts`).
+/// says why it needn't, see `without_prompts`), or `pay` (the test counts on
+/// how a cost is paid; the note says how, see `with_payment`).
 fn read_verdicts(
     path: &std::path::Path,
 ) -> anyhow::Result<std::collections::BTreeMap<String, (String, String)>> {
@@ -308,8 +309,8 @@ fn read_verdicts(
             anyhow::bail!("{}:{}: want test, verdict, note", path.display(), i + 1);
         };
         anyhow::ensure!(
-            matches!(verdict, "rules" | "engine" | "prompt"),
-            "{}:{}: verdict is `rules`, `engine` or `prompt`",
+            matches!(verdict, "rules" | "engine" | "prompt" | "pay"),
+            "{}:{}: verdict is `rules`, `engine`, `prompt` or `pay`",
             path.display(),
             i + 1
         );
@@ -385,6 +386,8 @@ enum Converted {
     Passes,
     /// Passes as this text, without the prompts the engine doesn't show.
     PassesUnprompted(String),
+    /// Passes as this text, with the payments its verdict writes out.
+    PassesPaid(String),
     /// Passes with `lenient targets`: that text.
     PassesLenient(String),
     /// Fails with this message.
@@ -415,6 +418,64 @@ fn with_lenient_targets(
             }));
             matches!(failure, Ok(None)).then_some(text)
         })
+}
+
+/// `text` with both players asked how costs are paid, as `XMage` asks.
+fn paid_by_hand(text: &str) -> Option<String> {
+    let mut lines: Vec<&str> = text.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("# from "))?;
+    lines.splice(at + 1..=at, ["  pay_by_hand A", "  pay_by_hand B"]);
+    Some(lines.join("\n") + "\n")
+}
+
+/// `text` with the payments a `pay` verdict's note writes out, `cast "X" =>
+/// "Forest", "Forest"` separated by `;`: each a `pay with` line after the
+/// first line that holds the part before `=>`. `None` if a part isn't there
+/// or the test still fails; queued answers left over are dropped, as for
+/// `prompt`.
+fn with_payment(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+    note: &str,
+) -> Option<String> {
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    for payment in note.split(';') {
+        let (action, how) = payment.split_once("=>")?;
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with("  turn ") && l.contains(action.trim()))?;
+        let (when, _) = lines[at].split_once(": ")?;
+        let line = format!("{when}: pay with {}", how.trim());
+        lines.insert(at + 1, line);
+    }
+    let paid = lines.join("\n") + "\n";
+    let parsed = antikythera_scenario::parse(&paid).ok()?;
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        parsed
+            .iter()
+            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+    }));
+    match failure {
+        Ok(None) => Some(paid),
+        _ => drop_prompts(pool, lines, false, 2),
+    }
+}
+
+/// `text` with payment by hand (`paid_by_hand`), if it passes so.
+fn with_payment_by_hand(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+) -> Option<String> {
+    let text = paid_by_hand(text)?;
+    let parsed = antikythera_scenario::parse(&text).ok()?;
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        parsed
+            .iter()
+            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+    }));
+    matches!(failure, Ok(None)).then_some(text)
 }
 
 /// `text` with the lands the test tapped by hand tapped so (the `# mana`
@@ -471,12 +532,16 @@ fn run_converted(
         };
         match verdicts.get(&format!("{}.{}", c.class, c.method)) {
             Some((v, note)) if v == "prompt" => without_prompts(pool, &c.text, note)
+                .or_else(|| without_prompts(pool, &paid_by_hand(&c.text)?, note))
                 .map_or(Converted::Fails(message), Converted::PassesUnprompted),
+            Some((v, note)) if v == "pay" => with_payment(pool, &c.text, note)
+                .map_or(Converted::Fails(message), Converted::PassesPaid),
             Some(_) => Converted::Fails(message),
             // XMage's test player aims what a test leaves open at the
             // opponent.
             None => with_lenient_targets(pool, &c.text)
                 .or_else(|| with_mana_taps(pool, &c.text))
+                .or_else(|| with_payment_by_hand(pool, &c.text))
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
@@ -1227,6 +1292,8 @@ fn run() -> Result<ExitCode> {
             // Tests passing without the prompts XMage alone shows.
             let mut unprompted: std::collections::BTreeSet<String> =
                 std::collections::BTreeSet::new();
+            // Tests passing with the payments their verdicts write out.
+            let mut paid: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
             let mut failing: Vec<(String, String)> = Vec::new();
             // (source, class, method) of each converted test that fails.
             let mut failed: std::collections::HashMap<(String, String, String), String> =
@@ -1244,6 +1311,11 @@ fn run() -> Result<ExitCode> {
                     Converted::PassesUnprompted(text) => {
                         passing += 1;
                         unprompted.insert(name);
+                        text
+                    }
+                    Converted::PassesPaid(text) => {
+                        passing += 1;
+                        paid.insert(name);
                         text
                     }
                     Converted::PassesLenient(text) => {
@@ -1361,7 +1433,11 @@ fn run() -> Result<ExitCode> {
             }
             let stale: Vec<&String> = verdicts
                 .keys()
-                .filter(|n| !unprompted.contains(*n) && !failing.iter().any(|(f, _)| f == *n))
+                .filter(|n| {
+                    !unprompted.contains(*n)
+                        && !paid.contains(*n)
+                        && !failing.iter().any(|(f, _)| f == *n)
+                })
                 .collect();
             if !stale.is_empty() {
                 println!();

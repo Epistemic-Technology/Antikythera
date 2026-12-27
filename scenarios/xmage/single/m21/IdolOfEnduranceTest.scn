@@ -83,7 +83,6 @@ scenario "IdolOfEnduranceTest.testIdolPanharmonicon" {
 }
 
 scenario "IdolOfEnduranceTest.testIdolTwice" {
-  skip "known issue: Two activations of Idol of Endurance allow only one spell (ran: 'Glory Seeker' is not in A's graveyard (graveyard: nothing))"
   # from cards/single/m21/IdolOfEnduranceTest.java
   battlefield A: 8 "Plains"
   battlefield A: "Voltaic Key"

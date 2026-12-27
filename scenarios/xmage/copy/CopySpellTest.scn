@@ -206,7 +206,6 @@ scenario "CopySpellTest.test_AllowsMultipleInstancesOfGainedTriggers" {
 }
 
 scenario "CopySpellTest.copySpellWithKicker" {
-  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Double Major' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/copy/CopySpellTest.java
   hand A: "Thieving Skydiver"
   hand A: "Double Major"
@@ -217,6 +216,7 @@ scenario "CopySpellTest.copySpellWithKicker" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Thieving Skydiver" any_cost targeting auto
+  turn 1 precombat_main A: pay with "Island", "Forest", "Forest"
   answer A: yes
   answer A: x 1
   turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Thieving Skydiver" in response to "Thieving Skydiver"

@@ -141,7 +141,6 @@ scenario "ThousandYearStormTest.test_WaitStackResolvedWithBolts" {
 }
 
 scenario "ThousandYearStormTest.test_GetControlNotCounts" {
-  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Lightning Bolt' is not legal for B at turn 2 end; legal options: [pass])"
   # from cards/single/grn/ThousandYearStormTest.java
   battlefield A: 5 "Mountain"
   hand A: 2 "Lightning Bolt"
@@ -158,6 +157,7 @@ scenario "ThousandYearStormTest.test_GetControlNotCounts" {
   answer A: no
   turn 2 end_combat B: check life B 11
   turn 2 postcombat_main B: cast "Lay Claim" any_cost targeting any "Thousand-Year Storm"
+  turn 2 postcombat_main B: pay with "Island", "Island", "Island", "Island", "Island", "Island", "Island"
   turn 2 end B: cast "Lightning Bolt" any_cost targeting player A
   turn 3 upkeep A: check life A 17
   turn 4 precombat_main B: cast "Lightning Bolt" any_cost targeting player A

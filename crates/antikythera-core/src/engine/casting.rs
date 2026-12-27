@@ -4,6 +4,7 @@
 
 use smallvec::SmallVec;
 
+mod by_hand;
 mod cost_parts;
 mod costs;
 mod grants;
@@ -16,7 +17,9 @@ mod ways;
 use super::replace::OwnWay;
 use costs::adjust_generic;
 pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
-use payment::{CrewWay, Held, LazySources, Spend, cost_pick_choice, without};
+use payment::{
+    CrewWay, Held, LazySources, Spend, cost_pick_choice, cost_spend, payment_plan_from, without,
+};
 pub(super) use permissions::FreeUse;
 pub(super) use resolution::{EffectCtx, Idle};
 pub(super) use targets::all_illegal;
@@ -1281,6 +1284,9 @@ impl GameState {
         // What a "can't" rule forbids (CR 101.2), last: each is one test
         // of a choice, the same for every way of listing it.
         self.retain_permitted(p, &mut options);
+        if self.pays_by_hand(p) {
+            self.tap_for_mana_options(p, &mut options);
+        }
         options.push(Choice::Pass);
         options
     }
@@ -9795,6 +9801,9 @@ impl GameState {
                 .filter(|held| pays(held))
                 .unwrap_or_default();
         }
+        if self.pays_by_hand(controller) {
+            held.leaving.extend(sacrifice.into_iter().chain(discard));
+        }
         let barred = held.barred(Some(sa.source));
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
@@ -9805,6 +9814,9 @@ impl GameState {
                 req.life_symbols = None;
             }
         }
+        if self.pay_asks != 0 {
+            self.paying = Some(obj);
+        }
         if let Some(want) = self.activation_spent_use(ab) {
             self.helped =
                 (ab.cost.waterbend || ab.cost.convoke).then(crate::mana::ManaPool::default);
@@ -9813,6 +9825,7 @@ impl GameState {
         } else {
             self.pay_from_barred(controller, &req, &sources, barred);
         }
+        self.paying = None;
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
@@ -10307,10 +10320,15 @@ impl GameState {
         let held = {
             let sources = self.spell_sources(spell);
             let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred(None));
-            let held = self.spell_held(spell, self.x_of(spell), (sacrifice, discard), &pays);
+            let mut held = self.spell_held(spell, self.x_of(spell), (sacrifice, discard), &pays);
             if !pays(&held) {
                 self.undo_cast(spell, false);
                 return;
+            }
+            // Mana abilities that give up another permanent, which only a
+            // player paying by hand uses, leave the chosen ones too.
+            if self.pays_by_hand(self.objects[spell].controller) {
+                held.leaving.extend(sacrifice.into_iter().chain(discard));
             }
             held
         };
@@ -10509,7 +10527,11 @@ impl GameState {
         } else {
             def.spent
         };
+        if self.pay_asks != 0 {
+            self.paying = Some(spell);
+        }
         self.pay_recorded(spell, caster, &req, &sources, want, barred);
+        self.paying = None;
         // Expend (CR 700.14): the mana spent to cast spells this turn: the
         // cost's mana symbols, less those paid with life (CR 107.4f) or by
         // what helped pay.
@@ -11013,7 +11035,12 @@ impl GameState {
         // Teamwork taps creatures with the costs.
         if self.objects[spell].cast.teamwork() {
             let n = def.teamwork;
-            if let Some(cs) = self.teamwork_tappers(caster, n) {
+            let tappers = if self.pays_by_hand(caster) {
+                self.teamwork_by_hand(caster, n)
+            } else {
+                self.teamwork_tappers(caster, n)
+            };
+            if let Some(cs) = tappers {
                 for c in cs {
                     if !self.objects[c].tapped {
                         self.tap(c);

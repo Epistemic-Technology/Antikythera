@@ -74,13 +74,16 @@ impl PyEngine {
 impl PyEngine {
     /// Start a game between two decks (deck names or lists of card names).
     #[new]
-    #[pyo3(signature = (deck_a, deck_b, seed = 0, logging = false, starting_life = 20))]
+    /// `pay_by_hand`: both players choose how costs are paid (`pay_mana`
+    /// decisions); `set_pay_by_hand` sets it for one.
+    #[pyo3(signature = (deck_a, deck_b, seed = 0, logging = false, starting_life = 20, pay_by_hand = false))]
     fn new(
         deck_a: &Bound<'_, PyAny>,
         deck_b: &Bound<'_, PyAny>,
         seed: u64,
         logging: bool,
         starting_life: i32,
+        pay_by_hand: bool,
     ) -> PyResult<Self> {
         let (d1, s1) = deck_and_sideboard(deck_a, seed)?;
         let (d2, s2) = deck_and_sideboard(deck_b, seed ^ 0x9e37_79b9)?;
@@ -92,8 +95,24 @@ impl PyEngine {
             sideboards: vec![s1, s2],
             starting_player: None,
         };
-        let engine = Engine::new(pool().clone(), &config);
+        let mut engine = Engine::new(pool().clone(), &config);
+        for p in 0..2 {
+            engine.set_pay_by_hand(PlayerId(p), pay_by_hand);
+        }
         Ok(PyEngine { engine, config })
+    }
+
+    /// Whether `player` (0 or 1) chooses which lands to tap, mana abilities
+    /// to activate and mana to spend for each cost, and may tap lands for
+    /// mana at priority. Set it before the first `step` of a game whose
+    /// record is to be replayed.
+    #[pyo3(signature = (player, on = true))]
+    fn set_pay_by_hand(&mut self, player: u8, on: bool) -> PyResult<()> {
+        if player > 1 {
+            return Err(PyValueError::new_err("player must be 0 or 1"));
+        }
+        self.engine.set_pay_by_hand(PlayerId(player), on);
+        Ok(())
     }
 
     /// Re-simulate a game record (JSON) to its last recorded action.

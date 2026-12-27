@@ -557,14 +557,21 @@ impl GameState {
             }
             return;
         }
+        // The effect may have happened twice for the same cards (Idol of
+        // Endurance untapped): each is a permission of its own, so one goes.
+        let mut ended: Vec<ObjId> = Vec::new();
         e.playable.retain(|pe| {
-            !(pe.player == p
-                && pe.source == src
-                && if mark {
-                    pe.own_ends == crate::state::ONE_OF
-                } else {
-                    pe.one_of == group
-                })
+            if pe.player != p || pe.source != src {
+                return true;
+            }
+            if mark {
+                return pe.own_ends != crate::state::ONE_OF;
+            }
+            if pe.one_of != group || (pe.card != id && ended.contains(&pe.card)) {
+                return true;
+            }
+            ended.push(pe.card);
+            false
         });
     }
 

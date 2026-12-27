@@ -89,6 +89,10 @@ pub struct MatchRecord {
     pub rules: DeckRules,
     pub limits: GameLimits,
     pub starting_life: i32,
+    /// The players asked how each cost is paid
+    /// (`MatchConfig::pay_by_hand`), by seat; absent if neither was.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_hand: Vec<u8>,
     pub seed: u64,
     /// The decks as registered, one per player.
     pub decks: [DeckNames; 2],
@@ -181,6 +185,7 @@ impl Match {
             rules: c.rules,
             limits: c.limits,
             starting_life: c.starting_life,
+            by_hand: (0..2).filter(|p| c.pay_by_hand[usize::from(*p)]).collect(),
             seed: c.seed,
             decks: c.decks.each_ref().map(|d| DeckNames {
                 main: names(&d.main),
@@ -285,6 +290,7 @@ impl MatchRecord {
             starting_life: self.starting_life,
             seed: self.seed,
             logging,
+            pay_by_hand: [self.by_hand.contains(&0), self.by_hand.contains(&1)],
         })
     }
 

@@ -1,0 +1,218 @@
+# Players choose how a cost is paid (CR 601.2g-h, 605.3a): `pay with`, `tap`.
+
+scenario "Restoration Angel is cast with the lands its player picks" {
+  # CR 601.2g: four Plains, not one Plains and three Mountains.
+  battlefield A: 4 "Plains", 3 "Mountain"
+  hand A: "Restoration Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Restoration Angel"
+  turn 1 A: pay with "Plains", "Plains", "Plains", "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Restoration Angel"
+  assert untapped_count "Mountain" 3
+}
+
+scenario "Hill Giant leaves two of Savage Ventmaw's red mana for Lightning Bolt" {
+  # {R}{R}{R}{G}{G}{G} floating: {3}{R} is paid with {R}{G}{G}{G}.
+  battlefield A: "Savage Ventmaw"
+  hand A: "Lightning Bolt", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Savage Ventmaw"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  turn 1 A: pay with pool red, pool green, pool green, pool green
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "a floating green pays the generic cost and red is kept" {
+  # CR 601.2h. {1}{R} from {R}{R}{G}: red for {R}, green for {1}; the other
+  # red casts Lightning Bolt.
+  battlefield A: 2 "Mountain", "Forest"
+  hand A: "Goblin Piker", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Mountain"
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: tap "Forest" for green
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: pay with pool green, pool red
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield A contains "Goblin Piker"
+}
+
+scenario "a land tapped for mana at priority makes Pooling Venom trigger" {
+  # CR 605.3a: a mana ability may be activated whenever its player has
+  # priority.
+  battlefield B: 1 "Swamp"
+  battlefield A: "Pooling Venom" on "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: tap "Swamp" for black
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "a tapped land can't be tapped for mana" {
+  # CR 602.5b: {T} can't be paid.
+  battlefield A: "Forest" tapped
+  start turn 1 A precombat_main
+  illegal turn 1 A: tap "Forest" for green
+  run_to turn 1 begin_combat
+  assert tapped "Forest"
+}
+
+scenario "a step that would leave the cost unpayable isn't offered" {
+  # {R}{G}: with the Taiga tapped for red, the Mountain can't pay {G}.
+  battlefield A: "Taiga", "Mountain"
+  hand A: "Rip-Clan Crasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rip-Clan Crasher"
+  illegal turn 1 A: pay with "Taiga" for red
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Rip-Clan Crasher"
+}
+
+scenario "convoke taps the creatures its player picks" {
+  # Siege Wurm {5}{G}{G} (CR 702.51a): the Forests are kept, but for two.
+  battlefield A: 7 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Siege Wurm"
+  turn 1 A: pay with "Hill Giant", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert untapped_count "Forest" 1
+}
+
+scenario "waterbend taps the permanents its player picks" {
+  # CR 701.67a: Flexible Waterbender's {3}.
+  battlefield A: "Flexible Waterbender", 3 "Island", "Grizzly Bears", "Sol Ring", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  turn 1 A: pay with "Grizzly Bears", "Hill Giant", "Island"
+  run_to turn 1 begin_combat
+  assert untapped_count "Island" 2
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Sol Ring"
+}
+
+scenario "Phyrexian Altar's mana pays while a spell is cast" {
+  # CR 601.2g, 605.3a: the altar is activated during the payment, though
+  # the land could pay.
+  battlefield A: "Phyrexian Altar", "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: pay with "Phyrexian Altar" for red sacrificing "Grizzly Bears", pool red
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert untapped "Mountain"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "the {3} of Doubling Cube is paid without the mana it is to double" {
+  # CR 605.3a: activated at priority, with {G} floating.
+  battlefield A: "Doubling Cube", "Sol Ring", "Mountain", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Forest"
+  turn 1 A: activate "Doubling Cube"
+  turn 1 A: pay with "Sol Ring" for colorless colorless, pool colorless, pool colorless, "Mountain"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "K'rrik's life turns a creature face up though the mana is there" {
+  # CR 601.2b's choice, for a special action (CR 116.2b): Silumgar
+  # Assassin's megamorph {2}{B}.
+  pay_by_hand A
+  battlefield A: "K'rrik, Son of Yawgmoth", 6 "Swamp"
+  hand A: "Silumgar Assassin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silumgar Assassin" face_down
+  turn 3 A: unmorph "Silumgar Assassin"
+  answer A: x 1
+  run_to turn 3 begin_combat
+  assert life A 18
+  assert untapped_count "Swamp" 4
+}
+
+scenario "Cavern of Souls' restricted mana waits in the pool" {
+  # CR 106.6: {W} for a Human spell pays for Glory Seeker, not for Raise
+  # the Alarm.
+  battlefield A: "Plains"
+  hand A: "Cavern of Souls", "Glory Seeker", "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 1 A: check can_cast "Raise the Alarm"
+  turn 1 A: tap "Cavern of Souls" for white
+  turn 1 A: check cannot_cast "Raise the Alarm"
+  turn 1 A: cast "Glory Seeker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glory Seeker"
+}
+
+scenario "Mana Flare's extra mana is offered with the tap" {
+  # Under Mana Flare a Mountain makes {R}{R}: one pays Goblin Piker.
+  battlefield A: "Mana Flare", 2 "Mountain", "Forest"
+  hand A: "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: pay with "Mountain" for red red, pool red
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Piker"
+  assert untapped_count "Mountain" 1
+  assert untapped "Forest"
+}
+
+scenario "Dismember's black is paid by the land its player picks" {
+  # Taiga and Badlands both pay {1}; one Phyrexian symbol is paid with
+  # Badlands' {B} (CR 107.4f).
+  battlefield A: "Badlands", "Taiga", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 1 targeting "Hill Giant"
+  turn 1 A: pay with "Badlands" for black, "Mountain"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert untapped "Taiga"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "teamwork taps the creatures its caster picks" {
+  # Teamwork 2: Hill Giant, though Grizzly Bears are enough.
+  pay_by_hand A
+  battlefield A: 3 "Swamp", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Cruel Alliance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cruel Alliance" teamwork targeting "Serra Angel"
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 begin_combat
+  assert exile B contains "Serra Angel"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "counters are taken from the creatures their player picks" {
+  # Novijen Sages: one from each, not two from the one with the most.
+  pay_by_hand A
+  battlefield A: "Novijen Sages" with 4 +1/+1, "Grizzly Bears" with 2 +1/+1, "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Novijen Sages"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 precombat_main A: choose "Novijen Sages"
+  run_to turn 1 begin_combat
+  assert pt "Novijen Sages" 3 3
+  assert pt "Grizzly Bears" 3 3
+}

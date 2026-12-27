@@ -405,6 +405,15 @@ fn shape(c: &Choice, s: &GameState) -> u64 {
             hash_object(h, s, *obj);
             door.hash(h);
         }
+        Choice::TapForMana { source, mana } => {
+            hash_object(h, s, *source);
+            mana.hash(h);
+        }
+        Choice::SpendMana { mana, restricted } => (mana, restricted).hash(h),
+        Choice::ActivateForMana(a) => {
+            hash_object(h, s, a.source);
+            (a.ability, a.made).hash(h);
+        }
         _ => {}
     }
     hasher.finish()

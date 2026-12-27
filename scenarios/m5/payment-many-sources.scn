@@ -1,0 +1,139 @@
+# How many lands a payment taps when they make more than one mana each (CR
+# 601.2g, 605.1b).
+
+scenario "Gauntlet of Power: two of them and five Mountains make fifteen mana" {
+  # Each Mountain: {R} plus one from each Gauntlet.
+  battlefield A: 5 "Mountain"
+  hand A: "Gauntlet of Power", "Gauntlet of Power", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gauntlet of Power"
+  turn 1 A: choose red
+  turn 3 A: cast "Gauntlet of Power"
+  turn 3 A: choose red
+  turn 5 A: cast "Blaze" x 14 targeting player B
+  run_to turn 5 begin_combat
+  assert life B 6
+}
+
+scenario "ten Mountains under Mana Flare make twenty mana" {
+  battlefield A: 10 "Mountain", "Mana Flare"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 19 targeting player B
+  run_to turn 1 end
+  assert life B 1
+}
+
+scenario "six Gruul Turfs make twelve mana" {
+  # No doubler at all.
+  battlefield A: 6 "Gruul Turf"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 11 targeting player B
+  run_to turn 1 end
+  assert life B 9
+}
+
+scenario "six Sol Rings make twelve mana" {
+  battlefield A: 6 "Sol Ring", "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 12 targeting player B
+  run_to turn 1 end
+  assert life B 8
+}
+
+scenario "Gauntlet of Power: a four-mana spell needs only two of the lands" {
+  # CR 601.2g: the player activates the mana abilities they choose.
+  battlefield A: 9 "Mountain"
+  hand A: "Gauntlet of Power", "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gauntlet of Power"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert untapped_count "Mountain" 2
+}
+
+scenario "Mana Reflection doubles a dual land's mana of the color chosen for it" {
+  # Two Taigas make {R}{R} and {G}{G}: enough for Bloodbraid Elf ({2}{R}{G}).
+  battlefield A: "Mana Reflection", 2 "Taiga"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+}
+
+scenario "Mana Reflection makes no two colors of one land" {
+  # One Taiga makes {R}{R} or {G}{G}, not {R}{G}.
+  battlefield A: "Mana Reflection", "Taiga"
+  hand A: "Burning-Tree Emissary", "Rip-Clan Crasher"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Rip-Clan Crasher"
+  turn 1 A: cast "Burning-Tree Emissary"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Burning-Tree Emissary"
+}
+
+scenario "Caged Sun naming green: Gruul Turf makes {R}{G}{G}" {
+  # CR 605.4a: the triggered mana ability adds {G} as the land is tapped.
+  battlefield A: 6 "Wastes", "Gruul Turf"
+  hand A: "Caged Sun", "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert pt "Centaur Courser" 4 4
+}
+
+scenario "Caged Sun naming green: a painland tapped for green makes two" {
+  battlefield A: 6 "Wastes", "Karplusan Forest"
+  hand A: "Caged Sun", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 19
+}
+
+scenario "Caged Sun naming green: a painland tapped for red makes one" {
+  battlefield A: 6 "Wastes", "Karplusan Forest"
+  hand A: "Caged Sun", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Caged Sun naming green: a dual land tapped for green makes two" {
+  battlefield A: 6 "Wastes", "Taiga"
+  hand A: "Caged Sun", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Forsaken Monument: a painland tapped for {C} makes two" {
+  battlefield A: "Forsaken Monument", "Karplusan Forest"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mind Stone"
+  assert life A 22
+}

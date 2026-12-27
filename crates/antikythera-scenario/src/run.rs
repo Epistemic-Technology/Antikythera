@@ -2,6 +2,8 @@
 //! actions fail loudly when they are not among the legal options; unscripted
 //! decisions pass or take the first option.
 
+mod pay;
+
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
@@ -338,6 +340,8 @@ struct Runner {
     /// The scripted division (`dividing 2, 1`) of the spell being cast
     /// (CR 601.2d).
     pending_division: Vec<u32>,
+    /// The `pay with` line being carried out.
+    paying: Option<pay::Paying>,
     /// Attackers still to be added in an incremental declaration.
     attack_queue: Option<Vec<ObjId>>,
     /// Scripted `at` targets for attackers (CR 508.1a).
@@ -519,6 +523,12 @@ impl Runner {
                 }
             }
         }
+        let mut engine = Engine::from_setup(pool.clone(), &setup);
+        for (i, asks) in pay::by_hand(pool, &actions).into_iter().enumerate() {
+            if asks || sc.setup.pay_by_hand[i] {
+                engine.set_pay_by_hand(PlayerId(u8::try_from(i).unwrap_or(0)), true);
+            }
+        }
         Ok(Runner {
             disagreements: Vec::new(),
             answers,
@@ -536,7 +546,7 @@ impl Runner {
                 turn: setup.turn_number,
                 step: setup.step,
             },
-            engine: Engine::from_setup(pool.clone(), &setup),
+            engine,
             fired: vec![false; actions.len()],
             held: std::collections::HashSet::new(),
             down_progress: None,
@@ -565,6 +575,7 @@ impl Runner {
             pending_way: None,
             pending_splice: Vec::new(),
             refused_splice: Vec::new(),
+            paying: None,
             attack_queue: None,
             attack_targets: Vec::new(),
             plain_attackers: Vec::new(),
@@ -1338,6 +1349,10 @@ impl Runner {
                 // a copy": the options are the things to pick and a
                 // refusal. `no` refuses; `yes` only says a pick follows.
                 Queued::YesNo(yes) => {
+                    // How a cost is paid is no yes or no.
+                    if matches!(d.kind, DecisionKind::PayMana { .. }) {
+                        break;
+                    }
                     // "How many times" (multikicker, replicate, Phyrexian
                     // mana paid with life): XMage asks once for each, so
                     // the answer is the run of `yes` before a `no`.
@@ -2009,7 +2024,11 @@ impl Runner {
                 self.you_may(d, pos, def)
             }
             DecisionKind::CastFromExile { card } => Ok(self.cast_from_exile(d, pos, card)),
-            DecisionKind::PriorityAction => self.priority_action(d, pos),
+            DecisionKind::PriorityAction => {
+                self.check_payment_done()?;
+                self.priority_action(d, pos)
+            }
+            DecisionKind::PayMana { .. } => self.choose_payment(d, pos),
             DecisionKind::ChooseTarget { spell, index } => {
                 // The next spell an effect casts as it finishes.
                 if index == 0
@@ -3415,7 +3434,11 @@ impl Runner {
                 respond_to.as_ref().is_none_or(|n| stack_names.contains(n))
                     && !self.someone_elses(of.unwrap_or(whose), source, true)
             }
-            Action::Play(_) | Action::Wait | Action::WaitOne | Action::Check(_) => true,
+            Action::Play(_)
+            | Action::Wait
+            | Action::WaitOne
+            | Action::Check(_)
+            | Action::Tap { .. } => true,
             // A card waiting in exile (suspend, rebound) is cast by its
             // trigger, not at priority.
             Action::Cast {
@@ -3459,6 +3482,29 @@ impl Runner {
                 return Ok(k);
             }
             let a = self.actions[i].clone();
+            if let Action::Tap { source, mana } = &a.action {
+                let found = self.tap_option(d, source, *mana);
+                self.fired[i] = true;
+                match found {
+                    None if a.illegal => continue,
+                    Some(k) if !a.illegal => return Ok(k),
+                    _ => {
+                        return fail(
+                            a.line,
+                            format!(
+                                "tapping \"{source}\" for mana {} for {}; legal options: {}",
+                                if a.illegal {
+                                    "was legal, but the scenario says it must not be,"
+                                } else {
+                                    "is not legal"
+                                },
+                                player_name(d.player),
+                                self.describe_options(d)
+                            ),
+                        );
+                    }
+                }
+            }
             // An `unlock` written before a check is made first: it waits for
             // an empty stack, as a sorcery-speed cast does below.
             if matches!(a.action, Action::Check(_))
@@ -4605,6 +4651,21 @@ impl Runner {
             } else {
                 self.queued[p].pop_front();
             }
+        }
+        // A land's own mana ability (`{T}: Add {G}`), which payment uses
+        // without its being offered as an activation.
+        // `illegal activate` is about its other abilities, and a permanent
+        // that has some waits for one (a sorcery-speed one, station).
+        if found.is_none()
+            && !a.illegal
+            && self.makes_only_mana(source)
+            && targets.is_empty()
+            && let Some(k) = self.tap_option(d, source, None)
+        {
+            if let Some(i) = self.actions.iter().position(|x| x.line == a.line) {
+                self.fired[i] = true;
+            }
+            return Ok(Some(k));
         }
         let stack_empty = self.state().stack.is_empty();
         // Lenient: XMage's tests name an ability by its text, whatever has
@@ -7020,6 +7081,9 @@ impl Runner {
             Choice::Done => "done".into(),
             Choice::Color(c) => format!("{c:?}").to_lowercase(),
             Choice::Colorless => "colorless".into(),
+            Choice::TapForMana { .. } | Choice::SpendMana { .. } | Choice::ActivateForMana(_) => {
+                c.describe(self.state())
+            }
             Choice::Subtype(s) => self.state().pool.subtype_name(*s).to_string(),
             Choice::Division(div) => format!("assign {}", self.describe_division(div)),
             Choice::Divide(parts) => format!(

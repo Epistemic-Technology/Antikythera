@@ -1,0 +1,62 @@
+# Paying by hand leaves what the other parts of the cost take (CR 118.3,
+# 119.4, 601.2h).
+
+scenario "Phyrexian Altar can't take the creature Village Rites sacrifices" {
+  battlefield A: "Swamp", "Bayou", "Phyrexian Altar", "Grizzly Bears"
+  hand A: "Village Rites"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Village Rites" sacrificing "Grizzly Bears"
+  illegal turn 1 A: pay with "Phyrexian Altar" for black sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Village Rites"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "Phyrexian Altar takes another creature than Village Rites" {
+  battlefield A: "Swamp", "Bayou", "Phyrexian Altar", "Grizzly Bears", "Hill Giant"
+  hand A: "Village Rites"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Village Rites" sacrificing "Grizzly Bears"
+  turn 1 A: pay with "Phyrexian Altar" for black sacrificing "Hill Giant", pool black
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert untapped "Swamp"
+  assert untapped "Bayou"
+}
+
+scenario "a second Mana Confluence would take life Toxic Deluge's X needs" {
+  # 4 life: one Confluence leaves the 3 that X takes.
+  life A 4
+  battlefield A: 2 "Mana Confluence", 2 "Swamp", "Bayou", "Platinum Angel"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 3
+  illegal turn 1 A: pay with "Mana Confluence" for black, "Mana Confluence" for black
+  run_to turn 1 postcombat_main
+  assert life A 0
+  assert untapped_count "Mana Confluence" 1
+}
+
+scenario "the Treasure sacrificed for bargain doesn't pay the mana" {
+  battlefield A: "Swamp", "Forest", "Mountain", "Treasure"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Treasure" targeting "Serra Angel"
+  illegal turn 1 A: pay with "Treasure" for black
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "improvise taps the artifacts its caster picks" {
+  # {3}{U}{U}: three Ornithopters and two of the Islands.
+  battlefield A: 5 "Island", 3 "Ornithopter"
+  hand A: "Reverse Engineer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse Engineer"
+  turn 1 A: pay with "Ornithopter", "Ornithopter", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Ornithopter" 3
+  assert untapped_count "Island" 3
+}

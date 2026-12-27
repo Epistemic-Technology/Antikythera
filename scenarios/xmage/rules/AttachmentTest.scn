@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AttachmentTest.testProtectionPreventsAttachment" {
-  skip "known issue: Which lands pay a cost is chosen for the player (ran: activating 'Codsworth, Handy Helper' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/rules/AttachmentTest.java
   battlefield A: "Codsworth, Handy Helper"
   battlefield A: "Candlestick"
@@ -13,9 +12,11 @@ scenario "AttachmentTest.testProtectionPreventsAttachment" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Candlestick" ability 2 targeting any "Codsworth, Handy Helper"
+  turn 1 precombat_main A: pay with "Island", "Island"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Agoraphobia" any_cost targeting any "Codsworth, Handy Helper"
+  turn 1 precombat_main A: pay with "Island", "Island"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Candlestick"
@@ -66,7 +67,6 @@ scenario "AttachmentTest.testDeniedMoveIllegalEquipmentTarget" {
 }
 
 scenario "AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType" {
-  skip "known issue: Which lands pay a cost is chosen for the player (ran: activating 'Codsworth, Handy Helper' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/rules/AttachmentTest.java
   battlefield A: "Codsworth, Handy Helper"
   battlefield A: 4 "Plains"
@@ -75,6 +75,7 @@ scenario "AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Captured by the Consulate" any_cost targeting any "Pia Nalaar"
+  turn 1 precombat_main A: pay with "Plains", "Plains", "Plains", "Plains"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Captured by the Consulate"

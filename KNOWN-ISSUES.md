@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 105 |
-| 3. The engine chooses for the player | 20 |
-| 4. Multiplayer only | 17 |
-| 5. Unconfirmed | 5 |
-| 6. Card-language traps | 159 |
+| 2. Wrong in a specific interaction | 107 |
+| 3. The engine chooses for the player | 13 |
+| 4. Multiplayer only | 18 |
+| 5. Unconfirmed | 4 |
+| 6. Card-language traps | 158 |
 | 7. Tools and performance | 62 |
 
 ## 1. Wrong in ordinary play
@@ -51,9 +51,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Two activations of Idol of Endurance allow only one spell.** Each
-  activation should let one creature spell be cast from among the exiled
-  cards; the second permission is lost. `IdolOfEnduranceTest.testIdolTwice`.
 - **Escape costs that exile by card type aren't kept apart from delve.** The
   cards one part exiles may be counted for the other (found by reading
   `engine/casting/held.rs`; no scenario).
@@ -160,13 +157,14 @@ touch the most played cards come first.
   multiplier: a Forest under Nyxbloom Ancient and Damping Sphere makes
   {G}{G}{G}, though the tripled event is a tap for three mana and should
   make {C} (CR 616.1e).
-- **A mana multiplier is foreseen by payment only when each mana the permanent
-  makes is of one known kind.** `Replaces::TappedForMana` (Nyxbloom Ancient,
-  Mana Reflection, Virtue of Strength). A dual land is tapped as one mana and
-  the extra goes into the pool afterwards, so a spell that needs the extra
-  can't be cast with it; an activated mana ability making one of several
-  kinds, tapped while paying, gets no extra; restricted mana from a `mana ...
-  only to` ability is multiplied, but only once the payment has been made.
+- **A mana multiplier isn't foreseen for some permanents that make several
+  kinds of mana.** `Replaces::TappedForMana` (Nyxbloom Ancient, Mana
+  Reflection, Virtue of Strength). A dual land's mana is multiplied in the
+  color chosen for it, but not where a triggered mana ability adds to it as
+  well: it is then tapped as one mana and the extra goes into the pool
+  afterwards, so a spell that needs the extra can't be cast with it.
+  Restricted mana from a `mana ... only to` ability is multiplied, but only
+  once the payment has been made.
 - **Mana from a triggered mana ability isn't foreseen where the permanent's
   own mana can't pay.** With Mirari's Wake and an Unclaimed Territory naming
   Elf as the only land, Lightning Bolt isn't offered, though the land could be
@@ -231,11 +229,6 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
-- **K'rrik's life pays for a special action only when the mana falls short.**
-  Turning a permanent face up, suspending, plotting and unlocking take 2 life
-  for a {B} (`special_cost`), but the player isn't asked: with the mana there,
-  it is spent (CR 601.2b's choice, asked for spells and activations by
-  `PhyrexianLife`).
 - **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
   deals 2 damage to that player unless they pay {2}`, "they" is taken as the
   clause's subject, the enchantment (CR 118.12a). `unless that player pays
@@ -658,18 +651,6 @@ hand first.
   static permission or for a granted alternative cost, but not for a granted
   cost that takes a permanent itself (web-slinging, emerge), nor by paying
   life from the top of the library (Bolas's Citadel) (`offering_options`).
-- **Teamwork's creatures are chosen for the player.** A spell cast using
-  teamwork taps the least powerful untapped creature that is enough alone,
-  else the most powerful first, creatures that make mana last
-  (`teamwork_tappers` in state.rs); the player chooses which creatures to
-  tap as the cost is paid (CR 601.2b, 601.2h). Go Nuts! with Agent Maria
-  Hill, Silvercoat Lion and Grizzly Bears: she is tapped (and her "tapped
-  for teamwork" ability triggers) where the two others would do.
-- **Which creatures convoke taps is chosen for the player.** Payment taps
-  creatures for a spell with convoke as it plans the mana; the player isn't
-  asked which creatures to tap, or whether to tap any (CR 702.51a, 601.2h).
-  With Hoarding Broodlord giving two spells convoke, the first is paid with
-  the creature the player meant to keep for the second.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -678,33 +659,14 @@ hand first.
 
 ### Mana and payment
 
-- **"Remove counters from among creatures you control" picks the creatures.**
-  Novijen Sages takes its two +1/+1 counters from the creature with the most
-  (`counters_among` in state.rs); the player chooses (CR 602.2b). Nine
-  cards have such a cost. A fix asks as the cost is paid, as "remove a +1/+1
-  counter from a creature you control" does (`choose_cost_picks`).
-- **Which lands pay a cost is chosen for the player.** A plain mana ability
-  (`{T}: Add {W}`) isn't offered to activate by hand, and payment taps the
-  lands it picks: Restoration Angel is cast with a Plains and three Mountains
-  where four Plains could pay, and {2}{U} taps three Islands, leaving none
-  for a blue spell cast in response. The player chooses which mana abilities
-  to activate (CR 601.2g, 605.3a). Nor can a land be tapped for its own
-  sake: Pooling Venom's land can't be tapped to make its controller lose
-  life. Only an attack or block tax asks which lands.
-- **Which mana already in the pool pays a generic cost is chosen for the
-  player.** It is spent in a fixed order, colorless, then white, blue, black,
-  red, green (`ManaPool::payment_plan`, mana.rs): with Savage Ventmaw's
-  {R}{R}{R}{G}{G}{G} floating, Hill Giant takes all three red and a green,
-  and Lightning Bolt can't follow, though {R}{G}{G}{G} would have left it
-  {R}{R}. The player chooses which mana pays (CR 601.2g-h). It meets every
-  card that floats mana of several colors. A fix could ask when the mana
-  left over would differ.
-- **Payment never uses a mana ability that sacrifices another permanent.**
-  With Ashnod's Altar or Phyrexian Altar, a spell that needs its mana isn't
-  offered; the altar must be activated first, at priority (CR 601.2g,
-  605.3a). So Colossal Rattlewurm can't be cast with flash while the player's
-  last Desert is sacrificed for its mana, which its ruling allows: once the
-  Desert is gone, so is the flash.
+- **A spell that only an altar can pay for isn't offered.** What may be cast
+  is judged without the mana abilities that sacrifice another permanent
+  (Ashnod's Altar, Phyrexian Altar): where the mana falls short without them,
+  the altar must be activated first, at priority (CR 601.2g, 605.3a). So
+  Colossal Rattlewurm can't be cast with flash while the player's last Desert
+  is sacrificed for its mana, which its ruling allows: once the Desert is
+  gone, so is the flash. A player who pays by hand may use an altar for a
+  spell that could be paid otherwise.
 - **Delve doesn't pay for X where only one color of mana may be spent on it.**
   Consume Spirit's "Spend only black mana on X" makes X that many black
   symbols (`add_chosen_costs`), so a card exiled for delve (Teval, Arbiter of
@@ -719,16 +681,6 @@ hand first.
   With both in the cost of a compleated card (Vraska, Betrayal's Sting) the
   one question is how many are paid with life, and K'rrik's {B} is taken to
   be paid with it before the {B/P}, which leaves the most loyalty.
-- **Waterbend's payment is chosen for the player.** Flexible Waterbender's
-  {3} taps three lands though artifacts and creatures could be tapped
-  instead (CR 701.67); the player isn't asked which.
-- **A payment that activates other mana abilities doesn't seek the mana that
-  makes the spell uncounterable.** The caster is asked whether Cavern of
-  Souls' restricted mana pays (`Flow::ChoosingUncounterable`), and a plain
-  payment then spends it (`prefer_uncounterable`); but a payment that has to
-  activate other mana abilities (the ability planner, `ability_plan`)
-  doesn't make the swap, so there the spell is uncounterable only if that
-  plan happened to tap the Cavern for colored mana.
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
@@ -743,9 +695,10 @@ hand first.
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
-- **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
-  Titans' Nest's graveyard ability aren't used during payment; a player must
-  activate them first.
+- **Payment never activates Doubling Cube or Titans' Nest.** A spell that
+  needs the mana of Doubling Cube or of Titans' Nest's graveyard ability isn't
+  offered; the player must activate them first (paying by hand, they may do
+  so for a spell that could be paid otherwise).
 - **Payment never activates a mana ability of a card in a graveyard.** With
   a Mountain and Jack-o'-Lantern ("{1}, Exile this card from your graveyard:
   Add one mana of any color.", the only card with one) in the graveyard,
@@ -762,12 +715,6 @@ hand first.
   that artifact token produced" is not counted for a permanent whose mana
   ability makes restricted mana (a Powerstone token): a cast that needs the
   extra mana is not offered, though tapping by hand works.
-- **A mana ability's Phyrexian symbols are paid without asking.** The player
-  should choose mana or life (an activated ability that isn't a mana ability
-  asks, `Flow::ChoosingPhyrexian`; `finish_activation` skips mana
-  abilities). No card has such a mana ability: none of the Oracle texts in
-  `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
-  Add", so nothing can test or meet this.
 
 
 ### Replacement and prevention

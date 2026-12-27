@@ -1,12 +1,14 @@
 //! Line-oriented parser for scenario files.
 
 use antikythera_core::ids::PlayerId;
+use antikythera_core::mana::{Color, Mana};
 use antikythera_core::turn::Step;
 use thiserror::Error;
 
 use crate::ast::{
-    Action, Assertion, CardSpec, ObjRef, Pick, Position, Queued, RunTarget, Scenario,
-    ScriptedAction, SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name, zone_by_name,
+    Action, Assertion, CardSpec, ObjRef, PaySource, PayStep, Pick, Position, Queued, RunTarget,
+    Scenario, ScriptedAction, SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name,
+    zone_by_name,
 };
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -198,6 +200,53 @@ impl Line {
             Some(t) => self.fail(format!("expected a quoted card name, found {t}")),
             None => self.fail("expected a quoted card name, found end of line"),
         }
+    }
+
+    /// `green`, `colorless`: one kind of mana.
+    fn mana_kind(&mut self) -> Result<Mana, ParseError> {
+        let word = self.ident()?;
+        match mana_word(&word) {
+            Some(m) => Ok(m),
+            None => self.fail(format!("expected a color or `colorless`, found `{word}`")),
+        }
+    }
+
+    /// A step of a `pay with` line.
+    fn pay_step(&mut self) -> Result<PayStep, ParseError> {
+        if self.peek_ident("pool") {
+            self.pos += 1;
+            let restricted = self.peek_ident("restricted");
+            if restricted {
+                self.pos += 1;
+            }
+            return Ok(PayStep {
+                source: PaySource::Pool { restricted },
+                mana: vec![self.mana_kind()?],
+                giving: None,
+            });
+        }
+        let source = PaySource::Permanent(self.string()?);
+        let mut mana = Vec::new();
+        if self.peek_ident("for") {
+            self.pos += 1;
+            mana.push(self.mana_kind()?);
+            while let Some(Tok::Ident(w)) = self.peek()
+                && let Some(m) = mana_word(w)
+            {
+                self.pos += 1;
+                mana.push(m);
+            }
+        }
+        let mut giving = None;
+        if self.peek_ident("sacrificing") || self.peek_ident("discarding") {
+            self.pos += 1;
+            giving = Some(self.string()?);
+        }
+        Ok(PayStep {
+            source,
+            mana,
+            giving,
+        })
     }
 
     fn number(&mut self) -> Result<i64, ParseError> {
@@ -481,6 +530,10 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             line.keyword("hand")?;
             sc.setup.opening_hand = true;
         }
+        "pay_by_hand" => {
+            let p = line.player()?;
+            sc.setup.pay_by_hand[p.index()] = true;
+        }
         "lenient" => {
             if line.peek_ident("targets") {
                 line.next();
@@ -664,6 +717,19 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
         other => return line.fail(format!("unknown statement `{other}`")),
     }
     Ok(())
+}
+
+/// The mana a color word names.
+fn mana_word(word: &str) -> Option<Mana> {
+    Some(match word {
+        "white" => Mana::Colored(Color::White),
+        "blue" => Mana::Colored(Color::Blue),
+        "black" => Mana::Colored(Color::Black),
+        "red" => Mana::Colored(Color::Red),
+        "green" => Mana::Colored(Color::Green),
+        "colorless" => Mana::Colorless,
+        _ => return None,
+    })
 }
 
 /// After `turn`: `N [step] P: action`.
@@ -1230,6 +1296,29 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 line.ident()?
             };
             (Action::Choose(what), None)
+        }
+        "pay" => {
+            line.keyword("with")?;
+            let mut steps = Vec::new();
+            loop {
+                steps.push(line.pay_step()?);
+                if line.peek() == Some(&Tok::Comma) {
+                    line.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            (Action::Pay(steps), None)
+        }
+        "tap" => {
+            let source = line.string()?;
+            let mana = if line.peek_ident("for") {
+                line.pos += 1;
+                Some(line.mana_kind()?)
+            } else {
+                None
+            };
+            (Action::Tap { source, mana }, Some(Step::PrecombatMain))
         }
         "copy" => {
             if line.peek_ident("nothing") {

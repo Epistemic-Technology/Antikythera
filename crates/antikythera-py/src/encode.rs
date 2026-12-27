@@ -73,6 +73,8 @@ pub const fn decision_kind_index(k: DecisionKind) -> usize {
         | DecisionKind::Replicate { .. }
         | DecisionKind::Multikicker { .. }
         | DecisionKind::PhyrexianLife { .. }
+        // How a cost is paid, asked only of players who pay by hand.
+        | DecisionKind::PayMana { .. }
         // And a loop's repetitions.
         | DecisionKind::LoopCount
         | DecisionKind::LoopResponse { .. } => 14,
@@ -159,6 +161,14 @@ pub fn decision_kind_name(k: DecisionKind) -> &'static str {
     DECISION_KIND_NAMES[decision_kind_index(k)]
 }
 
+/// A kind of mana as a number: a color's index, 5 for colorless.
+fn mana_kind(m: antikythera_core::mana::Mana) -> f32 {
+    match m {
+        antikythera_core::mana::Mana::Colored(c) => f32::from(c as u8),
+        _ => 5.0,
+    }
+}
+
 pub const fn choice_kind_index(c: &Choice) -> usize {
     match c {
         Choice::Keep => 0,
@@ -177,7 +187,8 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         Choice::Discard { .. } => 13,
         Choice::Trigger(_) => 14,
         Choice::Replacement { .. } => 15,
-        Choice::Activate { .. } => 16,
+        // Mana abilities for players who pay by hand included.
+        Choice::Activate { .. } | Choice::TapForMana { .. } | Choice::ActivateForMana(_) => 16,
         Choice::KeepLegend { .. } => 17,
         Choice::Mode(_) => 18,
         Choice::Accept => 19,
@@ -191,7 +202,8 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         Choice::ScryBottom(_) | Choice::Order(_) => 26,
         Choice::SurveilGraveyard(_) => 27,
         // Colorless mana shares the colors' slot.
-        Choice::Color(_) | Choice::Colorless => 28,
+        // And mana spent from the pool.
+        Choice::Color(_) | Choice::Colorless | Choice::SpendMana { .. } => 28,
         Choice::CastFace { .. } => 29,
         Choice::CastFaceDown(_) => 30,
         Choice::TurnFaceUp(_) => 31,
@@ -534,6 +546,19 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             Choice::X(x) => (-1.0, -1.0, 0.0, *x as f32, *x as f32),
             Choice::Color(c) => (-1.0, -1.0, 0.0, f32::from(*c as u8), 0.0),
             Choice::Colorless => (-1.0, -1.0, 0.0, 5.0, 0.0),
+            // `count`: the kind of mana, as for a color; how much, for an
+            // activation.
+            Choice::TapForMana { source, mana } => {
+                (card_id(state, *source), -1.0, 0.0, mana_kind(*mana), 0.0)
+            }
+            Choice::SpendMana { mana, .. } => (-1.0, -1.0, 0.0, mana_kind(*mana), 0.0),
+            Choice::ActivateForMana(a) => (
+                card_id(state, a.source),
+                a.given.map_or(-1.0, |g| card_id(state, g)),
+                0.0,
+                a.made.iter().map(|n| f32::from(*n)).sum(),
+                0.0,
+            ),
             Choice::Subtype(t) => (-1.0, -1.0, 0.0, f32::from(t.0), 0.0),
             // (One for a given alternative cost, of the card's own faces.)
             Choice::CastFaceAlt { card, face } if *face >= GRANTED_PROTOTYPED => {

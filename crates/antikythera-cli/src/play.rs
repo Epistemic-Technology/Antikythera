@@ -27,6 +27,7 @@ pub fn run(
     seed: u64,
     record: Option<&Path>,
     matches: &crate::MatchArgs,
+    by_hand: bool,
 ) -> Result<()> {
     let pool = Arc::new(builtin_pool());
     let load = |name: &str, seed: u64| {
@@ -51,6 +52,7 @@ pub fn run(
     });
     let json = if let Some(mut config) = matches.config(lists, seed) {
         config.logging = true;
+        config.pay_by_hand[HUMAN.index()] = by_hand;
         let mut m = Match::new(pool.clone(), config)?;
         table.play_match(&mut m)?;
         let mut rec = m.record();
@@ -67,6 +69,7 @@ pub fn run(
             starting_player: None,
         };
         let mut engine = Engine::new(pool.clone(), &config);
+        engine.set_pay_by_hand(HUMAN, by_hand);
         table.play_game(&mut engine)?;
         let mut rec = GameRecord::from_engine(&engine, &pool, &config);
         rec.meta = labels;

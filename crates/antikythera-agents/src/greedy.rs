@@ -364,6 +364,8 @@ impl GreedyAgent {
             | DecisionKind::ChooseAdditionalCost { .. }
             // Phyrexian symbols paid with mana where it can.
             | DecisionKind::PhyrexianLife { .. }
+            // The engine pays the rest.
+            | DecisionKind::PayMana { .. }
             | DecisionKind::PutFromHand
             // Whatever a player would respond with, they had their chance.
             | DecisionKind::LoopResponse { .. }

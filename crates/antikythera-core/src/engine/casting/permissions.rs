@@ -552,6 +552,7 @@ impl GameState {
                     | Choice::IgnoreSearchBan(_)
                     | Choice::Foretell(_)
                     | Choice::Plot(_)
+                    | Choice::TapForMana { .. }
                     | Choice::Pass
             )
         {
