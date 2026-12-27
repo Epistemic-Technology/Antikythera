@@ -9465,15 +9465,16 @@ impl GameState {
         // The first copy effect's exceptions, then those of the copy of
         // that copy (CR 707.3).
         let all: SmallVec<[CardRef; 2]> = self.excepts(except).collect();
+        let has_pt = self.pool.get(def).power.is_some();
         for x in all.into_iter().rev() {
-            self.add_except(&mut c, x);
+            self.add_except(&mut c, x, has_pt);
         }
         c
     }
 
     /// `c` with the copy exceptions of `except`'s own definition (CR
-    /// 707.9b).
-    fn add_except(&self, c: &mut Characteristics, except: CardRef) {
+    /// 707.9b); `sized`: what is copied has a printed power and toughness.
+    fn add_except(&self, c: &mut Characteristics, except: CardRef, sized: bool) {
         let xd = self.pool.get(except);
         // "except his name is Absorbing Man" (CR 707.9b): the copying
         // card's name.
@@ -9550,7 +9551,16 @@ impl GameState {
             let own_pt = ce
                 .own_pt
                 .then(|| (xd.power.unwrap_or(0), xd.toughness.unwrap_or(0)));
-            if let Some((p, t)) = ce.pt.or(own_pt) {
+            // A copy that is neither a creature nor a card with a printed
+            // power and toughness (a Vehicle) has none for the exception to
+            // set, though something else makes it a creature (the rulings
+            // of Quicksilver Gargantuan and Mindlink Mech, copying an
+            // animated land).
+            if let Some((p, t)) = ce
+                .pt
+                .or(own_pt)
+                .filter(|_| sized || c.types.contains(crate::card::CardType::Creature))
+            {
                 c.power = i16::try_from(p).unwrap_or(0);
                 c.toughness = i16::try_from(t).unwrap_or(0);
                 // CR 707.9d: an ability that defines the power and

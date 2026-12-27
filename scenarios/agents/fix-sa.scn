@@ -96,3 +96,27 @@ scenario "Tazri, Stalwart Survivor: under two of them any creature can be tapped
   run_to turn 1 end
   assert tapped "Hill Giant"
 }
+
+# Ruling: crewed by a permanent not normally a creature or Vehicle, it
+# becomes a 0/0 artifact creature.
+scenario "Mindlink Mech: crewed by an animated Treetop Village" {
+  battlefield A: "Mindlink Mech", "Treetop Village", 2 "Forest"
+  turn 1 A: activate "Treetop Village"
+  turn 1 A: wait
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 end
+  assert graveyard A contains "Mindlink Mech"
+  assert battlefield A contains 1 "Treetop Village"
+}
+
+# The same ruling: a Vehicle has a power and toughness to set.
+scenario "Mindlink Mech: crewed by a crewed Vehicle it is 4/3" {
+  battlefield A: "Mindlink Mech", "Smuggler's Copter", "Memnite"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Smuggler's Copter"
+  assert pt oldest "Smuggler's Copter" 4 3
+  assert is oldest "Smuggler's Copter" creature
+}
