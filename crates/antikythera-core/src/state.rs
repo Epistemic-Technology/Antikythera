@@ -658,7 +658,8 @@ impl GameState {
 /// clones every object; the derived `Clone` cloned the two small vectors
 /// element by element, out of line, at 180 instructions an object.
 impl Clone for GameObject {
-    #[inline]
+    #[allow(clippy::inline_always)] // measured: out of line costs a copied state a memcpy an object
+    #[inline(always)]
     fn clone(&self) -> Self {
         // Most objects (a library's cards) have neither targets nor
         // counters: `from_slice` copies even an empty slice with a call
