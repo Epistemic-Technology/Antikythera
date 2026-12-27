@@ -1145,19 +1145,6 @@ impl GameState {
             } else {
                 o.owner
             };
-            // CR 303.4g: an Aura that can't legally enchant the
-            // host stays where it is.
-            if let Some(h) = host
-                && !match self.pool.get(o.def).enchant() {
-                    Some(spec) => self.could_enchant(id, spec, h, controller),
-                    None => self.is_legal_attachment(TargetSpec::Creature, h),
-                }
-            {
-                continue;
-            }
-            if hostless && self.pool.get(o.def).enchant().is_some() {
-                continue;
-            }
             // CR 712.14a: "return it to the battlefield
             // transformed": a double-faced card, modal or not, enters
             // back face up; any other card stays where it is.
@@ -1180,7 +1167,19 @@ impl GameState {
                 }
                 self.objects[id].def = back;
             }
-            if !self.objects.contains_key(id) {
+            // CR 303.4g: an Aura that can't legally enchant the host stays
+            // where it is; one returned transformed is judged by its back
+            // face (Strangling Grasp).
+            let enchant = self.pool.get(self.objects[id].def).enchant();
+            let stays = match (host, enchant) {
+                (Some(h), Some(spec)) => !self.could_enchant(id, spec, h, controller),
+                (Some(h), None) => !self.is_legal_attachment(TargetSpec::Creature, h),
+                (None, spec) => hostless && spec.is_some(),
+            };
+            if stays {
+                if *transformed {
+                    self.front_face_again(id, was);
+                }
                 continue;
             }
             // "If it enters as a creature" (Teferi's Time Twist):
@@ -1228,10 +1227,7 @@ impl GameState {
             // back face or flipped half is only a permanent's (CR 710.2,
             // 712.8a).
             if *transformed && new == id {
-                if self.objects.contains_key(id) {
-                    self.objects[id].def = was;
-                }
-                self.face_statuses.retain(|s| s.obj != id);
+                self.front_face_again(id, was);
             }
             let player = host_player.filter(|_| {
                 self.objects
@@ -1265,6 +1261,15 @@ impl GameState {
     /// `Effect::FlickerWith`.
     pub(in crate::engine::casting) fn flicker_with_effect(
         &mut self,
+    /// The card `id`, turned to its back face or flipped half to enter that
+    /// way, didn't: it is `was` again.
+    fn front_face_again(&mut self, id: ObjId, was: crate::card::CardRef) {
+        if let Some(o) = self.objects.get_mut(id) {
+            o.def = was;
+        }
+        self.face_statuses.retain(|s| s.obj != id);
+    }
+
         ctx: &mut EffectCtx,
         also: &ObjFilter,
     ) {
