@@ -1612,9 +1612,10 @@ impl GameState {
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
                 && old.alt == AltCast::AltCost
-                && self.pool.get(def).blitz
+                && self.pool.get(old.card).blitz
             {
-                // CR 702.152a: cast for its blitz cost.
+                // CR 702.152a: cast for its blitz cost, whatever it enters
+                // as a copy of.
                 AltCast::Blitz
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
@@ -1973,7 +1974,7 @@ impl GameState {
             && old.zone == Zone::Stack
             && (matches!(old.alt, AltCast::Dash | AltCast::Warp)
                 || cleanup
-                || old.alt == AltCast::AltCost && self.pool.get(def).blitz)
+                || old.alt == AltCast::AltCost && self.pool.get(old.card).blitz)
         {
             // CR 702.185a: a warped permanent is exiled at the next end
             // step.
@@ -1986,8 +1987,11 @@ impl GameState {
             } else {
                 crate::card::Builtin::DashReturn
             });
+            // CR 603.7d, 608.3g: its controller is the spell's, though the
+            // permanent entered under another player's control (Gather
+            // Specimens): that player can't sacrifice it (CR 701.21a).
             self.delayed_triggers.push(crate::state::DelayedTrigger {
-                controller,
+                controller: old.controller,
                 ability: crate::state::StackAbility {
                     ability,
                     source: new,
@@ -2191,6 +2195,12 @@ impl GameState {
                 .has(crate::card::Marks::BECOMES_DAY)
         {
             self.set_day_night(true);
+        }
+        if !self.designated.is_empty() {
+            self.designated.retain(|d| d.0 != id);
+        }
+        if !self.doors_kept.is_empty() {
+            self.doors_kept.retain(|k| k.0 != id);
         }
         // CR 730.3: a merged permanent's other components go where it
         // goes; a copy of one keeps its merged abilities onto the
@@ -3628,14 +3638,8 @@ impl GameState {
         let def = self.pool.flip_card(def).unwrap_or(def);
         let def = self.pool.face_up_copy(def);
         let d = self.pool.get(def);
-        let own = own.map(|id| self.copiable(id).def);
         if !d.stages.is_empty() {
-            let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
-            let at = own
-                .filter(|o| kind(*o) == kind(def))
-                .and_then(|o| self.pool.get(o).stages.iter().position(|s| *s == o))
-                .unwrap_or(0);
-            return d.stages[at.min(d.stages.len() - 1)];
+            return own.map_or(d.stages[0], |id| self.staged(def, id));
         }
         let Some(d) = d.doors.as_deref() else {
             return def;
@@ -3643,10 +3647,21 @@ impl GameState {
         if def == d.root {
             return def;
         }
-        let unlocked = own
-            .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
-            .unwrap_or([false, false]);
-        d.def_for(unlocked)
+        d.def_for(own.map_or([false, false], |id| self.doors_unlocked_on(id)))
+    }
+
+    /// The unlocked designations of `id` (CR 709.5c), a Room or a permanent
+    /// that was one before a copy effect: its definition's, or those noted
+    /// as it stopped being a Room (`GameState::doors_kept`).
+    fn doors_unlocked_on(&self, id: ObjId) -> [bool; 2] {
+        let def = self.copiable(id).def;
+        if let Some(d) = self.pool.get(def).doors.as_deref() {
+            return d.unlocked(def);
+        }
+        self.doors_kept
+            .iter()
+            .find(|k| k.0 == id)
+            .map_or([false, false], |k| k.1)
     }
 
     /// CR 611.2b: the copy effects whose duration ends now (`None`: "until
@@ -3721,14 +3736,15 @@ impl GameState {
                             .as_deref()
                             .is_some_and(|d| self.pool.get(*now).doors.as_deref() == Some(d))
                 });
-            if let Some(now) = now {
-                let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let room = |d: CardRef| self.pool.get(d).doors.is_some();
-                let def = if (staged(now) && staged(t.def)) || (room(now) && room(t.def)) {
+            if now.is_some() {
+                // It keeps the level, or being solved, and the unlocked
+                // doors it has by now, which aren't the copy effect's.
+                let def = if self.pool.get(t.def).doors.is_some() {
                     self.undesignated_def(t.def, Some(t.obj))
                 } else {
-                    t.def
+                    self.staged(t.def, t.obj)
                 };
+                self.carry_uses(t.obj, t.def, def);
                 // A double-faced permanent is itself again, with the face up
                 // that is by now (CR 712.9's example).
                 let mut def = def;
@@ -3898,6 +3914,15 @@ impl GameState {
     ) {
         if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
             self.shelve_links(id, Some(self.copiable(id).def));
+        }
+        // CR 709.5c: a permanent's unlocked designations outlast its being
+        // a Room.
+        if self.pool.get(self.copiable(id).def).doors.is_some()
+            && self.pool.get(def).doors.is_none()
+        {
+            let unlocked = self.doors_unlocked_on(id);
+            self.doors_kept.retain(|k| k.0 != id);
+            self.doors_kept.push((id, unlocked));
         }
         self.show_def(id, def, x, sized);
     }
@@ -6263,38 +6288,6 @@ impl GameState {
         }
     }
 
-    /// Unlock a Room's door (CR 709.5e-f): the permanent takes the
-    /// definition of its new set of unlocked doors.
-    /// A Class gains a level or a Case becomes solved (CR 716.2a,
-    /// 719.3a): the permanent becomes that stage of its card, if it is at
-    /// an earlier one. It stays the same object.
-    pub(super) fn become_stage(&mut self, id: ObjId, stage: u8) {
-        let Some(o) = self.objects.get(id) else {
-            return;
-        };
-        if o.zone != Zone::Battlefield {
-            return;
-        }
-        let stages = &self.pool.get(o.def).stages;
-        let (Some(now), Some(&to)) = (
-            stages.iter().position(|s| *s == o.def),
-            stages.get(usize::from(stage)),
-        ) else {
-            return;
-        };
-        if now >= usize::from(stage) {
-            return;
-        }
-        let flags = self.flags_of(&self.objects[id]);
-        let legendary = self.legend_of(&self.objects[id]);
-        self.count_sources(flags, legendary, false);
-        self.objects[id].def = to;
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, legendary, true);
-        self.cbump();
-        self.emit(Event::StageChanged { obj: id, stage });
-    }
-
     /// Lock a Room's unlocked door ("Lock or unlock a door of target
     /// Room you control", CR 709.5): the permanent takes the definition of
     /// its remaining unlocked doors. Nothing triggers.
@@ -6318,6 +6311,8 @@ impl GameState {
         self.cbump();
     }
 
+    /// Unlock a Room's door (CR 709.5e-f): the permanent takes the
+    /// definition of its new set of unlocked doors.
     pub(super) fn unlock(&mut self, id: ObjId, door: u8) {
         let Some(o) = self.objects.get(id) else {
             return;

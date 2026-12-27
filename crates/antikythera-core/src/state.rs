@@ -1174,15 +1174,13 @@ pub struct NameRule {
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
 /// restarted it (the new game's starting player, CR 727.1a) and the cards
-/// left in exile (CR 727.5): `keep`, to be put onto the battlefield under
-/// that player's control as the ability finishes resolving (Karn
-/// Liberated's non-Aura permanent cards), and `stay`, the others the
-/// effect exempts, which remain in exile (Karn's rulings).
+/// left in exile (CR 727.5), to be put onto the battlefield under that
+/// player's control as the ability finishes resolving: Karn Liberated's
+/// non-Aura permanent cards.
 #[derive(Clone, Debug)]
 pub struct Restart {
     pub by: PlayerId,
     pub keep: Vec<ObjId>,
-    pub stay: Vec<ObjId>,
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -3694,6 +3692,16 @@ pub struct GameState {
     /// most boards: zone changes, copies and the layers check it only
     /// when it isn't.
     pub merged: Vec<Merged>,
+    /// The levels permanents have gained (CR 716.2b) and, marked `true`,
+    /// those that are solved (CR 719.3b), each as the index in
+    /// `CardDef::stages` of what a Class or Case with it is. "A level is a
+    /// designation that any permanent can have": it stays with the
+    /// permanent whatever it is a copy of or has merged with.
+    pub designated: Vec<(ObjId, bool, u8)>,
+    /// The unlocked doors (left, right) of permanents that were Rooms until
+    /// a copy effect began or ended (CR 709.5c), for when one is a Room
+    /// again. A Room's own are its definition's (`CardDef::doors`).
+    pub doors_kept: Vec<(ObjId, [bool; 2])>,
     /// Merged permanents that have left the battlefield: the object the
     /// top card became and those its other components became (CR 730.3).
     /// An effect that finds the object the permanent became finds them
@@ -14924,6 +14932,11 @@ impl GameState {
                                 | crate::card::STACK_FROM_PERMANENT)
                             != 0
                     {
+                        // CR 113.8, 725.2, 728.1: a designation's or rad
+                        // counters' ability has no source to be anything.
+                        if self.desig.inherent.contains(&Some(sa.source)) {
+                            return false;
+                        }
                         return self.characteristics_or_lki(sa.source).is_some_and(|c| {
                             (quals & crate::card::STACK_FROM_COLORLESS == 0
                                 || c.colors.count() == 0)

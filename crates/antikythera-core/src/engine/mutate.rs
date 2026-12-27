@@ -19,7 +19,7 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{AbilitySet, DefFlags, KeywordAction, Modification};
+use crate::card::{AbilityId, AbilitySet, DefFlags, KeywordAction, Modification};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::ObjId;
@@ -151,12 +151,134 @@ impl GameState {
             .iter()
             .filter_map(|c| self.objects.get(*c).map(|o| o.def))
             .collect();
-        let flags = defs.iter().fold(DefFlags::default(), |f, d| {
-            f.union(self.pool.get(*d).flags())
-        });
+        let flags = self.flags_of_defs(&defs);
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
+    }
+
+    fn flags_of_defs(&self, defs: &[crate::card::CardRef]) -> DefFlags {
+        defs.iter().fold(DefFlags::default(), |f, d| {
+            f.union(self.pool.get(*d).flags())
+        })
+    }
+
+    /// `def` as the permanent `id` has it: of a Class, that of its level,
+    /// of a Case, whether it is solved (`GameState::designated`).
+    pub(super) fn staged(&self, def: crate::card::CardRef, id: ObjId) -> crate::card::CardRef {
+        let d = self.pool.get(def);
+        let Some(last) = d.stages.len().checked_sub(1) else {
+            return def;
+        };
+        let case = d.subtypes.iter().any(|s| s == "Case");
+        d.stages[usize::from(self.stage_of(id, case)).min(last)]
+    }
+
+    fn stage_of(&self, id: ObjId, case: bool) -> u8 {
+        self.designated
+            .iter()
+            .find(|d| d.0 == id && d.1 == case)
+            .map_or(0, |d| d.2)
+    }
+
+    /// The permanent `id` gains a level or becomes solved (`case`; CR
+    /// 716.2a, 719.3a), if it is at an earlier stage: it stays the same
+    /// object, and whatever Class or Case it is, or has merged with or is
+    /// a copy of for a while, is at that stage from now on. It has the
+    /// designation though it is neither by now (CR 716.2b, 719.3b).
+    pub(super) fn become_stage(&mut self, id: ObjId, stage: u8, case: bool) {
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield)
+            || self.stage_of(id, case) >= stage
+        {
+            return;
+        }
+        self.count_permanent(id, false);
+        self.designated.retain(|d| (d.0, d.1) != (id, case));
+        self.designated.push((id, case, stage));
+        let was = self.objects[id].def;
+        let now = self.staged(was, id);
+        self.objects[id].def = now;
+        self.carry_uses(id, was, now);
+        if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
+            for c in self.merged[i].cards.clone() {
+                if let Some(def) = self.objects.get(c).map(|o| o.def) {
+                    self.objects[c].def = self.staged(def, id);
+                }
+            }
+            let old = self.merged[i].defs.clone();
+            let defs: SmallVec<[_; 3]> = old.iter().map(|d| self.staged(*d, id)).collect();
+            for (from, to) in old.iter().zip(&defs) {
+                self.carry_uses(id, *from, *to);
+            }
+            let flags = self.flags_of_defs(&defs);
+            let top = self.staged(self.merged[i].top, id);
+            let m = &mut self.merged[i];
+            m.defs = defs;
+            m.flags = flags;
+            m.top = top;
+            self.join_abilities(i);
+        }
+        self.count_permanent(id, true);
+        self.cbump();
+        self.emit(Event::StageChanged { obj: id, stage });
+    }
+
+    /// The Class or Case `id` had the definition `from` and has `to`,
+    /// another stage of the same card: the abilities it has at both are
+    /// the same ones, so what was used of them ("This ability triggers
+    /// only once each turn.") stays used.
+    pub(super) fn carry_uses(
+        &mut self,
+        id: ObjId,
+        from: crate::card::CardRef,
+        to: crate::card::CardRef,
+    ) {
+        if from == to {
+            return;
+        }
+        let pool = std::sync::Arc::clone(&self.pool);
+        let (old, new) = (&pool.get(from).ability_ids, &pool.get(to).ability_ids);
+        // The abilities before the next level's come first, in one order.
+        let same: SmallVec<[(AbilityId, AbilityId); 4]> = old
+            .iter()
+            .copied()
+            .zip(new.iter().copied())
+            .filter(|(a, b)| pool.ability(*a) == pool.ability(*b))
+            .collect();
+        let carry = |obj: ObjId, a: &mut AbilityId| {
+            if obj == id
+                && let Some((_, b)) = same.iter().find(|(x, _)| x == a)
+            {
+                *a = *b;
+            }
+        };
+        self.activated_once
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.activated_ever
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.borrowed_uses
+            .iter_mut()
+            .for_each(|x| carry(x.by, &mut x.ability));
+        self.limited_this_turn
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.done_this_turn
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.resolved_this_turn
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.grave_types_used
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
+        self.modes_chosen
+            .iter_mut()
+            .for_each(|x| carry(x.0, &mut x.1));
     }
 
     /// Entry `i`'s abilities, from its definitions.
@@ -457,6 +579,14 @@ impl GameState {
         };
         self.count_permanent(to, false);
         let i = self.merged_entry(to, top);
+        // CR 716.2: a level isn't copied; `to` keeps its own.
+        let (defs, flags) = if defs.iter().any(|d| self.staged(*d, to) != *d) {
+            let defs: SmallVec<[_; 3]> = defs.iter().map(|d| self.staged(*d, to)).collect();
+            let flags = self.flags_of_defs(&defs);
+            (defs, flags)
+        } else {
+            (defs, flags)
+        };
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
