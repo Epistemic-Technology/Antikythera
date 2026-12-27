@@ -11519,6 +11519,15 @@ impl GameState {
         }
     }
 
+    /// CR 608.3f, 707.10f: a copy of a permanent spell becomes a token as it
+    /// enters (not "created").
+    fn copy_becomes_token(&mut self, spell: ObjId) {
+        let o = &mut self.objects[spell];
+        if o.cast.copy() {
+            o.kind = ObjKind::Token;
+        }
+    }
+
     /// CR 608: resolve the top object of the stack.
     #[allow(clippy::too_many_lines)]
     pub(super) fn resolve_top(&mut self) {
@@ -11556,6 +11565,7 @@ impl GameState {
                 // illegal target stops being bestowed and resolves as the
                 // enchantment creature spell it is.
                 self.objects[spell].def = obj.card;
+                self.copy_becomes_token(spell);
                 self.cbump();
                 self.emit(Event::Resolve {
                     spell,
@@ -11589,6 +11599,7 @@ impl GameState {
                 self.leave_stack(spell);
                 return;
             }
+            self.copy_becomes_token(spell);
             let new = self.put_onto_battlefield(spell, obj.controller);
             if !self.spell_grants.is_empty() {
                 self.apply_spell_grants(spell, new);
@@ -11748,11 +11759,7 @@ impl GameState {
                     .iter()
                     .any(|(o, _)| *o == spell)
                     .then(|| self.begin_this_way(spell));
-                // CR 608.3f, 707.10f: a copy of a permanent spell becomes a
-                // token as it enters (not "created").
-                if obj.cast.copy() {
-                    self.objects[spell].kind = ObjKind::Token;
-                }
+                self.copy_becomes_token(spell);
                 self.choose_copy_on_resolving(spell);
                 // "... and is a Vampire in addition to its other types"
                 // (The Tomb of Aclazotz).
