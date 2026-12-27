@@ -1,0 +1,8 @@
+card "Mirror-Shield Hoplite" {
+  oracle_id 23f01235-b5a5-4b2e-a90b-b49fc0c7b18d
+  cost {R}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords vigilance
+  triggered once each turn whenever creature you control becomes targeted by backup: copy that spell new targets
+}

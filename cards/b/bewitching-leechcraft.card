@@ -1,0 +1,8 @@
+card "Bewitching Leechcraft" {
+  oracle_id a5d803bc-7fd4-4570-8cd6-cb138727a66e
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: tap enchanted creature
+  static enchanted: has untaps by removing plus counter
+}

@@ -1,0 +1,10 @@
+card "Kasmina, Enigma Sage" {
+  oracle_id 06425cb9-d157-4155-a727-78656df12458
+  cost {1}{G}{U}
+  type Legendary Planeswalker — Kasmina
+  loyalty 2
+  static each other planeswalker you control: has all loyalty abilities of this
+  loyalty +2: scry 1
+  loyalty -X: create 1 "0/0 green and blue Fractal creature"; put X +1/+1 counters on it
+  loyalty -8: search instant or sorcery that shares color with this card to exile that card; cast free that card
+}

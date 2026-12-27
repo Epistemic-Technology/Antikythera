@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 427
+- A card that waits on two features is listed under each. About 421
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -32,10 +32,10 @@ what to build next.
 |---|---|---|
 | Casting and costs | 20 | 50 |
 | Mana and payment | 8 | 10 |
-| Targets and filters | 19 | 35 |
-| Triggered abilities | 24 | 51 |
-| Replacement and prevention | 14 | 26 |
-| Continuous effects and characteristics | 21 | 21 |
+| Targets and filters | 18 | 34 |
+| Triggered abilities | 24 | 50 |
+| Replacement and prevention | 13 | 25 |
+| Continuous effects and characteristics | 20 | 19 |
 | Copying | 10 | 12 |
 | Zones, digs and searches | 14 | 15 |
 | Combat | 15 | 25 |
@@ -43,7 +43,7 @@ what to build next.
 | Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 18 | 51 |
+| Keyword mechanics | 16 | 49 |
 | Choices and randomness | 7 | 25 |
 | Counts, conditions and one-off effects | 8 | 18 |
 | Wording families and the rest | 17 | 52 |
@@ -63,7 +63,7 @@ what to build next.
 11. Random choices (7; choices and randomness)
 12. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
 13. A life or mana cost scaled by a count (6; casting and costs)
-14. Single-card forms worked out but not written (6; triggered abilities)
+14. Single-card forms worked out but not written (5; triggered abilities)
 15. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
 16. Triggers on keyword actions and events that have no trigger (5; triggered abilities)
 17. Draws replaced by an effect (5; replacement and prevention)
@@ -241,14 +241,6 @@ what to build next.
   <filter> or <filter> card in your graveyard` (Guardian Project) are in.
   Cards: Aven Shrine (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter).
-- **Unsupported target kinds mixing players and permanents.** [1] Lists that
-  mix players with permanents ("target opponent or battle" and "another target
-  battle or opponent" are in). Cards: All Will Be One (needs an event for
-  counters put on a player, `Event::PlayerCounters { player, by, n }`, sent by
-  `GameState::add_player_counters` in `engine/objects.rs`, joined to the
-  permanents' counters of the same action; then `YouPutCounters` with an "or
-  player" flag. One trigger for each player or permanent, for all kinds of
-  counters put at once. The target exists).
 - **Sharing a creature type, color, card type or permanent type with a
   non-target object.** [3] The relation is in (`that shares <what> with
   <object>`, SYNTAX.md: equipped or enchanted creature, the sacrificed
@@ -297,7 +289,7 @@ what to build next.
 
 ## Triggered abilities
 
-- **Single-card forms worked out but not written.** [6] The one-off triggers
+- **Single-card forms worked out but not written.** [5] The one-off triggers
   and instructions they would use go in the tables of `card/one_off.rs` and
   `card/procedures.rs`. Cards:
   Dog Umbra ("As long as another player controls enchanted creature, it can't
@@ -317,9 +309,6 @@ what to build next.
   with `choose_mid` as `dredge` does and queueing the trigger itself; then a
   copy of the card in hand cast for {2} less, for which `offer_exile_cast_by`
   has no reduced-cost `AltCast`);
-  Rampaging Raptor (a target "planeswalker that player controls or battle that
-  player protects": `protector` in `ObjFilter::status` is judged from the
-  effect's controller, not from the damaged player);
   Quicksilver Fountain ("that player puts a flood counter on target non-Island
   land they control of their choice": the active player choosing the target of
   another's trigger, then "is an Island for as long as it has a flood
@@ -435,13 +424,6 @@ what to build next.
   Shadowbane; Silhouette; Scars of the Veteran;
   Captain's Maneuver; Cover of Winter (age
   counters).
-- **Replacements on events the engine does not replace yet.** [1] Each card
-  replaces one event of its own. About 30 further replacement cards, not
-  named, also each need a replaced event or an outcome of their own. Cards:
-  Bewitching Leechcraft (untapping: "If enchanted creature would untap during
-  your untap step, remove a +1/+1 counter from it instead. If you do, untap
-  it." It belongs in the untap step's own loop, not in `GameState::untap`,
-  which effects use too).
 - **Prevention shields on groups and new targets.** [2] One-shot shields for
   players (Ria Ivor, Bane of Bladehold). Cards: Cover of Winter; Ria Ivor, Bane
   of Bladehold (a one-shot shield on the target creature's combat damage to
@@ -453,7 +435,10 @@ what to build next.
   created shield's other targets. Left: "this combat" as a duration (Ria
   Ivor); X of the combat damage one creature deals to you and/or several of
   your creatures at once, one prevention over a combined event (Cover of
-  Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
+  Winter, CR 615.7 with "and/or": `replace combat damage from creature to you
+  and creature you control: prevent next count where ...` is written, but X is
+  taken anew for each recipient; pool it for each damage source, divided as
+  `shield_takes` does for a created shield). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
 - **Token-creation replacements.** [1] By subtype, for any player's tokens,
   with an optional choice of two and changing who creates them are in. Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
@@ -518,20 +503,12 @@ what to build next.
   of each color; same name; six card types; all colors; {W}{U} spent. Cards:
   Spirit of Resistance; Sceptre of Eternal Glory; Jenson Carthalion, Druid
   Exile.
-- **Statics and grants for cards in graveyards.** [2] Abilities granted to
+- **Statics and grants for cards in graveyards.** [1] Abilities granted to
   cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard" (a type added in your graveyard only exists:
-  `only in your graveyard`). Cards: Maestros Ascendancy
-  (`has cast once exile instead`, as Kess has, with a creature sacrificed as
-  an additional cost: a field of `GraveRider`, read where `casting/costs.rs`
-  adds up a graveyard cast's costs); Spellweaver Volute (enchant card in a
+  `only in your graveyard`). Cards: Spellweaver Volute (enchant card in a
   graveyard: `attached_to` and the Aura check of `sba.rs` know permanents and
   players only).
-- **Having all loyalty abilities of other planeswalkers.** [1] The static is
-  in (`has all loyalty abilities of all other planeswalker`, Nicol Bolas,
-  Dragon-God). Kasmina's -8 also needs "shares a color with this
-  planeswalker" in a search filter (`Same { of: Source, what: Color }` exists
-  only for hexproof from). Cards: Kasmina, Enigma Sage.
 - **Conditions on attachments.** [1] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped` and
   `if count 2 each Aura attached to this`, "if this creature is enchanted by
@@ -917,19 +894,9 @@ what to build next.
   of the Wretched // Wretched Bonemass.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
-- **Loyalty abilities shared between permanents.** [1] Each other planeswalker
-  you control having this one's loyalty abilities. Cards: Kasmina, Enigma
-  Sage.
 - **Time travel.** [1] The time-travel keyword action. Cards: Wibbly-wobbly,
   Timey-wimey.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
-- **Backup targeting.** [1] Cards: Mirror-Shield Hoplite. `whenever ...
-  becomes the target of` takes "a spell or ability", not one kind of ability:
-  `TriggerSpec::BecomesTarget` needs a "backup ability" qualifier (nothing on
-  the compiled trigger says it is backup's, so mark it when the compiler makes
-  it), then "copy that ability. You may choose new targets for the copy" with
-  `copy_ability_object`, whose copy must keep the original's source (its
-  ruling: a copy aimed at the creature with backup gives it no abilities).
 - **Ward costs beyond mana, life, a discard, or one sacrifice.** Collect
   evidence, poison, life equal to power, another sacrifice, an alternative
   ("or pay {2}"), mana plus life. Cards: none named.

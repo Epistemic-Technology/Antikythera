@@ -4813,6 +4813,7 @@ impl GameState {
                     action: crate::card::KeywordAction::GetEnergy,
                     n,
                 });
+                self.note_player_counters(p, by, n);
             }
             return;
         }
@@ -4852,6 +4853,17 @@ impl GameState {
         }
         self.cbump();
         self.sba_touch();
+        self.note_player_counters(p, by, n);
+    }
+
+    /// `by` put `n` counters on `p`, for "whenever you put one or more
+    /// counters on a permanent or player" (All Will Be One).
+    fn note_player_counters(&mut self, p: PlayerId, by: Option<PlayerId>, n: u32) {
+        if self.pool.player_counters
+            && let Some(by) = by
+        {
+            self.emit(Event::PlayerCountersAdded { player: p, by, n });
+        }
     }
 
     /// `source` dealt combat damage to `p`: counted once if it is a Pirate

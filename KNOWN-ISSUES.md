@@ -28,8 +28,8 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 111 |
-| 3. The engine chooses for the player | 13 |
+| 2. Wrong in a specific interaction | 112 |
+| 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
 | 6. Card-language traps | 158 |
@@ -343,6 +343,11 @@ touch the most played cards come first.
   running (`this_way` is `Some`). A discard caused by an opponent's static
   ability or cost outside a resolution would not count; no Standard card makes
   you discard that way.
+- **Two Bewitching Leechcrafts on one creature take one counter.** The
+  quoted ability is a keyword inside (`Keyword::UntapsForCounter`), which
+  doesn't add up. With two, the second replaces the untapping that the first
+  ends with, and needs a +1/+1 counter of its own (CR 614.5).
+
 ### Continuous effects and characteristics
 
 - **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
@@ -754,6 +759,10 @@ hand first.
 
 ### Replacement and prevention
 
+- **Bewitching Leechcraft's counter and a stun counter are taken in one
+  order.** The controller of a creature with both chooses which replacement
+  of its untapping applies first (CR 616.1); `untap_all` always takes the
+  stun counter, which keeps the +1/+1 counter.
 - **A limited shield over one recipient takes damage in the engine's order.**
   When several sources deal damage to it at once, its player chooses which
   the shield prevents (CR 615.7): "Prevent the next 3 damage that would be

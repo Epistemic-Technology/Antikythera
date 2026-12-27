@@ -1,0 +1,6 @@
+card "All Will Be One" {
+  oracle_id 477374dc-042c-48f7-9ebe-99c15d8ae04f
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever you put one or more counters on permanent or player: this deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls
+}

@@ -2353,6 +2353,9 @@ impl GameState {
                                 if escaping && add.chosen_count() == 1 {
                                     self.escape_picks(spell, &mut c);
                                 }
+                                if !self.grave_cast_spells.is_empty() {
+                                    self.keep_rider_sacrifice(caster, spell, &mut c);
+                                }
                                 c
                             }
                             .into_iter()
@@ -5461,19 +5464,33 @@ impl GameState {
     /// their controller's choice.
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // Sized up front: a filtered iterator would grow it push by push.
-        let mut perms: Vec<(ObjId, bool)> = Vec::with_capacity(self.battlefield.len());
+        let mut perms: Vec<(ObjId, bool, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {
-            let stays = self
-                .characteristics(id)
-                .is_some_and(|c| c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()));
-            (id, stays || keep.contains(&id))
+            let (stays, for_counter) = self.characteristics(id).map_or((false, false), |c| {
+                (
+                    c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()),
+                    c.has(Keyword::UntapsForCounter) && !c.has(Keyword::CantBecomeUntapped),
+                )
+            });
+            (id, stays || keep.contains(&id), for_counter)
         }));
-        for (id, stays) in perms {
+        for (id, stays, for_counter) in perms {
             let o = &mut self.objects[id];
             let skip = o.marks & crate::state::OBJ_SKIP_UNTAP != 0;
             o.marks &= !crate::state::OBJ_SKIP_UNTAP;
             if skip || stays {
                 continue;
+            }
+            // "remove a +1/+1 counter from it instead. If you do, untap
+            // it." (Bewitching Leechcraft). A stun counter is removed
+            // instead of the untapping (CR 122.1d): applied first, nothing
+            // would untap, and the +1/+1 counter stays (CR 616.1, the
+            // controller's better order).
+            if for_counter && o.tapped && o.counters(crate::card::CounterKind::Stun) == 0 {
+                if o.counters(crate::card::CounterKind::PlusOnePlusOne) == 0 {
+                    continue;
+                }
+                self.remove_counters(id, crate::card::CounterKind::PlusOnePlusOne, 1);
             }
             self.untap(id);
         }

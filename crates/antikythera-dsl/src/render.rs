@@ -649,6 +649,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::CantActivateNonMana
             | Keyword::CantCrew
             | Keyword::UntapsDuringOthers
+            | Keyword::UntapsForCounter
             | Keyword::MayNotUntap
             | Keyword::CantBeEquipped
             | Keyword::AssignsToughness
@@ -5450,6 +5451,20 @@ fn enchanted_subtype_noun(card: &Card) -> String {
 /// control", "nonbasic land") or plural.
 #[allow(clippy::too_many_lines)] // one block per filter part
 fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // `planeswalker that player controls or battle that player protects`
+    // (Rampaging Raptor).
+    if f.that_player == Some(antikythera_core::card::ThatPlayer::TriggeringOrProtects) {
+        let g = Filter {
+            that_player: Some(antikythera_core::card::ThatPlayer::Triggering),
+            types: vec![CardType::Planeswalker],
+            any_types: Vec::new(),
+            ..f.clone()
+        };
+        return format!(
+            "{} or battle that player protects",
+            filter_phrase(&g, card, plural_form)
+        );
+    }
     // "each creature except for creatures you control with flying" (Flame
     // Sweep).
     if let Some(k) = f.except_yours_with {
@@ -7475,6 +7490,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareObj::Equipped => "equipped creature".to_string(),
                 ShareObj::Enchanted => "enchanted creature".to_string(),
                 ShareObj::SacrificedCreature => "the sacrificed creature".to_string(),
+                // Lent to another (Kasmina, Enigma Sage), it isn't named.
+                ShareObj::This if card.types.contains(&CardType::Planeswalker) => {
+                    "this planeswalker".to_string()
+                }
                 ShareObj::This => this_ref(card),
                 ShareObj::It => "it".to_string(),
                 ShareObj::ThatCreature => "that creature".to_string(),
@@ -23003,6 +23022,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                                 ..
                             } | Trigger::ActivatesOf { .. }
                                 | Trigger::AttackTriggersAbility
+                                | Trigger::OneOff(
+                                    antikythera_core::card::OneOffTrigger::BackupTargets
+                                )
                         )
                     ) =>
                 {
@@ -32929,6 +32951,8 @@ fn grave_rider_text(f: &Filter, r: &antikythera_core::card::GraveRider, card: &C
     };
     let by = if r.forage {
         "foraging".to_string()
+    } else if r.sacrifice {
+        "sacrificing a creature".to_string()
     } else if r.life > 0 {
         format!("paying {} life", r.life)
     } else {
@@ -33084,6 +33108,8 @@ fn card_grant_text(
                 number_word(r.exile_others),
                 if r.exile_others == 1 { "" } else { "s" }
             )
+        } else if r.sacrifice {
+            " by sacrificing a creature in addition to paying its other costs".to_string()
         } else {
             String::new()
         };
@@ -41248,6 +41274,15 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             capitalize(&who)
         );
     }
+    // Bewitching Leechcraft.
+    if let [Mod::AddKeywords(ks)] = mods
+        && ks.as_slice() == [Keyword::UntapsForCounter]
+    {
+        return format!(
+            "{} has \"If this creature would untap during your untap step, remove a +1/+1 counter from it instead. If you do, untap it.\"",
+            capitalize(&filter_phrase(filter, card, false))
+        );
+    }
     // Soulbond (CR 702.95b): "As long as this creature is paired with
     // another creature, both creatures have flying." / "each of those
     // creatures gets +1/+1." / "each of those creatures has "..."."
@@ -41917,6 +41952,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 from, word, kind, ..
             } = m
             {
+                // Kasmina, Enigma Sage: its own, lent to others.
+                if *word == crate::ast::GroupWord::The
+                    && *kind == Some(antikythera_core::card::ActivatedKind::Loyalty)
+                {
+                    return format!(
+                        "{} the loyalty abilities of {}",
+                        if plural_form { "have" } else { "has" },
+                        this_ref(card)
+                    );
+                }
                 let p = activated_of_phrase(
                     from,
                     *word,
@@ -54980,7 +55025,7 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
     } else if filter.same.is_some() {
         // "a card named ~", "up to three cards named ~".
         if one {
-            format!("a {}", cards_phrase(filter, ctx.card, false))
+            with_article(&cards_phrase(filter, ctx.card, false))
         } else {
             format!(
                 "{}{} {}",

@@ -4,8 +4,8 @@
 //! `engine/one_off.rs`.
 
 use super::{
-    WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_DAMAGE, WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN,
-    WATCH_TARGETED, WATCH_TRIGGERED,
+    WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_COUNTERS, WATCH_DAMAGE, WATCH_LIFE_CHANGE,
+    WATCH_STEP_BEGIN, WATCH_TARGETED, WATCH_TRIGGERED,
 };
 use serde::{Deserialize, Serialize};
 
@@ -92,6 +92,13 @@ one_offs! {
     /// permanent entering set off are followed by it
     /// (`GameState::note_entering_triggers`).
     EnteringTriggers: "whenever a permanent entering triggers an ability" => "whenever a permanent entering causes a triggered ability to trigger", WATCH_TRIGGERED;
+    /// All Will Be One: once for each permanent or player counters are put
+    /// on at once, however many kinds (CR 122.1, 603.2c); "that much" is
+    /// their number.
+    PutsCountersAnywhere: "whenever you put one or more counters on permanent or player" => "whenever you put one or more counters on a permanent or player", WATCH_COUNTERS;
+    /// Mirror-Shield Hoplite: "that ability" is the triggering object. A
+    /// backup ability is known by its mark (`Procedure::BackupMark`).
+    BackupTargets: "whenever creature you control becomes targeted by backup" => "whenever a creature you control becomes the target of a backup ability", WATCH_TARGETED;
     /// Path of Mettle.
     TwoKeenAttack: "whenever you attack with 2 or more keen creatures" => "whenever you attack with at least two creatures that have first strike, double strike, vigilance, and/or haste", WATCH_ATTACK;
 }
