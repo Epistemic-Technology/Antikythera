@@ -1322,6 +1322,22 @@ impl GameState {
         self.top_permissions_as(p, card, None)
     }
 
+    /// The top cards `p` may have a permission to play now: their own
+    /// library's, and those of `shared_tops`.
+    #[inline]
+    pub(in crate::engine) fn tops_to_play(&self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
+        let mut out = SmallVec::new();
+        if self.top_play_sources > 0 || !self.top_grants.is_empty() {
+            out.extend(self.player(p).library.last().copied());
+        }
+        for (who, q) in &self.shared_tops {
+            if *who == p && *q != p {
+                out.extend(self.player(*q).library.last().copied());
+            }
+        }
+        out
+    }
+
     /// `top_permissions` for `card` cast as `face`, one of its other faces
     /// (CR 715.3, 709.3: an Adventure or a split half is judged by the
     /// characteristics the spell would have, effects on the player's
@@ -1332,6 +1348,18 @@ impl GameState {
         card: ObjId,
         face: Option<crate::card::CardRef>,
     ) -> SmallVec<[TopPerm; 2]> {
+        // Another player's library (Xanathar, Guild Kingpin): any card.
+        if !self.shared_tops.is_empty() && self.shared_top(p, card) {
+            return smallvec::smallvec![TopPerm {
+                src: None,
+                once: false,
+                flash: false,
+                life: false,
+                counter: false,
+                remove: false,
+                least_x: 0,
+            }];
+        }
         if (self.top_play_sources == 0 && self.top_grants.is_empty())
             || self.player(p).library.last() != Some(&card)
         {

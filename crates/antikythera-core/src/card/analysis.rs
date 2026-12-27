@@ -134,6 +134,7 @@ impl Effect {
             | Effect::AddManaLandCould { .. } => F::ADDS_MANA.union(F::ASKS),
             // Mana with nothing to choose.
             Effect::AddManaProduced
+            | Effect::AddManaProducedNamesakes
             | Effect::AddManaEachExiledColor
             | Effect::AddManaColorsAmong(..)
             | Effect::DoublePool
@@ -1782,6 +1783,17 @@ impl CardPool {
                 Modification::AddAbility(id) if matches!(self.ability(*id), AbilityDef::AttackUnless { .. }))))
         }) {
             flags.set(DefFlags::ATTACK_RULE, true);
+        }
+        // "Each creature you control has \"Whenever a mana ability of this
+        // creature resolves, ...\"" (Tyvar the Bellicose): what those make
+        // is reported only while a mana trigger is counted.
+        if def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
+                Modification::AddAbility(id) if matches!(self.ability(*id),
+                    AbilityDef::Triggered(t) if matches!(t.trigger,
+                        TriggerSpec::OneOff(super::OneOffTrigger::ManaAbilityResolves))))))
+        }) {
+            flags.set(DefFlags::MANA_TRIGGER, true);
         }
         // "All Sliver creatures have absorb 1": a granted replacement or
         // prevention ability counts its granter in

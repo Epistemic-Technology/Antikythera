@@ -1,0 +1,8 @@
+card "Tyvar the Bellicose" {
+  oracle_id a21d321b-2172-4577-a05b-399a019e3448
+  cost {2}{B}{G}
+  type Legendary Creature — Elf Warrior
+  pt 5/4
+  triggered whenever one or more Elf you control attack: they gain deathtouch until end of turn
+  static each creature you control: has ability { triggered once each turn whenever mana ability of this resolves: procedure put plus counters equal to mana produced }
+}

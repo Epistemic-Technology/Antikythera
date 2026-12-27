@@ -7577,6 +7577,16 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             cards_phrase(&base, card, plural_form)
         );
     }
+    // "creature cards with activated abilities that aren't mana abilities"
+    // (Tazri, Stalwart Survivor).
+    if f.status.has_nonmana_activated && plural_form {
+        let mut base = f.clone();
+        base.status.has_nonmana_activated = false;
+        return format!(
+            "{} with activated abilities that aren't mana abilities",
+            cards_phrase(&base, card, true)
+        );
+    }
     // "a creature card with eternalize or embalm".
     if f.status.has_embalm {
         let mut base = f.clone();
@@ -26691,6 +26701,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::AddManaProduced => Clause::imperative(
             "add one mana of any type that permanent produced".to_string(),
         ),
+        Effect::AddManaProducedNamesakes => Clause::imperative(
+            "add one mana of any type that permanent produced for each other land you control \
+             with the same name as it"
+                .to_string(),
+        ),
         Effect::AddManaColorsAmong(f) => Clause::imperative(format!(
             "for each color among {}, add one mana of that color",
             filter_phrase(f, ctx.card, true)
@@ -37107,7 +37122,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         // "Whenever you tap a land for mana" (a permanent you control);
         // "Whenever you tap a land for {C}".
         Trigger::TappedForMana(TriggerObj::Filter(f), form)
-            if f.who == Some(Who::You) && f.relation == Relation::Any =>
+            if f.who == Some(Who::You) && f.relation == Relation::Any && !form.passive =>
         {
             let mut g = f.clone();
             g.who = None;
@@ -37142,7 +37157,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 tapped_for_kind(*form)
             )
         }
-        // "Whenever a basic land is tapped for mana of the chosen color".
+        // "Whenever a basic land is tapped for mana of the chosen color",
+        // "Whenever a land you control is tapped for mana" (Sasaya's
+        // Essence).
         Trigger::TappedForMana(o, form) => {
             format!(
                 "whenever {} is tapped for {}",
@@ -45616,6 +45633,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 (H::DamagedOpponentThisTurn, true) => {
                     format!("{this} didn't deal damage to an opponent this turn")
                 }
+                (H::AnotherActivated, false) => format!("{this} has another activated ability"),
+                (H::AnotherActivated, true) => {
+                    format!("{this} doesn't have another activated ability")
+                }
                 (H::AttackedOrBlockedThisTurn, false) => {
                     format!("{this} attacked or blocked this turn")
                 }
@@ -50799,6 +50820,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             card.name
         ),
         Ability::Companion(text) => format!("Companion \u{2014} {text}"),
+        Ability::CastWhileSearching => "While you're searching your library, you may cast this card from your library.".to_string(),
         Ability::KeepsDamage => format!(
             "Damage isn't removed from {} during cleanup steps.",
             this_ref(card)
@@ -51551,6 +51573,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::PlotLess(n) => format!("Plotting cards from your hand costs {{{n}}} less."),
         // "For each {B} in a cost, you may pay 2 life rather than pay that
         // mana." (K'rrik, Son of Yawgmoth).
+        Ability::PayManaForCounters(filter) => format!(
+            "As an additional cost to cast {}, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.",
+            lowercase_first(&cost_spells_subject(filter, card)),
+        ),
         Ability::PayLifeFor {
             color, all: true, ..
         } => format!(
@@ -52709,6 +52735,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "As this artifact enters, you may have it become a copy of any
         // creature on the battlefield until end of turn, except it has
         // haste." (Cursed Mirror).
+        // Vesuvan Shapeshifter.
+        Ability::EntersAsCopy(f, way) if way.face_up => {
+            let it = this_ref(card);
+            let mut s = format!(
+                "As {it} enters or is turned face up, you may choose another {} on the battlefield. If you do, until {it} is turned face down, it becomes a copy of that {}",
+                filter_phrase(f, card, false),
+                filter_phrase(f, card, false)
+            );
+            let x = own_except_text(card, None);
+            if !x.is_empty() {
+                let _ = write!(s, ", except {x}");
+            }
+            sentence(&s)
+        }
         Ability::EntersAsCopy(f, way) if way.until_eot => {
             let mut s = format!(
                 "As {} enters, you may have it become a copy of any {} on the battlefield until end of turn",

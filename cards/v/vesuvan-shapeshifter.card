@@ -1,0 +1,11 @@
+card "Vesuvan Shapeshifter" {
+  oracle_id ec577886-fb25-455b-9c3d-5fd610959436
+  cost {3}{U}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  enters or turned face up as copy of creature
+  except {
+    triggered at beginning of your upkeep: you may turn face down this
+  }
+  morph {1}{U}
+}

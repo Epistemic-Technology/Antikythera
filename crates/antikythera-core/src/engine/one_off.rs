@@ -82,6 +82,9 @@ impl GameState {
                     ..
                 },
             ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
+            (T::ManaAbilityResolves, Event::ManaAbilityResolved { source: s, .. }) => {
+                (*s == source).then_some((Some(*s), Some(you)))
+            }
             (T::LabyrinthTargets, Event::Targeted { target, by }) => {
                 let creature = *target != source
                     && self.is_in(*target, Zone::Battlefield)

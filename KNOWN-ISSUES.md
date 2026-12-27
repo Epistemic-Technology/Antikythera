@@ -51,6 +51,14 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **Chorus of the Conclave isn't offered for a spell with replicate.** The
+  mana for its counters is asked as a replicate of {1}, so a Sliver spell
+  under Hatchery Sliver too is asked only how often it is replicated.
+- **Panglacial Wurm cast during a search is offered no optional costs.** Its
+  mana cost is what it is cast for: an additional cost another card allows
+  (Chorus of the Conclave's mana) or an alternative one (Fist of Suns) isn't
+  offered in the search. Under Aven Mindcensor the effects that search by
+  `note_search` alone offer a Wurm below the top four cards too.
 - **Escape costs that exile by card type aren't kept apart from delve.** The
   cards one part exiles may be counted for the other (found by reading
   `engine/casting/held.rs`; no scenario).
@@ -746,7 +754,7 @@ hand first.
   Add {G}{G}{G}" (Heritage Druid) and "Tap an untapped Druid you control: Add
   {G}" (Seton, Krosan Protector); a granted `activated {T}: add {G}{G}`; a
   granted mana ability with a spend restriction (Clement, the Worrywort's
-  Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
+  Frogs; Tazri, Stalwart Survivor). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
 - **Payment never activates Doubling Cube or Titans' Nest.** A spell that
   needs the mana of Doubling Cube or of Titans' Nest's graveyard ability isn't

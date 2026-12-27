@@ -5779,6 +5779,7 @@ impl Fmt {
             },
             Effect::AddManaTwoColors(n) => format!("add any {n} and any {n} other"),
             Effect::AddManaProduced => "add produced".to_string(),
+            Effect::AddManaProducedNamesakes => "add produced per namesake".to_string(),
             Effect::AddManaExiledColors => "add exiled color".to_string(),
             Effect::AddManaOneOfTimes { mana, count, each } => {
                 let syms: Vec<String> = mana
@@ -15124,6 +15125,7 @@ fn static_cond(c: &StaticCond) -> String {
                 H::DamagedOpponentThisTurn => {
                     format!("this {not}dealt damage to opponent this turn")
                 }
+                H::AnotherActivated => format!("this {not}has another activated ability"),
                 H::AttackedOrBlockedThisTurn => {
                     format!("this {not}attacked or blocked this turn")
                 }
@@ -16475,7 +16477,12 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         Ability::EntersAsCopy(f, way) => {
             let _ = writeln!(
                 out,
-                "{indent}enters {}as copy of {}{}{}{}",
+                "{indent}enters {}{}as copy of {}{}{}{}",
+                if way.face_up {
+                    "or turned face up "
+                } else {
+                    ""
+                },
                 if way.tapped { "tapped " } else { "" },
                 filter(f),
                 if way.graveyard {
@@ -17247,6 +17254,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         Ability::DeckUpTo(n) => {
             let _ = writeln!(out, "{indent}deck up to {n}");
         }
+        Ability::CastWhileSearching => {
+            let _ = writeln!(out, "{indent}cast while searching library");
+        }
         Ability::KeepsDamage => {
             let _ = writeln!(out, "{indent}damage isn't removed during cleanup");
         }
@@ -17780,6 +17790,13 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 s.push_str(" exile card");
             }
             let _ = writeln!(out, "{indent}{s}");
+        }
+        Ability::PayManaForCounters(f) => {
+            let _ = writeln!(
+                out,
+                "{indent}spells {} you cast pay mana for counters",
+                filter(f)
+            );
         }
         Ability::PayLifeFor {
             filter: f,

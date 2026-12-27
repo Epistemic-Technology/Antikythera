@@ -1,0 +1,8 @@
+card "Panglacial Wurm" {
+  oracle_id 49d4aef7-d2d1-4f66-bc2a-79ec8cc96565
+  cost {5}{G}{G}
+  type Creature — Wurm
+  pt 9/5
+  keywords trample
+  cast while searching library
+}

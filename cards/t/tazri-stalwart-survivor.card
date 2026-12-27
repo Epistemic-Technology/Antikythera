@@ -1,0 +1,8 @@
+card "Tazri, Stalwart Survivor" {
+  oracle_id 13a3e61d-c9ff-447d-9016-09a183b7af1d
+  cost {2}{W}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  static each creature you control: has ability { activated {T}, if this has another activated ability: add own color only to activate of creature bare }
+  activated {W}{U}{B}{R}{G}, {T}: mill 5 cards; put all creature with nonmana ability card from among milled cards into hand chosen
+}

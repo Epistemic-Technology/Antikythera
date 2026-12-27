@@ -1,0 +1,6 @@
+card "Black Lotus" {
+  oracle_id 5089ec1a-f881-4d55-af14-5d996171203b
+  cost {0}
+  type Artifact
+  activated {T}, sacrifice this: add any 3
+}

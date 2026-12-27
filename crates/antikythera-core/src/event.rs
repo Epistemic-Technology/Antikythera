@@ -243,6 +243,14 @@ pub enum Event {
         player: PlayerId,
         source: ObjId,
     },
+    /// A mana ability of `source` resolved, activated by hand or in a
+    /// payment, or triggered by a tap for mana (CR 605.3b, 605.4a), and
+    /// made `n` mana. Emitted only while `GameState::mana_trigger_sources`
+    /// counts something, as `TappedForMana`.
+    ManaAbilityResolved {
+        source: ObjId,
+        n: u32,
+    },
     Untapped {
         obj: ObjId,
     },
@@ -599,6 +607,7 @@ impl Event {
             | Event::PhasedIn { .. }
             | Event::Activated { .. }
             | Event::PaidByManaAbility { .. }
+            | Event::ManaAbilityResolved { .. }
             | Event::Transformed { .. }
             | Event::Countered { .. }
             | Event::Acted { .. }

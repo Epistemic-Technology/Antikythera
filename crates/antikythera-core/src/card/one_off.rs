@@ -99,6 +99,9 @@ one_offs! {
     /// Mirror-Shield Hoplite: "that ability" is the triggering object. A
     /// backup ability is known by its mark (`Procedure::BackupMark`).
     BackupTargets: "whenever creature you control becomes targeted by backup" => "whenever a creature you control becomes the target of a backup ability", WATCH_TARGETED;
+    /// Tyvar the Bellicose: "that much" is the mana the ability made
+    /// (`Event::ManaAbilityResolved`).
+    ManaAbilityResolves: "whenever mana ability of this resolves" => "whenever a mana ability of {this} resolves", WATCH_ACT;
     /// Path of Mettle.
     TwoKeenAttack: "whenever you attack with 2 or more keen creatures" => "whenever you attack with at least two creatures that have first strike, double strike, vigilance, and/or haste", WATCH_ATTACK;
 }

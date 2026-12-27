@@ -795,9 +795,7 @@ impl GameState {
         // CR 601.3, 305.1: the top card of the library, by a permanent's
         // permission ("You may cast creature spells from the top of your
         // library").
-        if (self.top_play_sources > 0 || !self.top_grants.is_empty())
-            && let Some(&top) = ps.library.last()
-        {
+        for top in self.tops_to_play(p) {
             if let Some(back) = self.land_back(top)
                 && sorcery_timing
                 && self.may_play_another_land(p)
@@ -10112,7 +10110,7 @@ impl GameState {
             // Every player's mana: an ability may add another's.
             let unspent =
                 |s: &GameState| -> u32 { s.players_in_game().map(|p| s.unspent_mana(p)).sum() };
-            let before = (self.mana_trigger_sources > 0 && ab.cost.tap)
+            let before = (self.mana_trigger_sources > 0)
                 .then(|| (had, self.restricted_pool.len(), unspent(self)));
             self.resolve_top();
             if treasure {
@@ -10130,9 +10128,14 @@ impl GameState {
             // for mana resolve right after it. Only if it made mana (CR
             // 106.12a): Gaea's Cradle without a creature isn't "tapped for
             // mana".
-            if let Some((pool, restricted, all)) = before
-                && unspent(self) > all
+            if let Some((_, _, all)) = before
+                && (!ab.cost.tap || unspent(self) <= all)
             {
+                self.emit(Event::ManaAbilityResolved {
+                    source: sa.source,
+                    n: unspent(self).saturating_sub(all),
+                });
+            } else if let Some((pool, restricted, _)) = before {
                 let after = self.player(controller).mana_pool;
                 let mut made = crate::mana::ManaPool::default();
                 for c in 0..5 {
@@ -10144,6 +10147,11 @@ impl GameState {
                 }
                 self.tapped_produced = made;
                 self.fire_mana_triggers(sa.source, restricted, None);
+                let n = self.tapped_total(sa.source);
+                self.emit(Event::ManaAbilityResolved {
+                    source: sa.source,
+                    n,
+                });
                 self.emit(Event::TappedForMana { obj: sa.source });
             }
         }
@@ -11442,7 +11450,13 @@ impl GameState {
         }
         let mut several: SmallVec<[u32; 2]> = SmallVec::new();
         if replicated > 0 {
-            several.push(replicated);
+            // The mana paid for a creature spell's counters (Chorus of the
+            // Conclave).
+            if self.replicate_is_counters(spell) {
+                self.spell_counters.push((spell, replicated));
+            } else {
+                several.push(replicated);
+            }
         }
         for _ in 0..storms + next_storms {
             several.push(match self.cast_this_turn.len() {
@@ -12375,6 +12389,37 @@ impl GameState {
             ..crate::card::CastRider::default()
         };
         e.effect_riders.push((p, copy, rider));
+    }
+
+    /// Create a copy of the card `def` (CR 707.12), in no zone of its
+    /// owner's and so made in exile, which `p` may cast, paying its costs,
+    /// or it ceases to exist. No object the game had stands for it, so the
+    /// question names it in its labels.
+    #[cold]
+    pub(super) fn cast_created_copy(&mut self, def: crate::card::CardRef, p: PlayerId) {
+        let copy = self.new_object(def, p, Zone::Exile);
+        self.objects[copy].cast = self.objects[copy].cast.copied();
+        self.player_mut(p).exile.push(copy);
+        let casts = self.effect_casts(p, copy, AltCast::None, &|_, _| true);
+        let cast = !casts.is_empty()
+            && self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+                vec![
+                    format!("cast the copy of {}", self.pool.get(def).name),
+                    "don't cast it".to_string(),
+                ],
+            ) == 0;
+        if !cast {
+            self.remove_from_game(copy);
+            return;
+        }
+        self.choose_effect_cast(p, copy, &casts);
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .pending
+            .push((p, copy, AltCast::None));
     }
 
     /// Create a copy of a card, `def`, in `p`'s hand, which they may cast
@@ -13814,6 +13859,9 @@ impl GameState {
         });
         let controller = if let Some(p) = settled {
             p
+        } else if self.is_in(obj, Zone::Battlefield) {
+            // Turned face up there, not entering (`turn_up_copying`).
+            controller
         } else {
             // What it copies may not be a creature: noted for the event.
             let under = self.enters_under(obj, controller);
@@ -13972,6 +14020,36 @@ impl GameState {
             }
         }
         Some((of, way))
+    }
+
+    /// "As this creature enters or is turned face up, you may choose
+    /// another creature ..." (`EntersCopy::face_up`): the permanent `id`,
+    /// turning face up as `card`, becomes a copy of the creature chosen. A
+    /// creature it copies may have the same ability, which applies in turn
+    /// (the card's rulings); one that only enters as a copy doesn't.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn turn_up_copying(&mut self, id: ObjId, card: crate::card::CardRef) {
+        let mut copied: SmallVec<[ObjId; 2]> = SmallVec::new();
+        let mut card = card;
+        while self
+            .pool
+            .get(card)
+            .enters_as_copy()
+            .is_some_and(|(_, w)| w.face_up)
+        {
+            let you = self.objects[id].controller;
+            let Some((of, _)) = self.copy_one_entering(id, you, card, &copied) else {
+                break;
+            };
+            copied.push(of);
+            card = self.objects[id].def;
+            self.cbump();
+        }
+        if !copied.is_empty() {
+            self.objects[id].chosen = crate::state::Chosen::None;
+            self.renew_abilities(id);
+        }
     }
 
     /// CR 707.9e, 707.9g: another copy effect applies to `obj` as it
@@ -17166,6 +17244,14 @@ impl GameState {
             Effect::AddManaOneOf(mana) => self.add_mana_one_of_effect(ctx, mana),
             Effect::AddManaTimes { mana, count } => self.add_mana_times_effect(ctx, *mana, *count),
             Effect::AddManaProduced => self.add_mana_produced_effect(ctx),
+            Effect::AddManaProducedNamesakes => {
+                let n = ctx
+                    .trigger_obj
+                    .map_or(0, |t| self.other_namesake_lands(ctx.controller, t));
+                for _ in 0..n {
+                    self.add_mana_produced_effect(ctx);
+                }
+            }
             Effect::AddManaExiledColors
             | Effect::AddManaColorAmong { .. }
             | Effect::AddManaSourceColor => self.add_mana_exiled_colors_effect(ctx, effect),

@@ -3465,6 +3465,21 @@ impl GameState {
         o.except = up.except;
         o.sized = up.sized;
         self.turn_components_up(id, card);
+        // CR 708.8: the copy effect applies as it turns up, so what it
+        // copies has "as this is turned face up" abilities that apply too.
+        let mut card = card;
+        if self
+            .pool
+            .get(card)
+            .enters_as_copy()
+            .is_some_and(|(_, w)| w.face_up)
+        {
+            self.cbump();
+            if !self.printed_abilities_lost(id) {
+                self.turn_up_copying(id, card);
+                card = self.objects[id].def;
+            }
+        }
         let (flags, legend) = (
             self.flags_of(&self.objects[id]),
             self.legend_of(&self.objects[id]),
@@ -3688,7 +3703,16 @@ impl GameState {
         let mut under = self.copiable(id);
         under.def = self.pool.aura_card(under.def).unwrap_or(under.def);
         let own = self.face_up_values(id);
-        if under != own {
+        // "until this creature is turned face down" (Vesuvan Shapeshifter):
+        // its own copy effect, whose exceptions it has, has ended.
+        let card = self.objects[id].card;
+        let ended = self
+            .pool
+            .get(card)
+            .enters_as_copy()
+            .is_some_and(|(_, w)| w.face_up)
+            && self.excepts(under.except).any(|x| x == card);
+        if under != own && !ended {
             self.face_status_mut(id).under = Some(under);
         }
         self.count_sources(old_flags, legend, false);

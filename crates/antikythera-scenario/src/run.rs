@@ -6041,6 +6041,15 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+            // Another player's, which they may play the top card of this
+            // turn (Xanathar, Guild Kingpin).
+            .or_else(|| {
+                st.shared_tops
+                    .iter()
+                    .filter(|(who, _)| *who == p)
+                    .filter_map(|(_, q)| st.player(*q).library.last().copied())
+                    .find(|id| st.name_of(*id) == name)
+            })
     }
 
     /// The card cast for an alternative cost of its own: in the graveyard

@@ -3369,6 +3369,11 @@ pub enum Ability {
         color: antikythera_core::mana::Color,
         all: bool,
     },
+    /// `spells creature you cast pay mana for counters`: "As an additional
+    /// cost to cast creature spells, you may pay any amount of mana. If you
+    /// do, that creature enters with that many additional +1/+1 counters on
+    /// it." (Chorus of the Conclave, CR 601.2b).
+    PayManaForCounters(Filter),
     /// `spells instant or sorcery you cast have storm`, `spells you cast
     /// have delve`, `spells instant or sorcery you cast from hand have
     /// cascade`, `spells you cast have affinity for artifact`: what the
@@ -4078,6 +4083,10 @@ pub enum Ability {
     /// `damage isn't removed during cleanup`: "Damage isn't removed from
     /// this creature during cleanup steps." (CR 514.2).
     KeepsDamage,
+    /// `cast while searching library`: "While you're searching your
+    /// library, you may cast this card from your library." (Panglacial
+    /// Wurm).
+    CastWhileSearching,
     /// `can be your commander`: "Will Kenrith can be your commander." (CR
     /// 903.3a), and `commander color`: "If Faceless One is your commander,
     /// choose a color before the game begins. Faceless One is the chosen
@@ -9288,6 +9297,10 @@ pub enum Effect {
     /// type that land produced" (Mana Flare, CR 106.12): a kind of the mana
     /// the tapped permanent made.
     AddManaProduced,
+    /// `add produced per namesake`: "... one mana of any type that land
+    /// produced for each other land you control with the same name as it"
+    /// (Sasaya's Essence).
+    AddManaProducedNamesakes,
     /// `add exiled color`: "Add one mana of any of the exiled cards'
     /// colors."
     AddManaExiledColors,

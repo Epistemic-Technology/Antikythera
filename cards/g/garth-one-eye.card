@@ -1,0 +1,7 @@
+card "Garth One-Eye" {
+  oracle_id d8c4312e-03ae-43f3-b92c-4adb6875534c
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Human Wizard
+  pt 5/5
+  activated {T}: procedure copy unchosen Garth card
+}

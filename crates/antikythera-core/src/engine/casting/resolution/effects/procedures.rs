@@ -128,6 +128,8 @@ impl GameState {
             | P::CreateKaldra
             | P::CreateVecna
             | P::CopyCastForLess
+            | P::CopyNamedCard
+            | P::PlayTheirTop
             | P::DestroyWithoutTasks
             | P::MultipleChoiceOne
             | P::MultipleChoiceTwo
@@ -1596,6 +1598,24 @@ impl GameState {
                     self.move_object(c, Zone::Exile, false);
                 }
             }
+            P::CountersForMana => {
+                if self.is_in(ctx.source, Zone::Battlefield) {
+                    self.add_counters(ctx.source, CounterKind::PlusOnePlusOne, ctx.trigger_amount);
+                }
+            }
+            P::FlipIfSevenLands => {
+                // The hand stayed revealed until now (its ruling).
+                self.reveal_hand(me);
+                let lands = self
+                    .player(me)
+                    .hand
+                    .iter()
+                    .filter(|c| self.zone_characteristics(**c, &self.objects[**c]).is_land())
+                    .count();
+                if lands >= 7 && self.is_in(ctx.source, Zone::Battlefield) {
+                    self.flip_now(ctx.source);
+                }
+            }
             P::FlipIfGraveyardEmpty => {
                 // "that graveyard": the exiled card's owner's.
                 let owner = ctx.targets.iter().find_map(|t| match t {
@@ -3023,6 +3043,94 @@ impl GameState {
         for c in self.searchable(searcher, lib) {
             self.objects[c].revealed |= bit;
         }
+        if searcher == lib {
+            self.cast_while_searching(searcher);
+        }
+    }
+
+    /// "While you're searching your library, you may cast this card from
+    /// your library." (Panglacial Wurm): asked as `p`'s search of their
+    /// library begins, before a card is found, once for each such card they
+    /// can pay for (the card's rulings). The spell is cast and paid for
+    /// there and then, in the middle of the resolution, and stays on the
+    /// stack; what triggers waits until a player would have priority. How
+    /// many were cast.
+    pub(super) fn cast_while_searching(&mut self, p: PlayerId) -> usize {
+        let cards: Vec<ObjId> = self
+            .searchable(p, p)
+            .into_iter()
+            .filter(|c| self.pool.get(self.objects[*c].def).cast_while_searching)
+            .collect();
+        let mut cast = 0;
+        for card in cards {
+            cast += usize::from(self.cast_mid_search(p, card));
+        }
+        cast
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn cast_mid_search(&mut self, p: PlayerId, card: ObjId) -> bool {
+        use crate::engine::cast_way::CastWay;
+        use crate::state::{AltCast, Flow};
+        let def = self.objects[card].def;
+        if !self.exile_castable_as(p, card, AltCast::None, def) {
+            return false;
+        }
+        // The searcher sees the card they decide about.
+        self.objects[card].revealed |= 1 << p.index().min(7);
+        if self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return false;
+        }
+        // What the cast moves and pays is nothing the search did "this way".
+        let log = self.this_way.take();
+        let flow = self.flow.clone();
+        let spell = self.begin_way(p, CastWay::new(card, AltCast::None));
+        self.flow = Flow::Priority;
+        self.finish_cast(spell, None, None);
+        // What the payment asks of its caster is asked here, not by the
+        // engine's flow.
+        loop {
+            match self.flow {
+                Flow::ChoosingPhyrexian { spell: s, .. } if s == spell => {
+                    let options = self.phyrexian_options(spell, None);
+                    let k = self.choose_mid_labeled(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        options.iter().map(|k| Choice::X(*k)).collect(),
+                        options
+                            .iter()
+                            .map(|k| format!("pay {k} of its symbols with life"))
+                            .collect(),
+                    );
+                    let k = options.get(k).copied().unwrap_or(0);
+                    self.phyrexian_life
+                        .push((spell, u8::try_from(k).unwrap_or(u8::MAX)));
+                }
+                Flow::ChoosingUncounterable {
+                    spell: s, source, ..
+                } if s == spell => {
+                    let def = self.objects[source].def;
+                    let yes = self.choose_mid(
+                        p,
+                        DecisionKind::YouMay { def },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0;
+                    self.uncounterable_answers.push((spell, yes));
+                }
+                _ => break,
+            }
+            self.flow = Flow::Priority;
+            self.finish_cast(spell, None, None);
+        }
+        self.flow = flow;
+        self.this_way = log;
+        true
     }
 
     /// The cards of `lib`'s library that `searcher` may find, one of each
