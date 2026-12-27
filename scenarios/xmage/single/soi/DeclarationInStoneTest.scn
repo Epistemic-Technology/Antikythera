@@ -2,6 +2,26 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "DeclarationInStoneTest.testExileNonToken_NameShared_ExilesMultiple" {
+  # from cards/single/soi/DeclarationInStoneTest.java
+  battlefield B: 3 "Memnite"
+  battlefield B: "Hill Giant"
+  battlefield B: "Erdwal Illuminator"
+  battlefield A: "Erdwal Illuminator"
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Declaration in Stone" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Declaration in Stone"
+  assert battlefield B contains 1 "Hill Giant"
+  assert battlefield B lacks "Memnite"
+  assert exile B contains 3 "Memnite"
+  assert battlefield B contains 4 "Clue"
+  assert battlefield A lacks "Clue"
+}
+
 scenario "DeclarationInStoneTest.testExileToken_NameShared_ExilesMultipleNoCluesFromTokensExiled" {
   # from cards/single/soi/DeclarationInStoneTest.java
   hand A: "Grave Titan"

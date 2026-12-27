@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/dka/HavengulLichTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HavengulLichTest.testWorksOnTurn" {
+  # from cards/single/dka/HavengulLichTest.java
+  lenient targets
+  battlefield A: 4 "Mountain"
+  battlefield A: "Havengul Lich"
+  graveyard A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Havengul Lich" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Prodigal Pyromancer" from graveyard any_cost targeting auto
+  turn 1 postcombat_main A: activate "Prodigal Pyromancer" targeting player B
+  run_through turn 1 end
+  assert life A 20
+  assert life B 19
+  assert battlefield A contains 1 "Havengul Lich"
+  assert battlefield A contains 1 "Prodigal Pyromancer"
+  assert tapped all "Havengul Lich"
+  assert untapped all "Prodigal Pyromancer"
+  assert graveyard A count 0
+}
+
+scenario "HavengulLichTest.testCard2" {
+  # from cards/single/dka/HavengulLichTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Havengul Lich"
+  graveyard A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Havengul Lich" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Prodigal Pyromancer" from graveyard any_cost targeting auto
+  turn 2 precombat_main A: check cannot_activate "Prodigal Pyromancer"
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Havengul Lich"
+  assert battlefield A contains 1 "Prodigal Pyromancer"
+  assert graveyard A count 0
+}

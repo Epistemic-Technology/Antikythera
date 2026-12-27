@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/vow/VoltaicVisionaryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VoltaicVisionaryTest.test_CastDoubleFacedCard_Transform" {
+  # from cards/single/vow/VoltaicVisionaryTest.java
+  battlefield A: "Voltaic Visionary"
+  battlefield A: 3 "Forest"
+  library A: "Kazandu Mammoth", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Voltaic Visionary" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
+  run_through turn 1 end
+  assert life A 18
+  assert battlefield A contains 1 "Kazandu Mammoth"
+  assert battlefield A contains 1 "Volt-Charged Berserker"
+}

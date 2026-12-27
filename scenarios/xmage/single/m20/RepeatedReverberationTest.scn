@@ -1,0 +1,85 @@
+# Converted from XMage's cards/single/m20/RepeatedReverberationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RepeatedReverberationTest.test_WorksWithLoyaltyAbilities" {
+  # from cards/single/m20/RepeatedReverberationTest.java
+  hand A: "Ajani Goldmane"
+  hand A: "Repeated Reverberation"
+  battlefield A: 4 "Plains"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ajani Goldmane" any_cost targeting auto
+  turn 1 precombat_main A: cast "Repeated Reverberation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Ajani Goldmane" targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Ajani Goldmane"
+  assert graveyard A contains 1 "Repeated Reverberation"
+  assert counters any "Ajani Goldmane" loyalty 5
+  assert life A 26
+}
+
+scenario "RepeatedReverberationTest.test_WorksWithInstants" {
+  # from cards/single/m20/RepeatedReverberationTest.java
+  hand A: "Soothing Balm"
+  hand A: "Repeated Reverberation"
+  battlefield A: 4 "Plains"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Repeated Reverberation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Soothing Balm" any_cost targeting auto
+  target A: player A
+  answer A: yes
+  target A: player B
+  answer A: yes
+  target A: player A
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Soothing Balm"
+  assert graveyard A contains 1 "Repeated Reverberation"
+  assert life A 30
+  assert life B 25
+}
+
+scenario "RepeatedReverberationTest.test_WorksWithSorceries" {
+  # from cards/single/m20/RepeatedReverberationTest.java
+  hand A: "Soul Feast"
+  hand A: "Repeated Reverberation"
+  battlefield A: 5 "Swamp"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Repeated Reverberation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Soul Feast" any_cost targeting auto
+  target A: player B
+  answer A: no
+  answer A: no
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Soul Feast"
+  assert graveyard A contains 1 "Repeated Reverberation"
+  assert life A 32
+  assert life B 8
+}
+
+scenario "RepeatedReverberationTest.test_MustNotWorksWithCreatures" {
+  # from cards/single/m20/RepeatedReverberationTest.java
+  hand A: "Repeated Reverberation"
+  battlefield A: 4 "Mountain"
+  hand A: "Balduvian Bears"
+  battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Repeated Reverberation" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Balduvian Bears" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert graveyard A contains 1 "Repeated Reverberation"
+}

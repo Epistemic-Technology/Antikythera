@@ -177,3 +177,4 @@ CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	pay	cast "Grizz
 TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
 TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
 DawnhandDissidentTest.testBasic	prompt	the engine picks which creatures the counters come from unless the player pays by hand (scenarios/m5/payment-by-hand.scn)
+ShowstopperTest.test_TwoTriggersAndCopies	pay	cast "Showstopper" => "Swamp", "Swamp", "Mountain"; cast "Repeated Reverberation" => "Mountain", "Mountain", "Mountain", "Mountain"

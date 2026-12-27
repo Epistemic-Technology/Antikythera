@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/ltr/FiresOfMountDoomTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FiresOfMountDoomTest.test_castWithDamage" {
+  # from cards/single/ltr/FiresOfMountDoomTest.java
+  battlefield A: "Fires of Mount Doom"
+  battlefield A: 6 "Mountain"
+  library A: "Squee, the Immortal", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Fires of Mount Doom" targeting auto
+  turn 1 postcombat_main A: cast "Squee, the Immortal" any_cost targeting auto
+  answer A: "Fires of Mount Doom"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squee, the Immortal"
+  assert life B 18
+}

@@ -46436,11 +46436,11 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // Procession, transform it." (Profane Procession): named by the
     // condition, "it" after.
     let name = this_ref(card);
-    let named_twice = format!(" exiled with {name}, transform {name}.");
+    let named_twice = format!(" cards exiled with {name}, transform {name}.");
     if text.has(&named_twice) {
         text = text.sub_n(
             &named_twice,
-            &format!(" exiled with {name}, transform it."),
+            &format!(" cards exiled with {name}, transform it."),
             1,
         );
     }
