@@ -1,0 +1,40 @@
+# CR 107.7, 118.3: [+N] means "Put N loyalty counters on this permanent". Solemnity's ruling: "If the cost of an
+# ability ... requires putting counters on an artifact, creature, enchantment, or land, that cost can't be paid."
+
+scenario "Solemnity: Gideon Blackblade, a creature, can't pay [+1]" {
+  battlefield A: "Gideon Blackblade", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Gideon Blackblade" ability 1
+  run_to turn 1 end
+  assert counters "Gideon Blackblade" loyalty 4
+}
+
+scenario "Solemnity and Luxior: Jace Beleren, a creature, can't pay [+2]" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift" on "Jace Beleren", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Jace Beleren" ability 1
+  run_to turn 1 end
+}
+
+scenario "Solemnity and Carth: Jura's [0] costs [+1], which a creature can't pay" {
+  battlefield A: "Gideon Jura", "Luxior, Giada's Gift" on "Gideon Jura", "Carth the Lion", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Gideon Jura" ability 3
+  run_to turn 1 end
+}
+
+scenario "Solemnity: Jace Beleren, no creature, pays [+2]" {
+  battlefield A: "Jace Beleren", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "Solemnity and Luxior: Jace Beleren pays [-1]" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift" on "Jace Beleren", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 2
+}

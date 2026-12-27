@@ -19,13 +19,15 @@ impl GameState {
         what: Recipient,
         to: Recipient,
     ) {
-        let Some(host) = self
-            .recipients(ctx, to)
-            .into_iter()
-            .find_map(|t| on_battlefield(self, t))
-        else {
+        let to = self.recipients(ctx, to);
+        let host = to.iter().find_map(|t| on_battlefield(self, *t));
+        let player = to.iter().find_map(|t| match t {
+            Target::Player(p) => Some(*p),
+            Target::Object(_) => None,
+        });
+        if host.is_none() && player.is_none() {
             return;
-        };
+        }
         let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
             self.source_permanent(ctx).into_iter().collect()
         } else {
@@ -35,6 +37,12 @@ impl GameState {
                 .collect()
         };
         for obj in objs {
+            let Some(host) = host else {
+                if let Some(p) = player {
+                    self.attach_to_player(obj, p);
+                }
+                continue;
+            };
             let before = self.objects[obj].attached_to;
             self.attach(obj, host);
             // "When one or more Equipment become attached to that
@@ -497,7 +505,10 @@ impl GameState {
         let was = self
             .licids
             .iter()
-            .find(|l| l.obj == id && self.pool.get(l.was).aura_face == Some(o.def))
+            .find(|l| {
+                l.obj == id
+                    && self.pool.get(l.was).aura_face == Some(self.pool.unchanged_text(o.def))
+            })
             .map_or(o.def, |l| l.was);
         let Some(face) = self.pool.get(was).aura_face else {
             return;
@@ -534,7 +545,8 @@ impl GameState {
             if l.player == p
                 && !out.iter().any(|(o, _)| *o == l.obj)
                 && self.objects.get(l.obj).is_some_and(|o| {
-                    o.zone == Zone::Battlefield && self.pool.get(l.was).aura_face == Some(o.def)
+                    o.zone == Zone::Battlefield
+                        && self.pool.get(l.was).aura_face == Some(self.pool.unchanged_text(o.def))
                 })
             {
                 out.push((l.obj, l.pay.clone()));

@@ -1,0 +1,903 @@
+# Comprehensive Rules 712, Double-Faced Cards, from the rules side.
+
+# "There are three kinds of double-faced cards: nonmodal ..., modal ..., and meld cards."
+scenario "R80 712.1 a meld card is a double-faced card for Overgrown Pest" {
+  battlefield A: 3 "Forest"
+  hand A: "Overgrown Pest"
+  library A: "Shock", "Graf Rats", "Shock", "Shock", "Shock", "Plains"
+  turn 1 A: cast "Overgrown Pest"
+  turn 1 precombat_main A: choose "Graf Rats"
+  run_to turn 1 end
+  assert hand A contains "Graf Rats"
+}
+
+# 712.4b: the back face of a meld card has no characteristics of its own, so there is nothing to turn a token copy into.
+scenario "R80 712.4b, 712.4c a token copy of a meld card doesn't transform" {
+  battlefield A: 3 "Island", 2 "Forest", "Midnight Scavengers"
+  hand A: "Quasiduplicate", "Moonmist"
+  turn 1 A: cast "Quasiduplicate" targeting "Midnight Scavengers"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Midnight Scavengers"
+}
+
+# "meld cards cannot be transformed or converted. Any instructions to do so are ignored."
+scenario "R80 712.4c Moonmist leaves meld cards that are Humans as they are" {
+  battlefield A: 2 "Forest", "Midnight Scavengers", "Hanweir Garrison", "Thraben Sentry"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Midnight Scavengers"
+  assert battlefield A contains "Hanweir Garrison"
+  assert battlefield A contains "Thraben Militia"
+}
+
+scenario "R80 712.4c a melded permanent that is a Human doesn't transform" {
+  battlefield A: 2 "Forest", "Graf Rats", "Midnight Scavengers", "Maskwood Nexus"
+  hand A: "Moonmist"
+  turn 1 postcombat_main A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Chittering Host"
+  assert pt "Chittering Host" 5 6
+}
+
+# "A meld card on the stack has only the characteristics of its front face": mana value 2.
+scenario "R80 712.8b Graf Rats on the stack has mana value 2: Spell Snare counters it" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  hand A: "Graf Rats"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Graf Rats"
+  turn 1 precombat_main B: cast "Spell Snare" targeting "Graf Rats"
+  run_to turn 1 end
+  assert graveyard A contains "Graf Rats"
+}
+
+# "Its mana value is calculated using the mana cost of its front face": Baithook Angler {1}{U}.
+scenario "R80 712.8c a spell cast transformed has its front face's mana value: Spell Snare counters it" {
+  battlefield A: 4 "Island"
+  battlefield B: "Island"
+  graveyard A: "Baithook Angler"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 1 precombat_main B: cast "Spell Snare" targeting "Hook-Haunt Drifter"
+  run_to turn 1 end
+  assert exile A contains "Baithook Angler"
+  assert battlefield A lacks "Hook-Haunt Drifter"
+}
+
+# "If a permanent is copying the back face of a nonmodal double-faced permanent (even if the object
+# representing that copy is itself a double-faced permanent), the mana value of that permanent is 0."
+scenario "R80 712.8e a double-faced permanent copying another's back face has mana value 0" {
+  battlefield A: 8 "Tropical Island", "Gatstaf Shepherd", "Thraben Sentry", "Ratchet Bomb"
+  hand A: "Waxing Moon", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Waxing Moon" targeting "Gatstaf Shepherd"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: choose "Gatstaf Howler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Gatstaf Howler"
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard A contains "Thraben Sentry"
+  assert battlefield A contains 1 "Gatstaf Howler"
+}
+
+# token copy of a transformed permanent: back face copy, mana value 0 (202.3b)
+scenario "R80 712.8e a token copy of a transformed permanent is double-faced and has its front face's mana value (707.8a)" {
+  battlefield A: 3 "Island", 2 "Forest", "Gatstaf Shepherd", "Ratchet Bomb"
+  hand A: "Moonmist", "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Gatstaf Howler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Gatstaf Howler"
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Gatstaf Howler"
+}
+
+# 712.8f: a modal permanent has only the face that's up: Augusta {2}{W} is 3, not Plargg's 2.
+scenario "R80 712.8f a modal double-faced permanent with its back up has that face's mana value" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Ratchet Bomb" with 2 charge
+  hand A: "Plargg, Dean of Chaos"
+  turn 1 A: cast "Augusta, Dean of Order"
+  turn 1 postcombat_main B: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard B contains "Ratchet Bomb"
+  assert battlefield A contains "Augusta, Dean of Order"
+}
+
+scenario "R80 712.8f and three counters destroy it" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Ratchet Bomb" with 3 charge
+  hand A: "Plargg, Dean of Chaos"
+  turn 1 A: cast "Augusta, Dean of Order"
+  turn 1 postcombat_main B: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard A contains "Plargg, Dean of Chaos"
+}
+
+# A creature with the abilities and size of the copied back face, on a melded permanent.
+scenario "R80 712.8g a melded permanent turned into a 1/1 Frog is still two cards, mana value 7" {
+  battlefield A: 2 "Island", "Graf Rats", "Midnight Scavengers", "Ratchet Bomb" with 7 charge
+  hand A: "Turn to Frog"
+  turn 1 postcombat_main A: cast "Turn to Frog" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check pt "Chittering Host" 1 1
+  turn 1 postcombat_main A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard A count 4
+}
+
+# The rule's first example: a Clone of Wildblood Pack is not a double-faced card and can't transform.
+scenario "R80 712.9 a Clone of Wildblood Pack can't transform" {
+  battlefield A: 6 "Tropical Island", 2 "Forest", "Instigator Gang"
+  hand A: "Waxing Moon", "Clone", "Waxing Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Waxing Moon" targeting "Instigator Gang"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Wildblood Pack"
+  turn 1 A: wait
+  turn 1 A: cast "Waxing Moon" targeting newest A "Wildblood Pack"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Wildblood Pack"
+}
+
+# 707.10g: "If an effect creates a copy of a double-faced permanent spell, the copy is also a double-faced permanent spell".
+scenario "R80 712.9, 707.10g the token from a copied double-faced spell transforms" {
+  battlefield A: 6 "Island", 4 "Plains", 3 "Forest"
+  hand A: "Thraben Sentry", "See Double", "Moonmist"
+  turn 1 A: cast "Thraben Sentry"
+  turn 1 A: cast "See Double" mode 1 targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Thraben Sentry"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Thraben Militia"
+}
+
+# "or is a double-faced token that was created with an instant or sorcery face, nothing happens."
+scenario "R80 712.10 a token copy of Selfless Glyphweaver, back face a sorcery, doesn't transform" {
+  battlefield A: 3 "Island", 2 "Forest", "Selfless Glyphweaver"
+  hand A: "Quasiduplicate", "Moonmist"
+  turn 1 A: cast "Quasiduplicate" targeting "Selfless Glyphweaver"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Selfless Glyphweaver"
+}
+
+# "A player casting ... a copy of a modal double-faced card as a spell chooses which face they are casting".
+scenario "R80 712.11b a copy of a modal double-faced card is cast as its back face" {
+  battlefield A: 2 "Island", 2 "Mountain", 2 "Plains"
+  hand A: "Shiko, Paragon of the Way"
+  graveyard A: "Plargg, Dean of Chaos"
+  answer A: "Augusta, Dean of Order"
+  turn 1 A: cast "Shiko, Paragon of the Way"
+  run_to turn 1 end
+  assert battlefield A contains "Augusta, Dean of Order"
+  assert battlefield A lacks "Plargg, Dean of Chaos"
+  assert exile A contains "Plargg, Dean of Chaos"
+}
+
+scenario "R80 712.11b, 707.10g the token from that copy is double-faced: it transforms into the front face" {
+  battlefield A: 3 "Island", 2 "Mountain", 2 "Plains", 3 "Forest"
+  hand A: "Shiko, Paragon of the Way", "Moonmist"
+  graveyard A: "Plargg, Dean of Chaos"
+  answer A: "Augusta, Dean of Order"
+  turn 1 A: cast "Shiko, Paragon of the Way"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Plargg, Dean of Chaos"
+}
+
+# "Only the face that will be face up on the stack is evaluated": Teferi gives flash to creature cards.
+scenario "R80 712.11c Teferi, Mage of Zhalfir: the creature face may be cast on the opponent's turn" {
+  battlefield B: "Teferi, Mage of Zhalfir", 8 "Plains"
+  hand B: "Selfless Glyphweaver"
+  turn 1 upkeep B: cast "Selfless Glyphweaver"
+  run_to turn 1 precombat_main
+  assert battlefield B contains "Selfless Glyphweaver"
+}
+
+scenario "R80 712.11c Teferi, Mage of Zhalfir: the sorcery face may not" {
+  battlefield B: "Teferi, Mage of Zhalfir", 8 "Swamp"
+  hand B: "Selfless Glyphweaver"
+  illegal turn 1 upkeep B: cast "Deadly Vanity"
+  run_to turn 1 precombat_main
+  assert hand B contains "Selfless Glyphweaver"
+}
+
+scenario "R80 712.11c Steel Golem stops Valki, not Tibalt" {
+  battlefield A: "Steel Golem", 7 "Badlands"
+  hand A: "Valki, God of Lies"
+  turn 1 A: check cannot_cast "Valki, God of Lies"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 end
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+# Void Winnower: "Your opponents can't cast spells with even mana values." Valki is 2, Tibalt 7.
+scenario "R80 712.11c Void Winnower judges each face by its own mana value" {
+  battlefield A: 7 "Badlands"
+  battlefield B: "Void Winnower"
+  hand A: "Valki, God of Lies"
+  turn 1 A: check cannot_cast "Valki, God of Lies"
+  turn 1 A: check can_cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 end
+}
+
+# Mischievous Catgeist cast transformed is an Aura spell, not a creature spell.
+scenario "R80 712.11c Steel Golem doesn't stop a creature card cast transformed as an Aura" {
+  battlefield A: "Steel Golem", 4 "Island"
+  graveyard A: "Mischievous Catgeist"
+  turn 1 A: cast "Mischievous Catgeist" disturbed targeting "Steel Golem"
+  run_to turn 1 end
+  assert attached "Catlike Curiosity" to "Steel Golem"
+}
+
+scenario "R80 712.11c Thalia taxes the instant face only" {
+  battlefield A: 2 "Plateau"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Flamescroll Celebrant"
+  turn 1 A: check cannot_cast "Revel in Silence"
+  turn 1 A: cast "Flamescroll Celebrant"
+  run_to turn 1 end
+  assert battlefield A contains "Flamescroll Celebrant"
+}
+
+scenario "R80 712.14 Ghostly Flicker on a land whose front face is a creature: the creature enters" {
+  battlefield A: 3 "Island", "Raging Goblin"
+  battlefield B: "Mind Stone"
+  hand A: "Witch Enchanter", "Ghostly Flicker"
+  turn 1 A: play "Witch-Blessed Meadow"
+  turn 1 postcombat_main A: cast "Ghostly Flicker" targeting "Witch-Blessed Meadow", "Raging Goblin"
+  turn 1 postcombat_main A: trigger "Witch Enchanter" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Witch Enchanter"
+  assert graveyard B contains "Mind Stone"
+}
+
+# A sorcery face can't be put onto the battlefield (CR 307.4): the card stays where it is.
+scenario "R80 712.14a a card whose back is a sorcery, returned transformed, stays in the graveyard" {
+  battlefield A: 3 "Tropical Island", 3 "Swamp", "Loyal Cathar", "Selfless Glyphweaver"
+  hand A: "Cytoshape", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Selfless Glyphweaver"
+  turn 1 A: choose "Loyal Cathar"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Loyal Cathar"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Selfless Glyphweaver"
+}
+
+# "If a player is instructed to put a modal double-faced card onto the battlefield and its front face isn't a
+# permanent card, the card stays in its current zone": exile.
+scenario "R80 712.14b Ghostly Flicker on a land whose front face is a sorcery: it stays in exile" {
+  battlefield A: 3 "Island"
+  battlefield A: "Raging Goblin"
+  hand A: "Bala Ged Recovery", "Ghostly Flicker"
+  turn 1 A: play "Bala Ged Sanctuary"
+  turn 1 postcombat_main A: cast "Ghostly Flicker" targeting "Bala Ged Sanctuary", "Raging Goblin"
+  run_to turn 1 end
+  assert exile A contains "Bala Ged Recovery"
+  assert battlefield A contains "Raging Goblin"
+  assert exile A count 1
+}
+
+# "While face down, a double-faced permanent can't transform or convert. If it's turned face up, it will have its
+# front face up." Maskwood Nexus makes the face-down creature a Human.
+scenario "R80 712.15a a face-down double-faced Human doesn't transform; turned up it is its front face, and transforms" {
+  battlefield A: 9 "Forest", 9 "Plains", "Maskwood Nexus"
+  hand A: "Soul Summons", 2 "Moonmist"
+  library A: "Thraben Sentry", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "face-down creature"
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 begin_combat A: unmorph "Thraben Sentry"
+  turn 1 postcombat_main A: check battlefield A contains "Thraben Sentry"
+  turn 1 postcombat_main A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Thraben Militia"
+}
+
+# "Melded permanents and other double-faced permanents can't be turned face down."
+scenario "R80 712.16 Ixidron turns down neither a melded permanent nor modal ones, front or back up" {
+  battlefield A: 5 "Island", 3 "Plains", "Graf Rats", "Midnight Scavengers", "Grizzly Bears", "Witch Enchanter"
+  hand A: "Ixidron", "Plargg, Dean of Chaos"
+  turn 1 A: cast "Augusta, Dean of Order"
+  turn 1 postcombat_main A: cast "Ixidron"
+  run_to turn 1 end
+  assert battlefield A contains "Chittering Host"
+  assert battlefield A contains "Augusta, Dean of Order"
+  assert battlefield A contains "Witch Enchanter"
+  assert battlefield A contains 1 "face-down creature"
+  # Untapped, so Augusta gives it +0/+1.
+  assert pt "Ixidron" 1 2
+}
+
+scenario "R80 712.16 Backslide on a double-faced permanent that is a copy of a creature with morph does nothing" {
+  battlefield A: 6 "Tropical Island", "Battering Craghorn", "Thraben Sentry"
+  hand A: "Cytoshape", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: choose "Battering Craghorn"
+  turn 1 A: wait
+  turn 1 A: cast "Backslide" targeting newest A "Battering Craghorn"
+  run_to turn 1 end
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 2 "Battering Craghorn"
+}
+
+scenario "R80 712.16 and on a Clone of it, a single-faced card, it does" {
+  battlefield A: 8 "Tropical Island", "Battering Craghorn"
+  hand A: "Clone", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Battering Craghorn"
+  turn 1 A: wait
+  turn 1 A: cast "Backslide" targeting newest A "Battering Craghorn"
+  run_to turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "R80 712.17 a double-faced card exiled face down stays hidden, and returns as the whole card" {
+  battlefield A: "Bottled Cloister", 7 "Badlands"
+  hand A: "Valki, God of Lies"
+  turn 2 draw B: check face_down "Valki, God of Lies"
+  turn 2 draw B: check unknown B "Valki, God of Lies"
+  turn 3 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 3 end
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+# "Any effects that applied to that permanent will continue to apply to it." The rule's example.
+scenario "R80 712.18 Village Ironsmith pumped and then transformed is a pumped Ironfang" {
+  battlefield A: 3 "Forest", "Village Ironsmith"
+  hand A: "Giant Growth", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Village Ironsmith"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert pt "Ironfang" 6 4
+}
+
+scenario "R80 712.18 an attacking creature that transforms is still attacking" {
+  battlefield A: 2 "Forest", "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  turn 1 A: attack "Gatstaf Shepherd"
+  turn 1 declare_blockers A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Gatstaf Howler"
+}
+
+# Its other face is a land: no longer a creature, it is removed from combat (CR 506.4), and an Equipment comes off (301.5c).
+scenario "R80 712.18 an attacker that transforms into a land leaves combat, still tapped, and drops its Equipment" {
+  battlefield A: 2 "Forest", "Witch Enchanter", "Bonesplitter" on "Witch Enchanter"
+  hand A: "Moonmist"
+  turn 1 A: attack "Witch Enchanter"
+  turn 1 declare_attackers A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Witch-Blessed Meadow"
+  assert battlefield A contains "Bonesplitter"
+  assert is not "Witch-Blessed Meadow" creature
+}
+
+# The creature it was has been under its controller's control all along: no new summoning sickness.
+scenario "R80 712.18 transformed before combat, it can attack" {
+  battlefield A: 2 "Forest", "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: attack "Gatstaf Howler"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R80 712.18 Control Magic stays on, and its controller keeps the transformed creature" {
+  battlefield A: 6 "Tropical Island"
+  battlefield B: "Gatstaf Shepherd"
+  hand A: "Control Magic", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Gatstaf Shepherd"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Gatstaf Howler"
+  assert attached "Control Magic" to "Gatstaf Howler"
+}
+
+# Sneak Attack: "Sacrifice the creature at the beginning of the next end step."
+scenario "R80 712.18 Sneak Attack's delayed trigger finds the transformed creature" {
+  battlefield A: 2 "Forest", "Mountain", "Sneak Attack"
+  hand A: "Gatstaf Shepherd", "Waxing Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Gatstaf Shepherd"
+  turn 1 A: wait
+  turn 1 A: cast "Waxing Moon" targeting "Gatstaf Shepherd"
+  turn 1 postcombat_main A: check battlefield A contains "Gatstaf Howler"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Gatstaf Shepherd"
+}
+
+# Bonds of Faith: "As long as enchanted creature is a Human, it gets +2/+2. Otherwise, it can't attack or block."
+scenario "R80 712.18 Bonds of Faith judges the face that is up" {
+  battlefield A: 2 "Forest", "Gatstaf Shepherd", "Bonds of Faith" on "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Gatstaf Shepherd" 4 4
+  turn 1 A: cast "Moonmist"
+  illegal turn 1 A: attack "Gatstaf Howler"
+  run_to turn 1 end
+  assert pt "Gatstaf Howler" 3 3
+  assert attached "Bonds of Faith" to "Gatstaf Howler"
+}
+
+# Still the same object, but no longer a Human: an illegal target (CR 608.2b).
+scenario "R80 712.18 Human Frailty's target transforms into a non-Human in response" {
+  battlefield A: "Swamp"
+  battlefield B: 2 "Forest", "Gatstaf Shepherd"
+  hand A: "Human Frailty"
+  hand B: "Moonmist"
+  turn 1 A: cast "Human Frailty" targeting "Gatstaf Shepherd"
+  turn 1 precombat_main B: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield B contains "Gatstaf Howler"
+}
+
+# And Murder still finds it.
+scenario "R80 712.18 Murder's target transforms in response and is still destroyed" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Forest", "Gatstaf Shepherd"
+  hand A: "Murder"
+  hand B: "Moonmist"
+  turn 1 A: cast "Murder" targeting "Gatstaf Shepherd"
+  turn 1 precombat_main B: cast "Moonmist"
+  run_to turn 1 end
+  assert graveyard B contains "Gatstaf Shepherd"
+}
+
+# A planeswalker that didn't enter has no loyalty counters: put into the graveyard (CR 704.5i). Maskwood Nexus makes Mila a Human.
+scenario "R80 712.18 Mila transforms into Lukka, without loyalty counters" {
+  battlefield A: 2 "Forest", "Mila, Crafty Companion", "Maskwood Nexus"
+  hand A: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert graveyard A contains "Mila, Crafty Companion"
+}
+
+# An Aura attached to nothing goes to the graveyard; Catlike Curiosity: "If this would be put into a graveyard from anywhere, exile it instead."
+scenario "R80 712.18 Mischievous Catgeist transforms into an Aura attached to nothing" {
+  battlefield A: 2 "Forest", "Mischievous Catgeist", "Maskwood Nexus"
+  hand A: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert exile A contains "Mischievous Catgeist"
+}
+
+# "the player may choose the name of either face of a double-faced card but not both."
+scenario "R80 712.19 Nevermore naming the back face stops that face only" {
+  battlefield A: 3 "Plains"
+  battlefield B: 9 "Badlands"
+  hand A: "Nevermore"
+  hand B: "Valki, God of Lies"
+  turn 1 A: cast "Nevermore"
+  turn 1 precombat_main A: choose "Tibalt, Cosmic Impostor"
+  turn 2 B: check cannot_cast "Tibalt, Cosmic Impostor"
+  turn 2 B: check can_cast "Valki, God of Lies"
+  run_to turn 2 end
+}
+
+scenario "R80 712.19 Nevermore naming the front face stops that face only" {
+  battlefield A: 3 "Plains"
+  battlefield B: 9 "Badlands"
+  hand A: "Nevermore"
+  hand B: "Valki, God of Lies"
+  turn 1 A: cast "Nevermore"
+  turn 1 precombat_main A: choose "Valki, God of Lies"
+  turn 2 B: check cannot_cast "Valki, God of Lies"
+  turn 2 B: check can_cast "Tibalt, Cosmic Impostor"
+  run_to turn 2 end
+}
+
+# "The player may choose the name of the combined back face of a meld pair."
+scenario "R80 712.19 Pithing Needle naming Urza, Planeswalker stops his loyalty abilities, not the meld" {
+  battlefield A: 8 "Island", "Urza, Lord Protector", "The Mightstone and Weakstone"
+  hand A: "Pithing Needle"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 precombat_main A: choose "Urza, Planeswalker"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Lord Protector"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Urza, Planeswalker"
+  run_to turn 1 end
+  assert battlefield A contains "Urza, Planeswalker"
+}
+
+scenario "R80 712.19 Runed Halo naming Chittering Host: it deals no damage to the player" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 2 "Plains"
+  hand B: "Runed Halo"
+  start turn 2 B
+  turn 2 B: cast "Runed Halo"
+  turn 2 precombat_main B: choose "Chittering Host"
+  turn 3 A: attack "Chittering Host"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+# 712.8a: in the hand and library it has only its front face's name, so the back face's name finds nothing.
+scenario "R80 712.19, 712.8a Memoricide naming a back face exiles nothing" {
+  battlefield A: 4 "Swamp"
+  hand A: "Memoricide"
+  hand B: "Thraben Sentry"
+  library B: "Thraben Sentry", "Plains", "Plains"
+  turn 1 A: cast "Memoricide" targeting player B
+  turn 1 precombat_main A: choose "Thraben Militia"
+  run_to turn 1 end
+  assert exile B count 0
+  assert hand B contains "Thraben Sentry"
+}
+
+# Super Nova: "As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with
+# 'Whenever a creature dies, target opponent loses 1 life and you gain 1 life.'"
+scenario "R80 712.20 as Sephiroth transforms the emblem comes, and a fifth creature dying triggers it" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", "Goblin Bombardment", 5 "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sephiroth, One-Winged Angel"
+  turn 1 A: check life B 12
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  run_to turn 1 end
+  assert life B 10
+}
+
+# "An ability that triggers 'whenever a card is put into a graveyard from anywhere' triggers twice", one that
+# triggers "whenever a creature dies" once.
+# Murder is the third card.
+scenario "R80 712.21 Chittering Host dies: Vulturous Zombie sees two cards, Blood Artist one creature" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Vulturous Zombie", "Blood Artist"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main B: trigger "Blood Artist" targeting player A
+  run_to turn 1 end
+  assert counters "Vulturous Zombie" +1/+1 3
+  assert life A 19
+}
+
+# The Clone and Murder.
+scenario "R80 712.21 a Clone of Chittering Host is one card" {
+  battlefield A: 6 "Swamp", 7 "Island", "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Vulturous Zombie"
+  hand A: "Murder", "Clone"
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting newest A "Chittering Host"
+  run_to turn 1 end
+  assert counters "Vulturous Zombie" +1/+1 2
+  assert graveyard A contains "Clone"
+  assert battlefield A contains "Chittering Host"
+}
+
+scenario "R80 712.21 a stolen melded permanent dies: both cards go to their owner's graveyard" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 5 "Mountain", 3 "Swamp"
+  hand B: "Act of Aggression", "Murder"
+  turn 1 postcombat_main B: cast "Act of Aggression" targeting "Chittering Host"
+  turn 1 end B: cast "Murder" targeting "Chittering Host"
+  run_to turn 2 upkeep
+  assert graveyard A count 2
+  assert graveyard B count 2
+}
+
+# The melded permanent is a copy of Grizzly Bears: mana value 2, but still two cards.
+scenario "R80 712.21 a melded permanent that is a copy of something else is still two cards" {
+  battlefield A: 3 "Tropical Island", 3 "Swamp", "Graf Rats", "Midnight Scavengers", "Grizzly Bears", "Ratchet Bomb" with 2 charge
+  hand A: "Cytoshape"
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Chittering Host"
+  turn 1 postcombat_main A: choose "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard A contains "Graf Rats"
+  assert graveyard A contains "Midnight Scavengers"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "Whenever a creature card leaves your graveyard" (Syr Konrad) and returning one of the two leaves the other.
+scenario "R80 712.21 the two cards in the graveyard are separate objects" {
+  battlefield A: 6 "Swamp", "Goblin Bombardment", "Graf Rats", "Midnight Scavengers"
+  hand A: "Raise Dead"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Chittering Host" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Raise Dead" targeting "Midnight Scavengers"
+  run_to turn 1 end
+  assert hand A contains "Midnight Scavengers"
+  assert graveyard A contains "Graf Rats"
+}
+
+scenario "R80 712.21a Condemn: both cards on the bottom, and life for the one creature's toughness" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Plains"
+  hand B: "Condemn"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Chittering Host"
+  turn 1 declare_attackers B: cast "Condemn" targeting "Chittering Host"
+  run_to turn 1 end
+  assert library A count 4
+  assert life A 26
+  assert life B 20
+}
+
+# The rule's examples.
+scenario "R80 712.21c Otherworldly Journey returns both cards, each with a +1/+1 counter" {
+  battlefield A: 2 "Plains", "Graf Rats", "Midnight Scavengers"
+  hand A: "Otherworldly Journey"
+  turn 1 postcombat_main A: cast "Otherworldly Journey" targeting "Chittering Host"
+  run_to turn 2 upkeep
+  assert counters "Graf Rats" +1/+1 1
+  assert counters "Midnight Scavengers" +1/+1 1
+}
+
+scenario "R80 712.21c False Demise returns both cards under the Aura's controller" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers"
+  battlefield B: 3 "Island"
+  hand A: "Murder"
+  hand B: "False Demise"
+  turn 2 B: cast "False Demise" targeting "Chittering Host"
+  turn 3 A: cast "Murder" targeting "Chittering Host"
+  run_to turn 3 end
+  assert battlefield B contains "Graf Rats"
+  assert battlefield B contains "Midnight Scavengers"
+}
+
+scenario "R80 712.21c Mimic Vat declined leaves both in the graveyard" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers", "Mimic Vat"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: decline "Mimic Vat"
+  run_to turn 1 end
+  assert graveyard A contains "Graf Rats"
+  assert graveyard A contains "Midnight Scavengers"
+}
+
+# "each other card exiled with Mimic Vat" goes back as the next one is exiled: both.
+scenario "R80 712.21c Mimic Vat's next creature sends both cards back" {
+  battlefield A: 4 "Swamp", "Graf Rats", "Midnight Scavengers", "Mimic Vat", "Grizzly Bears", "Goblin Bombardment"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Chittering Host" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert exile A count 1
+  assert graveyard A count 2
+}
+
+scenario "R80 712.21c Demonic Vigor returns both cards to the hand" {
+  battlefield A: 4 "Swamp", "Graf Rats", "Midnight Scavengers"
+  hand A: "Demonic Vigor", "Murder"
+  turn 1 postcombat_main A: cast "Demonic Vigor" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert hand A contains "Graf Rats"
+  assert hand A contains "Midnight Scavengers"
+}
+
+scenario "R80 712.21c Graceful Reprieve returns both cards" {
+  battlefield A: 2 "Plains", 3 "Swamp", "Graf Rats", "Midnight Scavengers"
+  hand A: "Graceful Reprieve", "Murder"
+  turn 1 postcombat_main A: cast "Graceful Reprieve" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+}
+
+# "the same actions are taken upon each of them": both enter tapped.
+scenario "R80 712.21c Fungal Fortitude returns both cards tapped" {
+  battlefield A: 2 "Swamp", 3 "Swamp", "Graf Rats", "Midnight Scavengers"
+  hand A: "Fungal Fortitude", "Murder"
+  turn 1 postcombat_main A: cast "Fungal Fortitude" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert tapped "Graf Rats"
+  assert tapped "Midnight Scavengers"
+}
+
+scenario "R80 712.21c undying from Mikaeus returns both cards, each with a counter" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers", "Mikaeus, the Unhallowed"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert counters "Graf Rats" +1/+1 1
+  assert counters "Midnight Scavengers" +1/+1 1
+}
+
+scenario "R80 712.21c Oblivion Ring destroyed returns both cards" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", 2 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Disenchant"
+  hand B: "Oblivion Ring"
+  turn 2 B: cast "Oblivion Ring"
+  turn 2 B: trigger "Oblivion Ring" targeting "Chittering Host"
+  turn 2 postcombat_main A: cast "Disenchant" targeting "Oblivion Ring"
+  run_to turn 2 end
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+  assert exile A count 0
+}
+
+scenario "R80 712.21c Flickerwisp returns both cards" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 3 "Plains"
+  hand B: "Flickerwisp"
+  turn 2 B: cast "Flickerwisp"
+  turn 2 B: trigger "Flickerwisp" targeting "Chittering Host"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+}
+
+scenario "R80 712.21c Grave Betrayal returns both cards, each with a counter, black Zombies" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 3 "Swamp", "Grave Betrayal"
+  hand B: "Murder"
+  turn 1 postcombat_main B: cast "Murder" targeting "Chittering Host"
+  run_to turn 2 upkeep
+  assert counters B "Graf Rats" +1/+1 1
+  assert counters B "Midnight Scavengers" +1/+1 1
+  assert is B "Graf Rats" Zombie
+  assert is B "Midnight Scavengers" Zombie
+}
+
+scenario "R80 712.21c Feign Death returns both cards tapped with a counter" {
+  battlefield A: 4 "Swamp", "Graf Rats", "Midnight Scavengers"
+  hand A: "Feign Death", "Murder"
+  turn 1 postcombat_main A: cast "Feign Death" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert tapped "Graf Rats"
+  assert tapped "Midnight Scavengers"
+  assert counters "Graf Rats" +1/+1 1
+  assert counters "Midnight Scavengers" +1/+1 1
+}
+
+scenario "R80 712.21c Gift of Immortality returns both cards, and itself attached to one" {
+  battlefield A: 4 "Swamp", 3 "Plains", "Graf Rats", "Midnight Scavengers"
+  hand A: "Gift of Immortality", "Murder"
+  turn 1 postcombat_main A: cast "Gift of Immortality" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+  assert battlefield A contains "Gift of Immortality"
+}
+
+# The rule's example: one choice, and "Midnight Scavengers and Graf Rats are both moved to the appropriate zone."
+scenario "R80 712.21d Leyline of the Void and Wheel of Sun and Moon: choosing the Wheel, both on the bottom" {
+  battlefield A: 3 "Swamp", 2 "Plains", "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Leyline of the Void"
+  hand A: "Wheel of Sun and Moon", "Murder"
+  library A: "Forest", "Forest"
+  turn 1 postcombat_main A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: apply "Wheel of Sun and Moon"
+  run_to turn 1 end
+  assert library A contains "Graf Rats"
+  assert library A contains "Midnight Scavengers"
+}
+
+scenario "R80 712.21d and choosing the Leyline, both exiled" {
+  battlefield A: 3 "Swamp", 2 "Plains", "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Leyline of the Void"
+  hand A: "Wheel of Sun and Moon", "Murder"
+  library A: "Forest", "Forest"
+  turn 1 postcombat_main A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: apply "Leyline of the Void"
+  run_to turn 1 end
+  assert exile A contains "Graf Rats"
+  assert exile A contains "Midnight Scavengers"
+}
+
+scenario "R80 712.21d Rest in Peace exiles both cards" {
+  battlefield A: "Goblin Bombardment", "Rest in Peace", "Graf Rats", "Midnight Scavengers"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Chittering Host" targeting player B
+  run_to turn 1 end
+  assert exile A count 2
+  assert life B 19
+}
+
+# "a melded permanent among those objects counts as one object that moved", but as two cards.
+scenario "R80 712.21e Rise of the Dread Marn counts one creature" {
+  battlefield A: 6 "Swamp", "Graf Rats", "Midnight Scavengers"
+  hand A: "Rise of the Dread Marn", "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Rise of the Dread Marn"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Zombie Berserker"
+}
+
+scenario "R80 712.21e Fresh Meat makes one Beast" {
+  battlefield A: 3 "Swamp", 4 "Forest", "Graf Rats", "Midnight Scavengers"
+  hand A: "Fresh Meat", "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Fresh Meat"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R80 712.21e Fumigate gains 1 life for the melded creature" {
+  battlefield A: 5 "Plains", "Graf Rats", "Midnight Scavengers"
+  hand A: "Fumigate"
+  turn 1 postcombat_main A: cast "Fumigate"
+  run_to turn 1 end
+  assert life A 21
+  assert graveyard A count 3
+}
+
+scenario "R80 712.21e March of Souls makes one Spirit" {
+  battlefield A: 5 "Plains", "Graf Rats", "Midnight Scavengers"
+  hand A: "March of Souls"
+  turn 1 postcombat_main A: cast "March of Souls"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Spirit"
+}
+
+# "Draw a card for each card returned to your hand this way": two cards.
+scenario "R80 712.21e Paradoxical Outcome draws two cards for the melded permanent" {
+  battlefield A: 4 "Island", "Graf Rats", "Midnight Scavengers"
+  hand A: "Paradoxical Outcome"
+  turn 1 postcombat_main A: cast "Paradoxical Outcome" targeting "Chittering Host"
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+# Fraying Sanity: "X is the number of cards put into their graveyard from anywhere this turn."
+scenario "R80 712.21e Fraying Sanity counts two cards" {
+  battlefield A: 3 "Island", 1 "Mountain", "Goblin Bombardment", "Graf Rats", "Midnight Scavengers"
+  hand A: "Fraying Sanity"
+  turn 1 A: cast "Fraying Sanity" targeting player A
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Chittering Host" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A count 4
+}
+
+# "You descend each time a permanent card is put into your graveyard from anywhere."
+scenario "R80 712.21e The Mycotyrant: descended twice" {
+  battlefield A: "Goblin Bombardment", "Graf Rats", "Midnight Scavengers", "The Mycotyrant"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Chittering Host" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Fungus"
+}

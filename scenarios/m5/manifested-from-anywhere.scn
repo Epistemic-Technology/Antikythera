@@ -1,0 +1,30 @@
+# CR 603.6c, 708.9: a face-down permanent put into a graveyard is its card
+# there, and that card's "from anywhere" ability triggers, whether or not any
+# permanent has a triggered ability.
+
+scenario "a manifested Worldspine Wurm dies: no tokens, but 'from anywhere' still shuffles it" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Swamp"
+  library A: "Worldspine Wurm", "Plains"
+  hand A: "Soul Summons"
+  hand B: "Murder"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Murder" targeting "face-down creature"
+  run_to turn 1 declare_attackers
+  assert battlefield A lacks "Wurm"
+  assert graveyard A count 1
+  assert library A contains "Worldspine Wurm"
+}
+
+scenario "a manifested Vigor destroyed is shuffled into its owner's library" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Swamp"
+  library A: "Vigor", "Plains"
+  hand A: "Soul Summons"
+  hand B: "Murder"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Murder" targeting "face-down creature"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 1
+  assert library A contains "Vigor"
+}

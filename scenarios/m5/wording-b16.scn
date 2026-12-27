@@ -77,21 +77,23 @@ scenario "Grasping Current: two creatures to their owners' hands and Jace from t
 }
 
 scenario "Kaldra Compleat: the Germ is 5/5 with haste and exiles a creature it damages" {
+  # The Myr survives the damage: one that died of it would stay in the
+  # graveyard (CR 400.7).
   battlefield A: 7 "Plains"
-  battlefield B: "Hill Giant"
+  battlefield B: "Darksteel Myr"
   hand A: "Kaldra Compleat"
   turn 1 A: cast "Kaldra Compleat"
   turn 1 A: attack "Phyrexian Germ"
-  turn 1 B: block "Phyrexian Germ" with "Hill Giant"
-  turn 1 A: assign "Phyrexian Germ" to "Hill Giant" 3, player B 2
+  turn 1 B: block "Phyrexian Germ" with "Darksteel Myr"
+  turn 1 A: assign "Phyrexian Germ" to "Darksteel Myr" 1, player B 4
   run_to turn 1 postcombat_main
   assert power "Phyrexian Germ" 5
   assert toughness "Phyrexian Germ" 5
   assert has "Phyrexian Germ" first_strike
   assert has "Phyrexian Germ" trample
   assert has "Phyrexian Germ" indestructible
-  assert exile B contains "Hill Giant"
-  assert life B 18
+  assert exile B contains "Darksteel Myr"
+  assert life B 16
 }
 
 scenario "Tocasia, Dig Site Mentor: vigilance and surveil for your creatures" {

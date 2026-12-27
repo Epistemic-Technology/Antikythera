@@ -1,0 +1,24 @@
+# The encore token attacks that opponent, not a planeswalker (CR 702.141a).
+
+scenario "Impulsive Pilferer: the encore token must attack the opponent, not a planeswalker" {
+  # this turn if able"; ruling "Each token must attack the appropriate player if able."
+  # The token is only made to attack something, so it may attack Jace Beleren instead.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  graveyard A: "Impulsive Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impulsive Pilferer"
+  illegal turn 1 A: attack "Impulsive Pilferer" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Impulsive Pilferer: with a planeswalker there, the token attacks the player" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  graveyard A: "Impulsive Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impulsive Pilferer"
+  turn 1 A: attack "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}

@@ -1,0 +1,144 @@
+# One instruction to destroy, exile or return several targets or groups moves
+# all of them at once (CR 608.2c): each sees the others leave (603.10a), and
+# what can be destroyed is judged before anything goes.
+
+scenario "Violent Ultimatum: three creatures die at once, Blood Artist among them" {
+  battlefield A: 2 "Swamp", 3 "Mountain", 2 "Forest"
+  battlefield B: "Blood Artist", "Hill Giant", "Grizzly Bears"
+  hand A: "Violent Ultimatum"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Ultimatum" targeting "Blood Artist", "Hill Giant", "Grizzly Bears"
+  turn 1 B: trigger "Blood Artist" targeting player A
+  turn 1 B: trigger "Blood Artist" targeting player A
+  turn 1 B: trigger "Blood Artist" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert life B 23
+}
+
+scenario "Decimate: the creature sees the Dryad Arbor destroyed with it" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Blood Artist", "Mind Stone", "Glorious Anthem", "Dryad Arbor"
+  hand A: "Decimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Decimate" targeting "Mind Stone", "Blood Artist", "Glorious Anthem", "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert life B 22
+}
+
+scenario "Finale of Eternity: three creatures die at once" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Blood Artist", "Hill Giant", "Grizzly Bears"
+  hand A: "Finale of Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Finale of Eternity" x 3 targeting "Blood Artist", "Hill Giant", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 23
+}
+
+scenario "Undo: two creatures are returned at once" {
+  battlefield A: 3 "Island"
+  battlefield B: "Luminous Phantom", "Grizzly Bears"
+  hand A: "Undo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undo" targeting "Luminous Phantom", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 21
+}
+
+scenario "Ashes to Ashes: two creatures are exiled at once" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Luminous Phantom", "Grizzly Bears"
+  hand A: "Ashes to Ashes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ashes to Ashes" targeting "Luminous Phantom", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert life B 21
+}
+
+# Hyena Umbra's ruling: destroyed at the same time as the Aura, the creature is
+# saved by umbra armor.
+scenario "End Hostilities: umbra armor saves the creature, only the Umbra goes" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: "End Hostilities"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End Hostilities"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+# CR 702.12b: the Aura is destroyed, the creature can't be.
+scenario "End Hostilities: a creature its Aura makes indestructible stays" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Indestructibility" on "Grizzly Bears"
+  hand A: "End Hostilities"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End Hostilities"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Indestructibility"
+}
+
+# Nested Shambler was last a 3/1 on the battlefield: three Squirrels.
+scenario "End Hostilities: an equipped creature's last known power includes the Equipment" {
+  battlefield A: 5 "Plains", "Nested Shambler", "Bonesplitter" on "Nested Shambler"
+  hand A: "End Hostilities"
+  start turn 1 A precombat_main
+  turn 1 A: cast "End Hostilities"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Squirrel"
+}
+
+# 1, +2 from Bonesplitter, +1 from Glorious Anthem: four Squirrels.
+scenario "Decimate: a last known power includes the Equipment and the enchantment" {
+  battlefield A: 4 "Taiga"
+  battlefield B: "Nested Shambler", "Bonesplitter" on "Nested Shambler", "Glorious Anthem", "Forest"
+  hand A: "Decimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Decimate" targeting "Bonesplitter", "Nested Shambler", "Glorious Anthem", B "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 4 "Squirrel"
+}
+
+scenario "Spiteful Blow: a creature and a land are destroyed at once" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Blood Artist", "Dryad Arbor"
+  hand A: "Spiteful Blow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spiteful Blow" targeting "Blood Artist", "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert life B 22
+}
+
+scenario "Grip of Desolation: a creature and a land are exiled at once" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Luminous Phantom", "Dryad Arbor"
+  hand A: "Grip of Desolation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grip of Desolation" targeting "Luminous Phantom", "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert life B 21
+}
+
+scenario "Churning Eddy: a creature and a land are returned at once" {
+  battlefield A: 4 "Island"
+  battlefield B: "Luminous Phantom", "Dryad Arbor"
+  hand A: "Churning Eddy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Churning Eddy" targeting "Luminous Phantom", "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert life B 21
+}
+
+# Each Phantom sees the other leave.
+scenario "Detention Sphere: a permanent and those with its name are exiled at once" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 2 "Luminous Phantom"
+  hand A: "Detention Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Luminous Phantom"
+  assert life B 22
+}

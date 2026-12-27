@@ -1,0 +1,20 @@
+# CR 120.4a, 702.2c: with deathtouch any damage beyond 1 is excess, also when another permanent gives the spell
+# deathtouch.
+
+scenario "Fall of Cair Andros counts all but 1 of a spell with deathtouch" {
+  battlefield A: "Pestilent Spirit", "Fall of Cair Andros", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "Fall of Cair Andros without deathtouch: Lightning Bolt on a 6/4 has no excess" {
+  battlefield A: "Fall of Cair Andros", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Orc Army"
+}

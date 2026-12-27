@@ -33,6 +33,7 @@ impl Effect {
     pub fn held<'a>(&'a self, f: &mut dyn FnMut(Held, &'a [Effect])) {
         match self {
             Effect::YouMay(inner)
+            | Effect::Together(inner)
             | Effect::PlayerMay { effects: inner, .. }
             | Effect::PlayerDoes { effects: inner, .. }
             | Effect::AnyPlayerMay { effects: inner, .. }

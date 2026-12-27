@@ -1,0 +1,978 @@
+# CR 708 Face-Down Spells and Permanents (batch R77).
+
+# The copy effect of Cytoshape ends at end of turn; the creature stays face down (708.2a: its copiable values are the 2/2's).
+scenario "R77 708.2a a creature that is a copy until end of turn, turned face down, stays face down as the copy ends" {
+  battlefield A: 4 "Forest", 5 "Island", "Grizzly Bears", "Serra Angel"
+  hand A: "Cytoshape", "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "face-down creature"
+  assert battlefield A lacks "Grizzly Bears"
+  assert pt "Ixidron" 2 2
+}
+
+# The land is a nontoken creature as Ixidron enters. Face down it is a 2/2 creature, no land (708.2a), whether or not the animation has ended.
+scenario "R77 708.2a an animated Mutavault turned face down stays a creature, and is no land" {
+  battlefield A: 6 "Island", "Mutavault"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  # the effect still applies: all creature types
+  assert is "face-down creature" goblin
+  run_to turn 2 upkeep
+  assert pt "face-down creature" 2 2
+  assert is "face-down creature" creature
+  assert is not "face-down creature" land
+  assert is not "face-down creature" goblin
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R77 708.2a Gideon Jura as a creature turned face down is a 2/2 creature that keeps his counters" {
+  battlefield A: 5 "Island", "Gideon Jura"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Jura" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert pt "face-down creature" 2 2
+  assert is not "face-down creature" planeswalker
+  assert counters "face-down creature" loyalty 6
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R77 708.2a a crewed Vehicle turned face down stays a creature after the turn" {
+  battlefield A: 5 "Island", "Smuggler's Copter", "Soldier"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert pt "face-down creature" 2 2
+  assert is "face-down creature" creature
+  assert is not "face-down creature" artifact
+}
+
+# CR 610.3: the exile lasts until the Priest leaves the battlefield; turning it face down doesn't end it.
+scenario "R77 708.2a Banisher Priest turned face down: the creature returns when it leaves the battlefield" {
+  battlefield A: 3 "Plains", 5 "Island", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Banisher Priest", "Ixidron", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Serra Angel"
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield B contains "Serra Angel"
+}
+
+# Fiend Hunter returns the card by a triggered ability, which it doesn't have face down.
+scenario "R77 708.2a Fiend Hunter dies face down: its second ability doesn't trigger" {
+  battlefield A: 3 "Plains", 5 "Island", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Fiend Hunter", "Ixidron", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert graveyard A contains "Fiend Hunter"
+}
+
+scenario "R77 708.2a Sower of Temptation turned face down keeps the creature until she leaves" {
+  battlefield A: 9 "Island", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Sower of Temptation", "Ixidron", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sower of Temptation"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "face-down creature"
+  turn 1 A: cast "Shock" targeting oldest A "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "R77 708.2a Master Thief turned face down is still the creature you control" {
+  battlefield A: 9 "Island"
+  battlefield B: "Rod of Ruin"
+  hand A: "Master Thief", "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Master Thief"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Rod of Ruin"
+}
+
+scenario "R77 708.2a an unearthed creature turned face down is still exiled at the end step" {
+  battlefield A: 5 "Island", "Swamp"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R77 708.2a a regeneration shield stays on a creature turned face down" {
+  battlefield A: 5 "Island", "Forest", "Mountain", "Grizzly Bears"
+  hand A: "Mending Touch", "Ixidron", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mending Touch" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert tapped "face-down creature"
+}
+
+# CR 702.95e lists what unpairs creatures; turning face down isn't on it.
+scenario "R77 708.8 Wingcrafter turned face down and up again is still paired" {
+  battlefield A: 6 "Island", 2 "Mountain", "Grizzly Bears"
+  hand A: "Wingcrafter", "Ixidron", "Skirk Alarmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check has not oldest A "face-down creature" flying
+  turn 1 A: cast "Skirk Alarmist"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting newest A "face-down creature"
+  run_to turn 1 postcombat_main
+  assert has "Wingcrafter" flying
+  assert has "face-down creature" flying
+}
+
+# Ixidron's ruling: "If a creature on the battlefield has a "whenever another creature enters" ability, it won't trigger because that creature will be face down before Ixidron enters."
+scenario "R77 708.2a Soul Warden is face down as Ixidron enters: no life" {
+  battlefield A: 5 "Island", "Soul Warden"
+  battlefield B: "Soul Warden"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert pt "Ixidron" 2 2
+}
+
+scenario "R77 708.2a Blood Artist face down sees nobody die" {
+  battlefield A: 5 "Island", 4 "Plains", "Blood Artist", "Grizzly Bears"
+  hand A: "Ixidron", "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A contains "Blood Artist"
+}
+
+# 708.2a: no color; CR 303.4c, 704.5m
+scenario "R77 708.2a an Aura that enchants a black creature falls off as it is turned face down" {
+  battlefield A: 5 "Island", "Grinning Demon"
+  battlefield B: "Decomposition" on "Grinning Demon"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert graveyard B contains "Decomposition"
+}
+
+scenario "R77 708.8 an Aura that enchants a nonblack creature falls off as a black one is turned face up" {
+  battlefield A: 3 "Island", 4 "Swamp", 2 "Plains"
+  hand A: "Grinning Demon", "Call to Serve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grinning Demon" face_down
+  turn 1 A: wait
+  turn 3 A: cast "Call to Serve" targeting "face-down creature"
+  turn 3 A: wait
+  turn 3 A: check pt "face-down creature" 3 4
+  turn 3 A: unmorph "Grinning Demon"
+  run_to turn 3 end
+  assert graveyard A contains "Call to Serve"
+  assert pt "Grinning Demon" 6 6
+}
+
+scenario "R77 708.8 an Aura that enchants a creature with power 3 or less falls off a 6/6 turned face up" {
+  battlefield A: 3 "Island", 4 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Grinning Demon"
+  hand B: "Runner's Bane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grinning Demon" face_down
+  turn 2 B: cast "Runner's Bane" targeting "face-down creature"
+  turn 3 A: check tapped "face-down creature"
+  turn 3 A: unmorph "Grinning Demon"
+  run_to turn 3 end
+  assert graveyard B contains "Runner's Bane"
+}
+
+# CR 603.6c: "An ability that triggers when a card is put into a certain zone "from anywhere" is never treated as a leaves-the-battlefield ability".
+scenario "R77 708.9 Worldspine Wurm dies face down: no Wurms, but it is shuffled away" {
+  battlefield A: 2 "Plains", "Mountain"
+  hand A: "Soul Summons", "Shock"
+  library A: "Worldspine Wurm", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert library A contains "Worldspine Wurm"
+  assert battlefield A lacks "Wurm"
+}
+
+# Its replacement effect is an ability it doesn't have face down (708.2a).
+scenario "R77 708.2a Darksteel Colossus face down is destroyed and stays in the graveyard" {
+  battlefield A: 2 "Plains", "Mountain"
+  hand A: "Soul Summons", "Shock"
+  library A: "Darksteel Colossus", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Darksteel Colossus"
+}
+
+# The card is revealed as it leaves the stack (708.9): a creature card is put into a graveyard.
+scenario "R77 708.9 Syr Konrad: a face-down spell countered is a creature card put into a graveyard" {
+  battlefield A: 3 "Island"
+  battlefield B: "Syr Konrad, the Grim", 2 "Island"
+  hand A: "Battering Craghorn"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 B: cast "Counterspell" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Battering Craghorn"
+  assert life A 19
+}
+
+scenario "R77 708.9 Syr Konrad: Zoetic Cavern countered face down is no creature card" {
+  battlefield A: 3 "Island"
+  battlefield B: "Syr Konrad, the Grim", 2 "Island"
+  hand A: "Zoetic Cavern"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 B: cast "Counterspell" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Zoetic Cavern"
+  assert life A 20
+}
+
+scenario "R77 708.9 The Gitrog Monster: Zoetic Cavern countered face down is a land card" {
+  battlefield A: 3 "Island", "The Gitrog Monster"
+  battlefield B: 2 "Island"
+  hand A: "Zoetic Cavern"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 B: cast "Counterspell" targeting "face-down creature"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R77 708.9 The Gitrog Monster: a manifested land that dies is a land card put into the graveyard" {
+  battlefield A: 2 "Plains", "Mountain", "The Gitrog Monster"
+  hand A: "Soul Summons", "Shock"
+  library A: "Forest", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+# Lands leaving the battlefield are judged as they were there (603.10a): a face-down creature.
+scenario "R77 708.2a Titania: Zoetic Cavern dying face down was no land" {
+  battlefield A: 3 "Forest", "Mountain", "Titania, Protector of Argoth"
+  hand A: "Zoetic Cavern", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Zoetic Cavern"
+  assert battlefield A lacks "Elemental"
+}
+
+# Mana cost {7}: the card's normal characteristics (718.4), it was never cast prototyped.
+scenario "R77 708.8 a manifested prototype card can't be turned up for its prototype cost" {
+  battlefield A: 6 "Plains"
+  hand A: "Soul Summons"
+  library A: "Combat Thresher", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  illegal turn 3 A: unmorph "Combat Thresher"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R77 708.8 a manifested prototype card turned up for {7} is the 3/3, and draws nothing" {
+  battlefield A: 9 "Plains"
+  hand A: "Soul Summons"
+  library A: "Combat Thresher", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Combat Thresher"
+  run_to turn 1 end
+  assert pt "Combat Thresher" 3 3
+  assert hand A count 0
+}
+
+# "The same is true for creature spells you control": the face-down creature spell is a Goblin spell.
+scenario "R77 708.4 Arcane Adaptation naming Goblin: a face-down spell costs {1} less with Goblin Warchief" {
+  battlefield A: 5 "Island", "Goblin Warchief"
+  hand A: "Arcane Adaptation", "Sagu Archer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Sagu Archer" face_down
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert is "face-down creature" goblin
+  assert has "face-down creature" haste
+}
+
+# CR 601.2f: Trinisphere after the reductions.
+scenario "R77 708.4 Kadena and Trinisphere: the first face-down spell costs three" {
+  battlefield A: 2 "Island", "Kadena, Slinking Sorcerer", "Trinisphere"
+  hand A: "Sagu Archer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sagu Archer" face_down
+  run_to turn 1 end
+  assert hand A contains "Sagu Archer"
+}
+
+scenario "R77 708.8 Secret Plans turned face up sees itself turned face up" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Secret Plans", "Swamp", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "Secret Plans"
+  assert hand A contains "Swamp"
+}
+
+scenario "R77 708.8 Aven Farseer turned face up gets a counter for itself" {
+  battlefield A: 4 "Plains"
+  hand A: "Soul Summons"
+  library A: "Aven Farseer", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Aven Farseer"
+  run_to turn 1 end
+  assert pt "Aven Farseer" 2 2
+}
+
+scenario "R77 708.2b, 111.1 a token copy of Wall of Deceit turns face down and up again" {
+  battlefield A: 11 "Island", "Wall of Deceit"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "face-down creature"
+  turn 1 A: unmorph "Wall of Deceit"
+  turn 1 A: unmorph "Wall of Deceit"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Wall of Deceit"
+}
+
+# The second activation finds it face down: nothing happens (708.2b).
+scenario "R77 708.2b Wall of Deceit told to turn face down twice" {
+  battlefield A: 7 "Island", "Wall of Deceit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Wall of Deceit"
+  run_to turn 1 end
+  assert pt "Wall of Deceit" 0 5
+}
+
+scenario "R77 708.8 Wall of Deceit turned up between two activations is turned down by the second" {
+  battlefield A: 7 "Island", "Wall of Deceit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait one
+  turn 1 A: unmorph "Wall of Deceit"
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R77 708.8 Skirk Alarmist: turned face down again it is still the creature sacrificed" {
+  battlefield A: 6 "Island", "Wall of Deceit", "Skirk Alarmist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Wall of Deceit"
+}
+
+# 708.8: "Any abilities relating to the permanent entering the battlefield don't trigger and don't have any effect": no color was chosen.
+scenario "R77 708.8 Voice of All turned face up chooses no color" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Plains"
+  hand A: "Soul Summons"
+  hand B: "Swords to Plowshares"
+  library A: "Voice of All", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Voice of All"
+  turn 1 postcombat_main B: cast "Swords to Plowshares" targeting "Voice of All"
+  run_to turn 1 end
+  assert exile A contains "Voice of All"
+  assert life A 22
+}
+
+scenario "R77 708.8 Meddling Mage turned face up has no chosen name" {
+  battlefield A: 3 "Plains", "Island", "Mountain"
+  hand A: "Soul Summons", "Lightning Bolt"
+  library A: "Meddling Mage", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Meddling Mage"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Meddling Mage"
+  assert life B 17
+}
+
+scenario "R77 708.8 Ixidron turned face up turns nothing face down, and counts the face-down creatures" {
+  battlefield A: 9 "Island", 2 "Plains", "Grizzly Bears"
+  hand A: "Soul Summons", "Sagu Archer"
+  library A: "Ixidron", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 3 A: unmorph "Ixidron"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R77 708.8 Ixidron turned face up as the only face-down creature is 0/0 and dies" {
+  battlefield A: 5 "Island", 2 "Plains", "Grizzly Bears"
+  hand A: "Soul Summons"
+  library A: "Ixidron", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Ixidron"
+  run_to turn 1 end
+  assert graveyard A contains "Ixidron"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Impending is a way of casting it; its enters trigger and its time counters belong to entering.
+scenario "R77 708.8 a manifested Overlord turned face up is a creature without time counters" {
+  battlefield A: 2 "Plains", 5 "Forest"
+  hand A: "Soul Summons"
+  library A: "Overlord of the Hauntwoods", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Overlord of the Hauntwoods"
+  run_to turn 1 end
+  assert pt "Overlord of the Hauntwoods" 6 5
+  assert counters "Overlord of the Hauntwoods" time 0
+  assert battlefield A lacks "Everywhere"
+}
+
+# The card is a creature card, whatever it will be on the battlefield (701.40b); once up it is no creature and leaves combat (506.4).
+scenario "R77 708.8 Purphoros manifested, turned face up while attacking, stops being a creature" {
+  battlefield A: 2 "Plains", 4 "Mountain"
+  hand A: "Soul Summons"
+  library A: "Purphoros, God of the Forge", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 3 A: attack "face-down creature"
+  turn 3 declare_blockers A: unmorph "Purphoros, God of the Forge"
+  run_to turn 3 end
+  assert is not "Purphoros, God of the Forge" creature
+  assert life B 20
+}
+
+scenario "R77 708.8 a Holy Strength on it is put into the graveyard as Purphoros turns face up" {
+  battlefield A: 3 "Plains", 4 "Mountain"
+  hand A: "Soul Summons", "Holy Strength"
+  library A: "Purphoros, God of the Forge", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Holy Strength" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: unmorph "Purphoros, God of the Forge"
+  run_to turn 1 end
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "R77 708.9 a face-down permanent returned to hand is revealed to all" {
+  battlefield A: 2 "Plains", "Island"
+  hand A: "Soul Summons", "Unsummon"
+  library A: "Lightning Bolt", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check unknown B "Lightning Bolt"
+  turn 1 A: cast "Unsummon" targeting "face-down creature"
+  run_to turn 1 end
+  assert hand A contains "Lightning Bolt"
+  assert known B "Lightning Bolt"
+}
+
+scenario "R77 708.9 a face-down spell put on top of the library is revealed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Battering Craghorn"
+  hand B: "Memory Lapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 B: cast "Memory Lapse" targeting "face-down creature"
+  run_to turn 1 end
+  assert library A contains "Battering Craghorn"
+  assert known B "Battering Craghorn"
+}
+
+# 708.3: the card's own entering static has no effect.
+scenario "R77 708.3 Alley Assailant cast face down enters untapped" {
+  battlefield A: 3 "Swamp"
+  hand A: "Alley Assailant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alley Assailant" face_down
+  run_to turn 1 end
+  assert untapped "face-down creature"
+}
+
+scenario "R77 708.3 Root Maze taps artifacts and lands entering, not face-down ones" {
+  battlefield A: 4 "Plains", "Root Maze"
+  hand A: 2 "Soul Summons"
+  library A: "Forest", "Sol Ring", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 end
+  assert untapped_count "face-down creature" 2
+}
+
+scenario "R77 708.3 a manifested enchantment is no enchantment entering: Eidolon of Blossoms draws nothing" {
+  battlefield A: 2 "Plains", "Eidolon of Blossoms", "Druid Class"
+  hand A: "Soul Summons"
+  library A: "Holy Strength", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert hand A count 0
+}
+
+scenario "R77 708.3 a manifested land is no landfall" {
+  battlefield A: 2 "Plains", "Druid Class"
+  hand A: "Soul Summons"
+  library A: "Forest", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert life A 20
+}
+
+scenario "R77 708.11 Bubble Smuggler and Vorinclex: eight counters" {
+  battlefield A: 9 "Island", "Vorinclex, Monstrous Raider"
+  hand A: "Bubble Smuggler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bubble Smuggler" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Bubble Smuggler"
+  run_to turn 1 end
+  assert counters "Bubble Smuggler" +1/+1 8
+}
+
+scenario "R77 708.9 a face-down creature exiled is face up in exile, its power 2 as it left" {
+  battlefield A: 3 "Mountain", "Plains"
+  hand A: "Titanic Bulvox", "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Titanic Bulvox" face_down
+  turn 3 A: cast "Swords to Plowshares" targeting "face-down creature"
+  run_to turn 3 end
+  assert face_up "Titanic Bulvox"
+  assert life A 22
+}
+
+scenario "R77 708.5 a phased-out face-down permanent can't be turned face up" {
+  battlefield A: 10 "Island", 4 "Forest"
+  hand A: "Sagu Archer", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "face-down creature"
+  illegal turn 1 postcombat_main A: unmorph "Sagu Archer"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "face-down creature"
+  assert known A "Sagu Archer"
+  assert unknown B "Sagu Archer"
+}
+
+# 708.2a: "unless otherwise specified by the effect"; 708.2b: Ixidron changes none of its characteristics.
+scenario "R77 708.2b Ixidron leaves Tezzeret's face-down 5/5 artifact creature as it is" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty, 5 "Island"
+  hand A: "Ixidron", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert pt "face-down creature" 5 5
+  assert is "face-down creature" artifact
+  assert pt "Ixidron" 1 1
+}
+
+# Its ruling: "If an effect ... does turn one face up, the effect causing it to be a 5/5 artifact creature ends."
+scenario "R77 708.8 a card Tezzeret put face down, turned face up, is itself" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty, 4 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Hill Giant"
+  illegal turn 1 postcombat_main A: unmorph "Hill Giant"
+  turn 1 end B: cast "Break Open" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+  assert is not "Hill Giant" artifact
+}
+
+scenario "R77 708.8 an instant Tezzeret put face down stays a 5/5 when told to turn up" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty
+  battlefield B: 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Shock"
+  turn 1 postcombat_main B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert pt "face-down creature" 5 5
+  assert known B "Shock"
+}
+
+scenario "R77 708.2b Ixidron leaves a cloaked creature its ward" {
+  battlefield A: 8 "Island"
+  battlefield B: "Mountain"
+  hand A: "Cryptic Coat", "Ixidron"
+  hand B: "Shock"
+  library A: "Hill Giant", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cryptic Coat"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 postcombat_main B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert graveyard B contains "Shock"
+}
+
+# Turned down by an effect that lists nothing, it is a 2/2 with no text (708.2a); its disguise cost still turns it up (702.168d).
+scenario "R77 708.2a a disguise creature turned face down by Ixidron has no ward" {
+  battlefield A: 5 "Island", "Museum Nightwatch"
+  battlefield B: "Mountain"
+  hand A: "Ixidron"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 postcombat_main B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Museum Nightwatch"
+}
+
+scenario "R77 708.7 a disguise creature turned face down by Ixidron is turned up for its disguise cost" {
+  battlefield A: 5 "Island", 2 "Plains", "Museum Nightwatch"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: unmorph "Museum Nightwatch"
+  run_to turn 1 end
+  assert pt "Museum Nightwatch" 3 2
+}
+
+# Both effects modify the same event: Ixidron enters. The Sovereign is still face up then.
+scenario "R77 708.2a Imposing Sovereign taps the Ixidron that turns it face down" {
+  battlefield A: 5 "Island"
+  battlefield B: "Imposing Sovereign"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert tapped "Ixidron"
+  assert battlefield B contains "face-down creature"
+}
+
+scenario "R77 708.2a Dryad Arbor turned face down is no land and makes no mana" {
+  battlefield A: 5 "Island", "Dryad Arbor"
+  hand A: "Ixidron", "Mending Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Mending Touch"
+  illegal turn 1 postcombat_main A: unmorph "Dryad Arbor"
+  run_to turn 1 end
+  assert is not "face-down creature" land
+}
+
+scenario "R77 708.4 Painter's Servant: a face-down spell is the chosen color" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Painter's Servant", "Grinning Demon"
+  hand B: "Pyroblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Grinning Demon" face_down
+  turn 1 B: cast "Pyroblast" mode 1 targeting "face-down creature" in response to "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Grinning Demon"
+}
+
+# 708.12: the card's own characteristics.
+scenario "R77 708.12 Hauntwoods Shrieker: Dryad Arbor is a creature card" {
+  battlefield A: 2 "Forest", 2 "Plains", "Hauntwoods Shrieker"
+  hand A: "Soul Summons"
+  library A: "Dryad Arbor", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Hauntwoods Shrieker" targeting "face-down creature"
+  turn 1 A: accept "Hauntwoods Shrieker"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+}
+
+scenario "R77 708.12 Hauntwoods Shrieker: Purphoros is a creature card, though he will be no creature" {
+  battlefield A: 2 "Forest", 2 "Plains", "Hauntwoods Shrieker"
+  hand A: "Soul Summons"
+  library A: "Purphoros, God of the Forge", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Hauntwoods Shrieker" targeting "face-down creature"
+  turn 1 A: accept "Hauntwoods Shrieker"
+  run_to turn 1 end
+  assert battlefield A contains "Purphoros, God of the Forge"
+  assert is not "Purphoros, God of the Forge" creature
+}
+
+# An effect that makes the face-down permanent an artifact is ignored: Hill Giant is no artifact card; Sol Ring no creature card, though the permanent is a creature.
+scenario "R77 708.12 Hauntwoods Shrieker: Sol Ring is revealed and stays face down" {
+  battlefield A: 2 "Forest", 2 "Plains", "Hauntwoods Shrieker"
+  hand A: "Soul Summons"
+  library A: "Sol Ring", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Hauntwoods Shrieker" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert known B "Sol Ring"
+}
+
+# The merged permanent is turned face down with its cards (730.2): a 2/2 without the lower card's abilities.
+scenario "R77 708.2a a merged permanent turned face down is a 2/2 with no abilities" {
+  battlefield A: 9 "Island", "Serra Angel"
+  hand A: "Dreamtail Heron", "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check has "Dreamtail Heron" vigilance
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+  assert no_abilities "face-down creature"
+}
+
+scenario "R77 708.8 a merged permanent turned face down and up again is the merged creature" {
+  battlefield A: 9 "Island", "Serra Angel"
+  battlefield B: 2 "Mountain"
+  hand A: "Dreamtail Heron", "Ixidron"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 postcombat_main B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" vigilance
+}
+
+# In response to Deathmark the green creature becomes colorless: no longer a legal target (608.2b).
+scenario "R77 708.2a Backslide in response: a face-down creature is no green creature" {
+  battlefield A: "Swamp"
+  battlefield B: "Pine Walker", 2 "Island"
+  hand A: "Deathmark"
+  hand B: "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deathmark" targeting "Pine Walker"
+  turn 1 B: cast "Backslide" targeting "Pine Walker" in response to "Deathmark"
+  run_to turn 1 end
+  assert battlefield B contains "face-down creature"
+}
+
+# "return it to the battlefield face down under your control": the player who controlled it as it died.
+scenario "R77 708.8 a stolen Ashcloud Phoenix returns face down under the thief's control" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Ashcloud Phoenix"
+  hand A: "Act of Treason", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Ashcloud Phoenix"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Ashcloud Phoenix"
+  run_to turn 2 upkeep
+  assert battlefield A contains "face-down creature"
+  assert known A "Ashcloud Phoenix"
+}
+
+# It's colorless (708.2a), so Doom Blade can target it.
+scenario "R77 708.2a Doom Blade kills a black creature turned face down" {
+  battlefield A: 5 "Island", 2 "Swamp", "Grinning Demon"
+  hand A: "Ixidron", "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Grinning Demon"
+}
+
+# CR 702.37e: "If the permanent wouldn't have a morph cost if it were face up, it can't be turned face up this way."
+scenario "R77 708.7 under Turn to Frog a face-down creature has no morph cost to pay" {
+  battlefield A: 9 "Island", "Mountain", "Whipcorder", "Ixidor, Reality Sculptor"
+  battlefield B: 2 "Island"
+  hand A: "Coral Trickster"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Trickster" face_down
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "face-down creature"
+  turn 1 postcombat_main B: wait
+  illegal turn 1 end A: unmorph "Coral Trickster"
+  run_to turn 1 cleanup
+  assert battlefield A contains "face-down creature"
+}
+
+# Turned face up in response: the ability that needs a face-down creature has no legal target (608.2b).
+scenario "R77 708.8 turned face up in response to Nosy Goblin, it isn't destroyed" {
+  battlefield A: "Nosy Goblin"
+  battlefield B: 7 "Mountain"
+  hand B: "Battering Craghorn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Battering Craghorn" face_down
+  turn 3 A: activate "Nosy Goblin" targeting "face-down creature"
+  turn 3 precombat_main B: unmorph "Battering Craghorn"
+  run_to turn 3 end
+  assert battlefield B contains "Battering Craghorn"
+  assert graveyard A contains "Nosy Goblin"
+}
+
+# Effects locked in on resolution keep applying to the permanent (708.8): it was a creature A controlled.
+scenario "R77 708.8 a face-down creature pumped by Overrun keeps the bonus face up" {
+  battlefield A: 6 "Forest", 5 "Island"
+  hand A: "Overrun", "Coral Trickster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Trickster" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Overrun"
+  turn 1 A: wait
+  turn 1 A: unmorph "Coral Trickster"
+  run_to turn 1 end
+  assert pt "Coral Trickster" 5 4
+  assert has "Coral Trickster" trample
+}
+
+scenario "R77 708.8 damage marked face down stays: turned up as a 2/1 it dies" {
+  battlefield A: 5 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Coral Trickster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Trickster" face_down
+  turn 1 postcombat_main B: activate "Prodigal Sorcerer" targeting "face-down creature"
+  turn 1 end A: unmorph "Coral Trickster"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Coral Trickster"
+}
+
+scenario "R77 708.8 a legendary creature turned face down frees its name" {
+  battlefield A: 5 "Island", 2 "Plains", 2 "Forest", "Isamaru, Hound of Konda"
+  hand A: "Ixidron", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "face-down creature"
+  assert graveyard A lacks "Isamaru, Hound of Konda"
+}
+
+# Static "as long as enchanted/equipped": the Equipment stays and works on the face-down creature.
+scenario "R77 708.2a an Equipment stays attached to a creature turned face down" {
+  battlefield A: 5 "Island", "Serra Angel", "Bonesplitter" on "Serra Angel"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "face-down creature"
+  assert pt "face-down creature" 4 2
+}

@@ -1,0 +1,7 @@
+card "Mishra, Claimed by Gix" {
+  oracle_id 26a623a1-60c9-47e3-af96-616e29551865
+  cost {2}{B}{R}
+  type Legendary Creature — Phyrexian Human Artificer
+  pt 3/5
+  triggered whenever you attack: each opponent loses count where attacking creature life and you gain count where attacking creature life; meld attacking with "Phyrexian Dragon Engine" into "Mishra, Lost to Phyrexia"
+}

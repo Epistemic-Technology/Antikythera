@@ -12,8 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::mana::Color;
 
 use super::{
-    Cmp, CountExpr, CounterKind, ObjEvent, ObjFilter, Subtype, ThisWay, TurnCount, TurnEvent,
-    TurnWho,
+    Cmp, CountExpr, CounterKind, ObjEvent, ObjFilter, ThisWay, TurnCount, TurnEvent, TurnWho,
 };
 
 /// What a source-history condition asks about the source
@@ -490,6 +489,12 @@ pub enum StaticCondition {
     /// most common" (Sulam Djinn): each permanent counts once for each of
     /// its colors, and a color of none is never the most common.
     MostCommonColor(crate::mana::Color),
+    /// "there are five colors among permanents you control, there are six
+    /// or more card types among permanents you control and/or cards in your
+    /// graveyard, and your life total is greater than or equal to your
+    /// starting life total" (Happily Ever After). An intervening "if"
+    /// only: the layers never ask it.
+    HappilyEverAfter,
     /// "When a player other than this creature's owner controls it"
     /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
     /// controller isn't its owner.
@@ -702,9 +707,11 @@ pub enum StaticCondition {
         index: u8,
         ties: bool,
     },
-    /// Prowl's condition (CR 702.76a): "if you dealt combat damage to a
-    /// player this turn with a [creature of one of these types]".
-    ProwlDamage(Vec<Subtype>),
+    /// Prowl's condition (CR 702.76a): combat damage dealt to a player
+    /// this turn by a source that, at the time, was under your control and
+    /// "had any of this spell's creature types", those the source has now
+    /// (Arcane Adaptation, Conspiracy).
+    ProwlDamage,
     /// "If it was cast using web-slinging" (CR 702.188): the source was
     /// cast for its web-slinging cost (kept by the permanent). The number
     /// is wording only: 0 "it was", 1 "he was", 2 "she was", 3 "they

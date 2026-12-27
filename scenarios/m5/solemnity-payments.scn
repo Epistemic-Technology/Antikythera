@@ -1,0 +1,42 @@
+# Solemnity: "Players can't get counters. Counters can't be put on artifacts,
+# creatures, enchantments, or lands."
+
+# CR 118.3: a cost a player can't do can't be paid.
+scenario "The Serpent Society: under Solemnity the ward can't be paid" {
+  # CR 118.3; Solemnity ("Players can't get counters"). The engine lets B pay, gives no
+  # counters, and Murder resolves.
+  battlefield A: "The Serpent Society"
+  battlefield B: 3 "Swamp", "Solemnity"
+  hand B: "Murder"
+  turn 2 B: cast "Murder" targeting "The Serpent Society"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "The Serpent Society"
+  assert graveyard B contains "Murder"
+  assert poison B 0
+}
+
+# CR 608.2c: "that player may put a +1/+1 counter on this creature. If they do"
+# is false when none was put.
+scenario "Cheering Crowd: no counter can be put, so no mana" {
+  # "If they do": Solemnity keeps the counter off.
+  battlefield A: "Cheering Crowd" with 2 +1/+1
+  battlefield B: "Solemnity"
+  hand B: "Mind Stone"
+  start turn 2 B upkeep
+  turn 2 B: wait
+  illegal turn 2 B: cast "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert counters "Cheering Crowd" +1/+1 2
+}
+
+# Without Solemnity the mana is there.
+scenario "Cheering Crowd: the counter put, the mana is added" {
+  battlefield A: "Cheering Crowd" with 2 +1/+1
+  hand B: "Mind Stone"
+  start turn 2 B upkeep
+  turn 2 B: wait
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert counters "Cheering Crowd" +1/+1 3
+  assert battlefield B contains "Mind Stone"
+}

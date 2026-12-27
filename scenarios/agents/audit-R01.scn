@@ -1,0 +1,1568 @@
+# 701.10a, 613.4b-c: the doubling is a +X/+0 in layer 7c; a later effect that sets base power (7b) leaves the bonus.
+scenario "R01 701.10a Unleash Fury, then Turn to Frog: base 1/1 and the +3/+0 stays" {
+  battlefield A: 2 "Mountain", 2 "Island", "Hill Giant"
+  hand A: "Unleash Fury", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unleash Fury" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 6 3
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 1
+}
+
+# 701.10b: X is the creature's power as the doubling resolves (1 for a Frog).
+scenario "R01 701.10b Turn to Frog, then Unleash Fury: 2/1" {
+  battlefield A: 2 "Mountain", 2 "Island", "Hill Giant"
+  hand A: "Unleash Fury", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Unleash Fury" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 2 1
+}
+
+# 701.10b, 613.4d: Giant Spider 2/4 switched is 4/2. X is its power, 4; +4/+0 applies in 7c, the switch in 7d: (2+4)/4 switched is 4/6.
+scenario "R01 701.10b doubling a switched creature's power raises its toughness" {
+  battlefield A: 2 "Mountain", "Island", "Giant Spider"
+  hand A: "Unleash Fury", "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Giant Spider"
+  turn 1 A: wait
+  turn 1 A: check pt "Giant Spider" 4 2
+  turn 1 A: cast "Unleash Fury" targeting "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert pt "Giant Spider" 4 6
+}
+
+# 613.4d: doubled first (4/4 from 2/4), then switched: still 4/4; Hill Giant 6/3 becomes 3/6.
+scenario "R01 701.10b a doubled creature switched has the doubled toughness" {
+  battlefield A: 2 "Mountain", "Island", "Hill Giant"
+  hand A: "Unleash Fury", "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unleash Fury" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Twisted Image" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 6
+}
+
+# 701.10c: "If one characteristic's value is negative but the other isn't when both are doubled, it gets -X/+Y": Wall of Wood 0/3 with Weakness is -2/2, then -4/4.
+scenario "R01 701.10c Epic Fight on a creature with negative power: -X/+Y" {
+  battlefield A: 3 "Forest", "Wall of Wood", "Weakness" on "Wall of Wood"
+  hand A: "Epic Fight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Fight" mode 1 targeting "Wall of Wood"
+  run_to turn 1 postcombat_main
+  assert pt "Wall of Wood" -4 4
+}
+
+# 701.10c: "+X/-0 ... the difference between 0 and its power": the -2/-0 is fixed, so once Weakness leaves a -2 power is 0-2.
+scenario "R01 701.10c the negative doubling stays when what made the power negative leaves" {
+  battlefield A: 2 "Mountain", 2 "Plains", "Wall of Wood", "Weakness" on "Wall of Wood"
+  hand A: "Unleash Fury", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unleash Fury" targeting "Wall of Wood"
+  turn 1 A: wait
+  turn 1 A: check pt "Wall of Wood" -4 2
+  turn 1 A: cast "Disenchant" targeting "Weakness"
+  run_to turn 1 postcombat_main
+  assert pt "Wall of Wood" -2 3
+}
+
+# 701.10b: X was read with Holy Strength on (3); the Aura gone, 2 + 3.
+scenario "R01 701.10b the bonus counted an Aura that has since left" {
+  battlefield A: 2 "Mountain", 2 "Plains", "Giant Spider", "Holy Strength" on "Giant Spider"
+  hand A: "Unleash Fury", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unleash Fury" targeting "Giant Spider"
+  turn 1 A: wait
+  turn 1 A: check pt "Giant Spider" 6 6
+  turn 1 A: cast "Disenchant" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert pt "Giant Spider" 5 4
+}
+
+# 701.10a-b: a characteristic-defined power: X is fixed at 1, the ability keeps counting.
+scenario "R01 701.10b a doubled Tarmogoyf: the bonus is fixed, its own power still grows" {
+  battlefield A: 2 "Mountain", "Tarmogoyf"
+  battlefield B: "Forest"
+  graveyard A: "Forest", "Grizzly Bears"
+  hand A: "Unleash Fury"
+  start turn 1 A precombat_main
+  # land and creature: 2/3, doubled 4/3; Unleash Fury itself is a third type: 5/4.
+  turn 1 A: cast "Unleash Fury" targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert pt "Tarmogoyf" 5 4
+}
+
+# 701.12g, 613.4b: the exchange sets base power; the +4/+0 from doubling still applies after it.
+# Evra 8/4, 20 life: life becomes 8, base power 20, so 24/4.
+scenario "R01 701.12g Evra doubled, then exchanged: life 8, power 20 plus the bonus" {
+  battlefield A: 2 "Mountain", 4 "Plains", "Evra, Halcyon Witness"
+  hand A: "Unleash Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unleash Fury" targeting "Evra, Halcyon Witness"
+  turn 1 A: wait
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 postcombat_main
+  assert life A 8
+  assert pt "Evra, Halcyon Witness" 24 4
+}
+
+# 701.12g: "each value becomes equal to the previous value of the other": a power of -2 is a life total of -2 (Platinum Angel keeps the player in the game).
+scenario "R01 701.12g Evra with negative power: the life total becomes negative" {
+  battlefield A: 4 "Plains", "Evra, Halcyon Witness", "Platinum Angel"
+  battlefield B: 2 "Sensory Deprivation" on "Evra, Halcyon Witness"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 postcombat_main
+  assert life A -2
+  assert pt "Evra, Halcyon Witness" 14 4
+}
+
+# 701.10e: "give that permanent as many of those counters as it already has": a Saga's lore counters; chapter II triggers once (714.2c).
+scenario "R01 701.10e doubling one lore counter triggers chapter II" {
+  battlefield A: "Gilder Bairn" tapped, 3 "Forest", "The Birth of Meletis" with 1 lore
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilder Bairn" targeting "The Birth of Meletis"
+  # the turn's own lore counter makes it 2 before (Wall), doubling makes 4: chapter III, then it's sacrificed
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "The Birth of Meletis"
+  assert life A 22
+}
+
+# 701.10e: level counters doubled: 4 becomes 8, past LEVEL 7+.
+scenario "R01 701.10e doubling level counters levels a creature" {
+  battlefield A: "Vorel of the Hull Clade", "Forest", "Island", "Student of Warfare" with 4 level
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Student of Warfare" 3 3
+  turn 1 A: activate "Vorel of the Hull Clade" targeting "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 8
+  assert pt "Student of Warfare" 4 4
+  assert has "Student of Warfare" double_strike
+}
+
+# 701.10e: doubling puts counters, so Vorinclex halves what the opponent puts: 3 more, rounded down to 1.
+scenario "R01 701.10e doubling under an opponent's Vorinclex puts half as many" {
+  battlefield A: "Vorel of the Hull Clade", "Forest", "Island", "Hill Giant" with 3 +1/+1
+  battlefield B: "Vorinclex, Monstrous Raider"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vorel of the Hull Clade" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 4
+}
+
+# 701.10e: under Solemnity counters can't be put on the creature: it keeps the ones it has.
+scenario "R01 701.10e doubling under Solemnity adds nothing" {
+  battlefield A: "Vorel of the Hull Clade", "Forest", "Island", "Hill Giant" with 3 +1/+1, "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vorel of the Hull Clade" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 3
+}
+
+# 701.10e: a stun counter doubled keeps the creature tapped for two untap steps (122.1d).
+scenario "R01 701.10e a doubled stun counter lasts two untap steps" {
+  battlefield A: "Vorel of the Hull Clade", "Forest", "Island"
+  battlefield B: "Hill Giant" tapped with 1 stun
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vorel of the Hull Clade" targeting "Hill Giant"
+  run_to turn 4 precombat_main
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+  run_to turn 6 precombat_main
+  assert untapped "Hill Giant"
+}
+
+# 701.10e: a shield counter doubled saves the creature twice (122.1c).
+scenario "R01 701.10e a doubled shield counter saves twice" {
+  battlefield A: "Vorel of the Hull Clade", "Forest", "Island", "Hill Giant" with 1 shield, 9 "Swamp"
+  hand A: 3 "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vorel of the Hull Clade" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: check counters "Hill Giant" shield 0
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+# 701.10e: a battle's defense counters are counters too; any player's permanent may be the target.
+scenario "R01 701.10e a battle's defense counters are doubled" {
+  battlefield A: "Gilder Bairn" tapped, 3 "Forest", "Invasion of Zendikar" with 3 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilder Bairn" targeting "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Zendikar" defense 6
+}
+
+# 701.10f: "that player adds an amount of mana of that type equal to the amount they already have", for each type.
+# Eight mana from sacrifices, three for the Cube: whichever they are, the five left hold {R} and {B}, and become ten.
+scenario "R01 701.10f Doubling Cube doubles each of two types" {
+  battlefield A: "Doubling Cube", 2 "Tinder Wall", 2 "Basal Thrull"
+  hand A: "Black Knight", "Ash Zealot", 3 "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tinder Wall"
+  turn 1 A: activate "Tinder Wall"
+  turn 1 A: activate "Basal Thrull"
+  turn 1 A: activate "Basal Thrull"
+  turn 1 A: activate "Doubling Cube"
+  turn 1 A: cast "Black Knight"
+  turn 1 A: cast "Ash Zealot"
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Black Knight"
+  assert battlefield A contains "Ash Zealot"
+  assert battlefield A contains 3 "Mind Stone"
+}
+
+# 701.10g with a tripling: each applies once, whichever is first: 2 x 2 x 3.
+scenario "R01 701.10g doubling and tripling the same damage: twelve" {
+  battlefield A: "Furnace of Rath", "Fiery Emancipation", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 8
+}
+
+# 701.10g, 614.5: a replacement effect gets one opportunity: Furnace doubles once though Pariah turns the damage onto the creature.
+scenario "R01 701.10g doubled, then redirected by Pariah: not doubled again" {
+  battlefield B: "Furnace of Rath", "Colossus of Akros", "Pariah" on "Colossus of Akros"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: apply "Furnace of Rath"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Colossus of Akros" 6
+}
+
+scenario "R01 701.10g redirected by Pariah first, then doubled: the same six" {
+  battlefield B: "Furnace of Rath", "Colossus of Akros", "Pariah" on "Colossus of Akros"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: apply "Pariah"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Colossus of Akros" 6
+}
+
+# 701.10g: the source deals twice as much, so an infect source gives twice the -1/-1 counters in a fight.
+scenario "R01 701.10g doubled infect damage in a fight is twice the counters" {
+  battlefield A: "Furnace of Rath", "Forest", "Glistener Elf"
+  battlefield B: "Hill Giant"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Glistener Elf", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 2
+  assert damage "Hill Giant" 0
+  assert graveyard A contains "Glistener Elf"
+}
+
+# 701.14d and 701.10g: only your source's damage is tripled in the fight: the Bears deal 6, the Wurm 6 back unmodified.
+scenario "R01 701.14 a fight with Fiery Emancipation: only your creature's damage is tripled" {
+  battlefield A: "Fiery Emancipation", "Forest", "Grizzly Bears"
+  battlefield B: "Colossus of Akros"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Grizzly Bears", "Colossus of Akros"
+  run_to turn 1 postcombat_main
+  assert damage "Colossus of Akros" 6
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 701.12b, 611.2c: the exchange's control effect is newer than Control Magic's and doesn't depend on it.
+scenario "R01 701.12b a creature held by Control Magic is exchanged; the Aura leaving changes nothing" {
+  battlefield A: "Hill Giant", "Control Magic" on "Serra Angel", 5 "Island", 2 "Plains"
+  battlefield B: "Serra Angel", "Craw Wurm"
+  hand A: "Switcheroo", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield A contains "Serra Angel"
+  turn 1 A: cast "Switcheroo" targeting "Serra Angel", "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Serra Angel"
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: check attached "Control Magic" to "Serra Angel"
+  turn 1 A: cast "Disenchant" targeting "Control Magic"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Craw Wurm"
+}
+
+# 701.12b, 109.4: whoever controls Control Magic controls the creature: exchanged for an Anthem, the Angel goes with it.
+scenario "R01 701.12b Control Magic itself exchanged takes its creature along" {
+  battlefield A: "Control Magic" on "Serra Angel", 3 "Island"
+  battlefield B: "Serra Angel", "Glorious Anthem"
+  hand A: "Shifting Grift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shifting Grift" mode 4 targeting "Control Magic", "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Control Magic"
+  assert battlefield A contains "Glorious Anthem"
+  assert battlefield B contains "Serra Angel"
+  assert pt "Serra Angel" 4 4
+}
+
+# 701.12b, 506.4: a permanent that changes controllers is removed from combat; the other creature isn't attacking.
+scenario "R01 701.12b an attacker exchanged in combat deals no damage" {
+  battlefield A: "Craw Wurm", "Grizzly Bears"
+  battlefield B: "Phyrexian Infiltrator", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm", "Grizzly Bears"
+  turn 1 declare_attackers B: activate "Phyrexian Infiltrator" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert battlefield A contains "Phyrexian Infiltrator"
+  assert tapped "Craw Wurm"
+  assert untapped "Phyrexian Infiltrator"
+  assert life B 18
+}
+
+# 509.1h: the attacker stays blocked though its blocker was exchanged away and left combat.
+scenario "R01 701.12b a blocker exchanged away: the attacker stays blocked" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Phyrexian Infiltrator", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Phyrexian Infiltrator"
+  turn 1 declare_blockers B: activate "Phyrexian Infiltrator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Infiltrator"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 20
+  assert damage "Hill Giant" 0
+}
+
+# 302.6: the creature gained hasn't been controlled continuously since the turn began.
+scenario "R01 701.12b an exchanged creature is summoning sick for its new controller" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Grizzly Bears", "Hill Giant"
+  illegal turn 1 A: attack "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains "Hill Giant"
+}
+
+# 704.5j: the legend rule sees both Isamarus as soon as the exchange is made.
+scenario "R01 701.12b an exchange that gives a second copy of a legend" {
+  battlefield A: "Isamaru, Hound of Konda", "Hill Giant", 5 "Island"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Hill Giant", B "Isamaru, Hound of Konda"
+  turn 1 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+}
+
+# 701.12b with 303.4c: Pitiless Fists ("enchant creature you control") is put into the graveyard when the creature goes; Holy Strength stays on.
+scenario "R01 701.12b Auras on an exchanged creature: enchant creature you control falls off" {
+  battlefield A: "Craw Wurm", "Pitiless Fists" on "Craw Wurm", "Holy Strength" on "Craw Wurm", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Craw Wurm", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pitiless Fists"
+  assert attached "Holy Strength" to "Craw Wurm"
+  assert battlefield B contains "Craw Wurm"
+}
+
+# 108.3: ownership doesn't change: each goes to its owner's zones afterwards.
+scenario "R01 701.12b exchanged creatures go to their owners' zones" {
+  battlefield A: "Grizzly Bears", 6 "Island", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Switcheroo", "Unsummon", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 701.12c: equal totals: nobody gains or loses life, so nothing triggers.
+scenario "R01 701.12c equal life totals exchanged: no life is gained" {
+  battlefield A: "Soul Conduit", 6 "Island", "Ajani's Pridemate"
+  battlefield B: "Ajani's Pridemate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert counters A "Ajani's Pridemate" +1/+1 0
+  assert counters B "Ajani's Pridemate" +1/+1 0
+}
+
+# 701.12c: one gain of 12, one trigger.
+scenario "R01 701.12c the lower total rises in one gain" {
+  battlefield A: "Soul Conduit", 6 "Island", "Ajani's Pridemate"
+  battlefield B: "Ajani's Pridemate"
+  life A 8
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 8
+  assert counters A "Ajani's Pridemate" +1/+1 1
+  assert counters B "Ajani's Pridemate" +1/+1 0
+}
+
+# 701.12c: "equal the other player's previous life total", negative included: the player who gets -3 loses the game.
+scenario "R01 701.12c a negative life total is exchanged too" {
+  battlefield A: "Soul Conduit", 6 "Island", "Platinum Angel"
+  life A -3
+  life B 7
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to end
+  assert winner A
+  assert life A 7
+  assert life B -3
+}
+
+# 701.12g: the opponent's -3 becomes the Tree's toughness, and the Tree's 13 their life total.
+scenario "R01 701.12g Tree of Perdition and a negative life total: the Tree dies" {
+  battlefield A: "Tree of Perdition"
+  battlefield B: "Platinum Angel"
+  life B -3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Perdition" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard A contains "Tree of Perdition"
+}
+
+# 701.12g, 613.4b: base toughness is set, then a doubling that resolved earlier (+0/+13) still applies.
+scenario "R01 701.12g Tree of Redemption doubled by Epic Fight, then exchanged" {
+  battlefield A: "Tree of Redemption", 3 "Forest"
+  life A 5
+  hand A: "Epic Fight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Fight" mode 1 targeting "Tree of Redemption"
+  turn 1 A: wait
+  turn 1 A: check pt "Tree of Redemption" 0 26
+  turn 1 A: activate "Tree of Redemption"
+  run_to turn 1 postcombat_main
+  # life becomes 26, base toughness 5, plus the +0/+13
+  assert life A 26
+  assert pt "Tree of Redemption" 0 18
+}
+
+# 701.12a: the spell countered in response, the exchange can't be completed: the Chimera stays.
+scenario "R01 701.12a Perplexing Chimera: the spell countered in response, no exchange" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Perplexing Chimera", 2 "Island"
+  hand A: "Serra Angel", "Savannah Lions"
+  battlefield A: "Plains"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  turn 1 B: cast "Counterspell" targeting "Serra Angel" in response to trigger "Perplexing Chimera"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Perplexing Chimera"
+  assert graveyard A contains "Serra Angel"
+}
+
+# 701.12a: phased out, the creature isn't there to exchange (702.26d).
+scenario "R01 701.12a a target phased out in response: no exchange" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Slip Out the Back" targeting "Hill Giant" in response to "Switcheroo"
+  hand B: "Slip Out the Back"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# 701.12b: an effect that ends doesn't end the exchange: Threaten on one of the pair, back at end of turn.
+scenario "R01 701.12b Act of Treason after an exchange: back to the exchange's controller" {
+  battlefield A: "Grizzly Bears", 5 "Island"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  hand A: "Switcheroo"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Switcheroo" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check battlefield B contains "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# 701.14b: "If one or both creatures are illegal targets ... neither of them fights or deals damage"; the pump still happens (608.2b).
+scenario "R01 701.14b the second fighter given hexproof in response: pump, no fight" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Epic Confrontation"
+  hand B: "Blossoming Defense"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Confrontation" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Blossoming Defense" targeting "Hill Giant" in response to "Epic Confrontation"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 4
+  assert damage "Grizzly Bears" 0
+  assert damage "Hill Giant" 0
+}
+
+# 701.14b: the first fighter an illegal target (now the opponent's): neither fights and it isn't pumped.
+scenario "R01 701.14b the first fighter stolen in response: neither fights" {
+  battlefield A: "Craw Wurm", 2 "Forest"
+  battlefield B: "Hill Giant", 5 "Mountain"
+  hand A: "Epic Confrontation"
+  hand B: "Turn Against"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Confrontation" targeting "Craw Wurm", "Hill Giant"
+  turn 1 B: cast "Turn Against" targeting "Craw Wurm" in response to "Epic Confrontation"
+  run_to turn 1 postcombat_main
+  assert pt "Craw Wurm" 6 4
+  assert damage "Craw Wurm" 0
+  assert damage "Hill Giant" 0
+}
+
+# 701.14d: a fight's damage isn't combat damage: Fog doesn't stop it.
+scenario "R01 701.14d Fog doesn't prevent a fight's damage" {
+  battlefield A: "Craw Wurm", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Fog", "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fog"
+  turn 1 A: wait
+  turn 1 A: cast "Prey Upon" targeting "Craw Wurm", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Craw Wurm" 3
+}
+
+# 701.14a, d: both deal damage at once; first strike is only for combat damage steps (702.7b).
+scenario "R01 701.14d first strike doesn't matter in a fight" {
+  battlefield A: "White Knight", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "White Knight", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "White Knight"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# 701.14a, 702.16e: damage from a black creature to one with protection from black is prevented; the Knight still deals its own.
+scenario "R01 701.14a a fighter with protection from the other takes no damage" {
+  battlefield A: "White Knight", "Forest"
+  battlefield B: "Walking Corpse"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "White Knight", "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "White Knight"
+  assert damage "White Knight" 0
+  assert graveyard B contains "Walking Corpse"
+}
+
+# 701.14a: a creature with power 0 fights: it deals no damage, but it fought (Neyith's trigger).
+scenario "R01 701.14a a creature with power 0 fights all the same" {
+  battlefield A: "Neyith of the Dire Hunt", "Wall of Wood", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Prey Upon"
+  library A: "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Wall of Wood", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Swamp"
+  assert hand A count 1
+  assert damage "Wall of Wood" 2
+  assert damage "Grizzly Bears" 0
+}
+
+# 120.8/107.1b: a creature with negative power deals no damage; it isn't healed or otherwise changed.
+scenario "R01 701.14a a creature with negative power deals none in a fight" {
+  battlefield A: "Wall of Wood", "Weakness" on "Wall of Wood", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Wall of Wood", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wall of Wood"
+  assert damage "Grizzly Bears" 0
+}
+
+# 701.14b: no fight means no "fights" trigger: Neyith draws nothing when the other fighter has gone.
+scenario "R01 701.14b a fight that doesn't happen triggers nothing" {
+  battlefield A: "Neyith of the Dire Hunt", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Prey Upon"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant" in response to "Prey Upon"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert damage "Grizzly Bears" 0
+}
+
+# 701.14a: two creatures of one player fight each other: one event, "one or more creatures you control fight": one card.
+scenario "R01 701.14a two of your creatures fight each other: Neyith draws once" {
+  battlefield A: "Neyith of the Dire Hunt", "Grizzly Bears", "Ulvenwald Tracker", "Craw Wurm", 2 "Forest"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ulvenwald Tracker" targeting "Grizzly Bears", "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Craw Wurm" 2
+}
+
+# 701.14a: deathtouch and lifelink work on a fight's damage (702.2b, 702.15b).
+scenario "R01 701.14a deathtouch and lifelink in a fight" {
+  battlefield A: "Vampire Nighthawk", "Forest"
+  battlefield B: "Colossus of Akros"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Vampire Nighthawk", "Colossus of Akros"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield B contains "Colossus of Akros"
+  assert graveyard A contains "Vampire Nighthawk"
+}
+
+# 701.14a, 506.4: a fight in combat doesn't take the fighters out of it: the Wurm, dealt 3, is still an unblocked attacker.
+scenario "R01 701.14d an attacking creature fights and still deals its combat damage" {
+  battlefield A: "Craw Wurm", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Pounce"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 declare_attackers A: cast "Pounce" targeting "Craw Wurm", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 14
+  assert damage "Craw Wurm" 3
+}
+
+# 701.15b: "Goaded is neither an ability nor part of the permanent's copiable values": a Clone of a goaded creature may stay home.
+scenario "R01 701.15b a Clone of a goaded creature isn't goaded" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Fervor", 4 "Island"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Hill Giant" 1
+}
+
+# 701.15a and 400.7: blinked, it is a new object and isn't goaded.
+scenario "R01 701.15b a goaded creature that was blinked may stay home" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Fervor", "Plains"
+  hand B: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert untapped "Hill Giant"
+}
+
+# Control for the two above: without the Cloudshift it must attack.
+scenario "R01 701.15a a goaded creature attacks unscripted" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Fervor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# 701.15d: goaded twice by the same player adds no requirement. With Silent Arbiter only one may attack; Juggernaut (one requirement)
+# is as good a choice as the twice-goaded Giant (508.1d).
+scenario "R01 701.15d goaded twice by one player is one requirement" {
+  battlefield A: 2 "Laser Screwdriver", 6 "Island"
+  battlefield B: "Hill Giant", "Juggernaut", "Silent Arbiter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: attack "Juggernaut"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+# 701.15b: "a player other than the controller of the permanent ... that caused it to be goaded". A controls the Impetus: B's Giant may attack
+# A's planeswalker.
+scenario "R01 701.15b goaded by an Aura of the defending player: its planeswalker may be attacked" {
+  battlefield A: "Psychic Impetus" on "Hill Giant", "Jace Beleren" with 5 loyalty
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A lacks "Jace Beleren"
+}
+
+# ... and once B controls the Aura, B is the one it must not attack: it attacks player A if able, not the planeswalker.
+scenario "R01 701.15b the goading Aura changes controllers: another player has to be attacked" {
+  battlefield A: "Psychic Impetus" on "Hill Giant", "Jace Beleren" with 5 loyalty
+  battlefield B: "Hill Giant", "Glorious Anthem", 3 "Island"
+  hand B: "Shifting Grift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shifting Grift" mode 4 targeting "Psychic Impetus", "Glorious Anthem"
+  illegal turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Psychic Impetus"
+  assert life A 15
+  assert counters "Jace Beleren" loyalty 5
+}
+
+# 701.15a: until A's next turn, and that is the extra turn: in B's turn after it the Giant may stay home.
+scenario "R01 701.15a goad ends with the goading player's extra turn" {
+  battlefield A: "Laser Screwdriver", 8 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert untapped "Hill Giant"
+}
+
+# 701.15a: B's extra turn comes before A's next turn: goaded in both.
+scenario "R01 701.15a goad lasts through the other player's extra turn" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", 5 "Island"
+  hand B: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: cast "Time Warp" targeting player B
+  run_to turn 3 postcombat_main
+  assert life A 14
+}
+
+# 701.15b: a designation of the permanent: goaded while animated, the land is still goaded when animated again.
+scenario "R01 701.15b a goaded Treetop Village animated again must attack" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Treetop Village", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Treetop Village"
+  turn 1 A: wait
+  turn 1 postcombat_main A: activate "Laser Screwdriver" ability 3 targeting "Treetop Village"
+  turn 2 B: activate "Treetop Village"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# ... and as a land it needn't do anything.
+scenario "R01 701.15b a goaded Treetop Village needn't be animated" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Treetop Village", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Treetop Village"
+  turn 1 postcombat_main A: activate "Laser Screwdriver" ability 3 targeting "Treetop Village"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# 701.15b: turned face up it is the same permanent, still goaded (708.8).
+scenario "R01 701.15b a face-down creature goaded, then turned face up, must attack" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand B: "Battering Craghorn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Battering Craghorn" face_down
+  turn 3 A: activate "Laser Screwdriver" ability 3 targeting "face-down creature"
+  turn 4 B: unmorph "Battering Craghorn"
+  run_to turn 4 postcombat_main
+  assert life A 17
+}
+
+# 508.1d: a requirement never makes an illegal attack: defender, Pacifism, summoning sickness.
+scenario "R01 701.15b goaded creatures that can't attack stay home" {
+  battlefield A: 3 "Laser Screwdriver", 9 "Island"
+  battlefield B: "Wall of Wood", "Hill Giant", "Pacifism" on "Hill Giant", 2 "Plains"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Wall of Wood"
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# 701.15a: phased out and in it is the same object (702.26f counts the duration on): still goaded.
+scenario "R01 701.15a a goaded creature that phased out and back is still goaded" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Slip Out the Back" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+# 701.15b in an additional combat phase: "each combat": untapped again, it must attack again.
+scenario "R01 701.15b goaded and untapped, it attacks in the additional combat too" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand B: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 postcombat_main B: cast "Relentless Assault"
+  run_to turn 2 end
+  assert life A 14
+}
+
+# 111.10f: a Clue is a colorless artifact token with "{2}, Sacrifice this token: Draw a card.", mana value 0, no {T}: a tapped one still works.
+scenario "R01 701.16a the Clue: colorless, an artifact and no creature, used while tapped" {
+  battlefield A: 4 "Plains", "Icy Manipulator"
+  hand A: "Thraben Inspector"
+  library A: "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Inspector"
+  turn 1 A: wait
+  turn 1 A: check is "Clue" artifact
+  turn 1 A: check is "Clue" clue
+  turn 1 A: check is not "Clue" creature
+  turn 1 A: check is not "Clue" white
+  turn 1 A: activate "Icy Manipulator" targeting "Clue"
+  turn 1 A: wait
+  turn 1 A: check tapped "Clue"
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert battlefield A lacks "Clue"
+}
+
+# 111.10f, 202.3: no mana cost, so under March of the Machines it is a 0/0 creature and dies; its controller loses the chance.
+scenario "R01 701.16a a Clue under March of the Machines is a 0/0 and goes" {
+  battlefield A: "Plains", "March of the Machines"
+  hand A: "Thraben Inspector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Clue"
+  assert battlefield A contains "Thraben Inspector"
+}
+
+# 111.10f: the Clue's ability is an activated ability of an artifact.
+scenario "R01 701.16a Stony Silence shuts off Clues, investigating still works" {
+  battlefield A: 3 "Plains", "Stony Silence"
+  hand A: "Thraben Inspector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Inspector"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Clue"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+}
+
+# 707.2: Sculpting Steel as a Clue has its ability, and Clue as its name and type.
+scenario "R01 701.16a a copy of a Clue draws a card too" {
+  battlefield A: 8 "Plains"
+  hand A: "Thraben Inspector", "Sculpting Steel"
+  library A: "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Inspector"
+  turn 1 A: wait
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Clue"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Clue"
+  turn 1 A: activate "Clue"
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Clue"
+  # the copy was a card: it is in the graveyard as itself
+  assert graveyard A contains "Sculpting Steel"
+}
+
+# 701.16a with 614: the investigating player's replacement effects apply, not the spell's controller's.
+scenario "R01 701.16a Fateful Absence: the creature's controller's Doubling Season makes two Clues" {
+  battlefield A: 2 "Plains", "Doubling Season"
+  battlefield B: "Hill Giant"
+  hand A: "Fateful Absence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fateful Absence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Clue"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "R01 701.16a Fateful Absence: two Clues with that player's own Doubling Season" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant", "Doubling Season"
+  hand A: "Fateful Absence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fateful Absence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Clue"
+}
+
+# 701.17c: "can find that card in the zone it moved to from the library, as long as that zone is a public zone": Nexus of Fate is shuffled into
+# the library, a hidden zone: no mana value to read, no cards drawn.
+scenario "R01 701.17c Heed the Mists milling Nexus of Fate draws nothing" {
+  battlefield A: 5 "Island"
+  hand A: "Heed the Mists"
+  library A: "Nexus of Fate", 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heed the Mists"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 10
+}
+
+# 701.17a: milling is not drawing nor discarding: Megrim and Underworld Dreams see nothing.
+scenario "R01 701.17a milled cards are neither drawn nor discarded" {
+  battlefield A: 2 "Island", "Swamp", "Megrim", "Underworld Dreams"
+  hand A: "Glimpse the Unthinkable"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Unthinkable" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 10
+  assert life B 20
+}
+
+# 701.17b: "If instructed to do so, they mill as many as possible": and an empty library isn't a loss until a draw.
+scenario "R01 701.17b ten from a library of three: three, and the game goes on until the draw" {
+  battlefield A: "Island", "Swamp"
+  hand A: "Glimpse the Unthinkable"
+  library B: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Unthinkable" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard B count 3
+  assert not game_over
+  run_to end
+  assert winner A
+}
+
+# 701.17b: "the player can't pay a cost that includes milling a number of cards greater than the number of cards in their library".
+scenario "R01 701.17b Millikin's mana ability with an empty library" {
+  battlefield A: "Millikin"
+  hand A: "Ornithopter", "Sol Ring"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  turn 1 A: check cannot_activate "Millikin"
+  run_to turn 1 postcombat_main
+  assert untapped "Millikin"
+}
+
+# ... with one card it can: mana for Sol Ring, the card in the graveyard.
+scenario "R01 701.17b Millikin with one card in the library" {
+  battlefield A: "Millikin"
+  hand A: "Sol Ring"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Millikin"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Forest"
+  assert library A count 0
+}
+
+# 701.17a: cards milled together: one trigger for "one or more creature cards", with Bruvac still one mill (616).
+scenario "R01 701.17a a mill made larger is still one event" {
+  battlefield A: 2 "Swamp", "Island", "Sidisi, Brood Tyrant"
+  battlefield B: "Bruvac the Grandiloquent"
+  hand A: "Dream Twist"
+  library A: 6 "Grizzly Bears", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream Twist" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 6 "Grizzly Bears"
+  assert battlefield A contains 1 "Zombie"
+}
+
+# 701.18a: a land can't be played while a spell is on the stack ...
+scenario "R01 701.18a no land with a spell on the stack" {
+  battlefield A: "Mountain"
+  hand A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: wait
+  turn 1 A: check can_play "Forest"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# ... nor with an extra land play left on the opponent's turn, in the upkeep, or in combat.
+scenario "R01 701.18a lands only in your main phases" {
+  battlefield A: "Exploration"
+  hand A: 3 "Forest"
+  start turn 1 A
+  turn 1 upkeep A: check cannot_play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 begin_combat A: check cannot_play "Forest"
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 end A: check cannot_play "Forest"
+  turn 2 precombat_main A: check cannot_play "Forest"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Forest"
+}
+
+# 701.18a: a land put onto the battlefield isn't the land play: Growth Spiral on your own turn, then a land.
+scenario "R01 701.18a Growth Spiral's land leaves the land play" {
+  battlefield A: "Forest", "Island"
+  hand A: "Growth Spiral", "Mountain", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Growth Spiral"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains "Swamp"
+}
+
+# 701.18b: "play that card": the land face or the spell face of a modal double-faced card, whichever is appropriate: the land drop used,
+# the exiled Bala Ged Recovery can still be cast.
+scenario "R01 701.18b Act on Impulse: a modal double-faced card is played as a land or cast" {
+  battlefield A: 6 "Forest", "Mountain"
+  hand A: "Act on Impulse", "Island"
+  graveyard A: "Hill Giant"
+  library A: 2 "Bala Ged Recovery", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: play "Bala Ged Sanctuary"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Swamp"
+  turn 1 A: cast "Bala Ged Recovery" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bala Ged Sanctuary"
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Swamp"
+}
+
+# 701.18b: a ban on playing lands covers a land face and an exiled land, not the spells.
+scenario "R01 701.18b Territorial Dispute: exiled lands can't be played, exiled spells can be cast" {
+  battlefield A: 4 "Mountain", "Territorial Dispute"
+  hand A: "Act on Impulse"
+  library A: "Swamp", "Bala Ged Recovery", "Raging Goblin", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Swamp"
+  turn 1 A: check cannot_play "Bala Ged Sanctuary"
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Raging Goblin"
+  assert exile A contains "Swamp"
+}
+
+# 701.18c: playing with the top card revealed: both players know it; as Bears are drawn the next card is revealed (401.5).
+scenario "R01 701.18c the top card is known to both while revealed, the next one after a draw" {
+  battlefield B: "Lantern of Insight"
+  battlefield A: "Island"
+  hand A: "Opt"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Forest"
+  library B: "Serra Angel", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check known B "Grizzly Bears"
+  turn 1 A: check known A "Serra Angel"
+  turn 1 A: check unknown B "Hill Giant"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: check known B "Hill Giant"
+  turn 1 A: check unknown B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# 701.13a: exiling isn't dying nor destroying: Blood Artist sees nothing, indestructible and umbra armor don't help.
+scenario "R01 701.13a exiled creatures don't die" {
+  battlefield A: 6 "Swamp", 1 "Plains"
+  battlefield B: "Blood Artist", "Darksteel Myr", "Hill Giant", "Hyena Umbra" on "Hill Giant"
+  hand A: "Merciless Eviction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merciless Eviction" mode 2
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile B contains "Darksteel Myr"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Blood Artist"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+# 701.13a, 603.6c: leaving the battlefield for exile does trigger "leaves the battlefield".
+scenario "R01 701.13a an exiled Faceless Butcher returns its creature" {
+  battlefield A: 4 "Swamp", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Faceless Butcher", "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faceless Butcher"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 A: cast "Swords to Plowshares" targeting "Faceless Butcher"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert exile A contains "Faceless Butcher"
+  assert life A 22
+}
+
+# 701.13a from the stack: a spell exiled isn't countered and doesn't resolve.
+scenario "R01 701.13a a spell exiled from the stack does nothing" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Mindbreak Trap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Mindbreak Trap" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+}
+
+# 701.10g pattern with a tripler: triple the combat damage of an unblocked attacker with lifelink, and the life gained is the tripled amount.
+scenario "R01 701.11 City on Fire and Furnace of Rath: an attacker deals six times its power" {
+  battlefield A: "City on Fire", "Furnace of Rath", "Grizzly Bears"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 8
+}
+
+# ... goaded by the defending player instead, it can attack no other player, so the battle is as good.
+scenario "R01 701.15b a creature goaded by the defending player may attack a battle" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Invasion of Zendikar" with 4 defense
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant" at "Invasion of Zendikar"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Invasion of Zendikar" defense 1
+}
+
+# 508.1d: a requirement that can be obeyed without breaking a restriction must be: Mogg Flunkies can't attack alone, so a friend comes along.
+scenario "R01 701.15b goaded Mogg Flunkies attack together with another creature" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Mogg Flunkies", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Mogg Flunkies"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+scenario "R01 701.15b goaded Mogg Flunkies with no other creature stay home" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Mogg Flunkies"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Mogg Flunkies"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R01 701.17a the milling player orders Bruvac and The Water Crystal: doubling first" {
+  battlefield A: "Bruvac the Grandiloquent", "The Water Crystal"
+  battlefield B: "Island"
+  hand B: "Dream Twist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dream Twist" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B count 11
+}
+
+# 701.18a: a landfall trigger on the stack: the stack isn't empty, so the second land waits.
+scenario "R01 701.18a no second land while a landfall trigger is on the stack" {
+  battlefield A: "Exploration", "Steppe Lynx"
+  hand A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: check stack count 1
+  turn 1 A: check cannot_play "Plains"
+  turn 1 A: wait
+  turn 1 A: play "Plains"
+  run_to turn 1 begin_combat
+  assert pt "Steppe Lynx" 4 5
+}
+
+# 701.18b: "They can't cast spells from anywhere other than their hands" doesn't stop playing a land from exile.
+scenario "R01 701.18b Drannith Magistrate: an exiled land is played, an exiled spell can't be cast" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Act on Impulse"
+  library A: "Swamp", "Raging Goblin", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: play "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert exile A contains "Shock"
+}
+
+# 701.18b, d: "you may cast that card" isn't a permission to play a land.
+scenario "R01 701.18b Daxos: a land exiled can't be played, for the card may only be cast" {
+  battlefield A: "Daxos of Meletis"
+  battlefield B: "Swamp"
+  library B: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Daxos of Meletis"
+  turn 1 postcombat_main A: check cannot_play "Forest"
+  run_to turn 1 end
+  assert exile B contains "Forest"
+  assert life A 20
+}
+
+# 701.18b: "you may play that card": the opponent's land is the turn's land play, under your control; it goes to its owner's graveyard.
+scenario "R01 701.18b Praetor's Grasp: an opponent's land is played, and is still theirs" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  hand A: "Praetor's Grasp", "Stone Rain", "Plains"
+  library B: "Forest", "Maze of Ith", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Praetor's Grasp" targeting player B
+  turn 1 A: choose "Maze of Ith"
+  turn 1 A: wait
+  turn 1 A: play "Maze of Ith"
+  turn 1 A: check cannot_play "Plains"
+  turn 1 A: check battlefield A contains "Maze of Ith"
+  turn 1 A: cast "Stone Rain" targeting "Maze of Ith"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Maze of Ith"
+}
+
+# 701.18a, 712.8a: Bala Ged Sanctuary is a land played; the card in the graveyard and in exile is only a sorcery card.
+scenario "R01 701.18a Cemetery Gatekeeper and a modal double-faced card" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Forest"
+  graveyard B: "Bala Ged Recovery"
+  hand A: "Cemetery Gatekeeper"
+  hand B: "Bala Ged Recovery", "Explore"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Gatekeeper"
+  turn 2 B: play "Bala Ged Sanctuary"
+  turn 2 B: wait
+  turn 2 B: check life B 20
+  turn 2 B: cast "Explore"
+  run_to turn 2 begin_combat
+  assert life B 18
+}
+
+# 701.18a: a land face played is a land played (Horn of Greed); the card cast as a sorcery, and a land put onto the battlefield, aren't.
+scenario "R01 701.18a Horn of Greed counts lands played only" {
+  battlefield A: "Horn of Greed", 4 "Forest", "Island"
+  graveyard A: "Shock"
+  hand A: "Bala Ged Recovery", "Growth Spiral", "Mountain"
+  library A: 2 "Swamp", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bala Ged Recovery" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: check hand A count 3
+  turn 1 A: cast "Growth Spiral"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: check library A count 9
+  turn 1 A: play "Swamp"
+  run_to turn 1 begin_combat
+  assert library A count 8
+}
+
+# 701.18b: an exiled creature card to "play this turn" keeps its timing: not in combat; an instant may be cast then.
+scenario "R01 701.18b Act on Impulse: cards keep their own timing" {
+  battlefield A: 5 "Mountain"
+  hand A: "Act on Impulse"
+  library A: "Raging Goblin", "Shock", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 begin_combat A: check cannot_cast "Raging Goblin"
+  turn 1 begin_combat A: check cannot_play "Swamp"
+  turn 1 begin_combat A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: play "Swamp"
+  turn 1 postcombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Raging Goblin"
+  assert battlefield A contains "Swamp"
+}
+
+# 701.12b: Sower's effect lasts as long as the Sower remains on the battlefield, whoever controls it: exchanged, the Angel stays with A.
+scenario "R01 701.12b Sower of Temptation exchanged: the creature it took stays" {
+  battlefield A: 9 "Island"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Sower of Temptation", "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sower of Temptation"
+  turn 1 A: trigger "Sower of Temptation" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Switcheroo" targeting "Sower of Temptation", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Sower of Temptation"
+}
+
+# 701.12b, 606.3: exchanged planeswalkers may be activated at once by their new controllers.
+scenario "R01 701.12b an exchanged planeswalker is used the same turn" {
+  battlefield A: "Jace Beleren" with 3 loyalty, 3 "Volcanic Island"
+  battlefield B: "Gideon Jura" with 6 loyalty, "Hill Giant" tapped
+  hand A: "Role Reversal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Role Reversal" targeting "Jace Beleren", "Gideon Jura"
+  turn 1 A: wait
+  turn 1 A: activate "Gideon Jura" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Gideon Jura" loyalty 4
+  assert battlefield B contains "Jace Beleren"
+}
+
+# 701.10b, 514.2: damage and "until end of turn" end together: a doubled toughness doesn't kill at cleanup.
+scenario "R01 701.10b a doubled toughness and damage wear off together" {
+  battlefield A: 3 "Forest", 1 "Mountain", "Grizzly Bears"
+  hand A: "Epic Fight", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Fight" mode 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+  assert damage "Grizzly Bears" 0
+}
+
+# 701.10d, 119.7: a player who can't gain life: the doubling does nothing.
+scenario "R01 701.10d doubling the life of a player who can't gain life" {
+  battlefield A: 6 "Plains", 2 "Mountain"
+  life A 10
+  hand A: "Beacon of Immortality", "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Beacon of Immortality" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert life B 17
+}
+
+# 701.14a: each deals damage at the same time, the powers as the fight begins: Polukranos loses its counters to the Wurm's damage and still deals six.
+scenario "R01 701.14a Polukranos fights: the counters it loses don't lower its damage" {
+  battlefield A: "Craw Wurm", "Forest"
+  battlefield B: "Polukranos, Unchained" with 6 +1/+1
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Craw Wurm", "Polukranos, Unchained"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard B contains "Polukranos, Unchained"
+}
+
+# 701.14a: Phyrexian Obliterator in a fight: the other creature's controller sacrifices two permanents.
+scenario "R01 701.14a fighting Phyrexian Obliterator costs permanents" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Phyrexian Obliterator"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Grizzly Bears", "Phyrexian Obliterator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Forest"
+  assert battlefield B contains "Phyrexian Obliterator"
+}
+
+# 701.14d: double strike and trample are for combat: one deal of 1, nothing to the player.
+scenario "R01 701.14d double strike deals its damage once in a fight" {
+  battlefield A: "Fencing Ace", "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prey Upon" targeting "Fencing Ace", "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert damage "Horned Turtle" 1
+  assert life B 20
+}
+
+# 701.14b: "that creature fights" (Gruul Ragebeast): the entering creature gone, nobody fights.
+scenario "R01 701.14b Gruul Ragebeast: the entering creature gone in response" {
+  battlefield A: "Gruul Ragebeast", 3 "Mountain", "Mountain"
+  battlefield B: "Craw Wurm", "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: trigger "Gruul Ragebeast" targeting "Craw Wurm"
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Gruul Ragebeast"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert damage "Craw Wurm" 0
+  assert damage "Gruul Ragebeast" 0
+}
+
+# 701.14b: blinked in response, the creature that entered is a new object: the first trigger's fight doesn't happen, the second's does.
+scenario "R01 701.14b Gruul Ragebeast: the entering creature blinked in response" {
+  battlefield A: "Gruul Ragebeast", 4 "Mountain", "Plains"
+  battlefield B: "Craw Wurm", "Horned Turtle"
+  hand A: "Hill Giant", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: trigger "Gruul Ragebeast" targeting "Craw Wurm"
+  turn 1 A: cast "Cloudshift" targeting "Hill Giant" in response to trigger "Gruul Ragebeast"
+  turn 1 A: trigger "Gruul Ragebeast" targeting "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert damage "Horned Turtle" 3
+  assert damage "Hill Giant" 1
+  assert damage "Craw Wurm" 0
+}
+
+# 701.13a, 730.3: a merged permanent exiled: every card that represents it goes to exile.
+scenario "R01 701.13a a mutated creature exiled takes all its cards along" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Plains"
+  battlefield B: "Plains"
+  hand A: "Cubwarden"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cubwarden" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 2 B: cast "Swords to Plowshares" targeting "Cubwarden"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Cubwarden"
+  assert exile A contains "Grizzly Bears"
+  assert life A 23
+}
+
+# 701.13a, 702.79: persist and undying want a graveyard: exiled, Kitchen Finks doesn't return.
+scenario "R01 701.13a Kitchen Finks exiled doesn't persist" {
+  battlefield A: "Plains"
+  battlefield B: "Kitchen Finks"
+  hand A: "Path to Exile"
+  library B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Kitchen Finks"
+  assert battlefield B lacks "Kitchen Finks"
+}
+
+# 712.8a: in exile a transformed card has only its front face; Pull from Eternity puts it into its owner's graveyard.
+scenario "R01 701.13a a transformed card in exile is its front face" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Insectile Aberration"
+  hand A: "Path to Exile", "Pull from Eternity"
+  library B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Insectile Aberration"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Delver of Secrets"
+  turn 1 A: cast "Pull from Eternity" targeting "Delver of Secrets"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Delver of Secrets"
+}
+
+# 701.13a, 707.10a: a copy of a spell exiled ceases to exist; the original resolves.
+scenario "R01 701.13a an exiled copy of a spell is gone" {
+  battlefield A: 1 "Mountain", 2 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Lightning Bolt", "Twincast"
+  hand B: "Mindbreak Trap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Mindbreak Trap" targeting newest "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A lacks "Lightning Bolt"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# 701.17a, 614.1a: two Bruvacs (one a copy, legend rule off) double twice: eight.
+scenario "R01 701.17a two Bruvacs quadruple a mill" {
+  battlefield A: 2 "Bruvac the Grandiloquent", "Mirror Gallery", "Island"
+  hand A: "Dream Twist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream Twist" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 12
+}
+
+# 701.17b: a player can't mill more than the library holds; the empty library costs nothing until a draw.
+scenario "R01 701.17b a doubled mill larger than the library takes what there is" {
+  battlefield A: "Bruvac the Grandiloquent", "Island"
+  hand A: "Dream Twist"
+  library B: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream Twist" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 4
+  assert library B count 0
+}
+
+# 701.14c doesn't apply to Cut Propulsion: "deals damage to itself" is no fight, but the creature is the source: lifelink counts.
+scenario "R01 701.14c Cut Propulsion: damage to itself, with lifelink, once its power" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Ajani's Pridemate", "Knight of Meadowgrain"
+  hand A: "Cut Propulsion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cut Propulsion" targeting "Knight of Meadowgrain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Knight of Meadowgrain"
+  assert life B 22
+}
+
+# 701.10e: Primordial Hydra under Doubling Season: doubling 3 gives it 3 more, doubled to 6: nine.
+scenario "R01 701.10e Primordial Hydra doubled under Doubling Season" {
+  battlefield A: "Primordial Hydra" with 3 +1/+1, "Doubling Season"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert counters "Primordial Hydra" +1/+1 9
+}
+
+# 701.10d: Celestial Mantle doubles "its controller's life total": the enchanted creature's controller, not the Aura's.
+scenario "R01 701.10d Celestial Mantle on an opponent's creature doubles that player's life" {
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears", "Celestial Mantle" on "Grizzly Bears"
+  life B 7
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert life B 14
+}
+
+# 701.12b: two lands exchanged keep their tapped state, and a land come under your control untapped may be tapped at once.
+scenario "R01 701.12b Shifting Borders: lands keep their state" {
+  battlefield A: 4 "Island", "Forest" tapped
+  battlefield B: "Mountain"
+  hand A: "Shifting Borders", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shifting Borders" targeting "Forest", "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Forest"
+  assert battlefield B contains "Forest"
+}

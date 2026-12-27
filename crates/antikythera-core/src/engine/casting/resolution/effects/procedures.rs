@@ -100,6 +100,7 @@ impl GameState {
             | P::ReverseTurnOrder
             | P::PermanentsPassed
             | P::OnePassedEach
+            | P::DoubleItsX
             | P::RichestTakesThis
             | P::RichestWins
             | P::DrainCapped
@@ -769,7 +770,8 @@ impl GameState {
                     return;
                 };
                 let (p, name) = (l.object.controller, l.characteristics.name);
-                if self.asks_may(p, ctx) {
+                // One who can't search can't choose to, and doesn't shuffle.
+                if self.search_cap(p, p) > 0 && self.asks_may(p, ctx) {
                     let found = if name == crate::card::NameId::NONE {
                         self.note_search(p, p);
                         Vec::new()
@@ -1628,7 +1630,7 @@ impl GameState {
             }
             P::OpponentsExileFromHand => {
                 // CR 610.3b: gone already, nothing is exiled.
-                if self.is_in(ctx.source, Zone::Battlefield) {
+                if self.not_left(ctx.source) {
                     let mut chosen = Vec::new();
                     for p in self.in_turn_order() {
                         if p != me {
@@ -2102,6 +2104,11 @@ impl GameState {
         creature: bool,
         tapped: bool,
     ) {
+        // "For each of those permanents, you may search your library ...":
+        // one who can't search can't choose to, and doesn't shuffle.
+        if lib == me && self.search_cap(me, me) == 0 {
+            return;
+        }
         self.note_search(me, lib);
         let names: Vec<crate::card::NameId> = like
             .iter()
@@ -2139,6 +2146,8 @@ impl GameState {
             self.reveal_into_hand(vec![c]);
             return;
         }
+        // "If you search your library this way, shuffle."
+        let searches = self.search_cap(me, me) > 0;
         self.note_search(me, me);
         let mut cands = self.searchable(me, me);
         cands.retain(|c| ok(self, *c));
@@ -2146,7 +2155,9 @@ impl GameState {
         cands.extend(grave);
         let found = self.pick_one(me, &cands, true, |_| true);
         self.reveal_into_hand(found.into_iter().collect());
-        self.shuffle_library(me);
+        if searches {
+            self.shuffle_library(me);
+        }
     }
 
     /// Sword of Hearth and Home: both enter at the same time; an exiled
@@ -2845,6 +2856,7 @@ impl GameState {
             return;
         }
         let together = self.begin_together(cards.len());
+        self.entering.extend(cards.iter().map(|(c, _)| *c));
         for (c, p) in cards {
             if self
                 .objects
@@ -2905,10 +2917,14 @@ impl GameState {
     }
 
     /// `searcher` searches `lib`'s library (CR 701.23): the turn's record,
-    /// and the event when it is their own.
-    pub(super) fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
-        self.log_event(crate::card::TurnEvent::Searched, searcher, 1);
+    /// and the event when it is their own. A player who can't search has
+    /// done nothing.
+    pub(in crate::engine::casting) fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
+        if self.search_cap(searcher, lib) == 0 {
+            return;
+        }
         if searcher == lib {
+            self.log_event(crate::card::TurnEvent::Searched, searcher, 1);
             self.emit(Event::Searched { player: searcher });
         }
         let bit = 1u8 << searcher.index().min(7);
@@ -2920,7 +2936,7 @@ impl GameState {
     /// The cards of `lib`'s library that `searcher` may find, one of each
     /// definition first come (copies are alike).
     pub(super) fn searchable(&self, searcher: PlayerId, lib: PlayerId) -> Vec<ObjId> {
-        self.top_of(lib, self.search_limit(searcher))
+        self.top_of(lib, self.search_cap(searcher, lib))
     }
 
     /// Up to `most` cards that are `ok` found in `lib`'s library.

@@ -1,0 +1,55 @@
+# CR 400.6, 616.1: "if that spell would be put into your graveyard, exile it
+# instead" is one replacement of the move, beside the card's own.
+
+scenario "400.6 Torrential Gearhulk casting Nexus of Fate: the shuffle chosen" {
+  battlefield A: 6 "Island"
+  hand A: "Torrential Gearhulk"
+  graveyard A: "Nexus of Fate"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 A: apply "Nexus of Fate"
+  run_to turn 2 precombat_main
+  assert library A contains "Nexus of Fate"
+  assert exile A lacks "Nexus of Fate"
+}
+
+scenario "400.6 Kess casting Nexus of Fate from the graveyard: the shuffle chosen" {
+  battlefield A: 7 "Island", "Kess, Dissident Mage"
+  graveyard A: "Nexus of Fate"
+  turn 1 A: cast "Nexus of Fate" from graveyard
+  turn 1 A: apply "Nexus of Fate"
+  run_to turn 2 precombat_main
+  assert library A contains "Nexus of Fate"
+}
+
+scenario "400.6 Torrential Gearhulk casting Nexus of Fate: exiled, the first option" {
+  battlefield A: 6 "Island"
+  hand A: "Torrential Gearhulk"
+  graveyard A: "Nexus of Fate"
+  turn 1 A: cast "Torrential Gearhulk"
+  run_to turn 2 precombat_main
+  assert exile A contains "Nexus of Fate"
+}
+
+# Countered, it would be put into the graveyard all the same.
+scenario "400.6 Kess casting Nexus of Fate, countered: the shuffle chosen" {
+  battlefield A: 7 "Island", "Kess, Dissident Mage"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  graveyard A: "Nexus of Fate"
+  turn 1 A: cast "Nexus of Fate" from graveyard
+  turn 1 B: cast "Counterspell" targeting "Nexus of Fate" in response to "Nexus of Fate"
+  turn 1 A: apply "Nexus of Fate"
+  run_to turn 1 postcombat_main
+  assert library A contains "Nexus of Fate"
+  assert exile A lacks "Nexus of Fate"
+}
+
+# CR 702.34a: flashback exiles it wherever it would go, with nothing to choose.
+scenario "702.34a a flashback spell is exiled" {
+  battlefield A: 3 "Island"
+  graveyard A: "Think Twice"
+  library A: 5 "Island"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+}

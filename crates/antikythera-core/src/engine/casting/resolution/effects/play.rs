@@ -427,7 +427,12 @@ impl GameState {
         else {
             unreachable!("not `Effect::CastFree`")
         };
-        if *play && self.play_free_land(ctx, *what) {
+        let alt = if *exile {
+            AltCast::FreeExile
+        } else {
+            AltCast::Free
+        };
+        if *play && self.play_free_land(ctx, *what, alt) {
             return;
         }
         // "the exiled card's owner may cast that card" (Spell
@@ -618,6 +623,14 @@ impl GameState {
         };
         let alt = match kind {
             crate::card::ExileCast::Miracle => {
+                // The card's own miracle, or the one it was given.
+                if let Some(e) = &mut self.exile_casts {
+                    for m in &mut e.miracle_granted {
+                        if m.0 == card {
+                            m.2 = ctx.trigger_amount == 1;
+                        }
+                    }
+                }
                 self.offer_exile_cast(card, AltCast::Miracle);
                 return;
             }
@@ -650,7 +663,16 @@ impl GameState {
         if !self.offer_exile_cast(card, alt) && kind == crate::card::ExileCast::Madness {
             // Marks the move for `madness_uncast` (CR 400.7k).
             self.objects[card].alt = AltCast::Madness;
-            self.move_object(card, Zone::Graveyard, true);
+            let new = self.move_object(card, Zone::Graveyard, true);
+            // CR 400.7k, 702.35c: effects about the discarded card find it
+            // there ("if you discarded this card this turn").
+            if self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+            {
+                self.note_discarded(new);
+            }
         }
     }
 
@@ -1070,7 +1092,12 @@ impl GameState {
         {
             return None;
         }
-        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+        (0..u8::try_from(d.faces.len()).unwrap_or(0))
+            // "Can't play lands", a banned name (CR 101.2).
+            .filter(|face| {
+                !self.choice_prohibited(o.owner, &Choice::CastFace { card, face: *face })
+            })
+            .find_map(|i| self.land_face(card, i))
     }
 
     /// The suspend trigger's "you may play it" for a card with a land face
@@ -1721,7 +1748,7 @@ impl GameState {
         // "you may cast" like any first "you may" (`TurnLimit::Do`).
         let once = self.doing_once.take();
         if let Some(key) = once
-            && self.limited_this_turn.contains(&key)
+            && self.done_once(key, ctx.controller)
         {
             ctx.did = false;
             return;
@@ -1748,7 +1775,7 @@ impl GameState {
             })
         {
             ctx.did = false;
-            if self.active_player == p && self.may_play_another_land(p) {
+            if self.may_play_land_resolving(p, card) {
                 let k = self.choose_mid(
                     p,
                     DecisionKind::CastFromExile { card },
@@ -1921,8 +1948,8 @@ impl GameState {
                 }
             }
         }
-        if let Some(key) = once {
-            self.limited_this_turn.push(key);
+        if let Some((source, ability)) = once {
+            self.done_this_turn.push((source, ability, p));
         }
         // The last pending is cast first: the first chosen goes last. The
         // caster orders them as the resolution ends
@@ -1934,47 +1961,95 @@ impl GameState {
     }
 
     /// "You may play the exiled card without paying its mana cost" for a
-    /// land (hideaway, CR 702.75): played as the ability resolves, on the
-    /// controller's own turn with a land play left (CR 305.1, 305.2;
-    /// timing otherwise ignored). Whether the cards were lands, so a
-    /// spell goes on to `cast_free`.
-    fn play_free_land(&mut self, ctx: &mut EffectCtx, what: Option<Recipient>) -> bool {
+    /// card with a land face (hideaway, CR 702.75): played as the ability
+    /// resolves, on the controller's own turn with a land play left (CR
+    /// 305.1, 305.2; timing otherwise ignored). A modal double-faced card's
+    /// player chooses the face, a spell or a land (CR 712.12). Whether the
+    /// cards were dealt with here, so a card that can only be cast goes on
+    /// to `cast_free`.
+    fn play_free_land(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Option<Recipient>,
+        alt: AltCast,
+    ) -> bool {
         let Some(r) = what else {
             return false;
         };
         let p = ctx.controller;
-        let lands: Vec<ObjId> = self
-            .recipients(ctx, r)
-            .into_iter()
-            .filter_map(|t| match t {
-                Target::Object(id)
-                    if self.objects.get(id).is_some_and(|o| {
-                        o.zone == Zone::Exile && self.pool.get(o.def).is_land()
-                    }) =>
-                {
-                    Some(id)
-                }
-                _ => None,
-            })
-            .collect();
-        if lands.is_empty() {
-            return false;
-        }
-        for card in lands {
-            if self.active_player != p || !self.may_play_another_land(p) {
+        let mut cards: Vec<(ObjId, SmallVec<[crate::card::CardRef; 2]>)> = Vec::new();
+        for target in self.recipients(ctx, r) {
+            let Target::Object(card) = target else {
+                continue;
+            };
+            // In exile, revealed on the library (Djinn of Wishes) or a
+            // target in the graveyard (Horde of Notions).
+            let zones = [Zone::Exile, Zone::Library, Zone::Graveyard];
+            let Some(def) = self
+                .objects
+                .get(card)
+                .filter(|o| zones.contains(&o.zone))
+                .map(|o| o.def)
+            else {
+                continue;
+            };
+            let front = self.pool.get(def).is_land();
+            let back = self.land_back(card);
+            if !front && !back.is_some_and(|land| self.may_play_land_face_resolving(p, card, land))
+            {
                 continue;
             }
-            let k = self.choose_mid(
+            cards.push((card, front.then_some(def).into_iter().chain(back).collect()));
+        }
+        if cards.is_empty() {
+            return false;
+        }
+        ctx.did = false;
+        for (card, mut lands) in cards {
+            lands.retain(|land| self.may_play_land_face_resolving(p, card, *land));
+            let mut spells = self.castable_faces(p, card, alt);
+            spells.retain(|f| !self.pool.get(*f).is_land());
+            if lands.is_empty() && spells.is_empty() {
+                continue;
+            }
+            if self.choose_mid(
                 p,
                 DecisionKind::CastFromExile { card },
                 vec![Choice::Accept, Choice::Decline],
-            );
-            if k == 0 {
-                let from = self.objects[card].zone;
-                let new = self.put_onto_battlefield(card, p);
-                self.land_played(p, new, from);
-                ctx.did = true;
+            ) != 0
+            {
+                continue;
             }
+            let pick = if spells.len() + lands.len() > 1 {
+                let name = |f: &crate::card::CardRef| &self.pool.get(*f).name;
+                let labels = spells
+                    .iter()
+                    .map(|f| format!("cast {}", name(f)))
+                    .chain(lands.iter().map(|f| format!("play {}", name(f))))
+                    .collect();
+                let def = self.objects[card].def;
+                self.choose_mid_labeled(
+                    p,
+                    DecisionKind::ChooseOption { def },
+                    (0..spells.len() + lands.len()).map(Choice::Mode).collect(),
+                    labels,
+                )
+            } else {
+                0
+            };
+            ctx.did = true;
+            if let Some(face) = spells.get(pick) {
+                self.choose_cast_face(p, card, &[*face]);
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .pending
+                    .push((p, card, alt));
+                continue;
+            }
+            let from = self.objects[card].zone;
+            self.objects[card].def = lands[pick - spells.len()];
+            let new = self.put_onto_battlefield(card, p);
+            self.land_played(p, new, from);
         }
         true
     }

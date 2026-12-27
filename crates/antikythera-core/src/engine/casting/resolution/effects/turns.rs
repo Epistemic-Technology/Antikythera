@@ -105,10 +105,20 @@ impl GameState {
                 }
                 crate::card::SkipWhat::CreatureUntap
                 | crate::card::SkipWhat::ControlledCreatureUntap => {
-                    ps.skip_creature_untap = ps.skip_creature_untap.saturating_add(1);
+                    // Two of them name the same next untap step, which
+                    // isn't skipped but happens with nothing untapping (CR
+                    // 502.3): no second one is owed.
+                    ps.skip_creature_untap = 1;
                 }
                 crate::card::SkipWhat::UntapStep => {
                     ps.skip_untap = ps.skip_untap.saturating_add(1);
+                }
+                // The extra turn this spell has just made, wherever in the
+                // order it comes (CR 500.7), or skipped with it.
+                crate::card::SkipWhat::UntapOfThatTurn => {
+                    if self.extra_turns.last() == Some(&p) {
+                        self.skip_untap_extra.push(self.extra_turns.len() - 1);
+                    }
                 }
                 crate::card::SkipWhat::Turns(_) => {
                     ps.skip_turns = ps.skip_turns.saturating_add(turns);
@@ -673,16 +683,36 @@ impl GameState {
             .copied()
             .filter(|id| self.objects.get(*id).is_some_and(|o| o.ability.is_none()));
         let mut all: Vec<ObjId> = self.battlefield.iter().copied().chain(spells).collect();
-        for sa in self
-            .stack
-            .iter()
-            .filter_map(|id| self.objects.get(*id)?.ability)
-            .chain(self.delayed_triggers.iter().map(|d| d.ability))
-        {
-            for id in std::iter::once(sa.source).chain(sa.trigger_obj) {
-                if !all.contains(&id) {
-                    all.push(id);
-                }
+        // "any object referred to by an object on the stack, by a prevention
+        // or replacement effect that's waiting to apply, or by a delayed
+        // triggered ability that's waiting to trigger (even if that object
+        // is no longer in the zone it used to be in); or a face-up object
+        // in the command zone" (CR 120.7, 609.7a).
+        let object = |t: &Target| match t {
+            Target::Object(id) => Some(*id),
+            Target::Player(_) => None,
+        };
+        let mut referred: Vec<ObjId> = Vec::new();
+        for o in self.stack.iter().filter_map(|id| self.objects.get(*id)) {
+            referred.extend(
+                o.ability
+                    .iter()
+                    .flat_map(|sa| std::iter::once(sa.source).chain(sa.trigger_obj)),
+            );
+            referred.extend(o.targets.iter().filter_map(object));
+        }
+        for d in &self.delayed_triggers {
+            referred.extend(std::iter::once(d.ability.source).chain(d.ability.trigger_obj));
+        }
+        for r in self.replacements.iter().filter(|r| r.remaining > 0) {
+            referred.extend(r.chosen);
+            referred.extend(r.target.iter().chain(&r.redirect).filter_map(object));
+            referred.extend(r.then_targets.iter().filter_map(|(t, _)| object(t)));
+        }
+        referred.extend(&self.emblems);
+        for id in referred {
+            if !all.contains(&id) {
+                all.push(id);
             }
         }
         let def_of = |st: &Self, id: ObjId| {

@@ -1,0 +1,338 @@
+# Cards of the last-Modern-cards group h5 (2026-12-26).
+
+# Yixlid Jailer (CR 113.6, 613.1f): flashback, from the graveyard only, is
+# gone while it is on the battlefield, and back after.
+scenario "Yixlid Jailer: no flashback" {
+  battlefield A: "Yixlid Jailer", 6 "Mountain"
+  graveyard A: "Firebolt"
+  illegal turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Yixlid Jailer: flashback again once it has left" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Yixlid Jailer"
+  graveyard A: "Firebolt"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Yixlid Jailer"
+  turn 1 A: wait
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Firebolt"
+}
+
+# Its ruling: abilities that trigger when a permanent goes to the graveyard
+# from the battlefield look back (CR 603.10a) and still trigger.
+scenario "Yixlid Jailer: dies triggers still trigger" {
+  battlefield A: "Yixlid Jailer", "Mountain"
+  battlefield B: "Doomed Traveler"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Doomed Traveler"
+  run_to turn 1 end
+  assert battlefield B contains "Spirit"
+}
+
+# An activated ability that works from the graveyard is lost, and a card
+# that leaves the graveyard has its abilities.
+scenario "Yixlid Jailer: a reanimated creature has its abilities" {
+  battlefield A: "Yixlid Jailer", 5 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Serra Angel"
+  run_to turn 1 end
+  assert has "Serra Angel" flying
+  assert has "Serra Angel" vigilance
+}
+
+# Mishra, Claimed by Gix: X counts the attackers; melded, the result enters
+# tapped and attacking.
+scenario "Mishra, Claimed by Gix: drains for the attackers without its partner" {
+  battlefield A: "Mishra, Claimed by Gix", "Grizzly Bears"
+  turn 1 A: attack "Mishra, Claimed by Gix", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert life B 18
+  assert life A 22
+  assert battlefield A contains "Mishra, Claimed by Gix"
+}
+
+scenario "Mishra, Claimed by Gix: melds with an attacking Phyrexian Dragon Engine" {
+  battlefield A: "Mishra, Claimed by Gix", "Phyrexian Dragon Engine"
+  battlefield B: "Ornithopter"
+  turn 1 A: attack "Mishra, Claimed by Gix", "Phyrexian Dragon Engine"
+  turn 1 A: trigger "Mishra, Lost to Phyrexia" mode 1 targeting player B, player B, "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 6
+  assert life A 22
+  assert battlefield A contains "Mishra, Lost to Phyrexia"
+  assert battlefield A lacks "Phyrexian Dragon Engine"
+  assert battlefield A lacks "Mishra, Claimed by Gix"
+  assert tapped "Mishra, Lost to Phyrexia"
+}
+
+scenario "Mishra, Claimed by Gix: a Dragon Engine that stays home doesn't meld" {
+  battlefield A: "Mishra, Claimed by Gix", "Phyrexian Dragon Engine"
+  turn 1 A: attack "Mishra, Claimed by Gix"
+  run_to turn 1 declare_blockers
+  assert life B 19
+  assert battlefield A contains "Phyrexian Dragon Engine"
+  assert battlefield A contains "Mishra, Claimed by Gix"
+}
+
+# Happily Ever After. Colors: Tundra has none; the enchantment is white.
+# Types: artifact, creature, enchantment, land, planeswalker, instant.
+scenario "Happily Ever After: enters" {
+  battlefield A: 3 "Plains"
+  hand A: "Happily Ever After"
+  turn 1 A: cast "Happily Ever After"
+  run_to turn 1 end
+  assert life A 25
+  assert life B 25
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "Happily Ever After: wins with everything" {
+  battlefield A: "Happily Ever After", "Grizzly Bears", "Hill Giant", "Bog Wraith", "Jace Beleren", "Sol Ring", "Island"
+  graveyard A: "Shock"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+scenario "Happily Ever After: five card types aren't enough" {
+  battlefield A: "Happily Ever After", "Grizzly Bears", "Hill Giant", "Bog Wraith", "Jace Beleren", "Sol Ring", "Island"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Happily Ever After: a life total under the starting one isn't enough" {
+  life A 19
+  battlefield A: "Happily Ever After", "Grizzly Bears", "Hill Giant", "Bog Wraith", "Jace Beleren", "Sol Ring", "Island"
+  graveyard A: "Shock"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Happily Ever After: four colors aren't enough" {
+  battlefield A: "Happily Ever After", "Grizzly Bears", "Hill Giant", "Jace Beleren", "Sol Ring", "Island"
+  graveyard A: "Shock"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+# Glorfindel: the bonus whichever mode is chosen.
+scenario "Glorfindel: must be blocked" {
+  battlefield A: "Glorfindel, Dauntless Rescuer", "Island"
+  battlefield B: "Wall of Stone"
+  library A: "Forest", "Forest", "Forest"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  turn 1 A: trigger "Glorfindel, Dauntless Rescuer" mode 1
+  turn 1 A: attack "Glorfindel, Dauntless Rescuer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Wall of Stone" 4
+}
+
+scenario "Glorfindel: not by more than one creature" {
+  battlefield A: "Glorfindel, Dauntless Rescuer", "Island"
+  battlefield B: "Wall of Stone", "Grizzly Bears"
+  library A: "Forest", "Forest", "Forest"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  turn 1 A: trigger "Glorfindel, Dauntless Rescuer" mode 2
+  turn 1 A: attack "Glorfindel, Dauntless Rescuer"
+  turn 1 B: block "Glorfindel, Dauntless Rescuer" with "Wall of Stone"
+  illegal turn 1 B: block "Glorfindel, Dauntless Rescuer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Glorfindel, Dauntless Rescuer" 4 3
+  assert life B 20
+}
+
+scenario "Roar of Jukai: blocked creatures, with a Forest" {
+  battlefield A: 3 "Forest", 2 "Grizzly Bears"
+  battlefield B: "Wall of Stone"
+  hand A: "Roar of Jukai"
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Roar of Jukai"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 4
+  assert life B 18
+}
+
+# "If you control a Forest" is judged as it resolves.
+scenario "Roar of Jukai: nothing without a Forest" {
+  battlefield A: 3 "Birds of Paradise", "Grizzly Bears"
+  battlefield B: "Wall of Stone"
+  hand A: "Roar of Jukai"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Roar of Jukai"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Roar of Jukai"
+  assert damage "Wall of Stone" 2
+}
+
+scenario "Roar of Jukai: spliced, an opponent gains 5 life" {
+  battlefield A: 2 "Mountain", "Forest", "Grizzly Bears"
+  battlefield B: "Wall of Stone"
+  hand A: "Roar of Jukai", "Glacial Ray"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Glacial Ray" splicing "Roar of Jukai" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 23
+  assert damage "Wall of Stone" 4
+  assert hand A contains "Roar of Jukai"
+}
+
+# Unbound Flourishing: X of a permanent spell doubled, no more mana paid.
+scenario "Unbound Flourishing: doubles X of a permanent spell" {
+  battlefield A: "Unbound Flourishing", 4 "Forest"
+  hand A: "Endless One"
+  turn 1 A: cast "Endless One" x 3
+  run_to turn 1 end
+  assert counters "Endless One" +1/+1 6
+}
+
+scenario "Unbound Flourishing: two of them quadruple it" {
+  battlefield A: 2 "Unbound Flourishing", 4 "Forest"
+  hand A: "Endless One"
+  turn 1 A: cast "Endless One" x 2
+  run_to turn 1 end
+  assert counters "Endless One" +1/+1 8
+}
+
+scenario "Unbound Flourishing: copies an X instant or sorcery with the same X" {
+  battlefield A: "Unbound Flourishing", 4 "Mountain"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "Unbound Flourishing: not a spell without X" {
+  battlefield A: "Unbound Flourishing", 4 "Mountain"
+  hand A: "Lightning Bolt", "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Unbound Flourishing: copies an activated ability with {X} in its cost" {
+  battlefield A: "Unbound Flourishing", "Crypt Rats", 2 "Swamp"
+  turn 1 A: activate "Crypt Rats" x 1
+  run_to turn 1 end
+  assert life B 18
+  assert life A 18
+}
+
+# Enduring Angel.
+scenario "Enduring Angel: transforms instead, and the life total becomes 3" {
+  life A 4
+  battlefield A: "Enduring Angel"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert life A 3
+  assert battlefield A contains "Angelic Enforcer"
+  assert pt "Angelic Enforcer" 3 3
+  assert not game_over
+}
+
+# Combat damage dealt at once is one event (CR 510.2).
+scenario "Enduring Angel: all of a combat's damage is replaced" {
+  life A 5
+  battlefield A: "Enduring Angel"
+  battlefield B: 3 "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Hill Giant", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 3
+  assert battlefield A contains "Angelic Enforcer"
+}
+
+scenario "Enduring Angel: a loss that leaves life changes nothing" {
+  life A 7
+  battlefield A: "Enduring Angel"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert life A 1
+  assert battlefield A contains "Enduring Angel"
+}
+
+# Its ruling: a Clone of it isn't double-faced and doesn't transform.
+scenario "Enduring Angel: a copy that can't transform loses the game" {
+  life A 4
+  battlefield A: 4 "Island"
+  battlefield B: "Enduring Angel", "Craw Wurm"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Enduring Angel"
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 3 upkeep
+  assert winner B
+}
+
+scenario "Angelic Enforcer: doubles your life total as it attacks" {
+  life A 2
+  battlefield A: "Enduring Angel"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 3 A: attack "Angelic Enforcer"
+  run_to turn 3 postcombat_main
+  assert life A 6
+  assert life B 14
+}
+
+# Gutter Grime: every Ooze counts the slime counters on the Gutter Grime
+# that made it, and has 0 toughness once it has left.
+scenario "Gutter Grime: the Oozes grow together" {
+  battlefield A: "Gutter Grime", "Grizzly Bears", "Bear Cub", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Shock" targeting "Bear Cub"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Ooze"
+  assert pt all "Ooze" 2 2
+  assert counters "Gutter Grime" slime 2
+}
+
+scenario "Gutter Grime: gone, its Oozes die" {
+  battlefield A: "Gutter Grime", "Grizzly Bears", "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Shock"
+  hand B: "Naturalize"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end B: cast "Naturalize" targeting "Gutter Grime"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Ooze"
+}
+
+# A token's death puts no counter and makes no token.
+scenario "Gutter Grime: a token dying does nothing" {
+  battlefield A: "Gutter Grime", "Grizzly Bears", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Shock" targeting "Ooze"
+  run_to turn 1 end
+  assert battlefield A lacks "Ooze"
+  assert counters "Gutter Grime" slime 1
+}
+
+scenario "Unbound Flourishing: an ability copied keeps its X" {
+  battlefield A: "Unbound Flourishing", "Crypt Rats", 2 "Swamp"
+  turn 1 A: activate "Crypt Rats" x 2
+  run_to turn 1 end
+  assert life B 16
+}

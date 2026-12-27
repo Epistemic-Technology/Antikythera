@@ -1,0 +1,1089 @@
+# Comprehensive Rules section 506, Combat Phase.
+
+# 506.1: "There are two combat damage steps if any attacking or blocking creature has first strike".
+scenario "R57 506.1 a first striker out of combat makes no first-strike damage step" {
+  battlefield A: "Hill Giant", "Youthful Knight"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 first_strike_damage
+  assert step combat_damage
+}
+
+scenario "R57 506.1 a first striker on the blocking side makes two damage steps" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Youthful Knight"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Youthful Knight"
+  run_to turn 1 first_strike_damage
+  assert step first_strike_damage
+  assert damage "Hill Giant" 2
+}
+
+scenario "R57 506.1 the only first striker gone before damage: one damage step" {
+  battlefield A: "Hill Giant", "Youthful Knight"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Youthful Knight"
+  turn 1 declare_blockers B: cast "Unsummon" targeting "Youthful Knight"
+  run_to turn 1 first_strike_damage
+  assert step combat_damage
+  assert life B 17
+}
+
+# 506.1: the steps are skipped only "if no creatures are declared as attackers or put onto the battlefield attacking".
+scenario "R57 506.1 nothing declared, a creature put onto the battlefield attacking: it can be blocked and deals damage" {
+  battlefield A: "Meandering Towershell"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Meandering Towershell"
+  turn 3 B: block "Meandering Towershell" with "Craw Wurm"
+  run_to turn 3 end_combat
+  assert life B 20
+  assert damage "Meandering Towershell" 6
+  assert graveyard B contains "Craw Wurm"
+}
+
+# 506.2: the active player's creatures attack "that player, planeswalkers they control, and battles they protect".
+scenario "R57 506.2 a player's own planeswalker can't be attacked" {
+  battlefield A: "Hill Giant", "Jace Beleren"
+  battlefield B: "Gideon, Martial Paragon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 end_combat
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R57 506.2 a battle the defending player controls but doesn't protect can't be attacked" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Hill Giant" at "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert counters "Invasion of Zendikar" defense 3
+}
+
+scenario "R57 506.2 a battle the attacking player controls and the defending player protects can" {
+  battlefield A: "Grizzly Bears", "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert counters "Invasion of Zendikar" defense 1
+  assert life B 20
+}
+
+# 506.3a: a noncreature permanent put onto the battlefield attacking "is never considered to be an attacking" permanent.
+scenario "R57 506.3a Yore-Tiller Nephilim returns a God that isn't a creature: tapped, not attacking" {
+  battlefield A: "Yore-Tiller Nephilim"
+  graveyard A: "Nylea, God of the Hunt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yore-Tiller Nephilim"
+  run_to turn 1 end_combat
+  assert tapped "Nylea, God of the Hunt"
+  assert is not "Nylea, God of the Hunt" creature
+  assert life B 18
+}
+
+scenario "R57 506.3a the God becoming a creature later in the combat still isn't attacking" {
+  battlefield A: "Yore-Tiller Nephilim", "Llanowar Elves", "Leyline of Anticipation", 3 "Forest"
+  graveyard A: "Nylea, God of the Hunt"
+  hand A: "Leatherback Baloth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yore-Tiller Nephilim"
+  turn 1 declare_blockers A: cast "Leatherback Baloth"
+  run_to turn 1 end_combat
+  assert is "Nylea, God of the Hunt" creature
+  assert life B 18
+}
+
+scenario "R57 506.3a Aetherplasm puts in a God that isn't a creature: it never blocks" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Aetherplasm", "Llanowar Elves", "Leyline of Anticipation", 3 "Forest"
+  hand B: "Nylea, God of the Hunt", "Leatherback Baloth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Aetherplasm"
+  turn 1 declare_blockers B: choose "Nylea, God of the Hunt"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Leatherback Baloth"
+  run_to turn 1 end_combat
+  assert is "Nylea, God of the Hunt" creature
+  assert damage "Nylea, God of the Hunt" 0
+  assert damage "Craw Wurm" 0
+  assert life B 20
+}
+
+# 506.3b: a creature put onto the battlefield attacking under another player's control isn't attacking.
+scenario "R57 506.3b Hero of Bladehold's tokens under Gather Specimens aren't attacking" {
+  battlefield A: "Hero of Bladehold"
+  battlefield B: 6 "Island"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hero of Bladehold"
+  turn 1 declare_attackers B: cast "Gather Specimens"
+  run_to turn 1 end_combat
+  assert battlefield B contains 2 "Soldier"
+  assert tapped all "Soldier"
+  assert life B 17
+  assert life A 20
+}
+
+scenario "R57 506.3b a creature returned attacking under Gather Specimens isn't attacking" {
+  battlefield A: "Yore-Tiller Nephilim"
+  graveyard A: "Hill Giant"
+  battlefield B: 6 "Island"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yore-Tiller Nephilim"
+  turn 1 declare_attackers B: cast "Gather Specimens"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert life B 18
+}
+
+# 506.3d: entering attacking after blockers are declared, it is unblocked.
+scenario "R57 506.3d ninjutsu in the first-strike damage step: the Ninja deals its damage in the second" {
+  battlefield A: "Youthful Knight", "Hill Giant", 2 "Island"
+  hand A: "Ninja of the Deep Hours"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Youthful Knight"
+  turn 1 first_strike_damage A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 16
+}
+
+scenario "R57 506.3d ninjutsu in the end of combat step: attacking, unblocked, but no damage" {
+  battlefield A: "Hill Giant", 4 "Island"
+  hand A: 2 "Ninja of the Deep Hours"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  turn 1 end_combat A: wait
+  # The Ninja that entered is itself an unblocked attacker.
+  turn 1 end_combat A: activate "Ninja of the Deep Hours" sacrificing "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains 1 "Ninja of the Deep Hours"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Ninja of the Deep Hours"
+}
+
+# 506.3e: the creature it would block isn't attacking any more: it enters, never blocking.
+scenario "R57 506.3e the attacker gone, Aetherplasm's creature enters but isn't blocking" {
+  battlefield A: "Grizzly Bears", 5 "Plains", "Island"
+  battlefield B: "Aetherplasm"
+  hand A: "Unsummon", "Divine Verdict"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Aetherplasm"
+  turn 1 declare_blockers A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  illegal turn 1 declare_blockers A: cast "Divine Verdict" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand B contains "Aetherplasm"
+}
+
+scenario "R57 506.3e Flash Foliage can't take a creature attacking a planeswalker" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Jace Beleren", 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  illegal turn 1 declare_blockers B: cast "Flash Foliage" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert battlefield B lacks "Saproling"
+}
+
+# 506.4: "if its controller or protector changes".
+scenario "R57 506.4 an attacked Siege that changes controller leaves combat" {
+  battlefield A: "Grizzly Bears", "Invasion of Zendikar"
+  battlefield B: 5 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_attackers B: cast "Word of Seizing" targeting "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Invasion of Zendikar"
+  assert counters "Invasion of Zendikar" defense 3
+  assert life B 20
+}
+
+# 506.4c: "It may be blocked."
+scenario "R57 506.4c the attacker of a Siege that left combat can be blocked" {
+  battlefield A: "Grizzly Bears", "Invasion of Zendikar"
+  battlefield B: "Hill Giant", 5 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_attackers B: cast "Word of Seizing" targeting "Invasion of Zendikar"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "R57 506.4c a Siege defeated by first strike: the other attacker deals no damage" {
+  battlefield A: "Alesha, Who Smiles at Death", "Hill Giant", "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Alesha, Who Smiles at Death" at "Invasion of Zendikar", "Hill Giant" at "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Awakened Skyclave"
+  assert life B 20
+  assert damage "Awakened Skyclave" 0
+}
+
+scenario "R57 506.4c a trampler whose planeswalker is gone deals nothing past its blocker" {
+  battlefield A: "Craw Giant", 3 "Swamp"
+  battlefield B: "Jace Beleren", "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Giant" at "Jace Beleren"
+  turn 1 B: block "Craw Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "It continues to be an attacking creature, although it is not attacking any player": Soul Snare wants one "attacking you or a planeswalker you control", Divine Verdict any attacking creature.
+scenario "R57 506.4c attacking nothing, it isn't attacking you or a planeswalker you control" {
+  battlefield A: "Hill Giant", 3 "Swamp"
+  battlefield B: "Jace Beleren", "Soul Snare", "Plains"
+  hand A: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  illegal turn 1 declare_blockers B: activate "Soul Snare" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "R57 506.4c attacking nothing, it is still an attacking creature" {
+  battlefield A: "Hill Giant", 3 "Swamp"
+  battlefield B: "Jace Beleren", 4 "Plains"
+  hand A: "Hero's Downfall"
+  hand B: "Divine Verdict"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  turn 1 declare_blockers B: cast "Divine Verdict" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Hill Giant"
+}
+
+# Only "an attacking or blocking creature that regenerates" leaves combat.
+scenario "R57 506.4 an attacked planeswalker that regenerates without blocking is still attacked" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren", 2 "Forest"
+  hand A: "Murder"
+  hand B: "Regenerate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_blockers A: cast "Murder" targeting "Jace Beleren"
+  turn 1 declare_blockers B: cast "Regenerate" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 506.4d: both a blocking creature and an attacked planeswalker.
+scenario "R57 506.4d it stops being a creature: no longer blocking, still attacked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Forest"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren"
+  hand A: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Jace Beleren"
+  turn 1 declare_blockers A: cast "Naturalize" targeting "March of the Machines"
+  run_to turn 1 end_combat
+  assert is not "Jace Beleren" creature
+  assert counters "Jace Beleren" loyalty 1
+  assert damage "Hill Giant" 0
+  assert life B 20
+}
+
+scenario "R57 506.4d it stops being a planeswalker: still blocking, no longer attacked" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren", "Craw Wurm", "Forest", 2 "Island"
+  hand B: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Jace Beleren"
+  turn 1 declare_blockers B: cast "Cytoshape" targeting "Jace Beleren"
+  turn 1 declare_blockers B: choose "Craw Wurm"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains 2 "Craw Wurm"
+  assert damage oldest "Craw Wurm" 3
+  assert life B 20
+  run_to turn 2 upkeep
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R57 506.4 an attacking planeswalker that stops being a creature leaves combat" {
+  battlefield A: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jace Beleren"
+  turn 1 declare_attackers B: cast "Naturalize" targeting "March of the Machines"
+  run_to turn 1 end_combat
+  assert life B 20
+  assert tapped "Jace Beleren"
+}
+
+# 506.4a: what would have kept it from blocking doesn't remove it.
+scenario "R57 506.4a Pacifism on a declared blocker: it still blocks and deals damage" {
+  battlefield A: "Grizzly Bears", "Leyline of Anticipation", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Pacifism" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "R57 506.4a an attacker that gains 'can't attack' deals its damage" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Leyline of Anticipation", 2 "Plains"
+  hand B: "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Pacifism" targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+# 506.4b
+scenario "R57 506.4b a blocker tapped after blocking deals its damage" {
+  battlefield A: "Grizzly Bears", "Icy Manipulator", "Forest"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 506.5: "A creature is attacking alone if it's attacking but no other creatures are."
+scenario "R57 506.5 the other attacker gone before blocks, Dream Prowler is attacking alone" {
+  battlefield A: "Dream Prowler", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dream Prowler", "Hill Giant"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Hill Giant"
+  illegal turn 1 B: block "Dream Prowler" with "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 19
+}
+
+scenario "R57 506.5 a token put onto the battlefield attacking: Dream Prowler isn't attacking alone" {
+  battlefield A: "Dream Prowler", "Fire Navy Trebuchet"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dream Prowler"
+  turn 1 B: block "Dream Prowler" with "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert damage "Dream Prowler" 2
+  assert life B 18
+}
+
+# "A creature attacks alone if it's the only creature declared as an attacker": the token doesn't matter for exalted.
+scenario "R57 506.5 the same token doesn't stop a creature having attacked alone" {
+  battlefield A: "Akrasan Squire", "Fire Navy Trebuchet"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Akrasan Squire"
+  run_to turn 1 end_combat
+  assert pt "Akrasan Squire" 2 2
+  assert life B 16
+}
+
+scenario "R57 506.5 two declared, one gone at once: neither attacked alone" {
+  battlefield A: "Akrasan Squire", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Akrasan Squire", "Hill Giant"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 19
+}
+
+scenario "R57 506.5 alone is judged for each combat phase" {
+  battlefield A: "Akrasan Squire", "Hill Giant", "Aggravated Assault", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Akrasan Squire", "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Akrasan Squire"
+  run_to turn 1 end
+  # 1 + 3, then 2.
+  assert life B 14
+}
+
+scenario "R57 506.5 Viper: a creature attacking beside another isn't attacking alone" {
+  battlefield A: "Viper, Cruel Conspirator", "Hill Giant", "Grizzly Bears", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  illegal turn 1 declare_attackers A: activate "Viper, Cruel Conspirator" ability 1 targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 15
+}
+
+scenario "R57 506.5 Viper: the other one gone, it is" {
+  battlefield A: "Viper, Cruel Conspirator", "Hill Giant", "Grizzly Bears", "Swamp"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Viper, Cruel Conspirator" ability 1 targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 16
+}
+
+scenario "R57 506.5 Viper: after its Siege was defeated, an attacker of nothing still attacks alone" {
+  battlefield A: "Viper, Cruel Conspirator", "Hill Giant", "Swamp", 3 "Plains"
+  battlefield B: "Jace Beleren"
+  hand A: "Hero's Downfall"
+  battlefield A: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  turn 1 declare_blockers A: activate "Viper, Cruel Conspirator" ability 1 targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert pt "Hill Giant" 4 4
+  assert life B 20
+}
+
+# 506.5: "can't attack alone" asks for another declared attacker, whatever each attacks.
+scenario "R57 506.5 Jackal Familiar attacks beside a creature attacking a planeswalker" {
+  battlefield A: "Jackal Familiar", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jackal Familiar", "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 end_combat
+  assert life B 18
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 506.6: "A creature attacks a player alone if ... no other creature is declared as an attacker attacking that player."
+scenario "R57 506.6 Yuriko: a token put onto the battlefield attacking doesn't stop it" {
+  battlefield A: "Yuriko, Blade of the Mighty", "Hill Giant", "Fire Navy Trebuchet"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end_combat
+  assert has "Hill Giant" double_strike
+  assert life B 12
+}
+
+scenario "R57 506.6 Yuriko: another creature attacking a Siege that player protects doesn't stop it" {
+  battlefield A: "Yuriko, Blade of the Mighty", "Hill Giant", "Grizzly Bears", "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears" at "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert life B 14
+  assert counters "Invasion of Zendikar" defense 1
+}
+
+scenario "R57 506.6 Yuriko: a lone creature attacking a Siege attacks no player alone" {
+  battlefield A: "Yuriko, Blade of the Mighty", "Grizzly Bears", "Invasion of Tarkir"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Tarkir"
+  run_to turn 1 end_combat
+  assert counters "Invasion of Tarkir" defense 3
+  assert has not "Grizzly Bears" double_strike
+}
+
+# "is attacking a player alone": Jin Sakai asks for the creatures attacking that player now.
+scenario "R57 506.6 Jin Sakai: a creature attacking a Siege isn't attacking its protector" {
+  battlefield A: "Jin Sakai, Ghost of Tsushima", "Hill Giant", "Grizzly Bears", "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_attackers A: trigger "Jin Sakai, Ghost of Tsushima" mode 1
+  run_to turn 1 end_combat
+  assert life B 14
+}
+
+# 506.8: "only during combat before blockers are declared".
+scenario "R57 506.8 Panic: not before the combat phase" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: cast "Panic" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Panic"
+}
+
+scenario "R57 506.8 Panic: in the beginning of combat step" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Panic" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+# 506.8b: "before the declare blockers step begins, regardless of whether any blockers are actually declared".
+scenario "R57 506.8b Panic: not in the declare blockers step though nothing blocked" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_blockers A: cast "Panic" targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert hand A contains "Panic"
+}
+
+# 506.8c: "during combat" cards may be cast at the right time of any combat phase.
+scenario "R57 506.8c Panic: before blockers of a second combat phase" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 6 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  turn 1 declare_attackers combat 2 A: cast "Panic" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Panic"
+  assert life B 14
+}
+
+# 506.8e: the declare blockers step skipped, "only before the declare attackers step ends".
+scenario "R57 506.8e Panic with no attackers: still in the declare attackers step" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: cast "Panic" targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Panic"
+}
+
+scenario "R57 506.8e Panic with no attackers: not in the end of combat step" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Panic"
+  start turn 1 A precombat_main
+  illegal turn 1 end_combat A: cast "Panic" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Panic"
+}
+
+# 506.8: "only during combat after blockers are declared".
+scenario "R57 506.8b Chaotic Strike: not in the declare attackers step" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert hand A contains "Chaotic Strike"
+}
+
+scenario "R57 506.8b Chaotic Strike: in the declare blockers step though nothing blocked" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Chaotic Strike"
+}
+
+scenario "R57 506.8 Chaotic Strike: in the end of combat step of a combat with attackers" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chaotic Strike"
+}
+
+scenario "R57 506.8 Chaotic Strike: not after the combat phase" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 postcombat_main A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Chaotic Strike"
+}
+
+scenario "R57 506.8c Chaotic Strike: after blockers of a second combat phase" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 7 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  turn 1 declare_blockers combat 2 A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Chaotic Strike"
+}
+
+# 506.8a: "only before attackers are declared": before the declare attackers step begins, whether or not any are declared.
+scenario "R57 506.8a Master Warcraft: in the beginning of combat step" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: 4 "Plains"
+  hand B: "Master Warcraft"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Master Warcraft"
+  turn 1 B: attack "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+scenario "R57 506.8a Master Warcraft: not in the declare attackers step though none attacked" {
+  battlefield A: "Hill Giant"
+  battlefield B: 4 "Plains"
+  hand B: "Master Warcraft"
+  start turn 1 A precombat_main
+  illegal turn 1 declare_attackers B: cast "Master Warcraft"
+  run_to turn 1 end_combat
+  assert hand B contains "Master Warcraft"
+}
+
+# 506.8d: "that turn only before ... the stated point of the first combat phase".
+scenario "R57 506.8d Master Warcraft: not in the beginning of a second combat" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 5 "Mountain"
+  battlefield B: 4 "Plains"
+  hand B: "Master Warcraft"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  illegal turn 1 begin_combat combat 2 B: cast "Master Warcraft"
+  run_to turn 1 end
+  assert hand B contains "Master Warcraft"
+}
+
+scenario "R57 506.8d Blood Frenzy: not in a second combat phase" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 7 "Mountain"
+  hand A: "Blood Frenzy"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers combat 2 A: cast "Blood Frenzy" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Blood Frenzy"
+  assert life B 17
+}
+
+# 506.8e: the combat phase skipped: "only before the precombat main phase ends".
+scenario "R57 506.8e Master Warcraft with the combat phase skipped: in the precombat main phase" {
+  battlefield A: "Hill Giant"
+  battlefield B: 5 "Plains"
+  hand B: "Master Warcraft", "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Master Warcraft"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Master Warcraft"
+}
+
+scenario "R57 506.8e Master Warcraft with the combat phase skipped: not in the postcombat main phase" {
+  battlefield A: "Hill Giant"
+  battlefield B: 5 "Plains"
+  hand B: "Master Warcraft", "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  illegal turn 1 postcombat_main B: cast "Master Warcraft"
+  run_to turn 1 end
+  assert hand B contains "Master Warcraft"
+}
+
+scenario "R57 506.8e Siren's Call with the combat phase skipped: not in the end step" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Plains", "Island"
+  hand B: "Siren's Call", "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  illegal turn 1 end B: cast "Siren's Call"
+  run_to turn 2 upkeep
+  assert hand B contains "Siren's Call"
+}
+
+# 506.8: "only before combat" ends as the combat phase begins.
+scenario "R57 506.8g Maddening Imp: not in the beginning of combat step" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Maddening Imp"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat B: activate "Maddening Imp"
+  run_to turn 1 end_combat
+  assert untapped "Maddening Imp"
+}
+
+scenario "R57 506.8g Maddening Imp: in the precombat main phase" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Maddening Imp"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Maddening Imp"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end_combat
+  assert tapped "Maddening Imp"
+  assert life B 17
+}
+
+# "during combat": from the beginning of combat step to the end of combat step, attackers or not.
+scenario "R57 506.8c Surprise Deployment: in the end of combat step with no attackers" {
+  battlefield A: "Plains", 3 "Island"
+  hand A: "Surprise Deployment", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 end_combat A: cast "Surprise Deployment"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R57 506.8c Surprise Deployment: not in the postcombat main phase" {
+  battlefield A: "Plains", 3 "Island"
+  hand A: "Surprise Deployment", "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 postcombat_main A: cast "Surprise Deployment"
+  run_to turn 1 end
+  assert hand A contains "Surprise Deployment"
+}
+
+scenario "R57 506.8c Savage Beating: in the second combat phase, for a third" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 10 "Mountain"
+  hand A: "Savage Beating"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  turn 1 end_combat combat 2 A: cast "Savage Beating" mode 2
+  turn 1 declare_attackers combat 3 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R57 506.8c Savage Beating: not in the opponent's combat phase" {
+  battlefield A: "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand B: "Savage Beating"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers B: cast "Savage Beating"
+  run_to turn 1 end_combat
+  assert hand B contains "Savage Beating"
+}
+
+scenario "R57 506.8g Heart Wolf: not outside combat" {
+  battlefield A: "Heart Wolf", "Dwarven Grunt"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: activate "Heart Wolf" targeting "Dwarven Grunt"
+  illegal turn 1 postcombat_main A: activate "Heart Wolf" targeting "Dwarven Grunt"
+  run_to turn 1 end
+  assert untapped "Heart Wolf"
+}
+
+scenario "R57 506.8g Heart Wolf: in the opponent's combat phase too" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Heart Wolf", "Dwarven Grunt"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: activate "Heart Wolf" targeting "Dwarven Grunt"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Dwarven Grunt"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Dwarven Grunt"
+}
+
+scenario "R57 506.8g Jade Statue: animated in the beginning of combat, it attacks in each combat phase paid for" {
+  battlefield A: "Jade Statue", "Aggravated Assault", 9 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "Jade Statue"
+  turn 1 declare_attackers A: attack "Jade Statue"
+  turn 1 postcombat_main A: check is not "Jade Statue" creature
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 begin_combat combat 2 A: activate "Jade Statue"
+  run_to turn 1 end_combat
+  assert life B 17
+  run_to turn 1 end
+  assert is not "Jade Statue" creature
+  # It wasn't a creature as the Assault untapped creatures: tapped, it can't attack.
+  assert life B 17
+  assert tapped "Jade Statue"
+}
+
+# 506.1: "dies during combat", "enters during combat": the whole phase.
+scenario "R57 506.1 Mongrel Pack killed in the beginning of combat step dies during combat" {
+  battlefield A: "Mongrel Pack"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Mongrel Pack"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Dog"
+}
+
+scenario "R57 506.1 Mongrel Pack killed in the postcombat main phase doesn't" {
+  battlefield A: "Mongrel Pack"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mongrel Pack"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Mongrel Pack"
+  run_to turn 1 end
+  assert graveyard A contains "Mongrel Pack"
+  assert battlefield A lacks "Dog"
+}
+
+scenario "R57 506.1 Mongrel Pack killed in the end of combat step does" {
+  battlefield A: "Mongrel Pack"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 end_combat B: cast "Lightning Bolt" targeting "Mongrel Pack"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Dog"
+}
+
+scenario "R57 506.1 The Blue Spirit: a creature entering in the beginning of combat step enters during combat" {
+  battlefield A: "The Blue Spirit", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R57 506.1 The Blue Spirit: one entering in the end step doesn't" {
+  battlefield A: "The Blue Spirit", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "R57 506.1 Basandra: no spells in the beginning of combat step" {
+  battlefield A: "Basandra, Battle Seraph", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 end_combat A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R57 506.8c Rally the Troops: attacked in the first combat, not in the second" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Plains"
+  hand B: "Rally the Troops"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  illegal turn 1 declare_attackers combat 2 B: cast "Rally the Troops"
+  run_to turn 1 end
+  assert hand B contains "Rally the Troops"
+}
+
+# 506.4, 506.3b: leaving combat, a creature doesn't come back into it.
+scenario "R57 506.4 a blocker given away by its own trigger leaves combat; the attacker stays blocked" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Goblin Cadets"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Goblin Cadets"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Goblin Cadets"
+  assert life B 20
+  assert damage "Goblin Cadets" 0
+  assert damage "Hill Giant" 0
+}
+
+scenario "R57 506.4 an attacker given away as it's blocked leaves combat" {
+  battlefield A: "Goblin Cadets"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Cadets"
+  turn 1 B: block "Goblin Cadets" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Goblin Cadets"
+  assert damage "Hill Giant" 0
+  assert damage "Goblin Cadets" 0
+}
+
+# 506.3d: put onto the battlefield attacking after blocks by Kira's replacement, at the end of combat step.
+scenario "R57 506.3d Kira Nerys: a creature flashed in after blockers were declared is attacking and unblocked" {
+  battlefield A: "Kira Nerys, Firebrand", "Leyline of Anticipation", 2 "Forest"
+  battlefield B: "Wall of Frost"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kira Nerys, Firebrand"
+  turn 1 B: block "Kira Nerys, Firebrand" with "Wall of Frost"
+  turn 1 declare_blockers A: cast "Grizzly Bears"
+  run_to turn 1 end_combat
+  # 2/2, +1/+1 from Kira.
+  assert life B 17
+}
+
+# A card castable only during combat stays in the hand in the same upkeep.
+scenario "R57 506.8c Panic: not in an additional upkeep after the combat phase" {
+  battlefield A: "Obeka, Splitter of Seconds", 6 "Mountain"
+  hand A: "Wild Evocation", "Panic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Evocation"
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 1 end
+  assert life B 18
+  assert known B "Panic"
+  assert hand A contains "Panic"
+}
+
+scenario "R57 506.4 an attacker taken and taken back isn't attacking again" {
+  battlefield A: "Hill Giant", 5 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Word of Seizing"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Act of Aggression" targeting "Hill Giant"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_blockers A: cast "Word of Seizing" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Hill Giant"
+  assert life B 20
+  assert life A 20
+}
+
+scenario "R57 506.4 an attacker phased out and in again isn't attacking" {
+  battlefield A: "Hill Giant"
+  battlefield B: 3 "Swamp", "Leyline of Anticipation", "Seal of Cleansing"
+  hand B: "Oubliette"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Oubliette"
+  turn 1 declare_attackers B: trigger "Oubliette" targeting "Hill Giant"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: activate "Seal of Cleansing" targeting "Oubliette"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "R57 506.4 a blocker phased out and in again isn't blocking; the attacker stays blocked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", 3 "Swamp", "Leyline of Anticipation", "Seal of Cleansing"
+  hand B: "Oubliette"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Oubliette"
+  turn 1 declare_blockers B: trigger "Oubliette" targeting "Hill Giant"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: activate "Seal of Cleansing" targeting "Oubliette"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert life B 20
+}
+
+# 506.4d: "removed from combat if it stops being both a creature and a planeswalker".
+scenario "R57 506.4d it stops being both: neither blocking nor attacked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Leyline of Anticipation", 3 "Island"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren"
+  hand A: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Jace Beleren"
+  turn 1 declare_blockers A: cast "Imprisoned in the Moon" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert is "Jace Beleren" land
+  assert counters "Jace Beleren" loyalty 3
+  assert damage "Hill Giant" 0
+  assert life B 20
+}
+
+# Both: it blocks one creature and is attacked by another, and each deals it damage.
+scenario "R57 506.4d a blocking creature that is an attacked planeswalker is dealt damage by both" {
+  battlefield A: "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Gideon Jura"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Gideon Jura", "Raging Goblin"
+  turn 1 B: block "Raging Goblin" with "Gideon Jura"
+  run_to turn 1 end_combat
+  assert counters "Gideon Jura" loyalty 3
+  assert damage "Gideon Jura" 3
+  assert graveyard A contains "Raging Goblin"
+  assert life B 20
+}
+
+# An attacked planeswalker may block its own attacker.
+scenario "R57 506.4d an attacked planeswalker that's a creature blocks the creature attacking it" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Gideon Jura"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Gideon Jura"
+  turn 1 B: block "Grizzly Bears" with "Gideon Jura"
+  run_to turn 1 end_combat
+  assert counters "Gideon Jura" loyalty 4
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 506.4: a creature that attacks a battle which is also a creature: it stops being a creature, still a battle: still attacked.
+scenario "R57 506.4 an attacked battle that only stops being a creature is still attacked" {
+  battlefield A: "Grizzly Bears", "Invasion of Tarkir", "Encroaching Mycosynth", "March of the Machines"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Tarkir"
+  turn 1 declare_attackers B: cast "Naturalize" targeting "March of the Machines"
+  run_to turn 1 end_combat
+  assert is not "Invasion of Tarkir" creature
+  assert counters "Invasion of Tarkir" defense 3
+}
+
+# "during the declare attackers step": the step is there with no attackers.
+scenario "R57 506.1 Teleport can be cast in a declare attackers step without attackers" {
+  battlefield A: "Hill Giant", 3 "Island"
+  hand A: "Teleport"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: cast "Teleport" targeting "Hill Giant"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Teleport"
+}
+
+scenario "R57 506.1 no combat steps at all in a skipped combat phase" {
+  battlefield A: "The Blue Spirit", "Hill Giant", 2 "Forest"
+  battlefield B: "Plains"
+  hand B: "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  run_to turn 1 begin_combat
+  assert step postcombat_main
+  assert life B 20
+}
+
+# 506.3a: a planeswalker creature's token copy: noncreature copies aren't attacking.
+scenario "R57 506.3a Delina's copy of a creature that is one only by an effect enters, not attacking" {
+  battlefield A: "Delina, Wild Mage", "Karn, Silver Golem", "Sol Ring", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Silver Golem" targeting "Sol Ring"
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 declare_attackers A: trigger "Delina, Wild Mage" targeting "Sol Ring"
+  run_to turn 1 end_combat
+  # The token is a plain Sol Ring: Karn's effect isn't copied (CR 707.2).
+  assert is not newest "Sol Ring" creature
+  assert tapped newest "Sol Ring"
+  assert life B 17
+}

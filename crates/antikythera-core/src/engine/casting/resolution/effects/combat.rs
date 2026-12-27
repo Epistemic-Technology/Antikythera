@@ -86,6 +86,7 @@ impl GameState {
         for t in self.recipients(ctx, what) {
             if let Some(id) = on_battlefield(self, t) {
                 self.remove_from_combat(id);
+                self.stop_being_attacked(id);
                 self.bump();
             }
         }
@@ -193,9 +194,10 @@ impl GameState {
     ) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
-                self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                 if yours {
                     self.stays_tapped.push((id, ctx.controller));
+                } else {
+                    self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                 }
             }
         }
@@ -236,12 +238,14 @@ impl GameState {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
             };
+            // CR 701.15d: the same player goading it again has no effect.
+            if self.goads.contains(&(id, ctx.controller)) {
+                continue;
+            }
             let d = Duration::UntilYourNextTurn(ctx.controller);
             let must = Modification::AddKeywords(KeywordSet::NONE.with(Keyword::MustAttack));
             self.effect_on(ctx, id, smallvec::smallvec![must], d);
-            if !self.goads.contains(&(id, ctx.controller)) {
-                self.goads.push((id, ctx.controller));
-            }
+            self.goads.push((id, ctx.controller));
         }
     }
 
@@ -257,6 +261,7 @@ impl GameState {
         let aim = match aim {
             DemandAim::Any => None,
             DemandAim::You => Some(Target::Player(ctx.controller)),
+            DemandAim::Opponent => Some(Target::Player(self.opponent(ctx.controller))),
             // A planeswalker gone from the battlefield can't be
             // attacked; the requirement then asks nothing.
             DemandAim::Source => Some(Target::Object(ctx.source)),
@@ -384,10 +389,11 @@ impl GameState {
 
     /// `Effect::Exert`.
     pub(in crate::engine::casting) fn exert_effect(&mut self, ctx: &EffectCtx) {
-        if let Some(o) = self.objects.get_mut(ctx.source)
-            && o.zone == Zone::Battlefield
+        if self
+            .objects
+            .get(ctx.source)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
         {
-            o.marks |= crate::state::OBJ_SKIP_UNTAP;
             self.exerted.push((ctx.source, ctx.controller));
             self.note_exert(ctx.source);
         }
@@ -418,12 +424,9 @@ impl GameState {
         let tokens: Vec<ObjId> = entered
             .into_iter()
             .filter(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && self.is_creature_on_battlefield(*id)
-                    // CR 506.3f: one that is also a battle never blocks.
-                    && !self.characteristics(*id).is_some_and(|c| c.is_battle())
+                // CR 506.3a, 506.3e-f: a creature, no battle, of the player
+                // attacked.
+                self.is_fighting_creature(*id) && self.objects[*id].controller != self.active_player
             })
             .collect();
         // The new blocking pairs, and the attackers that were unblocked.
@@ -465,56 +468,58 @@ impl GameState {
         }
     }
 
-    /// `Effect::CreatedAttack`, `Effect::EnteredAttack`, `Effect::CreatedAttackOpponent`.
+    /// `Effect::CreatedAttack`, `Effect::EnteredAttack`,
+    /// `Effect::CreatedAttackOpponent`, `Effect::EnteredAttackOpponent`.
     pub(in crate::engine::casting) fn created_attack_effect(
         &mut self,
         ctx: &EffectCtx,
         effect: &Effect,
     ) {
-        let defender = self
-            .combat
-            .as_ref()
-            .and_then(|c| c.attacker(ctx.source))
+        let Some(combat) = self.combat.as_ref() else {
+            return;
+        };
+        // "that opponent" says what it attacks; otherwise its controller
+        // chooses the player, planeswalker, or battle (CR 508.4), what the
+        // source attacks first.
+        let fixed = matches!(
+            effect,
+            Effect::CreatedAttackOpponent | Effect::EnteredAttackOpponent
+        );
+        let like = combat
+            .attacker(ctx.source)
             .map(|a| a.attacking)
-            .filter(|_| !matches!(effect, Effect::CreatedAttackOpponent))
-            .or_else(|| {
-                self.players_in_game()
-                    .find(|q| *q != ctx.controller)
-                    .map(Target::Player)
-            });
-        let entered: Vec<ObjId> = if matches!(effect, Effect::EnteredAttack) {
+            .filter(|_| !fixed);
+        let entered: Vec<ObjId> = if matches!(
+            effect,
+            Effect::EnteredAttack | Effect::EnteredAttackOpponent
+        ) {
             ctx.created.into_iter().collect()
         } else {
             ctx.created_tokens.to_vec()
         };
-        if let Some(d) = defender {
-            for id in entered {
-                // CR 508.4a: one whose controller isn't the attacking
-                // player isn't attacking (Andúril on a creature an
-                // opponent controls).
-                if self.objects.get(id).is_some_and(|o| {
-                    o.zone == Zone::Battlefield && o.controller == self.active_player
-                }) {
-                    // CR 508.4: its controller chooses the player,
-                    // planeswalker, or battle it attacks ("that
-                    // opponent" fixes it), the default first.
-                    let d = if matches!(effect, Effect::CreatedAttackOpponent) {
-                        d
-                    } else {
-                        self.choose_entering_defender(ctx.controller, d)
-                    };
-                    self.enter_attacking(id, d);
-                }
+        for id in entered {
+            // CR 506.3a-b: nothing is chosen for one that won't be
+            // attacking (Andúril on a creature an opponent controls, a
+            // token copy of a land).
+            if !self.is_fighting_creature(id) || self.objects[id].controller != self.active_player {
+                continue;
             }
+            let mut at = self.entering_default(like);
+            if !fixed {
+                at = self.choose_entering_defender(self.active_player, at);
+            }
+            self.enter_attacking(id, at);
         }
     }
 
     /// `Effect::EnterAttacking`.
     pub(in crate::engine::casting) fn enter_attacking_effect(&mut self, ctx: &mut EffectCtx) {
+        // CR 702.49c: what the creature returned for this activation was
+        // attacking (the ability is still on the stack as it resolves).
         let at = self
-            .ninjutsu
-            .iter()
-            .position(|(s, _)| *s == ctx.source)
+            .stack
+            .last()
+            .and_then(|ability| self.ninjutsu.iter().position(|(s, _)| s == ability))
             .map(|i| self.ninjutsu.remove(i).1);
         // CR 702.49: the card enters only if it's still in the hand.
         let Some(o) = self.objects.get(ctx.source) else {
@@ -523,20 +528,13 @@ impl GameState {
         if o.zone != Zone::Hand {
             return;
         }
-        let defender = at.unwrap_or_else(|| {
-            Target::Player(
-                self.players_in_game()
-                    .find(|q| *q != ctx.controller)
-                    .unwrap_or(ctx.controller),
-            )
-        });
         let new = self.put_onto_battlefield_with(
             ctx.source,
             ctx.controller,
             crate::engine::replace::Enter {
                 tapped: true,
                 counters: None,
-                attacking_at: Some(defender),
+                attacking_at: at,
                 ..crate::engine::replace::Enter::default()
             },
         );

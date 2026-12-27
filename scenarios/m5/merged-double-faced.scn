@@ -1,0 +1,92 @@
+# CR 730.2i: "If a merged permanent contains one or more double-faced
+# components that can transform, transforming or converting that permanent
+# causes each of those double-faced components to turn so that its other face
+# is up." It has the abilities of every component (CR 702.140e).
+
+scenario "730.2i merge: with the double-faced card on top the permanent has its back face's characteristics" {
+  battlefield A: 9 "Tropical Island", "Kessig Prowler"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Kessig Prowler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sinuous Predator"
+  assert pt "Sinuous Predator" 4 4
+  assert has "Sinuous Predator" flying
+}
+
+scenario "730.2i merge: Kessig Prowler under, transformed, can't be blocked by two" {
+  battlefield A: 9 "Tropical Island", "Kessig Prowler"
+  battlefield B: 2 "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "730.2i merge: the component turned twice is its front face again" {
+  battlefield A: 14 "Tropical Island", "Kessig Prowler"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "730.3 merge: a transformed component goes to the graveyard as its card" {
+  battlefield A: 9 "Tropical Island", "Kessig Prowler"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  turn 1 end B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert graveyard A contains "Kessig Prowler"
+  assert graveyard A contains "Dreamtail Heron"
+}
+
+# CR 702.145f: a nightbound permanent transforms as day comes, whichever
+# component gives it nightbound.
+scenario "730.2i merge: day turns a nightbound component on top, the creature still flying" {
+  battlefield A: 5 "Island", "Mountain", "Hookhand Mariner // Riphook Raider"
+  hand A: "Dreamtail Heron", "Shock"
+  turn 3 A: check battlefield A contains "Riphook Raider"
+  turn 3 A: cast "Dreamtail Heron" mutated targeting "Riphook Raider"
+  turn 3 A: decline "Dreamtail Heron"
+  turn 3 A: wait
+  turn 3 A: check pt "Riphook Raider" 6 4
+  turn 3 A: check has "Riphook Raider" flying
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 4 upkeep
+  assert daynight day
+  assert pt "Hookhand Mariner" 4 4
+  assert has "Hookhand Mariner" flying
+}
+
+scenario "730.2i merge: day turns a nightbound component under the top card" {
+  battlefield A: 5 "Island", "Mountain", "Hookhand Mariner // Riphook Raider"
+  battlefield B: "Storm Crow", "Mountain"
+  hand A: "Dreamtail Heron", "Shock"
+  hand B: "Shock"
+  turn 3 A: cast "Dreamtail Heron" mutated targeting "Riphook Raider"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: attack "Dreamtail Heron"
+  illegal turn 3 B: block "Dreamtail Heron" with "Storm Crow"
+  turn 4 B: cast "Shock" targeting player A
+  turn 5 A: attack "Dreamtail Heron"
+  turn 5 B: block "Dreamtail Heron" with "Storm Crow"
+  run_to turn 5 postcombat_main
+  assert life B 15
+  assert graveyard B contains "Storm Crow"
+}
