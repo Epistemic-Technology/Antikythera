@@ -1,0 +1,2603 @@
+# Audit U00 (2026-12-27): Lightning Storm and Spellweaver Volute; "your hand"
+# beside a shared one; cards behind pool flags and one-off lists.
+
+# ===== Lightning Storm =====
+
+# CR 707.10: "A copy of a spell ... isn't cast"; it has the spell's
+# characteristics, abilities included, but not its counters (CR 707.2).
+scenario "U00 Lightning Storm: a copy keeps no counters, the original its two" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Storm", "Forest", "Reverberate"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: choose "player B"
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard B contains "Hill Giant"
+}
+
+# The opponent's copy: they control it and choose its target; the original
+# goes on.
+scenario "U00 Lightning Storm: an opponent's Twincast copy" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Storm"
+  hand B: "Twincast"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: cast "Twincast" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert life B 17
+  assert graveyard A contains "Lightning Storm"
+}
+
+# The ability on the stack is countered; the discard was a cost (CR 602.2b)
+# and stays paid.
+scenario "U00 Lightning Storm: Stifle counters the ability, the land is gone" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Stifle"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: cast "Stifle" targeting "Lightning Storm" in response to trigger "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Stifle"
+}
+
+# "Activated abilities of sources with the chosen name can't be activated":
+# a source needn't be a permanent.
+scenario "U00 Lightning Storm: Pithing Needle naming it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island"
+  hand A: "Lightning Storm", "Forest", "Pithing Needle"
+  hand B: "Island"
+  battlefield A: "Sol Ring"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Lightning Storm"
+  turn 3 A: cast "Lightning Storm" targeting player B
+  turn 3 A: check cannot_activate "Lightning Storm"
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert hand A contains "Forest"
+}
+
+scenario "U00 Lightning Storm: Phyrexian Revoker naming it stops every player" {
+  battlefield A: 5 "Mountain"
+  hand A: "Lightning Storm", "Phyrexian Revoker"
+  hand B: "Island"
+  turn 1 A: cast "Phyrexian Revoker"
+  turn 1 A: choose "Lightning Storm"
+  turn 3 A: cast "Lightning Storm" targeting player B
+  illegal turn 3 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert hand B contains "Island"
+}
+
+# "Activated abilities of artifacts can't be activated."
+scenario "U00 Lightning Storm: Null Rod, Cursed Totem and Damping Matrix don't stop it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Null Rod", "Cursed Totem", "Damping Matrix"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# "your opponents can't cast spells or activate abilities of artifacts,
+# creatures, or enchantments."
+scenario "U00 Lightning Storm: Grand Abolisher doesn't stop an opponent's activation" {
+  battlefield A: 3 "Mountain", "Grand Abolisher"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert life B 20
+}
+
+# "Activated abilities cost {2} more to activate unless they're mana
+# abilities."
+scenario "U00 Lightning Storm: Suppression Field's {2} is paid" {
+  battlefield A: 5 "Mountain", "Suppression Field"
+  hand A: "Lightning Storm", 2 "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 A: check cannot_activate "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert tapped_count "Mountain" 5
+  assert hand A count 1
+}
+
+scenario "U00 Lightning Storm: Suppression Field, an opponent without the mana" {
+  battlefield A: 3 "Mountain", "Suppression Field"
+  battlefield B: "Mountain"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  illegal turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# "Whenever a player activates an ability that isn't a mana ability,
+# Burning-Tree Shaman deals 1 damage to that player."
+scenario "U00 Lightning Storm: Burning-Tree Shaman sees the activating player" {
+  battlefield A: 3 "Mountain", "Burning-Tree Shaman"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 15
+}
+
+# "Whenever you activate an ability, if it isn't a mana ability, you may pay
+# {2}. If you do, copy that ability.": two counters twice.
+scenario "U00 Lightning Storm: Rings of Brighthearth copies the ability" {
+  battlefield A: 5 "Mountain", "Rings of Brighthearth"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+# The discard is a discard: Megrim, "Whenever an opponent discards a card".
+scenario "U00 Lightning Storm: the opponent's discard triggers Megrim" {
+  battlefield A: 3 "Mountain", "Megrim"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 15
+}
+
+# Leyline of the Void exiles the discarded card; the cost is paid all the
+# same (CR 701.9b).
+scenario "U00 Lightning Storm: a land discarded into exile still pays" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert exile A contains "Forest"
+  assert exile A contains "Lightning Storm"
+}
+
+# Dryad Arbor is a land card; a card with a land only as its back face isn't
+# one in the hand (CR 712.8a).
+scenario "U00 Lightning Storm: Dryad Arbor is a land card" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Dryad Arbor"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "U00 Lightning Storm: Shatterskull Smashing in hand is a sorcery card" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Shatterskull Smashing"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  illegal turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand A contains "Shatterskull Smashing"
+}
+
+scenario "U00 Lightning Storm: a land // land card is a land card" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Riverglide Pathway"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# A copy of the card, cast: a spell called Lightning Storm on the stack.
+scenario "U00 Lightning Storm: cast as Spellweaver Volute's copy" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress", "Forest"
+  graveyard A: "Lightning Storm", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Storm"
+  turn 3 A: cast "Duress" targeting player B
+  target A: player B
+  turn 3 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert graveyard A contains "Forest"
+  assert exile A contains "Lightning Storm"
+}
+
+# Ruling: "When Lightning Storm leaves the stack, its charge counters go
+# away."
+scenario "U00 Lightning Storm: remanded and cast again it has no counters" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Remand"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 B: cast "Remand" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 postcombat_main A: cast "Lightning Storm" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+# The new object isn't the one the ability was of (CR 400.7).
+scenario "U00 Lightning Storm: remanded with the ability above it" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Remand"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: cast "Remand" targeting "Lightning Storm" in response to trigger "Lightning Storm"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Storm" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# Commandeer: its new controller's, still with its ability.
+scenario "U00 Lightning Storm: commandeered, its counters stay" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Commandeer"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 B: cast "Commandeer" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert life B 20
+  assert graveyard A contains "Lightning Storm"
+}
+
+# "If you would put one or more counters on a permanent or player, put twice
+# that many": a spell is neither (CR 110.1).
+scenario "U00 Lightning Storm: Vorinclex doesn't double a spell's counters" {
+  battlefield A: 3 "Mountain", "Vorinclex, Monstrous Raider"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "U00 Lightning Storm: an opponent's Vorinclex doesn't halve them" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# CR 701.34a: proliferate chooses permanents and players.
+scenario "U00 Lightning Storm: proliferate doesn't reach a spell" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Lightning Storm", "Forest", "Steady Progress"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 A: cast "Steady Progress" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard A contains "Steady Progress"
+}
+
+# The new target meets ward (CR 702.21a: it "becomes the target").
+scenario "U00 Lightning Storm: a new target with ward" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Owlin Shieldmage"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: choose "Owlin Shieldmage"
+  turn 1 A: decline "Owlin Shieldmage"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield B contains "Owlin Shieldmage"
+  assert graveyard A contains "Lightning Storm"
+}
+
+# The target dies in response to the Storm; the ability gives it another.
+scenario "U00 Lightning Storm: a new target for one whose target has gone" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Storm", "Forest", "Shock"
+  turn 1 A: cast "Lightning Storm" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: choose "player B"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# With its target gone and nothing done, it doesn't resolve (CR 608.2b).
+scenario "U00 Lightning Storm: the target gone" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Storm", "Shock"
+  turn 1 A: cast "Lightning Storm" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Lightning Storm"
+}
+
+# "that much damage plus 2 instead", for a red source you control: the
+# Storm is A's even when B put the counters on.
+scenario "U00 Lightning Storm: Torbran adds to its controller's Storm only" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Torbran, Thane of Red Fell"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life A 15
+}
+
+scenario "U00 Lightning Storm: with Torbran two more, counters and all" {
+  battlefield A: 3 "Mountain", "Torbran, Thane of Red Fell"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+# CR 609.7, 702.11b: an opponent of the Storm's controller with hexproof
+# can't be chosen, by whoever activated the ability.
+scenario "U00 Lightning Storm: a hexproof creature isn't offered as the new target" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Slippery Bogle"
+  hand A: "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  illegal turn 1 A: choose "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Slippery Bogle"
+}
+
+# Two spells of the name on the stack: each has its own ability and its own
+# counters.
+scenario "U00 Lightning Storm: two of them on the stack" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: 2 "Lightning Storm", "Forest"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: cast "Lightning Storm" targeting player B in response to "Lightning Storm"
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 12
+  assert graveyard A contains 2 "Lightning Storm"
+}
+
+# On the opponent's turn, by either player.
+scenario "U00 Lightning Storm: on another turn, the active player after a resolution" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm"
+  hand B: 2 "Island"
+  start turn 2 B
+  turn 2 upkeep A: cast "Lightning Storm" targeting player B
+  turn 2 upkeep B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 2 upkeep B: choose "player A"
+  turn 2 upkeep B: wait one
+  turn 2 upkeep B: activate A "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 2 precombat_main
+  assert life A 13
+  assert life B 20
+}
+
+# Sen Triplets: "that player can't cast spells or activate abilities".
+scenario "U00 Lightning Storm: a player who can't activate abilities" {
+  battlefield A: 3 "Mountain", "Sen Triplets"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Storm" targeting player B
+  illegal turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# Lightning Storm in the hand Sen Triplets shares: its controller discards
+# from their own hand.
+scenario "U00 Lightning Storm: cast from the hand Sen Triplets shares" {
+  battlefield A: 3 "Mountain", "Sen Triplets"
+  hand A: "Forest"
+  hand B: "Lightning Storm", "Island"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Lightning Storm"
+  assert hand B contains "Island"
+}
+
+# ===== Spellweaver Volute =====
+
+# A copy of the Aura isn't cast: CR 303.4f, its controller chooses.
+scenario "U00 Spellweaver Volute: Copy Enchantment of it, each on its own card" {
+  battlefield A: 8 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Copy Enchantment", "Duress"
+  graveyard A: "Lightning Bolt", "Shock", "Giant Growth"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Spellweaver Volute"
+  turn 1 A: choose "Shock"
+  turn 3 A: cast "Duress" targeting player B
+  target A: player B
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+}
+
+# Two on one card: the first trigger exiles it, the second Aura enchants
+# nothing and goes (CR 704.5m), and its trigger copies nothing (ruling).
+scenario "U00 Spellweaver Volute: two on the same card, one copy" {
+  battlefield A: 10 "Island", "Swamp"
+  hand A: 2 "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert battlefield A contains 1 "Spellweaver Volute"
+  assert graveyard A contains "Spellweaver Volute"
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+scenario "U00 Spellweaver Volute: blinked, a new choice" {
+  battlefield A: 5 "Island", 2 "Plains"
+  hand A: "Spellweaver Volute", "Flicker of Fate"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Spellweaver Volute"
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert attached "Spellweaver Volute" to "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Blinked in response to its trigger: what it enchanted as it last existed is
+# copied and exiled; the new object isn't "this Aura" (CR 400.7).
+scenario "U00 Spellweaver Volute: blinked in response to the trigger" {
+  battlefield A: 5 "Island", 2 "Plains", "Swamp"
+  hand A: "Spellweaver Volute", "Flicker of Fate", "Duress"
+  graveyard A: "Lightning Bolt", "Shock", "Giant Growth"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: cast "Flicker of Fate" targeting "Spellweaver Volute" in response to trigger "Spellweaver Volute"
+  turn 1 A: choose "Shock"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+scenario "U00 Spellweaver Volute: bounced in response, the card is copied and exiled" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Boomerang"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 B: cast "Boomerang" targeting "Spellweaver Volute" in response to trigger "Spellweaver Volute"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert hand A contains "Spellweaver Volute"
+  assert graveyard A contains "Shock"
+}
+
+# Ruling: the enchanted card cast with flashback, the Aura falls off.
+scenario "U00 Spellweaver Volute: its card's owner casts it with Snapcaster Mage's flashback" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Island", "Mountain"
+  hand A: "Spellweaver Volute"
+  hand B: "Snapcaster Mage"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 2 B: cast "Snapcaster Mage"
+  turn 2 B: trigger "Snapcaster Mage" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: check attached "Spellweaver Volute" to "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" from graveyard targeting player A
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert graveyard A contains "Spellweaver Volute"
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "U00 Spellweaver Volute: an enchanted Think Twice flashed back" {
+  battlefield A: 8 "Island"
+  hand A: "Spellweaver Volute"
+  graveyard A: "Think Twice", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Think Twice"
+  turn 1 A: wait
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Spellweaver Volute"
+  assert exile A contains "Think Twice"
+  assert hand A count 1
+}
+
+scenario "U00 Spellweaver Volute: Tormod's Crypt in response to the trigger" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 B: activate "Tormod's Crypt" targeting player A in response to trigger "Spellweaver Volute"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Shock"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# After the copy has been cast the Aura is on its next card; that one's
+# leaving changes nothing for the copy on the stack.
+scenario "U00 Spellweaver Volute: Tormod's Crypt in response to the copy" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  turn 1 B: activate "Tormod's Crypt" targeting player A in response to "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Spellweaver Volute"
+  assert exile A count 2
+}
+
+# "Cards in graveyards lose all abilities.": the copy is cast, and on the
+# stack it has its own again.
+scenario "U00 Spellweaver Volute: with Yixlid Jailer" {
+  battlefield A: 5 "Island", "Swamp", "Yixlid Jailer"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+# Rest in Peace: what is in a graveyard already stays; what would go there
+# is exiled, the Volute too when it falls.
+scenario "U00 Spellweaver Volute: with Rest in Peace in play" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Rest in Peace"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert exile A contains "Spellweaver Volute"
+  assert exile A contains "Duress"
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A count 0
+}
+
+scenario "U00 Spellweaver Volute: Rest in Peace enters, the Volute is exiled" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Spellweaver Volute"
+  hand B: "Rest in Peace"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 2 B: cast "Rest in Peace"
+  run_to turn 2 begin_combat
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Spellweaver Volute"
+}
+
+# CR 118.9, 601.2b: cast without paying, X is 0.
+scenario "U00 Spellweaver Volute: a copy with X" {
+  battlefield A: 5 "Island", "Swamp", 5 "Mountain"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Volcanic Geyser", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Volcanic Geyser"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Volcanic Geyser"
+  assert attached "Spellweaver Volute" to "Shock"
+  assert tapped_count "Mountain" 0
+}
+
+scenario "U00 Spellweaver Volute: a copy with modes" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Sol Ring", "Hill Giant"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Abrade", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Abrade"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: cast "Abrade" mode 2 targeting "Sol Ring"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Hill Giant"
+  assert exile A contains "Abrade"
+}
+
+scenario "U00 Spellweaver Volute: an additional cost is paid" {
+  battlefield A: 5 "Island", "Swamp", "Hill Giant"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Fling", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Fling"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Fling"
+}
+
+# Without anything to sacrifice the copy can't be cast (CR 601.2h).
+scenario "U00 Spellweaver Volute: an additional cost that can't be paid" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Fling", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Fling"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Fling"
+  assert attached "Spellweaver Volute" to "Fling"
+}
+
+scenario "U00 Spellweaver Volute: the copy kicked" {
+  battlefield A: 5 "Island", "Swamp", 4 "Mountain"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Burst Lightning", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert tapped_count "Mountain" 4
+}
+
+# A split card that is an instant and a sorcery card (its ruling) is an
+# instant card; either half may be cast from the graveyard, and Memory is a
+# sorcery spell cast in turn.
+scenario "U00 Spellweaver Volute: Commit of Commit // Memory" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Commit // Memory", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Commit // Memory"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  answer A: "Commit"
+  target A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B contains "Grizzly Bears"
+  assert exile A contains "Commit // Memory"
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+scenario "U00 Spellweaver Volute: Memory of Commit // Memory is a sorcery cast" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Commit // Memory", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Commit // Memory"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  answer A: "Memory"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Commit // Memory"
+  assert exile A contains "Shock"
+  assert hand A count 7
+  assert hand B count 7
+}
+
+# The enchanted card itself cast from the graveyard: the Aura enchants
+# nothing by the time its trigger resolves (ruling), so no copy is made.
+scenario "U00 Spellweaver Volute: Memory cast from the enchanted card" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spellweaver Volute"
+  graveyard A: "Commit // Memory"
+  turn 1 A: cast "Spellweaver Volute" targeting "Commit // Memory"
+  turn 3 A: cast "Memory" from graveyard
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Spellweaver Volute"
+  assert exile A contains "Commit // Memory"
+  assert hand A count 7
+}
+
+# The copy is a spell cast: "Whenever you cast an instant or sorcery spell".
+scenario "U00 Spellweaver Volute: Guttersnipe sees the copy cast" {
+  battlefield A: 5 "Island", "Swamp", "Guttersnipe"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+# ... from the graveyard (ruling), "anywhere other than your hand".
+scenario "U00 Spellweaver Volute: Shadow of the Goblin, the copy is cast from a graveyard" {
+  battlefield A: 5 "Island", "Swamp", "Shadow of the Goblin"
+  hand A: "Forest", "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: wait
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "U00 Spellweaver Volute: an opponent's Drannith Magistrate" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert attached "Spellweaver Volute" to "Lightning Bolt"
+}
+
+# "Each player can't cast more than one spell each turn."
+scenario "U00 Spellweaver Volute: Rule of Law" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Rule of Law"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert attached "Spellweaver Volute" to "Lightning Bolt"
+  assert exile A count 0
+}
+
+# Cast is enough: countered, the copy has still cost the card.
+scenario "U00 Spellweaver Volute: the copy countered" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Counterspell"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+# "Cards in graveyards can't be the targets of spells or abilities.": the
+# Aura spell targets, moving the Aura doesn't.
+scenario "U00 Spellweaver Volute: Ground Seal stops the spell" {
+  battlefield A: 5 "Island"
+  battlefield B: "Ground Seal"
+  hand A: "Spellweaver Volute"
+  graveyard A: "Lightning Bolt"
+  illegal turn 1 A: cast "Spellweaver Volute"
+  run_to turn 1 begin_combat
+  assert hand A contains "Spellweaver Volute"
+}
+
+scenario "U00 Spellweaver Volute: Ground Seal after it, nothing falls off and it moves" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: 2 "Forest"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Ground Seal"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 2 B: cast "Ground Seal"
+  turn 3 A: check attached "Spellweaver Volute" to "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+# A copied trigger: the copy resolves first, and the second copies the card
+# the Aura has moved to.
+scenario "U00 Spellweaver Volute: Strionic Resonator copies the trigger" {
+  battlefield A: 5 "Island", "Swamp", 2 "Mountain", "Strionic Resonator"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Spellweaver Volute" in response to trigger "Spellweaver Volute"
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# The copy targets the enchanted card, which is then exiled: no legal target
+# as it resolves, so no card is drawn (CR 608.2b).
+scenario "U00 Spellweaver Volute: a copied Cremate aimed at its own card" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Cremate"
+  turn 1 A: cast "Spellweaver Volute" targeting "Cremate"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: "Cremate"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert exile A contains "Cremate"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# A copy of a sorcery spell isn't cast (CR 707.10): one trigger.
+scenario "U00 Spellweaver Volute: a copied sorcery spell doesn't trigger it" {
+  battlefield A: 7 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress", "Twincast"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Twincast" targeting "Duress" in response to "Duress"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+# A sorcery cast from the graveyard triggers it as well.
+scenario "U00 Spellweaver Volute: a sorcery cast with flashback" {
+  battlefield A: 5 "Island", 3 "Mountain"
+  hand A: "Spellweaver Volute", 2 "Forest"
+  graveyard A: "Lightning Bolt", "Shock", "Faithless Looting"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting" from graveyard
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+# A creature card with an instant Adventure is a creature card in a
+# graveyard (CR 715.4).
+scenario "U00 Spellweaver Volute: an Adventure isn't an instant card" {
+  battlefield A: 5 "Island"
+  hand A: "Spellweaver Volute"
+  graveyard A: "Bonecrusher Giant", "Brazen Borrower"
+  illegal turn 1 A: cast "Spellweaver Volute"
+  run_to turn 1 begin_combat
+  assert hand A contains "Spellweaver Volute"
+}
+
+# Estrid's Invocation as a copy leaves and returns each upkeep, choosing its
+# card again.
+scenario "U00 Spellweaver Volute: Estrid's Invocation" {
+  battlefield A: 8 "Island"
+  hand A: "Spellweaver Volute", "Estrid's Invocation"
+  graveyard A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Estrid's Invocation"
+  turn 1 A: copy "Spellweaver Volute"
+  turn 1 A: choose "Shock"
+  turn 3 upkeep A: copy "Spellweaver Volute"
+  turn 3 upkeep A: choose "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Spellweaver Volute"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Spellweaver Volute"
+  assert attached newest A "Spellweaver Volute" to "Lightning Bolt"
+}
+
+# Its card destroyed with the Aura gone meanwhile: a Volute destroyed goes to
+# the graveyard and the card it enchanted stays.
+scenario "U00 Spellweaver Volute: destroyed, nothing happens to the card" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: 2 "Plains"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Disenchant"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 2 B: cast "Disenchant" targeting "Spellweaver Volute"
+  turn 3 A: cast "Duress" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# ===== "Your hand" beside a hand another player shares =====
+
+# "Your opponents can't cast spells from anywhere other than their hands.":
+# their own hand stays open to them.
+scenario "U00 Sen Triplets and Drannith Magistrate: your own hand is still yours" {
+  battlefield A: "Sen Triplets", "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# Ruling: "your opponents may play lands from zones other than their hand".
+scenario "U00 Sen Triplets and Drannith Magistrate: a land of that hand is played" {
+  battlefield A: "Sen Triplets"
+  battlefield B: "Drannith Magistrate"
+  hand B: "Island"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+}
+
+scenario "U00 Sen Triplets and your own Drannith Magistrate" {
+  battlefield A: "Sen Triplets", "Drannith Magistrate", "Mountain"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "U00 Sen Triplets and Avatar's Wrath: your own hand, and a land of theirs" {
+  battlefield A: "Sen Triplets", "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Shock"
+  hand B: "Avatar's Wrath", "Island", "Lightning Bolt"
+  start turn 4 B precombat_main
+  turn 4 B: cast "Avatar's Wrath" targeting "Sen Triplets"
+  turn 5 A: play "Island"
+  turn 5 A: check cannot_cast "Lightning Bolt"
+  turn 5 A: cast "Shock" targeting player B
+  run_to turn 5 begin_combat
+  assert life B 18
+  assert battlefield A contains "Island"
+}
+
+# "your opponents": the caster isn't bound.
+scenario "U00 Sen Triplets and your own Avatar's Wrath" {
+  battlefield A: "Sen Triplets", 4 "Plains", "Mountain"
+  hand A: "Avatar's Wrath"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Avatar's Wrath" targeting "Sen Triplets"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "U00 Silent-Blade Oni: Avatar's Wrath stops the cast from that hand" {
+  battlefield A: "Silent-Blade Oni"
+  battlefield B: 4 "Plains"
+  hand B: "Avatar's Wrath", "Hill Giant"
+  start turn 4 B precombat_main
+  turn 4 B: cast "Avatar's Wrath" targeting "Silent-Blade Oni"
+  turn 5 A: attack "Silent-Blade Oni"
+  run_to turn 5 end
+  assert life B 14
+  assert hand B contains "Hill Giant"
+}
+
+scenario "U00 Silent-Blade Oni: your own Experimental Frenzy allows it" {
+  battlefield A: "Silent-Blade Oni", "Experimental Frenzy"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "U00 Silent-Blade Oni: Memory Vessel allows it" {
+  battlefield A: "Silent-Blade Oni", "Memory Vessel"
+  hand A: "Shock"
+  hand B: "Hill Giant"
+  turn 1 A: activate "Memory Vessel"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "U00 Sen Triplets: Experimental Frenzy, your own land no, theirs yes, and one a turn" {
+  battlefield A: "Sen Triplets", "Experimental Frenzy"
+  hand A: "Forest"
+  hand B: "Island", "Swamp"
+  library A: "Shock", "Shock"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: play "Island"
+  turn 1 A: check cannot_play "Swamp"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+  assert hand A contains "Forest"
+}
+
+scenario "U00 Sen Triplets: their Experimental Frenzy binds them, not you" {
+  battlefield A: "Sen Triplets", 2 "Mountain"
+  battlefield B: "Experimental Frenzy"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "U00 Sen Triplets: Memory Vessel, a land of that hand" {
+  battlefield A: "Sen Triplets", "Memory Vessel"
+  hand A: "Forest"
+  hand B: "Island"
+  library A: 10 "Shock"
+  library B: 10 "Shock"
+  start turn 1 A upkeep
+  turn 1 A: activate "Memory Vessel"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+}
+
+# A spell of theirs first: the effect waits for one from your own hand.
+scenario "U00 Sen Triplets: Soulfire Grand Master waits for a spell of your own hand" {
+  battlefield A: "Sen Triplets", "Soulfire Grand Master", 6 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: activate "Soulfire Grand Master"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert hand A contains "Shock"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "U00 Silent-Blade Oni: Soulfire Grand Master doesn't return that spell" {
+  battlefield A: "Silent-Blade Oni", "Soulfire Grand Master", 5 "Mountain"
+  hand A: "Shock"
+  hand B: "Divination"
+  turn 1 A: activate "Soulfire Grand Master"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Divination"
+  assert hand A contains "Shock"
+  assert hand A count 3
+}
+
+# "This mana can't be spent to cast spells from your hand."
+scenario "U00 Sen Triplets: Vhal's mana" {
+  battlefield A: "Sen Triplets", "Vhal, Candlekeep Researcher"
+  hand A: "Sol Ring"
+  hand B: "Mind Stone"
+  start turn 1 A upkeep
+  turn 1 A: activate "Vhal, Candlekeep Researcher"
+  turn 1 A: check cannot_cast "Sol Ring"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "U00 Sen Triplets: Karolina Dean's mana" {
+  battlefield A: "Sen Triplets", "Karolina Dean, Runaway"
+  hand A: "Gray Ogre"
+  hand B: "Hill Giant"
+  start turn 1 A upkeep
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Gray Ogre"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Gray Ogre"
+}
+
+# "Spend this mana only to cast a spell from anywhere other than your hand."
+scenario "U00 Sen Triplets: Mm'menon's artifacts" {
+  battlefield A: "Sen Triplets", "Mm'menon, the Right Hand", "Darksteel Relic"
+  battlefield B: "Grizzly Bears"
+  hand A: "Unsummon"
+  hand B: "Boomerang"
+  library A: "Forest", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Unsummon"
+  turn 1 A: cast "Boomerang" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert hand A contains "Unsummon"
+}
+
+scenario "U00 Sen Triplets: Shadow of the Goblin, your own hand doesn't count" {
+  battlefield A: "Sen Triplets", "Shadow of the Goblin"
+  hand A: "Forest", "Mountain", "Shock"
+  hand B: "Island"
+  start turn 1 A upkeep
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# "Whenever you play a land ...": you, not the player whose hand it was.
+scenario "U00 Sen Triplets: the other player's Shadow of the Goblin" {
+  battlefield A: "Sen Triplets"
+  battlefield B: "Shadow of the Goblin"
+  hand B: "Mountain", "Shock"
+  start turn 1 A upkeep
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 18
+}
+
+scenario "U00 Silent-Blade Oni: Shadow of the Goblin sees the spell" {
+  battlefield A: "Silent-Blade Oni", "Shadow of the Goblin"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end
+  assert life B 13
+}
+
+scenario "U00 Silent-Blade Oni: Spider-Man 2099 counts the spell" {
+  battlefield A: "Silent-Blade Oni", "Spider-Man 2099"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 end A: trigger "Spider-Man 2099" targeting player B
+  run_to turn 1 cleanup
+  assert life B 12
+}
+
+scenario "U00 Sen Triplets: Spider-Man 2099 doesn't count your own hand" {
+  battlefield A: "Sen Triplets", "Spider-Man 2099"
+  hand A: "Mountain", "Shock"
+  hand B: "Island"
+  start turn 1 A upkeep
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 cleanup
+  assert life B 18
+}
+
+# "Whenever a player casts a spell from their hand": it isn't theirs.
+scenario "U00 Sen Triplets: Possibility Storm lets a spell of that hand be" {
+  battlefield A: "Sen Triplets", "Mountain", "Possibility Storm"
+  hand B: "Lightning Bolt"
+  library A: "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "U00 Sen Triplets: Knowledge Pool lets a spell of that hand be" {
+  battlefield A: "Sen Triplets", "Mountain", "Knowledge Pool"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# "if you didn't cast it from your hand, you lose the game."
+scenario "U00 Sen Triplets: Phage the Untouchable" {
+  battlefield A: "Sen Triplets", 7 "Swamp"
+  hand B: "Phage the Untouchable"
+  start turn 1 A upkeep
+  turn 1 A: cast "Phage the Untouchable"
+  run_to end
+  assert winner B
+}
+
+scenario "U00 Silent-Blade Oni: Phage the Untouchable" {
+  battlefield A: "Silent-Blade Oni"
+  hand B: "Phage the Untouchable"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to end
+  assert winner B
+}
+
+scenario "U00 Sen Triplets: Epochrasite wasn't cast from your hand" {
+  battlefield A: "Sen Triplets", 2 "Swamp"
+  hand B: "Epochrasite"
+  start turn 1 A upkeep
+  turn 1 A: cast "Epochrasite"
+  run_to turn 1 begin_combat
+  assert counters "Epochrasite" +1/+1 3
+}
+
+scenario "U00 Sen Triplets: Patched Plaything enters without its counters" {
+  battlefield A: "Sen Triplets", 3 "Plains"
+  hand B: "Patched Plaything"
+  start turn 1 A upkeep
+  turn 1 A: cast "Patched Plaything"
+  run_to turn 1 begin_combat
+  assert counters "Patched Plaything" -1/-1 0
+}
+
+scenario "U00 Sen Triplets: Myojin of Night's Reach enters without its counter" {
+  battlefield A: "Sen Triplets", 8 "Swamp"
+  hand B: "Myojin of Night's Reach"
+  start turn 1 A upkeep
+  turn 1 A: cast "Myojin of Night's Reach"
+  run_to turn 1 begin_combat
+  assert counters "Myojin of Night's Reach" divinity 0
+}
+
+scenario "U00 Sen Triplets: Coal Stoker adds nothing" {
+  battlefield A: "Sen Triplets", 4 "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Coal Stoker"
+  start turn 1 A upkeep
+  turn 1 A: cast "Coal Stoker"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Coal Stoker"
+}
+
+# "Spells you cast from anywhere other than your hand cost {1} less to
+# cast."
+scenario "U00 Sen Triplets: Savvy Trader and Bilbo, your own hand costs the same" {
+  battlefield A: "Sen Triplets", 2 "Mountain", "Savvy Trader", "Bilbo, Thief in the Night"
+  hand A: "Gray Ogre"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Gray Ogre"
+  run_to turn 1 begin_combat
+  assert hand A contains "Gray Ogre"
+}
+
+scenario "U00 Sen Triplets: Savvy Trader and Bilbo, a spell of that hand for two" {
+  battlefield A: "Sen Triplets", 2 "Mountain", "Savvy Trader", "Bilbo, Thief in the Night"
+  hand B: "Hill Giant"
+  start turn 1 A upkeep
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+}
+
+# "rather than pay the mana cost for a colorless spell you cast from your
+# hand."
+scenario "U00 Sen Triplets: Darksteel Monolith is for your own hand" {
+  battlefield A: "Sen Triplets", "Darksteel Monolith"
+  hand B: "Mind Stone"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert hand B contains "Mind Stone"
+}
+
+scenario "U00 Sen Triplets: Darksteel Monolith and your own colorless card" {
+  battlefield A: "Sen Triplets", "Darksteel Monolith"
+  hand A: "Mind Stone"
+  start turn 1 A upkeep
+  turn 1 A: check can_cast "Mind Stone"
+  run_to turn 1 begin_combat
+}
+
+# "Instant and sorcery spells you cast from your hand have cascade."
+scenario "U00 Sen Triplets: Quandrix gives no cascade to a spell of that hand" {
+  battlefield A: "Sen Triplets", "Quandrix, the Proof", 3 "Island"
+  hand B: "Divination"
+  library A: "Forest", "Shock", "Forest", "Forest", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert hand A count 2
+  assert library A contains "Forest"
+  assert hand A contains "Shock"
+}
+
+scenario "U00 Sen Triplets: Ojer Pakpatiq gives no rebound to an instant of that hand" {
+  battlefield A: "Sen Triplets", "Ojer Pakpatiq, Deepest Epoch", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# "Whenever you cast an instant or sorcery spell from your hand, exile that
+# card with a dream counter on it".
+scenario "U00 Sen Triplets: Goliath Daydreamer leaves a spell of that hand" {
+  battlefield A: "Sen Triplets", "Goliath Daydreamer", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "U00 Sen Triplets: Lilah leaves a spell of that hand" {
+  battlefield A: "Sen Triplets", "Lilah, Undefeated Slickshot", "Mountain", "Plains"
+  hand B: "Lightning Helix"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Lightning Helix"
+}
+
+scenario "U00 Sen Triplets: Unstable Amulet and Keeper of Secrets" {
+  battlefield A: "Sen Triplets", "Unstable Amulet", "Keeper of Secrets", 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 15
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+# "Whenever an opponent casts a spell from anywhere other than their hand".
+scenario "U00 Sen Triplets: the other player's Ghostly Pilferer" {
+  battlefield A: "Sen Triplets", 2 "Mountain"
+  battlefield B: "Ghostly Pilferer"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B count 1
+}
+
+# "Whenever Alex Wilder or another creature you control enters, if you cast
+# it from anywhere other than your hand".
+scenario "U00 Sen Triplets: Alex Wilder, Chainer and Wild Pair" {
+  battlefield A: "Sen Triplets", "Alex Wilder, Runaway", "Chainer, Nightmare Adept", "Wild Pair", 4 "Mountain"
+  hand B: "Hill Giant"
+  library A: "Forest", "Gray Ogre", "Trained Armodon"
+  start turn 1 A upkeep
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 5 3
+  assert has "Hill Giant" haste
+  assert battlefield A lacks "Trained Armodon"
+}
+
+scenario "U00 Sen Triplets: Otterball Antics and Transpose of that hand" {
+  battlefield A: "Sen Triplets", 5 "Swamp", 2 "Island"
+  hand A: "Forest"
+  hand B: "Otterball Antics", "Transpose"
+  start turn 1 A upkeep
+  turn 1 A: cast "Transpose"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Wizard"
+  turn 1 A: cast "Otterball Antics"
+  run_to turn 1 begin_combat
+  assert counters "Otter" +1/+1 1
+}
+
+scenario "U00 Sen Triplets: Apex of Power of that hand adds no mana" {
+  battlefield A: "Sen Triplets", 10 "Mountain"
+  hand A: "Hill Giant"
+  hand B: "Apex of Power"
+  library A: 10 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Apex of Power"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Apex of Power"
+}
+
+scenario "U00 Sen Triplets: Approach of the Second Sun of that hand wins nothing" {
+  battlefield A: "Sen Triplets", 14 "Plains"
+  hand A: "Approach of the Second Sun"
+  hand B: "Approach of the Second Sun"
+  start turn 1 A upkeep
+  turn 1 A: cast "Approach of the Second Sun"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert life A 27
+}
+
+scenario "U00 Sen Triplets: Invasion of Arcavios's back face copies no spell of that hand" {
+  battlefield A: "Sen Triplets", "Invocation of the Founders", 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 13
+}
+
+# ----- casts from exile and a library: never from a hand -----
+
+scenario "U00 Thief of Sanity: a card cast from exile, by Vhal's mana, seen by Shadow of the Goblin" {
+  battlefield A: "Thief of Sanity", "Shadow of the Goblin", "Vhal, Candlekeep Researcher"
+  library B: 3 "Gray Ogre"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 postcombat_main A: activate "Vhal, Candlekeep Researcher"
+  turn 1 postcombat_main A: cast "Gray Ogre"
+  run_to turn 1 end
+  assert battlefield A contains "Gray Ogre"
+  assert life B 17
+}
+
+scenario "U00 Thief of Sanity: under an opponent's Drannith Magistrate" {
+  battlefield A: "Thief of Sanity", 3 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  library B: 3 "Gray Ogre"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 postcombat_main A: check cannot_cast "Gray Ogre"
+  run_to turn 1 end
+  assert battlefield A lacks "Gray Ogre"
+}
+
+scenario "U00 Thief of Sanity: your own Experimental Frenzy bans only the hand" {
+  battlefield A: "Thief of Sanity", 3 "Mountain", "Experimental Frenzy"
+  library B: 3 "Gray Ogre"
+  library A: 5 "Forest"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 postcombat_main A: cast "Gray Ogre"
+  run_to turn 1 end
+  assert battlefield A contains "Gray Ogre"
+}
+
+scenario "U00 Thief of Sanity: Soulfire Grand Master waits past a spell cast from exile" {
+  battlefield A: "Thief of Sanity", 7 "Mountain", "Soulfire Grand Master"
+  hand A: "Shock"
+  library B: 3 "Lightning Bolt"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 postcombat_main A: activate "Soulfire Grand Master"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert hand A contains "Shock"
+  assert graveyard B contains 3 "Lightning Bolt"
+}
+
+scenario "U00 Xanathar: Shadow of the Goblin sees a land and a spell off that library" {
+  battlefield A: "Xanathar, Guild Kingpin", "Shadow of the Goblin", "Swamp"
+  library B: "Island", "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "U00 Xanathar: an Experimental Frenzy of your own, their top card is still playable" {
+  battlefield A: "Xanathar, Guild Kingpin", "Experimental Frenzy", "Swamp"
+  hand A: "Swords to Plowshares"
+  library A: "Forest", "Forest", "Forest"
+  library B: "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Swords to Plowshares"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "U00 Xanathar: Vhal's mana casts their top card" {
+  battlefield A: "Xanathar, Guild Kingpin", "Vhal, Candlekeep Researcher"
+  library B: "Gray Ogre", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: activate "Vhal, Candlekeep Researcher"
+  turn 1 A: cast "Gray Ogre"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Gray Ogre"
+}
+
+# "Whenever you cast a spell from your hand, reveal the top X cards".
+scenario "U00 Sen Triplets: Sunbird's Invocation and Baron Zemo see no spell from your hand" {
+  battlefield A: "Sen Triplets", "Sunbird's Invocation", "Baron Helmut Zemo", 3 "Swamp"
+  hand A: "Forest"
+  hand B: "Phyrexian Arena"
+  library A: "Shock", "Forest", "Forest", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Phyrexian Arena"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert counters "Baron Helmut Zemo" +1/+1 0
+  assert unknown B "Shock"
+  assert hand A contains "Forest"
+}
+
+scenario "U00 Sen Triplets: Nico Minoru, Iraxxa and Osgood see a spell from elsewhere" {
+  battlefield A: "Sen Triplets", "Nico Minoru, Runaway", "Iraxxa, Empress of Mars", "Osgood, Operation Double", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 13
+  assert battlefield A contains 1 "Alien Warrior"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "U00 Sen Triplets: Poxwalkers return for a spell of that hand" {
+  battlefield A: "Sen Triplets", "Mountain"
+  graveyard A: "Poxwalkers"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Poxwalkers"
+  assert tapped "Poxwalkers"
+}
+
+scenario "U00 Sen Triplets: Poxwalkers stay for a spell of your own hand" {
+  battlefield A: "Sen Triplets", "Mountain"
+  graveyard A: "Poxwalkers"
+  hand A: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Poxwalkers"
+}
+
+scenario "U00 Sen Triplets: Spider-Verse copies a spell of that hand, not of yours" {
+  battlefield A: "Sen Triplets", "Spider-Verse", 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 14
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 12
+}
+
+# "Then if you cast it from your hand, exile cards from the top".
+scenario "U00 Sen Triplets: Amped Raptor of that hand exiles nothing" {
+  battlefield A: "Sen Triplets", 2 "Mountain"
+  hand B: "Amped Raptor"
+  library A: "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Amped Raptor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Amped Raptor"
+  assert exile A count 0
+  assert life B 20
+}
+
+scenario "U00 Silent-Blade Oni: Reiver Demon wasn't cast from your hand" {
+  battlefield A: "Silent-Blade Oni", "Grizzly Bears"
+  hand B: "Reiver Demon"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end
+  assert battlefield A contains "Reiver Demon"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "U00 Silent-Blade Oni: Vega and Unstable Amulet see the spell" {
+  battlefield A: "Silent-Blade Oni", "Vega, the Watcher", "Unstable Amulet"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end
+  assert life B 13
+  assert hand A count 1
+}
+
+# ===== Behind a flag or a list: in play from the start, or arriving later =====
+
+# ----- Curse of Leeches // Leeching Lurker -----
+
+scenario "U00 Leeching Lurker in play from the start: by day its controller chooses the player" {
+  battlefield A: "Leeching Lurker"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 postcombat_main B: cast "Shock" targeting player A
+  turn 2 end A: choose "player B"
+  run_to turn 3 draw
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+  assert life A 16
+}
+
+# CR 707.8a: a token copy of a double-faced permanent has both faces.
+scenario "U00 Leeching Lurker: a token copy asks too, the original gone" {
+  battlefield A: "Leeching Lurker", 3 "Island", 3 "Swamp"
+  hand A: "Cackling Counterpart", "Murder"
+  turn 1 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Leeching Lurker"
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert daynight day
+  assert battlefield A contains 1 "Curse of Leeches"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "U00 Leeching Lurker: the original and its token are each attached by choice" {
+  battlefield A: "Leeching Lurker", 3 "Island", 2 "Mountain"
+  hand A: "Cackling Counterpart", "Shock"
+  turn 1 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end A: choose "player B"
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Curse of Leeches"
+  assert life B 16
+  assert life A 22
+}
+
+# A Clone isn't a double-faced card and can't transform (CR 701.27c).
+scenario "U00 Leeching Lurker: a Clone of it stays one by day" {
+  battlefield A: 5 "Island", "Mountain"
+  battlefield B: "Leeching Lurker"
+  hand A: "Clone", "Shock"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end B: choose "player A"
+  run_to turn 2 draw
+  assert battlefield A contains "Leeching Lurker"
+  assert battlefield B contains "Curse of Leeches"
+}
+
+scenario "U00 Curse of Leeches: brought in from outside the game" {
+  battlefield A: 5 "Plains", 3 "Swamp", 2 "Mountain"
+  sideboard A: "Curse of Leeches"
+  hand A: "Golden Wish", 2 "Shock"
+  turn 1 A: cast "Golden Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Curse of Leeches" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 end A: choose "player B"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Leeching Lurker"
+  run_to turn 4 draw
+  assert battlefield A contains "Curse of Leeches"
+  # 1 on turn 2, two Shocks, 1 on turn 4.
+  assert life B 14
+}
+
+# The change of day and night as an ability resolves: it transforms at once.
+scenario "U00 Leeching Lurker: The Celestus makes it day" {
+  battlefield A: "Leeching Lurker", "The Celestus", 4 "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "The Celestus"
+  turn 1 A: choose "player B"
+  turn 1 A: decline "The Celestus"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Curse of Leeches"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 draw
+  assert life B 17
+}
+
+scenario "U00 Leeching Lurker: The Celestus and a token copy" {
+  battlefield A: "Leeching Lurker", "The Celestus", 6 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: activate "The Celestus"
+  turn 1 A: choose "player B"
+  turn 1 A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Curse of Leeches"
+  assert life B 18
+}
+
+# "attach it to a player": its controller chooses, here the player who took
+# the Lurker; Control Magic then enchants no creature (CR 704.5m).
+scenario "U00 Leeching Lurker: under another player's control" {
+  battlefield A: "Leeching Lurker"
+  battlefield B: 4 "Island", "Mountain"
+  hand B: "Control Magic", "Shock"
+  turn 2 B: cast "Control Magic" targeting "Leeching Lurker"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 end B: choose "player A"
+  run_to turn 3 draw
+  assert battlefield A contains "Curse of Leeches"
+  assert graveyard B contains "Control Magic"
+  # The Shock, then the upkeep trigger. It triggered as the step began,
+  # before Control Magic was put into the graveyard (CR 603.3a, 704.3), so
+  # its controller, who gains 1, is still B.
+  assert life A 17
+  assert life B 21
+}
+
+# ----- Guile -----
+
+scenario "U00 Guile: a token copy, the original gone" {
+  battlefield A: "Guile", 3 "Swamp", 8 "Island"
+  battlefield B: "Mountain"
+  hand A: "Cackling Counterpart", "Murder", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Cackling Counterpart" targeting "Guile"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert life A 20
+}
+
+scenario "U00 Guile: a creature made one by Metamorphic Alteration" {
+  battlefield A: "Grizzly Bears", 4 "Island"
+  battlefield B: "Guile", "Mountain"
+  hand A: "Metamorphic Alteration", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert pt A "Guile" 6 6
+  assert life B 18
+}
+
+scenario "U00 Guile: Mirage Mirror as one until end of turn" {
+  battlefield A: "Mirage Mirror", 4 "Island"
+  battlefield B: "Guile", 2 "Mountain"
+  hand A: 2 "Counterspell"
+  hand B: 2 "Shock"
+  start turn 2 B
+  turn 2 upkeep A: activate "Mirage Mirror" targeting "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  turn 4 B: cast "Shock" targeting player A
+  turn 4 A: cast "Counterspell" targeting "Shock"
+  run_to turn 2 begin_combat
+  assert life B 18
+  run_to turn 4 begin_combat
+  assert life B 18
+  assert life A 20
+  assert graveyard B contains "Shock"
+}
+
+scenario "U00 Guile: taken with Control Magic" {
+  battlefield A: 6 "Island"
+  battlefield B: "Guile", "Mountain"
+  hand A: "Control Magic", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Control Magic" targeting "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 18
+}
+
+scenario "U00 Guile: put onto the battlefield by Show and Tell" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Show and Tell", "Guile", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Guile"
+  assert life B 18
+}
+
+scenario "U00 Guile: Humility gone, it exiles again" {
+  battlefield A: "Guile", 2 "Plains", 2 "Island"
+  battlefield B: "Humility", "Mountain"
+  hand A: "Disenchant", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Disenchant" targeting "Humility"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 18
+}
+
+scenario "U00 Guile: phased out a spell is countered as usual, phased in exiled" {
+  battlefield A: "Guile", 5 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Slip Out the Back", 2 "Counterspell"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  turn 4 B: cast "Shock" targeting player A
+  turn 4 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Shock"
+  assert life B 20
+  run_to turn 4 begin_combat
+  assert life B 18
+  assert life A 20
+}
+
+scenario "U00 Guile: Mimic Vat's token" {
+  battlefield A: "Guile", "Mimic Vat", 3 "Swamp", 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Murder", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Murder" targeting "Guile"
+  turn 1 A: trigger "Guile"
+  turn 1 A: wait
+  turn 2 upkeep A: activate "Mimic Vat"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Guile"
+  assert life B 18
+}
+
+# ----- Cover of Winter -----
+
+scenario "U00 Cover of Winter: Mirrormade as an opponent's, the prevention divided" {
+  battlefield A: 3 "Island", 2 "Snow-Covered Plains", "Grizzly Bears"
+  battlefield B: "Cover of Winter", "Colossal Dreadmaw"
+  hand A: "Mirrormade"
+  turn 1 A: cast "Mirrormade"
+  turn 1 A: copy "Cover of Winter"
+  turn 1 A: wait
+  turn 1 A: activate "Cover of Winter"
+  turn 1 A: activate "Cover of Winter"
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 2 B: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player A 4
+  turn 2 A: choose "prevent 1 of the 2 damage to Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert life A 17
+}
+
+scenario "U00 Cover of Winter: Mirage Mirror as one in combat, the prevention divided" {
+  battlefield A: "Mirage Mirror", 2 "Island", 2 "Snow-Covered Plains", "Grizzly Bears"
+  battlefield B: "Cover of Winter", "Colossal Dreadmaw"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: activate "Mirage Mirror" targeting "Cover of Winter"
+  turn 2 begin_combat A: wait
+  turn 2 begin_combat A: activate A "Cover of Winter"
+  turn 2 begin_combat A: activate A "Cover of Winter"
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 2 B: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player A 4
+  turn 2 A: choose "prevent 1 of the 2 damage to Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert life A 17
+}
+
+scenario "U00 Cover of Winter: brought in from outside the game" {
+  battlefield A: 5 "Plains", 5 "Snow-Covered Plains", "Grizzly Bears"
+  battlefield B: "Colossal Dreadmaw"
+  sideboard A: "Cover of Winter"
+  hand A: "Golden Wish"
+  turn 1 A: cast "Golden Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Cover of Winter"
+  turn 1 A: wait
+  turn 1 A: activate "Cover of Winter"
+  turn 1 A: activate "Cover of Winter"
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 2 B: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player A 4
+  turn 2 A: choose "prevent 1 of the 2 damage to Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert damage "Grizzly Bears" 1
+  assert life A 17
+}
+
+# A creature by Opalescence, copied as a token.
+scenario "U00 Cover of Winter: a token copy of an animated one" {
+  battlefield A: "Opalescence", "Cover of Winter", 3 "Island", 2 "Snow-Covered Plains", 3 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Cackling Counterpart", "Murder"
+  turn 1 A: cast "Cackling Counterpart" targeting "Cover of Winter"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Cover of Winter"
+  turn 3 A: activate "Cover of Winter"
+  turn 4 B: attack "Serra Angel"
+  run_to turn 4 postcombat_main
+  # One counter by its cumulative upkeep, one by its ability.
+  assert counters "Cover of Winter" age 2
+  assert life A 18
+}
+
+# ----- Xanathar -----
+
+scenario "U00 Xanathar: a Clone of an opponent's" {
+  battlefield A: 4 "Island"
+  battlefield B: "Xanathar, Guild Kingpin", "Mountain"
+  hand A: "Clone"
+  hand B: "Shock"
+  library B: "Plains", "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Xanathar, Guild Kingpin"
+  illegal turn 3 B: cast "Shock" targeting player A
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert known A "Forest"
+}
+
+scenario "U00 Xanathar: a creature made one by Metamorphic Alteration" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Xanathar, Guild Kingpin"
+  hand A: "Metamorphic Alteration"
+  library B: "Plains", "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Xanathar, Guild Kingpin"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "U00 Xanathar: reanimated" {
+  battlefield A: "Swamp", 4 "Island"
+  graveyard A: "Xanathar, Guild Kingpin"
+  hand A: "Reanimate"
+  library B: "Plains", "Hill Giant", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Xanathar, Guild Kingpin"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert life A 14
+}
+
+scenario "U00 Xanathar: beside a Spark Double of it, one card at a time" {
+  battlefield A: "Xanathar, Guild Kingpin", 6 "Island"
+  hand A: "Spark Double"
+  library B: "Plains", "Shock", "Lightning Bolt", "Forest"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Xanathar, Guild Kingpin"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: play "Forest"
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert battlefield A contains "Forest"
+}
+
+# Three lists of cards to play at once: the top of your own library, the top
+# of theirs, and their hand.
+scenario "U00 Xanathar, Sen Triplets and Future Sight together" {
+  battlefield A: "Xanathar, Guild Kingpin", "Sen Triplets", "Future Sight", 3 "Mountain"
+  library A: "Lightning Bolt", "Forest", "Plains"
+  library B: "Shock", "Forest"
+  hand B: "Lava Spike"
+  start turn 1 A upkeep
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: check can_play "Forest"
+  run_to turn 1 begin_combat
+  assert life B 12
+}
+
+# ----- Sen Triplets -----
+
+scenario "U00 Sen Triplets: a Clone of an opponent's" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Sen Triplets", "Prodigal Sorcerer"
+  hand A: "Clone"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Sen Triplets"
+  turn 3 A: check known A "Lightning Bolt"
+  illegal turn 3 B: activate "Prodigal Sorcerer" targeting player A
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+scenario "U00 Sen Triplets: a creature made one by Metamorphic Alteration" {
+  battlefield A: 2 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Sen Triplets"
+  hand A: "Metamorphic Alteration"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Sen Triplets"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+scenario "U00 Sen Triplets: taken with Control Magic" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Sen Triplets"
+  hand A: "Control Magic"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Control Magic" targeting "Sen Triplets"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+scenario "U00 Sen Triplets: a token copy kept by the legend rule" {
+  battlefield A: 3 "Island", "Mountain", "Sen Triplets"
+  hand A: "Cackling Counterpart"
+  hand B: "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Cackling Counterpart" targeting "Sen Triplets"
+  turn 1 postcombat_main A: keep newest "Sen Triplets"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Sen Triplets"
+  assert battlefield A contains "Sen Triplets"
+  assert life B 17
+}
+
+scenario "U00 Sen Triplets: Phyrexian Metamorph as an opponent's, reanimated later" {
+  battlefield A: 4 "Island", "Mountain", "Swamp"
+  battlefield B: "Sen Triplets"
+  graveyard A: "Phyrexian Metamorph"
+  hand A: "Reanimate"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Reanimate" targeting "Phyrexian Metamorph"
+  turn 1 A: copy "Sen Triplets"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+# ----- Shelob -----
+
+scenario "U00 Shelob: a Clone of an opponent's is a Spider and pays" {
+  battlefield A: 4 "Island"
+  battlefield B: "Shelob, Child of Ungoliant", "Hill Giant"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Shelob, Child of Ungoliant"
+  turn 3 A: attack "Shelob, Child of Ungoliant"
+  turn 3 B: block "Shelob, Child of Ungoliant" with "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" food
+  assert is not "Hill Giant" creature
+}
+
+scenario "U00 Shelob: a creature made one by Metamorphic Alteration" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Shelob, Child of Ungoliant", "Hill Giant"
+  hand A: "Metamorphic Alteration"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Shelob, Child of Ungoliant"
+  turn 1 A: attack "Shelob, Child of Ungoliant"
+  turn 1 B: block "Shelob, Child of Ungoliant" with "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" food
+}
+
+# The damage was dealt before the Clone was a Shelob: "dealt damage this turn
+# by a Spider you controlled" looks at the turn.
+scenario "U00 Shelob: a Clone that arrives after a Spider's damage" {
+  battlefield A: 4 "Island", "Mountain", "Giant Spider"
+  battlefield B: "Shelob, Child of Ungoliant", "Trained Armodon"
+  hand A: "Clone", "Shock"
+  turn 1 A: attack "Giant Spider"
+  turn 1 B: block "Giant Spider" with "Trained Armodon"
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy "Shelob, Child of Ungoliant"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Shock" targeting "Trained Armodon"
+  run_to turn 1 end
+  assert battlefield A contains "Trained Armodon"
+  assert is "Trained Armodon" food
+}
+
+scenario "U00 Shelob: a Spider's damage of an earlier turn doesn't count" {
+  battlefield A: "Swamp", 2 "Mountain", "Giant Spider"
+  battlefield B: "Trained Armodon"
+  graveyard A: "Shelob, Child of Ungoliant"
+  hand A: "Reanimate", "Lightning Bolt"
+  turn 1 A: attack "Giant Spider"
+  turn 1 B: block "Giant Spider" with "Trained Armodon"
+  turn 1 postcombat_main A: cast "Reanimate" targeting "Shelob, Child of Ungoliant"
+  turn 2 A: cast "Lightning Bolt" targeting "Trained Armodon"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Trained Armodon"
+  assert battlefield A lacks "Trained Armodon"
+}
+
+# ----- Metamorphic Alteration -----
+
+scenario "U00 Metamorphic Alteration: brought in from outside the game" {
+  battlefield A: 5 "Plains", 2 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  sideboard A: "Metamorphic Alteration"
+  hand A: "Golden Wish"
+  turn 1 A: cast "Golden Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 4 4
+}
+
+scenario "U00 Metamorphic Alteration: returned by Replenish" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  graveyard A: "Metamorphic Alteration"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 4 4
+}
+
+scenario "U00 Metamorphic Alteration: Mirrormade as an opponent's" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: 2 "Island", "Hill Giant", "Serra Angel"
+  hand A: "Mirrormade"
+  hand B: "Metamorphic Alteration"
+  start turn 2 B
+  turn 2 B: cast "Metamorphic Alteration" targeting "Hill Giant"
+  turn 2 B: choose "Serra Angel"
+  turn 3 A: cast "Mirrormade"
+  turn 3 A: copy "Metamorphic Alteration"
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: choose "Serra Angel"
+  run_to turn 3 begin_combat
+  assert pt A "Serra Angel" 4 4
+  assert battlefield B contains 2 "Serra Angel"
+}
+
+# The list emptied and filled again.
+scenario "U00 Metamorphic Alteration: gone, then another" {
+  battlefield A: 4 "Island", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: 2 "Metamorphic Alteration", "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 4 4
+}
+
+# ----- cards that enter as a copy, and the top of a library -----
+
+scenario "U00 Clone off the top with Vizier of the Menagerie, as a second Vizier" {
+  battlefield A: 4 "Island", 2 "Forest", "Vizier of the Menagerie", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  library A: "Clone", "Grizzly Bears", "Forest"
+  hand A: "Murder"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Vizier of the Menagerie"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Vizier of the Menagerie"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Vizier of the Menagerie"
+}
+
+scenario "U00 Clone off the top with Future Sight: the player chooses what it copies" {
+  battlefield A: 4 "Island", "Future Sight", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  library A: "Clone", "Forest"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "U00 Clone off the top of an opponent's library by Xanathar" {
+  battlefield A: 4 "Swamp", "Xanathar, Guild Kingpin", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  library B: "Clone", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "U00 Clone from the hand Sen Triplets shares" {
+  battlefield A: 4 "Island", "Sen Triplets", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand B: "Clone"
+  start turn 1 A upkeep
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "U00 Vesuva off the top with Experimental Frenzy" {
+  battlefield A: "Experimental Frenzy", "Mountain"
+  battlefield B: "Rishadan Port", "Island"
+  library A: "Vesuva", "Forest"
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Rishadan Port"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Rishadan Port"
+  assert tapped A "Rishadan Port"
+}
+
+# The Clone brings the permission: a land off the top of the library.
+scenario "U00 Clone of Oracle of Mul Daya: a land off the top" {
+  battlefield A: 4 "Island"
+  battlefield B: "Oracle of Mul Daya"
+  library A: "Forest", "Swamp", "Shock"
+  turn 1 A: cast "Clone"
+  hand A: "Clone"
+  turn 1 A: copy "Oracle of Mul Daya"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Swamp"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Swamp"
+}
+
+# CR 707.5: a token that's a copy of a Clone that copied nothing has its "as
+# this enters" ability.
+scenario "U00 a token copy of a Clone that copied nothing" {
+  battlefield A: 7 "Island", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Clone", "Cackling Counterpart"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Clone"
+  assert pt A "Serra Angel" 5 5
+}
+
+scenario "U00 a Clone copying a Clone that copied nothing copies in turn" {
+  battlefield A: 8 "Island", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: 2 "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+scenario "U00 Clone reanimated asks what to copy" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  graveyard A: "Clone"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert life A 16
+}
+
+scenario "U00 Clone as an Angel, blinked, chooses again" {
+  battlefield A: 4 "Island", "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Clone", "Cloudshift"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting A "Serra Angel"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "U00 a copied Clone spell: the token chooses for itself" {
+  battlefield A: 5 "Island", "Forest"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Clone", "Double Major"
+  turn 1 A: cast "Clone"
+  turn 1 A: cast "Double Major" targeting "Clone" in response to "Clone"
+  turn 1 A: copy "Serra Angel"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+# ----- Lightning Storm arriving in the game -----
+
+scenario "U00 Lightning Storm: brought in from outside the game" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  sideboard A: "Lightning Storm"
+  hand A: "Cunning Wish", "Forest"
+  turn 1 A: cast "Cunning Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "U00 Lightning Storm: an opponent's card cast from exile by Thief of Sanity" {
+  battlefield A: "Thief of Sanity", 3 "Mountain"
+  hand A: "Forest"
+  library B: 3 "Lightning Storm"
+  turn 1 A: attack "Thief of Sanity"
+  turn 1 postcombat_main A: cast "Lightning Storm" targeting player B
+  turn 1 postcombat_main A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 end
+  assert life B 13
+  assert graveyard B contains 3 "Lightning Storm"
+}
+
+# The original countered, the opponent's copy is alone on the stack; anyone
+# may activate its ability.
+scenario "U00 Lightning Storm: the copy's ability, the original countered" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Twincast", "Counterspell"
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: cast "Twincast" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  turn 1 B: wait one
+  turn 1 B: cast "Counterspell" targeting A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: activate B "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: choose "player B"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert life A 20
+  assert graveyard A contains "Lightning Storm"
+}
+
+# Without nightbound it stays as it is by day; its ability back, it
+# transforms at once, whatever is resolving.
+scenario "U00 Leeching Lurker: its abilities back by day" {
+  battlefield A: "Leeching Lurker", "Lignify" on "Leeching Lurker", 2 "Plains", 2 "Mountain"
+  battlefield B: "Dire-Strain Brawler", "Mountain"
+  hand A: "Disenchant", 2 "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 3 A: check daynight day
+  turn 3 A: check battlefield A contains "Leeching Lurker"
+  turn 3 A: cast "Disenchant" targeting "Lignify"
+  turn 3 A: choose "player B"
+  run_to turn 4 draw
+  assert battlefield A contains "Curse of Leeches"
+  assert life B 15
+}
+
+# A Guile that was a face-down 2/2 has its ability once it is turned up.
+scenario "U00 Guile: manifested, then turned face up" {
+  battlefield A: 2 "Plains", 8 "Island"
+  battlefield B: 2 "Mountain"
+  library A: "Guile", "Forest", "Forest", "Forest"
+  hand A: "Soul Summons", 2 "Counterspell"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  turn 3 A: unmorph "Guile"
+  turn 4 B: cast "Shock" targeting player A
+  turn 4 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Shock"
+  run_to turn 4 begin_combat
+  assert life A 20
+  assert life B 18
+}
+
+scenario "U00 Guile: Cytoshape until end of turn" {
+  battlefield A: "Grizzly Bears", 4 "Island", "Forest"
+  battlefield B: "Guile", "Mountain"
+  hand A: "Cytoshape", "Counterspell"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 2 upkeep A: choose "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 18
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "U00 Guile: Spark Double of your own, the original gone" {
+  battlefield A: "Guile", 9 "Island", 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Spark Double", "Murder", "Counterspell"
+  hand B: "Shock"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Guile"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert pt "Guile" 7 7
+  assert life B 18
+}
+
+# The Clone that is Guile leaves: a spell is countered as usual again.
+scenario "U00 Guile: the only copy gone" {
+  battlefield A: 7 "Island", "Swamp"
+  battlefield B: "Guile", 4 "Swamp", 2 "Mountain"
+  hand A: "Clone", "Counterspell"
+  hand B: "Murder", "Shock"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Guile"
+  turn 2 B: cast "Murder" targeting A "Guile"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Shock"
+  assert life A 20
+  assert life B 20
+}
+
+# Xanathar's permission ends with the turn though the list was filled.
+scenario "U00 Xanathar: Clone's permission over, next turn there is none" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  battlefield B: "Xanathar, Guild Kingpin", "Mountain"
+  hand A: "Clone"
+  hand B: "Lightning Bolt"
+  library B: "Plains", "Shock", "Forest", "Forest"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Xanathar, Guild Kingpin"
+  turn 3 A: cast "Shock" targeting player B
+  illegal turn 3 B: cast "Lightning Bolt" targeting player A
+  turn 4 B: cast "Lightning Bolt" targeting player A
+  run_to turn 4 begin_combat
+  assert life A 17
+  assert life B 18
+}
+
+scenario "U00 Sen Triplets: a Clone's ban over, the next turn they act" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Sen Triplets", "Prodigal Sorcerer", "Mountain"
+  hand A: "Clone"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Sen Triplets"
+  illegal turn 3 B: cast "Lightning Bolt" targeting player A
+  turn 4 B: activate "Prodigal Sorcerer" targeting player A
+  turn 4 B: cast "Lightning Bolt" targeting player A
+  run_to turn 4 begin_combat
+  assert life A 16
+}
+
+# Metamorphic Alteration on a creature that is itself another's copy source:
+# two locked lists at once, one ends.
+scenario "U00 Metamorphic Alteration: two hosts, one Aura destroyed" {
+  battlefield A: 4 "Island", 2 "Plains", "Grizzly Bears", "Gray Ogre"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: 2 "Metamorphic Alteration", "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting "Gray Ogre"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting oldest A "Metamorphic Alteration"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Gray Ogre"
+}
