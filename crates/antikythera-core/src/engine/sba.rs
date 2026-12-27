@@ -252,6 +252,10 @@ impl GameState {
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
                 acted = true;
             }
+            // Metamorphic Alteration, before what it copies is judged.
+            if !self.locked_copies.is_empty() && self.apply_locked_copies() {
+                acted = true;
+            }
             if self.combat.is_some() {
                 self.drop_noncreatures_from_combat();
             }

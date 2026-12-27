@@ -1,0 +1,94 @@
+# Ascent of the Worthy, from its text and rulings; redirection, CR 614.9.
+
+scenario "Ascent of the Worthy: damage to another creature is dealt to the chosen one" {
+  battlefield A: "Plains", 2 "Swamp", "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Ascent of the Worthy"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert life A 18
+}
+
+# "creatures you control" as the damage would be dealt, not as the chapter
+# resolved; and the damage stays combat damage.
+scenario "Ascent of the Worthy: a creature that came later is covered, in combat too" {
+  battlefield A: "Plains", 2 "Swamp", 2 "Forest", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Ascent of the Worthy", "Grizzly Bears"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 1 A: cast "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Serra Angel" 3
+  assert damage "Grizzly Bears" 0
+}
+
+# Ruling: "If the chosen creature isn't on the battlefield ..., It won't be
+# redirected."
+scenario "Ascent of the Worthy: with the chosen creature gone nothing is redirected" {
+  battlefield A: "Plains", 2 "Swamp", "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Ascent of the Worthy"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Ascent of the Worthy: an opponent's creatures take their own damage" {
+  battlefield A: "Plains", 2 "Swamp", "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ascent of the Worthy", "Shock"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}
+
+# Chapter I's effect ends as A's next turn begins; chapter II, on turn 3,
+# lasts until turn 5; chapter III returns the creature.
+scenario "Ascent of the Worthy: chapter III returns a flying Angel Warrior" {
+  battlefield A: "Plains", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Ascent of the Worthy"
+  hand B: "Shock"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 5 A: trigger "Ascent of the Worthy" targeting "Grizzly Bears"
+  run_to turn 5 end
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" flying
+  assert counters "Grizzly Bears" flying 1
+  assert is "Grizzly Bears" angel
+  assert is "Grizzly Bears" warrior
+  assert is "Grizzly Bears" bear
+  assert graveyard A contains "Ascent of the Worthy"
+}
+
+scenario "Ascent of the Worthy: after chapter II's turn cycle damage is dealt as usual" {
+  battlefield A: "Plains", 2 "Swamp", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Ascent of the Worthy"
+  hand B: "Shock"
+  turn 1 A: cast "Ascent of the Worthy"
+  turn 1 A: choose "Hill Giant"
+  turn 3 A: choose "Hill Giant"
+  turn 6 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 6 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

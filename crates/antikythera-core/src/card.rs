@@ -10277,6 +10277,8 @@ pub enum Effect {
     ExileOnLeave {
         what: Recipient,
         granted: bool,
+        /// Until end of turn (Elemental Expressionist; `granted` only).
+        turn: bool,
     },
     /// "Each player loses 2 life unless they discard a card" (`unless`
     /// `None`) / "... unless they sacrifice a creature, artifact, or land
@@ -12687,6 +12689,10 @@ pub enum ChoiceKind {
     /// other creatures they control, kept in `GameState::chosen_links`
     /// for "the chosen creature" (`Recipient::ChosenLinked`).
     OtherCreatureYouControl,
+    /// "As this Aura enters, choose a creature. / Enchanted creature is a
+    /// copy of the chosen creature." (Metamorphic Alteration): the copiable
+    /// values that creature has then are kept (`GameState::locked_copies`).
+    CreatureToCopy,
     /// "you may choose a nonland permanent" (Scheming Fence): any
     /// player's, kept the same way.
     NonlandPermanent,

@@ -1,0 +1,3 @@
+emblem "Domri, Chaos Bringer emblem" {
+  triggered at beginning of every end step: create 1 "4/4 red and green Beast creature with trample"
+}

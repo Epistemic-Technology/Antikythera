@@ -1,0 +1,8 @@
+card "Ratonhnhaké꞉ton" {
+  oracle_id a37f8381-83a4-4b6b-8176-c90f6a61da74
+  cost {W}{U}{B}
+  type Legendary Creature — Human Assassin
+  pt 3/3
+  static as long as this not dealt damage, this: has hexproof, has can't be blocked
+  triggered whenever this deals combat damage to a player: create 1 "1/1 black Assassin creature with menace"; when you do, target Equipment card from your graveyard procedure returns then attaches to that token
+}

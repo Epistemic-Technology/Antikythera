@@ -1,0 +1,7 @@
+card "Rift Elemental" {
+  oracle_id e9602731-2e8e-44ea-96a1-6b38e1efbbd9
+  cost {R}
+  type Creature — Elemental
+  pt 1/1
+  activated {1}{R}, remove 1 time counter from permanent you control or suspended card you own: this gets +2/+0
+}

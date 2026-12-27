@@ -38,6 +38,13 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Domri, Chaos Bringer: in a spent-on rider, applied as the spell
+    /// becomes cast (`GameState::fire_mana_riders`), not a trigger.
+    SpellGainsRiot: "that spell gains riot" => "it gains riot";
+    /// Ratonhnhaké꞉ton: the token the trigger before created.
+    ReturnOntoToken: "returns then attaches to that token" => "return {who} to the battlefield, then attach it to that token";
+    /// Ascent of the Worthy: chosen as the ability resolves.
+    ChosenTakesDamage: "chosen creature takes all damage until your next turn" => "choose a creature you control. Until your next turn, all damage that would be dealt to creatures you control is dealt to that creature instead";
     /// The second part of training, for "whenever this creature trains";
     /// prints nothing of its own.
     NoteTrained: "note trained" => "";

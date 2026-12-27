@@ -1,0 +1,7 @@
+card "Elemental Expressionist" {
+  oracle_id dfc45c58-821c-42f3-ab48-05b912748bdf
+  cost {U/R}{U/R}{U/R}{U/R}
+  type Creature — Orc Wizard
+  pt 4/4
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: choose target creature you control; until end of turn, leaving exiles and target 1 gains ability { triggered when this is put into exile: create 1 "4/4 blue and red Elemental creature" }
+}

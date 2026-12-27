@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 427
+- A card that waits on two features is listed under each. About 421
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -31,10 +31,10 @@ what to build next.
 | Section | Entries | Cards |
 |---|---|---|
 | Casting and costs | 20 | 50 |
-| Mana and payment | 8 | 10 |
-| Targets and filters | 19 | 35 |
+| Mana and payment | 7 | 9 |
+| Targets and filters | 18 | 34 |
 | Triggered abilities | 24 | 51 |
-| Replacement and prevention | 14 | 26 |
+| Replacement and prevention | 12 | 24 |
 | Continuous effects and characteristics | 21 | 21 |
 | Copying | 10 | 12 |
 | Zones, digs and searches | 14 | 15 |
@@ -43,10 +43,10 @@ what to build next.
 | Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 18 | 51 |
-| Choices and randomness | 7 | 25 |
+| Keyword mechanics | 17 | 50 |
+| Choices and randomness | 6 | 24 |
 | Counts, conditions and one-off effects | 8 | 18 |
-| Wording families and the rest | 17 | 52 |
+| Wording families and the rest | 17 | 51 |
 
 ## The features with the most cards waiting
 
@@ -193,16 +193,6 @@ what to build next.
 - **Conditions and counts on the mana spent.** [1] A condition or amount over
   the mana spent to cast a spell or activate an ability. Cards: Cataclysmic
   Prospecting (a count of Desert mana).
-- **Mana that grants an ability to the spell it is spent on.** [1] "If that
-  mana is spent on a creature spell, it gains haste" with no duration, or "it
-  gains riot". Cards: Domri, Chaos Bringer. The mana is plain but for a rider
-  (`RestrictedMana::rider`, a `ManaRider`), which today puts a trigger on the
-  stack; riot has to be on the spell before it resolves, with no trigger. Give
-  `ManaRider` a second kind that `fire_mana_riders` (`payment.rs`) applies at
-  once, marking the spell (a list in the boxed `GameState::rare`), and have
-  the riot replacement in `replace.rs` ("Nontoken creatures you control have
-  riot") find the entering spell there, once for each mana spent. The other
-  two abilities are in the language.
 - **A granted mana ability of the creature's own colors, with restrictions.**
   [1] Cards: Tazri, Stalwart Survivor. Three parts: a grant of "{T}: Add one
   mana of any of this creature's colors" whose colors are read from the
@@ -260,13 +250,6 @@ what to build next.
   rendered text of its target or group differs from Oracle. Cards: The Animus (the exiled card gets no
   memory counter, and "target creature card in exile with a memory counter on
   it" isn't a target; it needs both of its targets to do anything).
-- **Suspended cards as targets and objects of effects.** [1] "Target suspended
-  card" and "target permanent or suspended card" for adding or removing time
-  counters; suspended-card costs and conditions. Both groups of Dust of Moments
-  are procedures. Cards: Rift Elemental (a
-  cost part "remove a time counter from a permanent you control or suspended
-  card you own": `ast/costs.rs`, `casting/cost_parts.rs`, `payment.rs`;
-  removing the last from a suspended card triggers its cast, CR 702.62a).
 - **Player-target variants.** [2] "Another target player", a second player
   target that must differ from the first (in: `another target player` declared
   in a count, Biomantic Mastery); each player but the target. Cards:
@@ -463,12 +446,6 @@ what to build next.
   enters, with the count used by the card. Life paid and Forests sacrificed
   are in (`life paid as it entered`). Cards: Dracoplasm (a power and a
   toughness); Gluttonous Hellkite.
-- **Damage replaced by effects or redirected.** [1] Includes a redirection
-  that lasts until your next turn to a creature chosen as the Saga chapter
-  resolves (Ascent of the Worthy: the creature is chosen, not targeted; the
-  redirection covers every source and lasts until its controller's next turn;
-  chapter III is a return with a flying counter, in the language). Cards:
-  Ascent of the Worthy.
 - **Damage sources named as Oracle names them.** [1] *(wording)* "A white
   source" is printed "a white permanent"; "creature sources" of damage do
   not print as Oracle has them. Cards: Absorbing Man and Titania ("creature sources").
@@ -486,13 +463,6 @@ what to build next.
   Loyalty, amount)` in `engine/objects.rs`): "if it would remove all loyalty
   counters and you control a creature, all but one instead". Cards:
   Deification.
-- **A granted leave replacement.** [1] "Until end of turn, it gains 'If
-  this creature would leave the battlefield, exile it instead ...' and 'When
-  this creature is put into exile, create ...'", each instance triggering
-  separately. `Effect::ExileOnLeave` sets `OBJ_EXILE_ON_LEAVE`, a mark with
-  no duration; this needs one that ends at end of turn, the granted
-  triggered ability until end of turn, and a render joining the two quoted
-  grants. Cards: Elemental Expressionist.
 - **"The next time damage would be dealt" from several sources at once.** [1]
   The redirection `next time a source would deal damage` covers one source;
   Oracle covers all the damage of that event (CR 615). Cards: Mirrorwood
@@ -902,7 +872,6 @@ what to build next.
   Loyalties.
 - **Villainous choice.** [4] Cards: Genesis of the Daleks; Damocles Base,
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"Suspended card" in choices, costs and groups.** [1] Cards: Rift Elemental.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [2] Cards: Nalia de'Arnise; Multiclass
@@ -971,13 +940,6 @@ what to build next.
   for its loop.
 - **Choice and name one-offs.** [1] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification.
-- **An as-enters choice feeding a copy, an attachment or abilities.** [1] A
-  creature or permanent chosen as the permanent enters, which it then copies,
-  attaches to or takes abilities from. Cards: Metamorphic Alteration (the copy
-  statics copy what their source is attached to or names now; this one keeps
-  the copiable values the chosen creature had as the Aura entered, so it needs
-  those values stored on the Aura and a layer 1 effect in `layers.rs` reading
-  them, and `as this enters choose creature` in the parser).
 - **A chosen opponent and card name with a draw trigger.** [1] "Choose an
   opponent and a card name" as it enters; the chosen player reveals each card
   they draw, with a trigger on that player drawing the named card. Cards:
@@ -1051,16 +1013,9 @@ what to build next.
   Ancestral Communion ("your commander"); Jocasta, Automaton Avenger (the
   same); Cultist of the Absolute (difference not recorded); Sanctum of
   Eternity (difference not recorded).
-- **One-off wordings.** [2] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Defect: "'That created token' in a
-  reflexive ability after a return is the returned card" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Curse of Leeches //
-  Leeching Lurker; Ratonhnhaké꞉ton (its static prints with `static as long as
-  this not dealt damage, this: has hexproof, has can't be blocked` except that
-  the leading condition says "it" for the name; the reflexive "When you do,
-  return target Equipment card ..., then attach it to that token" has no way
-  to name the token the trigger created: after the return, `that token` and
-  `it` are both the returned card).
+- **One-off wordings.** [1] *(wording)* Each card needs its own renderer rule
+  or a form that prints the Oracle text. Cards: Curse of Leeches //
+  Leeching Lurker.
 - **Two statics, effects or durations in one sentence, or the reverse.** [1]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:

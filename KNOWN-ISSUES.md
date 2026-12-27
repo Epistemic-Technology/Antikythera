@@ -1460,9 +1460,8 @@ the feature they also need.
   battlefield this way` prints the same and counts right (the card is in).
 - **"That created token" in a reflexive ability after a return is the returned
   card.** `ctx.created` is overwritten by the return, so the back-reference
-  names the wrong object (Ratonhnhaké꞉ton, not in). Backlog: "One-off
-  wordings" in [Wording families and the
-  rest](docs/coverage-backlog.md#wording-families-and-the-rest).
+  names the wrong object. Ratonhnhaké꞉ton does both in one procedure
+  (`returns then attaches to that token`).
 - **`put 1 +1/+1 counter on 1 chosen creature ...` inside a nested effect list
   may compile without its choice.** The compiler refuses it in `cumulative
   upkeep:` but not in other nested lists.

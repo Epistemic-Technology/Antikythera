@@ -8002,6 +8002,8 @@ impl GameState {
                     && ab.cost.remove_among.is_none()
                     && if ab.cost.remove_from_creature {
                         self.counter_cost_creature(p, k, n).is_none()
+                    } else if ab.cost.remove_time {
+                        self.time_counter_bearers(p).next().is_none()
                     } else {
                         o.counters(k) < n
                     }
@@ -13313,6 +13315,7 @@ impl GameState {
             // A permanent, chosen once the permanent has entered
             // (`GameState::chosen_links`).
             ChoiceKind::OtherCreatureYouControl
+            | ChoiceKind::CreatureToCopy
             | ChoiceKind::NonlandPermanent
             | ChoiceKind::CreatureYouControlAttach => {
                 return Chosen::None;
@@ -17744,8 +17747,12 @@ impl GameState {
             Effect::AttackDemand { who, aim, span } => {
                 self.attack_demand_effect(ctx, *who, *aim, *span);
             }
-            Effect::ExileOnLeave { what, granted } => {
-                self.exile_on_leave_effect(ctx, *what, *granted);
+            Effect::ExileOnLeave {
+                what,
+                granted,
+                turn,
+            } => {
+                self.exile_on_leave_effect(ctx, *what, *granted, *turn);
             }
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
             Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),

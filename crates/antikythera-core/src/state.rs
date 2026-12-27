@@ -2147,6 +2147,9 @@ pub struct TurnRare {
     /// it is about, until the abilities with other trigger conditions are
     /// on the stack (CR 603.3b).
     pub about_triggers: Vec<(Timestamp, PendingTrigger)>,
+    /// Creature spells that have gained riot (Domri, Chaos Bringer), one
+    /// entry for each instance, with when they did (CR 702.136b).
+    pub riots: Vec<(ObjId, Timestamp)>,
 }
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
@@ -3947,6 +3950,10 @@ pub struct GameState {
     /// battlefield" trigger and the permanent its "choose a creature ..."
     /// chose (Zenos yae Galvus); empty in most games.
     pub chosen_links: Vec<(ObjId, ObjId)>,
+    /// The copiable values an Aura locked in as it entered, which what it
+    /// enchants has while it does (`ChoiceKind::CreatureToCopy`). Empty in
+    /// almost every game.
+    pub locked_copies: Vec<(ObjId, Copiable)>,
     /// Paradigm spells that have resolved (CR 702.192a): their controller,
     /// the card, and the exiled card that is the source of the delayed
     /// trigger copying it (the copy is made even if that card has left
@@ -8059,6 +8066,8 @@ impl GameState {
             // time (CR 704.5j then asks which to keep).
             || self.renamed
             || self.token_copy_sources > 0
+            // A spell that gained riot asks as it enters.
+            || self.rare.as_ref().is_some_and(|r| !r.riots.is_empty())
             // What is on the stack asks only as it resolves: not during an
             // action that leaves it be (`stack_stays`).
             || (!self.stack.is_empty() && !self.stack_stays(action) && self.stack.iter().any(|id| {
@@ -11408,6 +11417,23 @@ impl GameState {
         self.creatures_of(p)
             .filter(|id| self.objects[*id].counters(k) >= n)
             .max_by_key(|id| self.objects[*id].counters(k))
+    }
+
+    /// What a cost's "a time counter from a permanent you control or
+    /// suspended card you own" may take it from (Rift Elemental).
+    pub fn time_counter_bearers(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
+        let has = |id: &ObjId| self.objects[*id].counters(CounterKind::Time) > 0;
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(move |id| self.objects[*id].controller == p && has(id))
+            .chain(
+                self.player(p)
+                    .exile
+                    .iter()
+                    .copied()
+                    .filter(|id| self.is_suspended(&self.objects[*id])),
+            )
     }
 
     /// Cards in exile a processor's cost may put into a graveyard: those

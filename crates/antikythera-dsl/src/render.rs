@@ -8014,6 +8014,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "a player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
+        ChoiceKind::CreatureToCopy => "a creature".to_string(),
         ChoiceKind::NonlandPermanent => "a nonland permanent".to_string(),
         ChoiceKind::CreatureYouControlAttach => {
             "a creature you control it could be attached to".to_string()
@@ -8915,6 +8916,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     }
                     parts.push(format!("Remove {what} from among {among}"));
                 }
+            }
+            CostItem::RemoveCounters if cost.remove_time => {
+                parts.push(
+                    "Remove a time counter from a permanent you control or suspended card you own"
+                        .to_string(),
+                );
             }
             CostItem::RemoveCounters if cost.remove_from_creature => {
                 if let Some((k, n)) = cost.remove_counters {
@@ -21639,6 +21646,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(text)
         }
+        // Elemental Expressionist.
+        Effect::LeavingExilesAnd { to, ability } => {
+            let q = quoted(ability, ctx.card, CardType::Creature, ctx.lookup);
+            Clause::with_subject(
+                *to,
+                ctx.subj(*to),
+                format!(
+                    "{} \"If this creature would leave the battlefield, exile it instead of putting it anywhere else\" and {q}",
+                    ctx.verb(*to, "gains", "gain")
+                ),
+            )
+        }
         // CR 702.84a's replacement, as its own sentence (Whip of Erebos).
         Effect::ExileOnLeave { what, granted } => {
             let o = ctx.obj(*what);
@@ -28044,6 +28063,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Player { .. }
                 | ChoiceKind::RandomOpponent
                 | ChoiceKind::OtherCreatureYouControl
+                | ChoiceKind::CreatureToCopy
                 | ChoiceKind::NonlandPermanent
                 | ChoiceKind::CreatureYouControlAttach => {
                     "the player of your choice".to_string()
@@ -36329,6 +36349,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "leave the battlefield"
             }
         ),
+        // "When this creature is put into exile" (Elemental Expressionist).
+        Trigger::ThisPutIntoExile(o) => format!("when {} is put into exile", trigger_subject(o, ctx)),
         // "When Urza's Sylex is put into exile from the battlefield".
         Trigger::ExiledFromBattlefield(o) => format!(
             "when {} is put into exile from the battlefield",
@@ -46116,6 +46138,12 @@ fn conditional_static(
         {
             // "As long as you've put one or more +1/+1 counters on Beast
             // this turn, he has flying."
+            // "As long as Ratonhnhaké꞉ton hasn't dealt damage yet, it has
+            // hexproof ...".
+            cond = cond.sub(
+                "it hasn't dealt damage",
+                &format!("{} hasn't dealt damage", this_ref(card)),
+            );
             format!("{} {}", it_subj(card), &body[this.len()..])
         } else if starts_with_name(body, card) {
             body.to_string()
@@ -46946,6 +46974,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // Blade).
             let then = if *kind == ChoiceKind::CreatureYouControlAttach {
                 " If you do, it enters attached to that creature."
+            } else if *kind == ChoiceKind::CreatureToCopy {
+                "\nEnchanted creature is a copy of the chosen creature."
             } else {
                 ""
             };

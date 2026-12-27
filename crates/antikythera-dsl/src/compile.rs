@@ -6287,6 +6287,7 @@ impl Compiler<'_> {
             blight_x: c.blight_x,
             process: c.process,
             remove_from_creature: c.remove_from_creature,
+            remove_time: c.remove_time,
             remove_among: c.remove_among.as_ref().map(|f| Box::new(self.filter(f))),
             sacrifice_any: c.sacrifice_any,
             remove_x: c.remove_x || c.remove_all,
@@ -7144,6 +7145,7 @@ impl Compiler<'_> {
                 opponent: *opponent,
             },
             ChoiceKind::OtherCreatureYouControl => CoreChoiceKind::OtherCreatureYouControl,
+            ChoiceKind::CreatureToCopy => CoreChoiceKind::CreatureToCopy,
             ChoiceKind::NonlandPermanent => CoreChoiceKind::NonlandPermanent,
             ChoiceKind::CreatureYouControlAttach => CoreChoiceKind::CreatureYouControlAttach,
         }
@@ -8279,6 +8281,21 @@ impl Compiler<'_> {
                 out.push(CoreEffect::ExileOnLeave {
                     what: r(*what),
                     granted: *granted,
+                    turn: false,
+                });
+            }
+            Effect::LeavingExilesAnd { to, ability } => {
+                out.push(CoreEffect::ExileOnLeave {
+                    what: r(*to),
+                    granted: true,
+                    turn: true,
+                });
+                let def = self.granted_ability(ability)?;
+                let id = self.pool.register_ability(def);
+                out.push(CoreEffect::GrantAbility {
+                    ability: id,
+                    to: r(*to),
+                    rule: false,
                 });
             }
             Effect::TurnFaceUp { what } => out.push(CoreEffect::TurnFaceUp { what: r(*what) }),
@@ -13294,7 +13311,7 @@ impl Compiler<'_> {
                 TriggerSpec::Dies(self.trigger_obj(o))
             }
             Trigger::DiesOrExiled(o, _) => TriggerSpec::DiesOrExiled(self.trigger_obj(o)),
-            Trigger::ExiledFromBattlefield(o) => {
+            Trigger::ExiledFromBattlefield(o) | Trigger::ThisPutIntoExile(o) => {
                 TriggerSpec::ExiledFromBattlefield(self.trigger_obj(o))
             }
             Trigger::EveryStep(step) => TriggerSpec::BeginningOfStep {

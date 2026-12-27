@@ -1,0 +1,93 @@
+# Domri, Chaos Bringer: "+1: Add {R} or {G}. If that mana is spent on a
+# creature spell, it gains riot." Riot is a replacement effect (CR
+# 702.136a), so there is no trigger; each instance works separately
+# (CR 702.136b).
+
+scenario "Domri, Chaos Bringer: a creature cast with the mana enters with a counter" {
+  battlefield A: "Domri, Chaos Bringer", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 1
+  turn 1 A: choose red
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Domri, Chaos Bringer" loyalty 6
+  assert pt "Grizzly Bears" 3 3
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Domri, Chaos Bringer: haste instead, and it lasts" {
+  battlefield A: "Domri, Chaos Bringer", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 1
+  turn 1 A: choose red
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert pt "Grizzly Bears" 2 2
+  assert has "Grizzly Bears" haste
+}
+
+scenario "Domri, Chaos Bringer: a creature cast with other mana has no riot" {
+  battlefield A: "Domri, Chaos Bringer", 2 "Forest"
+  hand A: "Shock", "Grizzly Bears"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 1
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert life B 18
+}
+
+# Ruling: "If a creature entering the battlefield has riot but can't have a
+# +1/+1 counter put onto it, it gains haste."
+scenario "Domri, Chaos Bringer: under Solemnity the creature gains haste" {
+  battlefield A: "Domri, Chaos Bringer", "Forest", "Solemnity"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 1
+  turn 1 A: choose red
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" haste
+}
+
+# Ruling: with two instances you may have a counter and haste.
+scenario "Domri, Chaos Bringer: riot of its own besides, one counter and haste" {
+  battlefield A: "Domri, Chaos Bringer", "Forest"
+  hand A: "Zhur-Taa Goblin"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 1
+  turn 1 A: choose red
+  turn 1 A: cast "Zhur-Taa Goblin"
+  turn 1 A: accept "Zhur-Taa Goblin"
+  turn 1 A: decline "Zhur-Taa Goblin"
+  run_to turn 1 end
+  assert pt "Zhur-Taa Goblin" 3 3
+  assert has "Zhur-Taa Goblin" haste
+}
+
+scenario "Domri, Chaos Bringer: -3 takes up to two creature cards" {
+  battlefield A: "Domri, Chaos Bringer"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Serra Angel", "Island"
+  turn 1 A: activate "Domri, Chaos Bringer" ability 2
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert hand A count 2
+  assert library A contains "Grizzly Bears"
+  assert counters "Domri, Chaos Bringer" loyalty 2
+}
+
+scenario "Domri, Chaos Bringer: the emblem makes a Beast at each end step" {
+  battlefield A: "Domri, Chaos Bringer" with 9 loyalty
+  turn 1 A: activate "Domri, Chaos Bringer" ability 3
+  run_to turn 3 upkeep
+  assert battlefield A contains 2 "Beast"
+  assert has all "Beast" trample
+}

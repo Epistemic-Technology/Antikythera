@@ -3257,6 +3257,22 @@ impl GameState {
                     continue;
                 }
                 let timestamp = self.tick();
+                // "it gains riot" (Domri, Chaos Bringer): at once too, once
+                // for each such mana spent (CR 702.136b).
+                if let crate::card::AbilityDef::Triggered(t) = self.pool.ability(r.ability)
+                    && let [
+                        crate::card::Effect::Procedure {
+                            what: crate::card::Procedure::SpellGainsRiot,
+                            ..
+                        },
+                    ] = t.effects[..]
+                {
+                    self.rare
+                        .get_or_insert_default()
+                        .riots
+                        .push((spell, timestamp));
+                    continue;
+                }
                 self.pending_triggers.push(crate::state::PendingTrigger {
                     trigger_other: None,
                     controller: p,
@@ -3590,11 +3606,19 @@ impl GameState {
                 self.choose_cost_picks(p, cands, 1, None, false)
                     .first()
                     .copied()
+            } else if cost.remove_time {
+                let cands: Vec<ObjId> = self.time_counter_bearers(p).collect();
+                self.choose_cost_picks(p, cands, 1, None, false)
+                    .first()
+                    .copied()
             } else {
                 Some(this)
             } {
                 if k == CounterKind::Any {
                     self.remove_any_counters_chosen(p, from, n);
+                } else if self.objects[from].zone == Zone::Exile && cost.remove_time {
+                    // The last one lets its owner cast it (CR 702.62a).
+                    self.remove_exiled_counters(from, k, n);
                 } else {
                     self.remove_counters(from, k, n);
                 }

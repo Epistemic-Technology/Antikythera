@@ -1,0 +1,10 @@
+card "Domri, Chaos Bringer" {
+  oracle_id 2a5408ed-8b47-4896-97e4-aa102a4b85c9
+  short_name "Domri"
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Domri
+  loyalty 5
+  loyalty +1: add {R} or {G} if spent on creature spell: procedure that spell gains riot
+  loyalty -3: dig 4 take 2 creature card may revealing that card rest bottom random
+  loyalty -8: emblem "Domri, Chaos Bringer emblem"
+}

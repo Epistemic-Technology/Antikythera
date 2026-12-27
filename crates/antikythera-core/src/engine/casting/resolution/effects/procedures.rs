@@ -102,6 +102,9 @@ impl GameState {
             | P::StudyTopX => self.last_procedure(ctx, what, it),
             // Those of `linked.rs`.
             P::AttachItToToken
+            | P::SpellGainsRiot
+            | P::ReturnOntoToken
+            | P::ChosenTakesDamage
             | P::AdaptsAnew
             | P::StormCopies
             | P::CopyTheOther

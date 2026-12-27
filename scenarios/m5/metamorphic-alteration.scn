@@ -1,0 +1,87 @@
+# Metamorphic Alteration, from its rulings: the values are locked in as the
+# creature is chosen (CR 707.2), and last while it enchants the creature.
+
+scenario "Metamorphic Alteration: the enchanted creature is a copy of the chosen one" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel" with 1 +1/+1
+  hand A: "Metamorphic Alteration"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Grizzly Bears"
+  assert pt A "Serra Angel" 4 4
+  assert has A "Serra Angel" flying
+}
+
+scenario "Metamorphic Alteration: the chosen creature leaving changes nothing" {
+  battlefield A: 2 "Island", 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Metamorphic Alteration", "Murder"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting B "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Metamorphic Alteration: once it leaves, the creature is itself again" {
+  battlefield A: 2 "Island", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Metamorphic Alteration", "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Serra Angel"
+}
+
+# Ruling: an animated Treetop Village makes it a noncreature land, so the
+# Aura is illegally attached and the creature returns to being itself.
+scenario "Metamorphic Alteration: a copy of an animated land drops the Aura" {
+  battlefield A: 2 "Island", 2 "Forest", "Treetop Village", "Grizzly Bears"
+  hand A: "Metamorphic Alteration"
+  turn 1 A: activate "Treetop Village"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Treetop Village"
+  run_to turn 1 end
+  assert graveyard A contains "Metamorphic Alteration"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Treetop Village"
+}
+
+# Ruling: abilities "when this creature dies" that it gains from the copy
+# trigger; its own don't.
+scenario "Metamorphic Alteration: it dies as the copy" {
+  battlefield A: 2 "Island", 3 "Swamp", "Grizzly Bears", "Doomed Traveler"
+  hand A: "Metamorphic Alteration", "Murder"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Doomed Traveler"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest "Doomed Traveler"
+  run_to turn 1 end
+  assert battlefield A contains "Spirit"
+}
+
+# Ruling: a chosen creature under another Metamorphic Alteration is copied
+# as what it is a copy of. The Angel itself is gone, so only the first copy
+# can be chosen.
+scenario "Metamorphic Alteration: chooses a creature that is itself a copy" {
+  battlefield A: 4 "Island", 3 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: 2 "Metamorphic Alteration", "Murder"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting B "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Serra Angel"
+  assert battlefield A contains 2 "Metamorphic Alteration"
+}

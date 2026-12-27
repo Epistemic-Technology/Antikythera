@@ -1,0 +1,7 @@
+card "Metamorphic Alteration" {
+  oracle_id 2518a4f2-607f-41bb-9389-2009138d6b09
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  as this enters choose creature for attached to copy
+}

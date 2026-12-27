@@ -428,6 +428,9 @@ pub(crate) enum Key {
     OwnExile,
     /// One of the resolving spell's own (`Enter::own_ways`).
     Own(OwnWay),
+    /// An instance of riot the entering spell gained, by its place in
+    /// `TurnRare::riots`.
+    Riot(usize),
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -557,6 +560,7 @@ impl GameState {
             } => self.objects.get(*obj).is_some_and(|o| {
                 self.flags_of(o)
                     .has(crate::card::DefFlags::MODIFIES_ENTERING_FLAG)
+                    || self.rare.as_ref().is_some_and(|r| !r.riots.is_empty())
             }),
             // "If this card would be put into a graveyard from anywhere"
             // functions in every zone (CR 113.6b).
@@ -1946,6 +1950,44 @@ impl GameState {
                     source,
                     controller: e.controller,
                     ability: e.ability.clone(),
+                });
+            }
+        }
+        // Riot a spell gained from the mana spent on it (Domri, Chaos
+        // Bringer): each instance applies by itself (CR 702.136b), unless
+        // the creature would lose its abilities to a later effect.
+        if let Some(rare) = &self.rare
+            && let Proposed::ZoneChange {
+                obj,
+                to: Zone::Battlefield,
+                controller,
+                ..
+            } = *ev
+        {
+            for (i, (_, at)) in rare.riots.iter().enumerate().filter(|(_, r)| r.0 == obj) {
+                let key = Key::Riot(i);
+                if applied.contains(&key)
+                    || crate::layers::entering_loses_granted(self, obj, controller, *at)
+                {
+                    continue;
+                }
+                out.push(Candidate {
+                    key,
+                    def: self.objects[obj].def,
+                    source: obj,
+                    controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::Enters,
+                        replacement: Replacement::EnterWithCountersMay {
+                            kind: CounterKind::PlusOnePlusOne,
+                            n: 1,
+                            haste: true,
+                        },
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
                 });
             }
         }
@@ -3454,6 +3496,7 @@ impl GameState {
                         Key::Ability { .. }
                         | Key::Shield(_)
                         | Key::Compleated
+                        | Key::Riot(_)
                         | Key::DiscardEnters
                         | Key::OwnExile
                         | Key::Own(_),
