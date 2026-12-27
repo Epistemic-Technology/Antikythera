@@ -2074,6 +2074,11 @@ impl GameState {
             })
         }));
         drop(watching);
+        // CR 603.10a: abilities that trigger when cards leave a graveyard
+        // look back too.
+        if self.lookback.is_some() {
+            self.watchers_left_together(event, grants, &mut out);
+        }
         // CR 603.10d: abilities that trigger when a player loses control of
         // an object look back in time, to who controlled their source then.
         if matches!(event, Event::ControlChanged { .. }) {
@@ -2199,6 +2204,45 @@ impl GameState {
                 delayed: false,
             });
         }
+    }
+
+    /// Permanents that left the battlefield earlier in the batch of
+    /// simultaneous moves going on (`lookback`), as they were before it:
+    /// their "whenever a card leaves your graveyard" abilities see a card
+    /// that leaves in the same event (CR 603.10a).
+    #[cold]
+    #[inline(never)]
+    fn watchers_left_together(&self, event: &Event, grants: bool, out: &mut Vec<Watcher>) {
+        if !matches!(
+            event,
+            Event::ZoneChange {
+                from: Zone::Graveyard,
+                ..
+            }
+        ) {
+            return;
+        }
+        let bit = event.watch_bit();
+        out.extend(
+            self.lookback
+                .iter()
+                .flat_map(|lb| lb.iter())
+                .filter(|l| {
+                    !self.objects.contains_key(l.id)
+                        && (grants
+                            || l.granted
+                            || self.may_watch_bit(l.characteristics.def, l.except, bit))
+                })
+                .map(|l| Watcher {
+                    source: l.id,
+                    controller: l.controller,
+                    tapped: l.tapped,
+                    chars: l.characteristics,
+                    in_graveyard: false,
+                    in_exile: false,
+                    delayed: false,
+                }),
+        );
     }
 
     /// Whether the card `id` was on the battlefield before the batch of
