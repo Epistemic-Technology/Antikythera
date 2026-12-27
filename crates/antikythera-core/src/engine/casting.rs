@@ -1790,12 +1790,12 @@ impl GameState {
                 })
                 .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize),
             CountExpr::Domain => self.basic_land_types(you),
-            CountExpr::CardsInHand => self.player(you).hand.len(),
+            CountExpr::CardsInHand => self.cards_in_hand(you),
             CountExpr::CardsInLibrary => self.player(you).library.len(),
             CountExpr::OpponentMostCards => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .map(|p| self.player(p).hand.len())
+                .map(|p| self.cards_in_hand(p))
                 .max()
                 .unwrap_or(0),
             CountExpr::HighestOpponentLife => {
@@ -2266,14 +2266,14 @@ impl GameState {
                     .and_then(|o| o.attached_to)
                     .and_then(|h| self.objects.get(h))
                     .map_or(0, |h| {
-                        u32::try_from(self.player(h.controller).hand.len()).unwrap_or(0)
+                        u32::try_from(self.cards_in_hand(h.controller)).unwrap_or(0)
                     });
             }
             CountExpr::ChosenHand { .. } if ctx.chosen.player().is_some() => {
                 return ctx
                     .chosen
                     .player()
-                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+                    .map_or(0, |p| u32::try_from(self.cards_in_hand(p)).unwrap_or(0));
             }
             CountExpr::ChosenHand { .. } => {
                 let chosen = match self.objects.get(ctx.source) {
@@ -2286,7 +2286,7 @@ impl GameState {
                 };
                 return chosen
                     .player()
-                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+                    .map_or(0, |p| u32::try_from(self.cards_in_hand(p)).unwrap_or(0));
             }
             CountExpr::Their(what) => {
                 let Some(p) = self.acting() else {
@@ -2294,7 +2294,7 @@ impl GameState {
                 };
                 let ps = self.player(p);
                 match what {
-                    crate::card::PlayerCount::Hand => ps.hand.len(),
+                    crate::card::PlayerCount::Hand => self.cards_in_hand(p),
                     crate::card::PlayerCount::Library => ps.library.len(),
                     crate::card::PlayerCount::Graveyard => self.cards_in_graveyard(p),
                     crate::card::PlayerCount::Life => {
@@ -2914,7 +2914,7 @@ impl GameState {
                 });
             }
             CountExpr::TargetHand(n) => match ctx.known_target(*n) {
-                Some(Target::Player(p)) => self.player(*p).hand.len(),
+                Some(Target::Player(p)) => self.cards_in_hand(*p),
                 _ => 0,
             },
             CountExpr::TargetPoison(n) => match ctx.known_target(*n) {
@@ -3053,12 +3053,12 @@ impl GameState {
 
             CountExpr::OpponentsHandAtMost(n) => self
                 .players_in_game()
-                .filter(|p| *p != you && self.player(*p).hand.len() <= *n as usize)
+                .filter(|p| *p != you && self.cards_in_hand(*p) <= *n as usize)
                 .count(),
             CountExpr::OpponentsMoreCards => {
-                let mine = self.player(you).hand.len();
+                let mine = self.cards_in_hand(you);
                 self.players_in_game()
-                    .filter(|p| *p != you && self.player(*p).hand.len() > mine)
+                    .filter(|p| *p != you && self.cards_in_hand(*p) > mine)
                     .count()
             }
             // X of the resolving spell (the source), or the source's X.
@@ -3232,7 +3232,7 @@ impl GameState {
             CountExpr::CardsInOpponentsHands => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .map(|p| self.player(p).hand.len())
+                .map(|p| self.cards_in_hand(p))
                 .sum(),
             CountExpr::CardTypesInOpponentsGraveyards => self
                 .players_in_game()
@@ -3266,7 +3266,7 @@ impl GameState {
                     let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                     self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
                 } else {
-                    self.player(p).hand.len()
+                    self.cards_in_hand(p)
                 }
             }
             // CR 107.1b: a negative total is 0.
@@ -15026,9 +15026,9 @@ impl GameState {
                             self.player(q).life == i32::from(n)
                         }
                         crate::card::PlayerTest::MostHand => {
-                            let mine = self.player(q).hand.len();
+                            let mine = self.cards_in_hand(q);
                             self.players_in_game()
-                                .all(|p| p == q || self.player(p).hand.len() < mine)
+                                .all(|p| p == q || self.cards_in_hand(p) < mine)
                         }
                         crate::card::PlayerTest::LowestLife => {
                             let mine = self.player(q).life;

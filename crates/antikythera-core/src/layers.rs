@@ -1971,9 +1971,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::LibraryAtMost(n) => state
             .players_in_game()
             .any(|p| state.player(p).library.len() <= *n as usize),
-        StaticCondition::HandExactly(n) => state.player(you).hand.len() == *n as usize,
+        StaticCondition::HandExactly(n) => state.cards_in_hand(you) == *n as usize,
         StaticCondition::CardsInHand { n, at_most } => {
-            let h = state.player(you).hand.len();
+            let h = state.cards_in_hand(you);
             if *at_most {
                 h <= *n as usize
             } else {
@@ -2188,7 +2188,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                     .unwrap_or(i64::MAX),
                     crate::card::MoreWhat::Life => i64::from(state.player(p).life),
                     crate::card::MoreWhat::CardsInHand => {
-                        i64::try_from(state.player(p).hand.len()).unwrap_or(i64::MAX)
+                        i64::try_from(state.cards_in_hand(p)).unwrap_or(i64::MAX)
                     }
                 }
             };
@@ -3110,13 +3110,13 @@ fn per_count(
         CountExpr::Happened(c) => state.turn_count(c, you, source.unwrap_or_default()) as usize,
         CountExpr::OpponentsHandAtMost(n) => state
             .players_in_game()
-            .filter(|p| *p != you && state.player(*p).hand.len() <= *n as usize)
+            .filter(|p| *p != you && state.cards_in_hand(*p) <= *n as usize)
             .count(),
         CountExpr::OpponentsMoreCards => {
-            let mine = state.player(you).hand.len();
+            let mine = state.cards_in_hand(you);
             state
                 .players_in_game()
-                .filter(|p| *p != you && state.player(*p).hand.len() > mine)
+                .filter(|p| *p != you && state.cards_in_hand(*p) > mine)
                 .count()
         }
         CountExpr::TwoToX => {
@@ -3173,11 +3173,9 @@ fn per_count(
                 .max(0);
         }
         CountExpr::CardsInOpponentsHands => state
-            .players
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| usize::from(you.0) != *i)
-            .map(|(_, p)| p.hand.len())
+            .players_in_game()
+            .filter(|p| *p != you)
+            .map(|p| state.cards_in_hand(p))
             .sum(),
         CountExpr::CardTypesInOpponentsGraveyards => state
             .players
@@ -3326,22 +3324,22 @@ fn per_count(
             });
         }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
-        CountExpr::CardsInHand => state.player(you).hand.len(),
+        CountExpr::CardsInHand => state.cards_in_hand(you),
         // "for each card in its controller's hand" (Righteous Authority):
         // the controller of the host as the layers have it so far.
         CountExpr::HostHand => source
             .and_then(|s| state.objects.get(s)?.attached_to)
             .filter(|h| state.objects.contains_key(*h))
-            .map_or(0, |h| state.player(work.controller_of(h)).hand.len()),
+            .map_or(0, |h| state.cards_in_hand(work.controller_of(h))),
         // "for each card in the chosen player's hand" (Nyxathid).
         CountExpr::ChosenHand { .. } => source
             .and_then(|s| state.objects.get(s))
             .and_then(|o| o.chosen.player())
-            .map_or(0, |p| state.player(p).hand.len()),
+            .map_or(0, |p| state.cards_in_hand(p)),
         CountExpr::OpponentMostCards => state
             .players_in_game()
             .filter(|p| *p != you)
-            .map(|p| state.player(p).hand.len())
+            .map(|p| state.cards_in_hand(p))
             .max()
             .unwrap_or(0),
         CountExpr::HighestOpponentLife => {

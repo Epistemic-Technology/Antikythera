@@ -2778,7 +2778,14 @@ impl GameState {
                         }
                         _ => true,
                     };
-                ok.then_some((Some(*old), Some(l.object.controller)))
+                // "Whenever a permanent is returned to a player's hand, that
+                // player ...": whose hand it is, its owner's (CR 400.3).
+                let player = if matches!(spec, TriggerSpec::ReturnedToHand(_)) {
+                    l.object.owner
+                } else {
+                    l.object.controller
+                };
+                ok.then_some((Some(*old), Some(player)))
             }
             (
                 TriggerSpec::Attacks(what) | TriggerSpec::AttacksOrBlocks(what),
