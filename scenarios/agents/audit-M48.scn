@@ -461,6 +461,7 @@ scenario "M48 Tar Fiend and Mycoloth enter together: neither can devour the othe
   start turn 1 A precombat_main
   turn 1 A: cast "Tooth and Nail" mode 2
   turn 1 A: choose "Tar Fiend"
+  turn 1 A: choose "Mycoloth"
   turn 1 A: choose "Grizzly Bears"
   run_to turn 1 postcombat_main
   assert pt "Tar Fiend" 6 6
