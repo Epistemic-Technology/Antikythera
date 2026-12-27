@@ -710,7 +710,7 @@ impl GameState {
             req.add(&c.mana.requirements(0));
         }
         let targets = self.objects[b.id].targets.len() + usize::from(b.weighed == Weighed::Target);
-        self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), req);
+        self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), b.x, req);
     }
 
     /// The definition of `b`'s card (`GameObject::card`), not the face

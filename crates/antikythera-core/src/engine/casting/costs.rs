@@ -1259,13 +1259,15 @@ impl GameState {
     /// The splice costs of the cards spliced onto `spell` (CR 702.47a,
     /// 601.2f), strive's cost once for each target beyond the first, and
     /// the replicate cost once for each of the `times` it is paid (CR
-    /// 702.56a).
+    /// 702.56a). An {X} in a replicate cost equal to the spell's mana cost
+    /// is the spell's `x` (Djinn Illuminatus's ruling).
     pub(super) fn add_splice_and_strive(
         &self,
         spell: ObjId,
         def: &crate::card::CardDef,
         targets: usize,
         times: u32,
+        x: u32,
         req: &mut ManaRequirement,
     ) {
         if !self.splices.is_empty()
@@ -1287,7 +1289,7 @@ impl GameState {
             && let Some(r) = &self.replicate_cost(spell)
         {
             for _ in 0..times {
-                req.add(&r.requirements(0));
+                req.add(&r.requirements(x));
             }
         }
     }
