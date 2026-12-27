@@ -217,8 +217,23 @@ impl GameState {
     pub(super) fn attack_room(&self, ids: &[ObjId]) -> AttackRoom {
         let defender = self.opponent(self.active_player);
         let mut targets = vec![Target::Player(defender)];
-        targets.extend(self.planeswalkers_of(defender).map(Target::Object));
-        targets.extend(self.attackable_battles(defender).map(Target::Object));
+        // `planeswalkers_of` and `attackable_battles`, in one pass.
+        let mut battles: SmallVec<[Target; 2]> = SmallVec::new();
+        for id in &self.battlefield {
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            if c.is_planeswalker()
+                && !c.has(Keyword::CantBeAttacked)
+                && self.objects[*id].controller == defender
+            {
+                targets.push(Target::Object(*id));
+            }
+            if c.is_battle() && self.protector(*id) == Some(defender) {
+                battles.push(Target::Object(*id));
+            }
+        }
+        targets.extend(battles);
         let places: Vec<usize> = targets
             .iter()
             .map(|t| match t {

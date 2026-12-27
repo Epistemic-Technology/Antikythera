@@ -21727,7 +21727,7 @@ impl CardPool {
         // "Turn // Burn", the name of a split card's definition, stands for
         // its two names (only a split card's has the form: a double-faced
         // or adventurer card's is its front face's).
-        if name.contains(" // ") {
+        if name.contains('/') && name.contains(" // ") {
             for half in name.split(" // ") {
                 let half = self.name_id(half);
                 // Two split cards with a name in common share it too.

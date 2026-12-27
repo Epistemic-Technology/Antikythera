@@ -658,7 +658,8 @@ impl GameState {
 /// clones every object; the derived `Clone` cloned the two small vectors
 /// element by element, out of line, at 180 instructions an object.
 impl Clone for GameObject {
-    #[inline]
+    #[allow(clippy::inline_always)] // measured: out of line costs a copied state a memcpy an object
+    #[inline(always)]
     fn clone(&self) -> Self {
         // Most objects (a library's cards) have neither targets nor
         // counters: `from_slice` copies even an empty slice with a call
@@ -3069,7 +3070,7 @@ pub struct GameState {
     pub resolutions_this_turn: u32,
     /// How often the cap was put off this turn (`MAX_CAP_EXTENSIONS`), and
     /// each player's lowest life as that was last judged.
-    pub falling_life: (u8, SmallVec<[i32; 4]>),
+    pub falling_life: (u8, [i32; 4]),
     /// Rounds of triggered abilities put on the stack one after another
     /// without a player having priority, each round triggered by the one
     /// before going there (CR 603.3b), and when the current one began.
@@ -8990,10 +8991,10 @@ impl GameState {
     /// Whether `o` has "If this would be put into a graveyard from
     /// anywhere, exile it instead." by its own card, or by one under its
     /// top card (CR 702.140e, 730.3d).
+    #[inline]
     pub(crate) fn has_graveyard_exile(&self, o: &GameObject) -> bool {
-        std::iter::once(&o.def)
-            .chain(self.merged_with(o))
-            .any(|d| self.pool.get(*d).graveyard_exile)
+        let has = |d: &CardRef| self.pool.get(*d).graveyard_exile;
+        has(&o.def) || (o.marks & OBJ_MERGED != 0 && self.merged_with(o).iter().any(has))
     }
 
     /// "the number of times this creature has mutated" (CR 702.140d), as

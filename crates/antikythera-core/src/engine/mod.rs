@@ -902,7 +902,7 @@ impl GameState {
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
-            falling_life: (0, smallvec::SmallVec::new()),
+            falling_life: (0, [0; 4]),
             trigger_rounds: (0, 0),
             next_spell_less: [0; 4],
             next_spell_free: Vec::new(),
@@ -5803,8 +5803,15 @@ impl GameState {
         if self.reverse_action(spell) {
             return;
         }
-        debug_assert!(is_ability, "a cast begun without a way to undo it");
         let o = &self.objects[spell];
+        debug_assert!(
+            is_ability
+                && !o.ability.is_some_and(|a| matches!(
+                    self.pool.ability(a.ability),
+                    crate::card::AbilityDef::Activated(_)
+                )),
+            "an action begun without a way to undo it"
+        );
         let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
         // A Saga whose last chapter ability is removed for want of a target
         // is sacrificed (CR 714.4): the state-based check must look again.
@@ -6812,7 +6819,24 @@ impl GameState {
     /// `combat`: the combat phase goes on, so firebending's mana lasts (CR
     /// 702.189a). `cleanup`: it is the cleanup step, and what lasts "until
     /// end of turn" is over (CR 514.2).
+    #[inline]
     fn empty_pools(&mut self, combat: bool, cleanup: bool) {
+        // Nearly every step ends with no mana anywhere.
+        let filled = !self.restricted_pool.is_empty()
+            || self.players.iter().any(|p| {
+                p.combat_mana != 0
+                    || !p.mana_pool.is_empty()
+                    || !p.turn_mana.is_empty()
+                    || !p.treasure_mana.is_empty()
+            });
+        if filled {
+            self.empty_filled_pools(combat, cleanup);
+        }
+    }
+
+    /// `empty_pools` with mana in one of them.
+    #[inline(never)]
+    fn empty_filled_pools(&mut self, combat: bool, cleanup: bool) {
         // "You don't lose unspent red mana as steps and phases end."
         // "Players don't lose unspent mana ..." (Upwelling), "... unspent
         // green mana" (Omnath, Locus of Mana).

@@ -5545,22 +5545,37 @@ impl GameState {
     /// abilities go on the stack in APNAP order, each controller choosing
     /// the order of their own (CR 603.3b). Returns whether anything was
     /// done; the caller re-enters the loop (which may yield a decision).
+    #[inline]
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
-        if !self.pending_triggers.is_empty() && self.pool.exact_losses {
-            self.drop_inexact_losses();
-        }
-        // CR 603.3b: those that triggered on another ability triggering
-        // come after all the others.
-        if self.pending_triggers.is_empty()
-            && let Some(r) = self.rare.as_mut()
-        {
-            let after = std::mem::take(&mut r.about_triggers);
-            self.pending_triggers
-                .extend(after.into_iter().map(|(_, t)| t));
-        }
-        if self.pending_triggers.is_empty() {
+        if self.pending_triggers.is_empty() && !self.bring_about_triggers() {
             self.trigger_rounds = (0, self.next_timestamp);
             return false;
+        }
+        self.put_pending_triggers()
+    }
+
+    /// CR 603.3b: those that triggered on another ability triggering come
+    /// after all the others. With none of the others left, they are
+    /// pending now: whether there were any.
+    #[inline]
+    fn bring_about_triggers(&mut self) -> bool {
+        let Some(r) = self.rare.as_mut() else {
+            return false;
+        };
+        let after = std::mem::take(&mut r.about_triggers);
+        self.pending_triggers
+            .extend(after.into_iter().map(|(_, t)| t));
+        !self.pending_triggers.is_empty()
+    }
+
+    /// `put_triggers_on_stack` with some pending.
+    fn put_pending_triggers(&mut self) -> bool {
+        if self.pool.exact_losses {
+            self.drop_inexact_losses();
+            if self.pending_triggers.is_empty() && !self.bring_about_triggers() {
+                self.trigger_rounds = (0, self.next_timestamp);
+                return false;
+            }
         }
         let mut p = self.active_player;
         for _ in 0..self.num_players() {

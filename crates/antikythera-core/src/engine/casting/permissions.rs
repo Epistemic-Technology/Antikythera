@@ -311,7 +311,9 @@ impl GameState {
             return;
         }
         // What was just begun and reversed as illegal (CR 733.1).
-        options.retain(|c| !self.just_reversed(c));
+        if self.any_just_reversed() {
+            options.retain(|c| !self.just_reversed(c));
+        }
         let pro = self.prohibitions(p);
         if pro.any() {
             options.retain(|c| !self.prohibited(p, &pro, c));

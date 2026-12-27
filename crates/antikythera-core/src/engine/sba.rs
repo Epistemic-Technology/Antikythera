@@ -502,7 +502,7 @@ impl GameState {
             let mut legends_gone = self.legend_rule_victims();
             legends_gone.retain(|(id, _)| !to_graveyard.contains(id));
             // 704.5k: the world rule.
-            if self.pool.worlds {
+            if self.pool.worlds && self.any_world() {
                 for id in self.world_rule_victims() {
                     if !to_graveyard.contains(&id) && !legends_gone.iter().any(|(l, _)| *l == id) {
                         to_graveyard.push(id);
@@ -787,6 +787,29 @@ impl GameState {
                 .any(|s| self.objects[*s].ability.is_some_and(|a| a.source == source))
     }
 
+    /// Whether the world rule (`world_rule_victims`) has anything to judge
+    /// or to forget: most games with a world card in the pool never see one.
+    /// A permanent has the supertype by its definition alone, a copy by the
+    /// copied one.
+    fn any_world(&mut self) -> bool {
+        let world = |c: &crate::card::CardDef| c.supertypes.contains(crate::card::Supertype::World);
+        if !self.world_since.is_empty()
+            || self
+                .battlefield
+                .iter()
+                .any(|id| world(self.pool.get(self.objects[*id].def)))
+        {
+            return true;
+        }
+        debug_assert!(self.battlefield.iter().all(|id| {
+            self.characteristics(*id)
+                .is_none_or(|c| !c.supertypes.contains(crate::card::Supertype::World))
+        }));
+        self.worlds_at_once.clear();
+        self.worlds_judged = self.next_timestamp;
+        false
+    }
+
     /// CR 704.5k: every world permanent but the one that has had the
     /// supertype for the shortest time, or all of them if that is a tie
     /// (they entered, or became copies of a world permanent, at once).
@@ -995,7 +1018,10 @@ impl GameState {
         const HALF: u32 = MAX_RESOLUTIONS_PER_TURN / 2;
         self.resolutions_this_turn += 1;
         if self.resolutions_this_turn == HALF {
-            self.falling_life = (0, self.players.iter().map(|p| p.life).collect());
+            self.falling_life.0 = 0;
+            for (low, p) in self.falling_life.1.iter_mut().zip(&self.players) {
+                *low = p.life;
+            }
         } else if self.resolutions_this_turn == MAX_RESOLUTIONS_PER_TURN
             && self.falling_life.0 < MAX_CAP_EXTENSIONS
         {

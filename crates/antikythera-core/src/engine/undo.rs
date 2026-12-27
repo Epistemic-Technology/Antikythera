@@ -24,7 +24,7 @@ const WAYS_TRIED: usize = 16;
 
 /// What reversing the action under way takes, and the ways of acting that
 /// have been reversed.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Undo {
     /// The game before the action under way; `None` for one taken back in
     /// place, and between actions.
@@ -42,6 +42,26 @@ pub struct Undo {
     version: u64,
 }
 
+impl Clone for Undo {
+    /// The game is copied before every event that may ask something, nearly
+    /// always with nothing here to copy.
+    #[inline]
+    fn clone(&self) -> Self {
+        let mut copy = Undo {
+            passes: self.passes,
+            offered: self.offered,
+            version: self.version,
+            ..Undo::default()
+        };
+        if self.before.is_some() || !self.made.is_empty() || !self.reversed.is_empty() {
+            copy.before.clone_from(&self.before);
+            copy.made.clone_from(&self.made);
+            copy.reversed.clone_from(&self.reversed);
+        }
+        copy
+    }
+}
+
 impl Undo {
     /// Whether the choices `made` and then `next` are a way already tried.
     fn tried(&self, made: &[Choice], next: &Choice) -> bool {
@@ -54,7 +74,20 @@ impl Undo {
 impl GameState {
     /// `choice` is about to be made by `apply_choice`: a cast or an
     /// activation that may turn out to be illegal begins, or goes on.
+    #[inline]
     pub(super) fn note_action(&mut self, choice: &Choice) {
+        // Between actions, only one taken at priority begins another.
+        if self.undo.made.is_empty()
+            && self.undo.before.is_none()
+            && (matches!(choice, Choice::Pass) || !matches!(self.flow, Flow::Priority))
+        {
+            return;
+        }
+        self.note_action_begun(choice);
+    }
+
+    /// `note_action` for a choice that begins an action or is part of one.
+    fn note_action_begun(&mut self, choice: &Choice) {
         if self.undo.before.is_none() && self.undo.made.is_empty() {
             let Some(copy) = self.may_be_undone(choice) else {
                 return;
@@ -84,10 +117,21 @@ impl GameState {
             return None;
         }
         match *choice {
+            // The commonest actions, and no cast (`spell_cast_by`).
+            Choice::Pass | Choice::PlayLand(_) => None,
             Choice::Cast(id) if self.is_in(id, crate::state::Zone::Hand) => Some(false),
             Choice::Activate {
                 source, ability, ..
             } => match self.pool.ability(ability) {
+                // With no X, mode or target to choose, nothing the player
+                // is asked can prove it illegal.
+                crate::card::AbilityDef::Activated(a)
+                    if a.targets.is_empty()
+                        && !a.cost.asks_x()
+                        && !matches!(a.effects[..], [crate::card::Effect::Modes(_)]) =>
+                {
+                    None
+                }
                 crate::card::AbilityDef::Activated(a) => Some(
                     a.is_loyalty()
                         || a.per_turn > 0
@@ -237,6 +281,12 @@ impl GameState {
         }
     }
 
+    /// Whether some way of acting was reversed in this very position.
+    #[inline]
+    pub(super) fn any_just_reversed(&self) -> bool {
+        self.undo.version == self.version && !self.undo.reversed.is_empty()
+    }
+
     /// Whether the priority action `c` was found to be illegal in this
     /// very position.
     #[inline]
@@ -246,7 +296,7 @@ impl GameState {
 
     /// Whether some way of casting `card` was reversed in this position.
     pub(super) fn cast_just_reversed(&self, card: ObjId) -> bool {
-        self.undo.version == self.version
+        self.any_just_reversed()
             && self
                 .undo
                 .reversed
@@ -257,7 +307,21 @@ impl GameState {
     /// Run to the next decision, leaving out of one about the action under
     /// way the choices that already led to its reversal here. With none
     /// left, this way of taking it is illegal too.
+    #[inline]
     pub(super) fn run(&mut self) -> StepResult {
+        // With no way reversed there is none to leave out: a reversal on
+        // the way to the decision ends the action it was of, and an effect
+        // that has a player cast another card forgets it
+        // (`note_offered_cast`).
+        if self.undo.reversed.is_empty() {
+            return self.run_on();
+        }
+        self.run_past_reversed()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn run_past_reversed(&mut self) -> StepResult {
         loop {
             let mut result = self.run_on();
             let StepResult::Decision(d) = &mut result else {
