@@ -379,8 +379,14 @@ fn format_inner(card: &Card) -> String {
         if x.exactly {
             out.push_str("    exactly\n");
         }
+        if x.loses_others {
+            out.push_str("    loses others\n");
+        }
         if x.creature_types {
             out.push_str("    creature types\n");
+        }
+        if x.embalmed {
+            out.push_str("    if embalmed\n");
         }
         if let Some((p, t)) = x.pt {
             let _ = writeln!(out, "    pt {p}/{t}");
@@ -4315,6 +4321,18 @@ impl Fmt {
             Effect::ExileOnLeave { what, granted } => {
                 let g = if *granted { " granted" } else { "" };
                 format!("leaving exiles {}{g}", self.recipient(*what, t))
+            }
+            Effect::ReturnAsAura { abilities, loses } => {
+                let list: Vec<String> = abilities
+                    .iter()
+                    .map(|a| format!("{{ {} }}", nested(a, &self.groups)))
+                    .collect();
+                let loses = if *loses {
+                    " and loses other abilities"
+                } else {
+                    ""
+                };
+                format!("return this as Aura {}{loses}", list.join(" "))
             }
             Effect::LeavingExilesAnd { to, ability } => format!(
                 "leaving exiles and {} gains ability {{ {} }}",
@@ -10860,6 +10878,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.damaged_by_yours {
         words.push("dealt damage this turn by your source".to_string());
+    }
+    if f.status.damaged_by_your_spider {
+        words.push("dealt damage this turn by your Spider".to_string());
     }
     if f.status.damaged_by_attached {
         words.push("dealt damage by enchanted this turn".to_string());
@@ -18278,6 +18299,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::LifeCantChange => "your life total can't change".to_string(),
                 K::DamageAsInfect => "damage to you as infect".to_string(),
                 K::LifeFloor { n, .. } => format!("life floor {n}"),
+                K::LoyaltyFloor => "loyalty floor of chosen type".to_string(),
                 K::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,
                     during: antikythera_core::card::SilenceWhen::YourTurn,
@@ -18553,6 +18575,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::RandomNumber { min, max } => {
             format!("random number between {min} and {max}")
         }
+        ChoiceKind::PlaneswalkerType => "planeswalker type".to_string(),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
         ChoiceKind::CardType { only, .. }
             if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>

@@ -1781,6 +1781,9 @@ pub struct Except {
     /// `exactly`: "it's a 1/1 green Frog" (its colors and creature types
     /// are these, not added to its own).
     pub exactly: bool,
+    /// `loses others`, with `exactly`: "it's a Food artifact with \"...,\"
+    /// and it loses all other card types" (Shelob, Child of Ungoliant).
+    pub loses_others: bool,
     /// `the token`: "except the token isn't legendary" (wording only).
     pub the_token: bool,
     /// `and is`: "except it isn't legendary and is a Mutant in addition
@@ -1825,6 +1828,12 @@ pub struct Except {
     /// (Moritte of the Frost). Wording only: a keyword such as changeling
     /// does nothing on a noncreature permanent (CR 205.3d).
     pub creature_rider: bool,
+    /// `if embalmed`: "if this creature was embalmed, the token has no mana
+    /// cost, it's white, and it's a Zombie in addition to its other types"
+    /// (Vizier of Many Faces): the exceptions of the token its embalm
+    /// ability makes (`derived_token` in `compile.rs`), and none of the
+    /// card's own.
+    pub embalmed: bool,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
@@ -2983,6 +2992,8 @@ pub enum ChoiceKind {
     /// `creature type among Elemental, Elf, Faerie`: "Elemental, Elf, or
     /// Faerie" (at most eight).
     CreatureTypeIn(Vec<String>),
+    /// `planeswalker type` (Deification).
+    PlaneswalkerType,
     /// `number between 0 and 10`: "a number between 0 and 10", for the
     /// count `chosen number`.
     Number {
@@ -8286,6 +8297,15 @@ pub enum Effect {
     ExileOnLeave {
         what: Recipient,
         granted: bool,
+    },
+    /// `return this as Aura { enchant creature you control } { ... } and
+    /// loses other abilities`: "return it to the battlefield. It's an Aura
+    /// enchantment with enchant creature you control and \"...,\" and it
+    /// loses all other abilities." (Bronzehide Lion; without the last words,
+    /// Old-Growth Troll): the enchant ability first.
+    ReturnAsAura {
+        abilities: Vec<Ability>,
+        loses: bool,
     },
     /// `leaving exiles and target 1 gains ability { ... }`: "it gains \"If
     /// this creature would leave the battlefield, exile it instead of

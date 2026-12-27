@@ -6846,6 +6846,9 @@ impl GameState {
                 && !self.printed_abilities_lost(id)
             {
                 let mut ctx = EffectCtx::new(id, self.objects[id].controller);
+                // Still this face's counts and exceptions once it has become
+                // a copy (Olag, Ludevic's Hubris).
+                ctx.counts = Some(face);
                 self.apply_effects(&mut ctx, &effects, &[]);
             }
         }
@@ -13462,6 +13465,14 @@ impl GameState {
                     .map(Choice::Subtype)
                     .collect(),
             ),
+            ChoiceKind::PlaneswalkerType => (
+                DecisionKind::ChooseType,
+                (0..self.pool.subtype_count())
+                    .filter_map(|i| u16::try_from(i).ok().map(Subtype))
+                    .filter(|s| s.is_planeswalker_type())
+                    .map(Choice::Subtype)
+                    .collect(),
+            ),
             // "choose a card name": the names of the cards in the game, in
             // name order (`choose "Lightning Bolt"` in a scenario).
             ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
@@ -13747,7 +13758,9 @@ impl GameState {
         }
         // A Clone cloaked or manifested is a 2/2 with no such ability (CR
         // 708.2a, 708.3).
-        if self.pool.is_face_down(self.objects[obj].def) {
+        // Nor does what returns as an Aura (Bronzehide Lion) copy anything.
+        let shown = self.objects[obj].def;
+        if self.pool.is_face_down(shown) || self.pool.is_aura_return(shown) {
             return None;
         }
         let card = self.entering_face(obj);
@@ -18069,6 +18082,7 @@ impl GameState {
                 ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);
             }
             Effect::BecomeAura => self.become_aura_effect(ctx),
+            Effect::ReturnAsAura { template, .. } => self.return_as_aura_effect(ctx, *template),
             Effect::BecomeLicid { to, pay } => self.become_licid_effect(ctx, *to, pay),
             Effect::Forage => self.forage_effect(ctx),
             Effect::ReturnTransformed => self.return_transformed_effect(ctx),

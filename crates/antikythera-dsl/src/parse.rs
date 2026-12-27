@@ -1916,6 +1916,10 @@ impl P {
                 only,
             });
         }
+        if self.eat_words(&["planeswalker", "type"]) {
+            suffix(self)?;
+            return Ok(ChoiceKind::PlaneswalkerType);
+        }
         if self.eat_words(&["creature", "type", "among"]) {
             let mut types = vec![self.word()?];
             while self.peek() == Some(&Tok::Comma) {
@@ -2820,6 +2824,12 @@ impl P {
                             except.colors = self.color_list()?;
                             self.end_stmt()?;
                         }
+                        // Vizier of Many Faces.
+                        Some("if") if self.word_at(1).as_deref() == Some("embalmed") => {
+                            self.pos += 2;
+                            except.embalmed = true;
+                            self.end_stmt()?;
+                        }
                         // "it isn't legendary" (CR 707.9b).
                         Some("not") if self.word_at(1).as_deref() == Some("legendary") => {
                             self.pos += 2;
@@ -2917,6 +2927,11 @@ impl P {
                         Some("exactly") => {
                             self.pos += 1;
                             except.exactly = true;
+                            self.end_stmt()?;
+                        }
+                        Some("loses") if self.word_at(1).as_deref() == Some("others") => {
+                            self.pos += 2;
+                            except.loses_others = true;
                             self.end_stmt()?;
                         }
                         // "it isn't legendary and is a Mutant ...".
@@ -4855,6 +4870,10 @@ impl P {
             // "Damage that would reduce your life total to less than 1
             // reduces it to 1 instead." (Worship: `if you control creature`
             // after it prints the condition "If ..." first).
+            "loyalty" if self.at_words(&["loyalty", "floor", "of", "chosen", "type"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LoyaltyFloor)
+            }
             "life" if self.at_words(&["life", "floor"]) => {
                 self.pos += 2;
                 let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
@@ -25576,6 +25595,19 @@ impl P {
                     either,
                 })
             }
+            // Bronzehide Lion, Old-Growth Troll.
+            "return" if self.at_words(&["this", "as", "Aura"]) => {
+                self.pos += 3;
+                let mut abilities = vec![self.nested_ability()?];
+                if !matches!(abilities[0], Ability::Enchant(_)) {
+                    return self.unexpected("`enchant ...` first");
+                }
+                while matches!(self.peek_at(0), Some(Tok::LBrace)) {
+                    abilities.push(self.nested_ability()?);
+                }
+                let loses = self.eat_words(&["and", "loses", "other", "abilities"]);
+                Ok(Effect::ReturnAsAura { abilities, loses })
+            }
             "return" if self.at_words(&["those", "exiled", "cards", "to", "hand"]) => {
                 self.pos += 5;
                 Ok(Effect::ReturnThoseExiled)
@@ -35853,6 +35885,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         .at_words(&["dealt", "damage", "this", "turn", "by", "your", "source"]) =>
                 {
                     f.status.damaged_by_yours = true;
+                    self.pos += 7;
+                }
+                "dealt"
+                    if self
+                        .at_words(&["dealt", "damage", "this", "turn", "by", "your", "Spider"]) =>
+                {
+                    f.status.damaged_by_your_spider = true;
                     self.pos += 7;
                 }
                 "dealt" if self.at_words(&["dealt", "damage", "by", "this", "this", "turn"]) => {

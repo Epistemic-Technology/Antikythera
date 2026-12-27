@@ -1,0 +1,9 @@
+card "Old-Growth Troll" {
+  oracle_id 11e3f1d3-9d78-4c00-b965-e14407fd5210
+  cost {G}{G}{G}
+  type Creature — Troll Warrior
+  pt 4/4
+  short_name "Old-Growth Troll"
+  keywords trample
+  triggered when this dies if this is creature: return this as Aura { enchant Forest you control } { static enchanted: has ability { activated {T}: add {G}{G} }, has ability { activated {1}, {T}, sacrifice this: create 1 tapped "4/4 green Troll Warrior creature with trample" } }
+}

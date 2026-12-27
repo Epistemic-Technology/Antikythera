@@ -4007,8 +4007,19 @@ impl GameState {
             // The payer chooses each (CR 601.2h): which cards escape
             // leaves in the graveyard matters.
             let gone = self.choose_cost_picks(p, cands.into_vec(), g.n as usize, None, false);
+            // "a creature card exiled with it" (Ludevic, Necrogenius; CR
+            // 607.2a): what the cost of its own ability exiled. The ability
+            // that says so may be its other face's.
+            let links = self.objects.get(this).is_some_and(|o| {
+                let d = self.pool.get(o.def);
+                o.zone == Zone::Battlefield
+                    && (d.links_exile || d.faces.iter().any(|f| self.pool.get(*f).links_exile))
+            });
             for id in gone {
-                self.move_object(id, Zone::Exile, true);
+                let new = self.move_object(id, Zone::Exile, true);
+                if links && self.is_in(new, Zone::Exile) {
+                    self.link_exile(this, new, false);
+                }
             }
         }
         // "Discard X cards" as an activation cost (Gix, Yawgmoth Praetor):

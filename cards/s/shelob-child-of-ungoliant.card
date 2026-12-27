@@ -1,0 +1,18 @@
+card "Shelob, Child of Ungoliant" {
+  oracle_id 8372115d-c963-4a41-8759-72f7f6a8935a
+  cost {4}{B}{G}
+  type Legendary Creature — Spider Demon
+  pt 8/8
+  keywords deathtouch
+  ward {2}
+  static other Spider you control: has deathtouch, has ward {2}
+  triggered whenever other creature dealt damage this turn by your Spider dies: create token copy of that creature with exceptions
+  except {
+    exactly
+    loses others
+    subtypes Food
+    types Artifact
+    noun token
+    activated {2}, {T}, sacrifice this: you gain 3 life
+  }
+}

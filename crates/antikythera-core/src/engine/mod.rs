@@ -938,6 +938,7 @@ impl GameState {
             cast_this_game: Vec::new(),
             cycled_this_game: Vec::new(),
             giant_damage: Vec::new(),
+            spider_damage: Vec::new(),
             cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -7014,6 +7015,7 @@ impl GameState {
             self.entered_as.clear();
             self.damaged_by_this_turn.clear();
             self.giant_damage.clear();
+            self.spider_damage.clear();
             self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();

@@ -1,0 +1,8 @@
+card "Deification" {
+  oracle_id 8c8f93d7-d89a-401b-8764-76be71ad16e3
+  cost {1}{W}
+  type Enchantment
+  as this enters choose planeswalker type
+  static planeswalker you control of chosen type: has hexproof
+  loyalty floor of chosen type as long as you control creature
+}

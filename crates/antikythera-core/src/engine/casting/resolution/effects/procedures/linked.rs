@@ -23,6 +23,28 @@ impl GameState {
         let me = ctx.controller;
         match what {
             P::AttachItToToken => self.may_attach_to_token(ctx),
+            P::CountersPerExiledCreature => {
+                let n = self
+                    // It has just become a copy.
+                    .exiled_with_or_before(ctx.source, None)
+                    .into_iter()
+                    .filter(|c| self.card_chars(*c).is_creature())
+                    .count();
+                self.add_counters(
+                    ctx.source,
+                    crate::card::CounterKind::PlusOnePlusOne,
+                    u32::try_from(n).unwrap_or(u32::MAX),
+                );
+            }
+            // One it could enchant, its controller's choice; with none it
+            // is attached to nothing and goes (CR 704.5m).
+            P::AttachToAPlayer => {
+                if self.is_in(ctx.source, Zone::Battlefield)
+                    && let Ok(host) = self.aura_host_for(ctx.source, me)
+                {
+                    self.enchant_as_entered(ctx.source, host);
+                }
+            }
             // Only a rider on mana, which `fire_mana_riders` applies.
             P::SpellGainsRiot => {}
             // An Equipment that can't be attached to the token enters all

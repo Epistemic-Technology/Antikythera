@@ -1,0 +1,11 @@
+card "Vizier of Many Faces" {
+  oracle_id 55bceb83-bbba-477f-98ce-6e0a80b91080
+  cost {2}{U}{U}
+  type Creature — Shapeshifter Cleric
+  pt 0/0
+  enters as copy of creature
+  except {
+    if embalmed
+  }
+  embalm {3}{U}{U}
+}

@@ -38,6 +38,11 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Olag, Ludevic's Hubris, as it transforms, after it has become a
+    /// copy.
+    CountersPerExiledCreature: "counters per exiled creature card" => "put a number of +1/+1 counters on {this} equal to the number of creature cards exiled with it";
+    /// Curse of Leeches, as it transforms: no target (its ruling).
+    AttachToAPlayer: "attach this to a player" => "attach it to a player";
     /// Domri, Chaos Bringer: in a spent-on rider, applied as the spell
     /// becomes cast (`GameState::fire_mana_riders`), not a trigger.
     SpellGainsRiot: "that spell gains riot" => "it gains riot";

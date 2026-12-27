@@ -2671,6 +2671,11 @@ pub struct StatusQuals {
     /// by replacement effects ("If a creature ... would die").
     #[serde(default)]
     pub damaged_by_yours: bool,
+    /// "dealt damage this turn by a Spider you controlled" (Shelob, Child
+    /// of Ungoliant; `GameState::spider_damage`). Judged only by dies
+    /// triggers.
+    #[serde(default)]
+    pub damaged_by_your_spider: bool,
     /// "dealt damage by enchanted creature this turn" (Kumano's
     /// Blessing): the permanent the source is attached to dealt damage to
     /// it this turn. Judged by replacement effects and dies triggers
@@ -3301,6 +3306,7 @@ impl StatusQuals {
             || self.attacked_this_turn
             || self.damaged_by_source
             || self.damaged_by_yours
+            || self.damaged_by_your_spider
             || self.damaged_by_attached
             || self.mana_value_x
             || self.spent_colors
@@ -11466,6 +11472,16 @@ pub enum Effect {
         to: Recipient,
         pay: ManaCost,
     },
+    /// "Return it to the battlefield. It's an Aura enchantment with enchant
+    /// creature you control and '...', and it loses all other abilities."
+    /// (Bronzehide Lion; without `loses`, Old-Growth Troll): the source's
+    /// card enters as its `aura_face`, or as the one
+    /// `CardPool::add_aura_returns` made for a card that was a copy.
+    /// `template` holds the enchant ability and the new abilities.
+    ReturnAsAura {
+        template: CardRef,
+        loses: bool,
+    },
     /// Craft's effect (CR 702.167a): "Return this card transformed under
     /// its owner's control": the source's card, exiled by the cost, onto
     /// the battlefield with its back face up (CR 712.14).
@@ -12637,6 +12653,8 @@ pub enum ChoiceKind {
     Colors,
     /// A creature type ("choose a creature type other than Wall").
     CreatureType { except: Option<Subtype> },
+    /// A planeswalker type (CR 205.3j; Deification).
+    PlaneswalkerType,
     /// One of these basic land types: all five for "the basic land type
     /// of your choice", or "a Plains or an Island".
     LandType(ColorSet),
@@ -12998,6 +13016,11 @@ pub enum PlayerStaticKind {
     /// below `n` already). `if_cond`: the condition is printed "If ..."
     /// first rather than "As long as ..." (wording only).
     LifeFloor { n: u8, if_cond: bool },
+    /// "If damage dealt to a planeswalker you control of the chosen type
+    /// would result in all loyalty counters on it being removed, instead
+    /// all but one of those counters are removed." (Deification): the
+    /// damage is still dealt in full (its ruling).
+    LoyaltyFloor,
     /// "As long as you have 0 or less life, all damage is dealt to you as
     /// though its source had infect." (Phyrexian Unlife; CR 702.90b):
     /// damage dealt to the controller gives poison counters instead of
@@ -17569,6 +17592,11 @@ pub struct CopyExcept {
     /// types (CR 707.9b, 205.1b); its card types stay.
     #[serde(default)]
     pub exactly: bool,
+    /// "it's a Food artifact ..., and it loses all other card types"
+    /// (Shelob, Child of Ungoliant), with `exactly`: no other subtypes of
+    /// any kind either (its ruling).
+    #[serde(default)]
+    pub loses_others: bool,
     /// "except his name is Absorbing Man" (CR 707.9b): the copy keeps the
     /// name of the card whose copy effect this is.
     #[serde(default)]
@@ -19781,6 +19809,17 @@ impl CardDef {
 
     /// The filter of an "enters as a copy" ability, if it has one, and
     /// how it copies.
+    /// The `Effect::ReturnAsAura` among this card's own abilities.
+    fn returns_as_aura(&self) -> Option<(CardRef, bool)> {
+        self.abilities.iter().find_map(|a| match a {
+            AbilityDef::Triggered(t) => t.effects.iter().find_map(|e| match e {
+                Effect::ReturnAsAura { template, loses } => Some((*template, *loses)),
+                _ => None,
+            }),
+            _ => None,
+        })
+    }
+
     pub fn enters_as_copy(&self) -> Option<(&ObjFilter, EntersCopy)> {
         if !self.flags.has(DefFlags::ENTERS_CHOICE) {
             return None;
@@ -19899,6 +19938,10 @@ pub struct CardPool {
     /// (`CardDef::bestow_face`, `aura_face`), with that card
     /// (`aura_card`).
     aura_cards: Vec<(CardRef, CardRef)>,
+    /// What a nontoken permanent of a card returns as after dying as a copy
+    /// of one with `Effect::ReturnAsAura`: the card, that effect's
+    /// `template`, and the Aura (`add_aura_returns`).
+    aura_returns: Vec<(CardRef, CardRef, CardRef)>,
     /// The flipped half of each flip card, with the card (CR 710.1b).
     flip_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
@@ -20025,6 +20068,9 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card asks something as it transforms ("attach it to a
+    /// player", Curse of Leeches; `CardDef::as_transforms`).
+    pub transforms_ask: bool,
     /// Whether some card's static ability sets or takes away, for other
     /// permanents, what another may change (`Modification::sets`, Magus of
     /// the Moon): permanents that enter at once are then looked at for an
@@ -20259,6 +20305,7 @@ impl CardPool {
             by_name: HashMap::new(),
             reserved: HashMap::new(),
             aura_cards: Vec::new(),
+            aura_returns: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -20298,6 +20345,7 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            transforms_ask: false,
             timestamps_matter: false,
             worlds: false,
             loss_replacers: false,
@@ -21324,6 +21372,15 @@ impl CardPool {
             face.printed = None;
             def.aura_face = Some(self.add(face));
         }
+        // "Return it to the battlefield. It's an Aura enchantment ..."
+        // (Bronzehide Lion, Old-Growth Troll).
+        if def.aura_face.is_none()
+            && !def.subtypes.iter().any(|s| s == "Aura")
+            && let Some((template, loses)) = def.returns_as_aura()
+        {
+            let face = returned_aura(&def, self.get(template), loses);
+            def.aura_face = Some(self.add(face));
+        }
         // CR 702.140a: the mutating creature spell, registered first so
         // the card's own definition keeps its name.
         if def.mutate.is_some() && !def.mutating && def.types.contains(CardType::Creature) {
@@ -21571,6 +21628,68 @@ impl CardPool {
             self.defs.push(def);
         }
         r
+    }
+
+    /// For each card of the pool that can become a copy by itself, the
+    /// Aura it returns as if it dies as a copy of a card with
+    /// `Effect::ReturnAsAura` (Bronzehide Lion's and Old-Growth Troll's
+    /// rulings: its own name, colors and supertypes). Called once the pool
+    /// has every card; nothing without such a card.
+    pub fn add_aura_returns(&mut self) {
+        let mut returns: Vec<(CardRef, bool)> = self
+            .defs
+            .iter()
+            .filter_map(CardDef::returns_as_aura)
+            .collect();
+        returns.sort_unstable_by_key(|r| r.0.0);
+        returns.dedup();
+        if returns.is_empty() {
+            return;
+        }
+        let copiers: Vec<CardRef> = self
+            .iter()
+            .filter(|(_, d)| {
+                !d.token
+                    && d.types.is_permanent_type()
+                    && d.returns_as_aura().is_none()
+                    && d.abilities.iter().any(|a| {
+                        matches!(a, AbilityDef::EntersAsCopy(..))
+                            || a.all_effects()
+                                .iter()
+                                .any(|e| matches!(e, Effect::BecomeCopy { .. }))
+                    })
+            })
+            .map(|(r, _)| r)
+            .collect();
+        // Under no name: the names stay the cards'.
+        let keep = std::mem::take(&mut self.by_name);
+        for card in copiers {
+            for &(template, loses) in &returns {
+                let face = returned_aura(self.get(card), self.get(template), loses);
+                let face = self.add(face);
+                self.aura_cards.push((face, card));
+                self.aura_returns.push((card, template, face));
+            }
+        }
+        self.by_name = keep;
+    }
+
+    /// What `card` returns to the battlefield as by the
+    /// `Effect::ReturnAsAura` with `template`.
+    pub fn aura_return(&self, card: CardRef, template: CardRef) -> Option<CardRef> {
+        let d = self.get(card);
+        if d.returns_as_aura().is_some_and(|(t, _)| t == template) {
+            return d.aura_face;
+        }
+        self.aura_returns
+            .iter()
+            .find(|(c, t, _)| *c == card && *t == template)
+            .map(|(_, _, face)| *face)
+    }
+
+    /// Whether `def` is one of `aura_returns`' Auras.
+    pub fn is_aura_return(&self, def: CardRef) -> bool {
+        self.aura_returns.iter().any(|(_, _, face)| *face == def)
     }
 
     /// The card whose bestowed Aura, or the Aura it became, `def` is: what
@@ -21950,6 +22069,8 @@ impl CardPool {
     pub const HISTORY_GIANT_DAMAGE: u16 = 64;
     /// `GameState::cycled_this_game`.
     pub const HISTORY_CYCLED: u16 = 128;
+    /// `GameState::spider_damage`.
+    pub const HISTORY_SPIDER_DAMAGE: u16 = 256;
 
     /// A card in the pool reads a per-object history: the game keeps it.
     pub fn note_history(&mut self, h: u16) {
@@ -22123,6 +22244,41 @@ impl CardPool {
         rest.abilities.clear();
         writeln!(out, "pool: {rest:?}")
     }
+}
+
+/// What the card `def` is when "It's an Aura enchantment with enchant ...
+/// and '...'" applies to it (Bronzehide Lion): its name, colors and
+/// supertypes, no other card type or subtype, and `template`'s abilities;
+/// with `loses`, no others. What would have it enter as a copy doesn't
+/// apply.
+fn returned_aura(def: &CardDef, template: &CardDef, loses: bool) -> CardDef {
+    let mut face = if loses {
+        let mut face = template.clone();
+        face.name.clone_from(&def.name);
+        face.mana_cost = def.mana_cost.clone();
+        face.no_mana_cost = def.no_mana_cost;
+        face.color_indicator = def.color_indicator;
+        face.supertypes = def.supertypes;
+        face.token = false;
+        face
+    } else {
+        let mut face = def.clone();
+        face.power = None;
+        face.toughness = None;
+        face.abilities
+            .retain(|a| !matches!(a, AbilityDef::EntersAsCopy(..)));
+        for (i, a) in template.abilities.iter().enumerate() {
+            // Enchant first.
+            let at = if i == 0 { 0 } else { face.abilities.len() };
+            face.abilities.insert(at, a.clone());
+        }
+        face
+    };
+    face.types = TypeSet::of([CardType::Enchantment]);
+    face.subtypes = vec!["Aura".to_string()];
+    face.aura_face = None;
+    face.printed = None;
+    face
 }
 
 /// CR 702.103b: what a creature card with bestow is as a bestowed Aura

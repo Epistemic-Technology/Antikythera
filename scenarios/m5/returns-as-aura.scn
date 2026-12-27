@@ -1,0 +1,160 @@
+# "Return it to the battlefield. It's an Aura enchantment with enchant ...
+# and '...'" (Bronzehide Lion, Old-Growth Troll; CR 205.1a, 303.4f-g), and
+# their rulings.
+
+scenario "Bronzehide Lion: returns as an Aura that protects its creature" {
+  battlefield A: "Bronzehide Lion", "Grizzly Bears", "Forest", "Plains"
+  battlefield B: 6 "Swamp"
+  hand B: 2 "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Bronzehide Lion"
+  turn 2 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 postcombat_main A: activate "Bronzehide Lion"
+  run_to turn 2 end
+  assert attached "Bronzehide Lion" to "Grizzly Bears"
+  assert is "Bronzehide Lion" aura
+  assert is "Bronzehide Lion" enchantment
+  assert is not "Bronzehide Lion" creature
+  assert is not "Bronzehide Lion" cat
+  assert is "Bronzehide Lion" green
+  assert has "Grizzly Bears" indestructible
+  assert has not "Bronzehide Lion" indestructible
+}
+
+scenario "Bronzehide Lion: nothing to enchant, it stays in the graveyard" {
+  battlefield A: "Bronzehide Lion"
+  battlefield B: 3 "Swamp", "Hill Giant"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Bronzehide Lion"
+  run_to turn 2 end
+  assert graveyard A contains "Bronzehide Lion"
+  assert battlefield A count 0
+}
+
+# It loses all other abilities: as an Aura it goes to the graveyard for good,
+# where it is the creature card again.
+scenario "Bronzehide Lion: the Aura doesn't return" {
+  battlefield A: "Bronzehide Lion", "Grizzly Bears", "Hill Giant"
+  battlefield B: 6 "Swamp"
+  hand B: 2 "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Bronzehide Lion"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Bronzehide Lion"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A count 1
+}
+
+scenario "Bronzehide Lion: whoever controlled it returns it" {
+  battlefield A: "Bronzehide Lion", "Hill Giant"
+  battlefield B: "Control Magic" on "Bronzehide Lion", "Grizzly Bears", 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Bronzehide Lion"
+  run_to turn 2 end
+  assert battlefield B contains "Bronzehide Lion"
+  assert attached "Bronzehide Lion" to "Grizzly Bears"
+}
+
+scenario "Bronzehide Lion: a Clone returns as an Aura named Clone" {
+  battlefield A: "Bronzehide Lion", 4 "Island", "Forest", "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Clone"
+  hand B: "Murder"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bronzehide Lion"
+  turn 2 B: cast "Murder" targeting newest A "Bronzehide Lion"
+  turn 2 postcombat_main A: activate "Clone"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Bronzehide Lion"
+  assert attached "Clone" to "Bronzehide Lion"
+  assert is "Clone" aura
+  assert is "Clone" blue
+  assert is not "Clone" green
+  assert has "Bronzehide Lion" indestructible
+}
+
+# CR 707.2: the types and abilities the effect gave it aren't copied.
+scenario "Bronzehide Lion: a copy of the Aura is the creature" {
+  battlefield A: "Bronzehide Lion", "Grizzly Bears", 3 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Copy Enchantment"
+  hand B: "Murder"
+  turn 2 B: cast "Murder" targeting "Bronzehide Lion"
+  turn 3 A: cast "Copy Enchantment"
+  turn 3 A: copy "Bronzehide Lion"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Bronzehide Lion"
+  assert pt newest A "Bronzehide Lion" 3 3
+}
+
+scenario "Old-Growth Troll: the Forest makes mana, then a Troll" {
+  battlefield A: "Old-Growth Troll", "Forest", "Mountain"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Old-Growth Troll"
+  turn 3 A: activate "Forest" ability 2
+  run_to turn 3 end
+  assert battlefield A contains "Troll Warrior"
+  assert tapped "Troll Warrior"
+  assert pt "Troll Warrior" 4 4
+  assert has "Troll Warrior" trample
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Old-Growth Troll"
+}
+
+scenario "Old-Growth Troll: {T}: Add {G}{G}, and the Aura keeps trample" {
+  battlefield A: "Old-Growth Troll", "Forest", "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Centaur Courser"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Old-Growth Troll"
+  turn 3 A: cast "Centaur Courser"
+  run_to turn 3 end
+  assert battlefield A contains "Centaur Courser"
+  assert attached "Old-Growth Troll" to "Forest"
+  assert is "Old-Growth Troll" aura
+  assert is not "Old-Growth Troll" troll
+  assert has "Old-Growth Troll" trample
+}
+
+scenario "Old-Growth Troll: an opponent's Forest is no use" {
+  battlefield A: "Old-Growth Troll", "Mountain"
+  battlefield B: 3 "Swamp", "Forest"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Old-Growth Troll"
+  run_to turn 2 end
+  assert graveyard A contains "Old-Growth Troll"
+}
+
+scenario "Old-Growth Troll: a Clone keeps its own name and colors" {
+  battlefield A: "Old-Growth Troll", 4 "Island", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Clone"
+  hand B: "Murder"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Old-Growth Troll"
+  turn 2 B: cast "Murder" targeting newest A "Old-Growth Troll"
+  run_to turn 2 end
+  assert attached "Clone" to "Forest"
+  assert is "Clone" blue
+  assert is "Clone" aura
+}
+
+scenario "Old-Growth Troll: a token copy doesn't return" {
+  battlefield A: "Old-Growth Troll", 5 "Island", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Cackling Counterpart"
+  hand B: "Murder"
+  turn 1 A: cast "Cackling Counterpart" targeting "Old-Growth Troll"
+  turn 2 B: cast "Murder" targeting newest A "Old-Growth Troll"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Old-Growth Troll"
+  assert is "Old-Growth Troll" creature
+}

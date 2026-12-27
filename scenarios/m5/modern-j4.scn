@@ -1,0 +1,269 @@
+# Vizier of Many Faces (CR 702.128a, 707.9b) and Curse of Leeches (CR
+# 702.145, 303.4).
+
+scenario "Vizier of Many Faces: cast, a plain copy" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Vizier of Many Faces"
+  turn 1 A: cast "Vizier of Many Faces"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert pt A "Hill Giant" 3 3
+  assert is A "Hill Giant" red
+  assert is not A "Hill Giant" zombie
+}
+
+scenario "Vizier of Many Faces: embalmed, a white Zombie copy with no mana cost" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Vizier of Many Faces"
+  turn 1 A: activate "Vizier of Many Faces"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert pt A "Hill Giant" 3 3
+  assert is A "Hill Giant" white
+  assert is not A "Hill Giant" red
+  assert is A "Hill Giant" zombie
+  assert is A "Hill Giant" giant
+}
+
+# Its exceptions are copiable: a Clone of the token is a white Zombie too.
+scenario "Vizier of Many Faces: the token's exceptions are copied" {
+  battlefield A: 9 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Vizier of Many Faces"
+  hand A: "Clone"
+  turn 1 A: activate "Vizier of Many Faces"
+  turn 1 A: copy "Hill Giant"
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy A "Hill Giant"
+  run_to turn 1 end
+  assert is newest A "Hill Giant" white
+  assert is newest A "Hill Giant" zombie
+}
+
+scenario "Vizier of Many Faces: embalmed, nothing copied" {
+  battlefield A: 5 "Island", "Glorious Anthem"
+  graveyard A: "Vizier of Many Faces"
+  turn 1 A: activate "Vizier of Many Faces"
+  run_to turn 1 end
+  assert pt "Vizier of Many Faces" 1 1
+  assert is "Vizier of Many Faces" white
+  assert is "Vizier of Many Faces" zombie
+}
+
+scenario "Curse of Leeches: drains the enchanted player" {
+  battlefield A: 3 "Swamp"
+  hand A: "Curse of Leeches"
+  turn 1 A: cast "Curse of Leeches" targeting player B
+  run_to turn 2 draw
+  assert life B 19
+  assert life A 21
+}
+
+# No spell on turn 2: night on turn 3, a 4/4 that isn't attached to anyone.
+# No spell for a day to come of it needs two in one turn.
+scenario "Curse of Leeches: a creature by night, attached again by day" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Curse of Leeches"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Curse of Leeches" targeting player B
+  turn 3 A: attack "Leeching Lurker"
+  turn 4 B: cast "Shock" targeting player A
+  turn 4 postcombat_main B: cast "Shock" targeting player A
+  turn 4 end A: choose "player A"
+  run_to turn 5 draw
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+  assert is "Curse of Leeches" aura
+  # 20 - 1 on turn 2 - 4 on turn 3; it was no Aura on turn 4.
+  assert life B 15
+  # 20 + 1 + 4 - 4, then its own upkeep: loses 1, gains 1.
+  assert life A 21
+}
+
+scenario "Curse of Leeches: attached to the other player from then on" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Curse of Leeches", "Shock"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Curse of Leeches" targeting player A
+  turn 4 B: cast "Shock" targeting player A
+  turn 4 postcombat_main B: cast "Shock" targeting player A
+  turn 4 end A: choose "player B"
+  # A spell, so that it is still day on turn 6.
+  turn 5 A: cast "Shock" targeting player B
+  run_to turn 6 draw
+  assert life B 17
+  assert life A 17
+}
+
+scenario "Curse of Leeches: cast at night, it enters as the creature" {
+  battlefield A: 3 "Swamp", "Tireless Hauler"
+  hand A: "Curse of Leeches"
+  turn 3 A: cast "Curse of Leeches" targeting player B
+  run_to turn 4 draw
+  assert battlefield A contains "Leeching Lurker"
+  assert is "Leeching Lurker" creature
+  assert life B 20
+}
+
+# ----- Ludevic, Necrogenius // Olag, Ludevic's Hubris -----------------------
+
+scenario "Ludevic: Olag becomes a copy of one exiled card, a counter for each" {
+  battlefield A: "Ludevic, Necrogenius", 4 "Island", 4 "Swamp"
+  graveyard A: "Serra Angel", "Grizzly Bears", "Shock"
+  turn 1 A: activate "Ludevic, Necrogenius" x 2
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Olag, Ludevic's Hubris"
+  assert pt "Olag, Ludevic's Hubris" 6 6
+  assert counters "Olag, Ludevic's Hubris" +1/+1 2
+  assert has "Olag, Ludevic's Hubris" flying
+  assert has "Olag, Ludevic's Hubris" vigilance
+  assert is "Olag, Ludevic's Hubris" angel
+  assert is "Olag, Ludevic's Hubris" zombie
+  assert is "Olag, Ludevic's Hubris" white
+  assert is "Olag, Ludevic's Hubris" blue
+  assert is "Olag, Ludevic's Hubris" black
+  assert is "Olag, Ludevic's Hubris" legendary
+  assert exile A contains "Serra Angel"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Ludevic: X can't be 0" {
+  battlefield A: "Ludevic, Necrogenius", 4 "Island", 4 "Swamp"
+  graveyard A: "Shock"
+  illegal turn 1 A: activate "Ludevic, Necrogenius" x 0
+  run_to turn 1 end
+  assert battlefield A contains "Ludevic, Necrogenius"
+}
+
+# Transformed some other way, with nothing exiled: its 4/4 self (a ruling).
+scenario "Ludevic: nothing exiled, Olag is itself" {
+  battlefield A: "Ludevic, Necrogenius", 2 "Forest"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert pt "Olag, Ludevic's Hubris" 4 4
+  assert counters "Olag, Ludevic's Hubris" +1/+1 0
+}
+
+scenario "Ludevic: Doubling Season doubles the counters" {
+  battlefield A: "Ludevic, Necrogenius", 3 "Island", 3 "Swamp", "Doubling Season"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Ludevic, Necrogenius" x 1
+  run_to turn 1 end
+  assert pt "Olag, Ludevic's Hubris" 6 6
+  assert is "Olag, Ludevic's Hubris" red
+}
+
+# ----- Shelob, Child of Ungoliant -------------------------------------------
+
+scenario "Shelob: what a Spider damaged becomes a Food" {
+  battlefield A: "Shelob, Child of Ungoliant", 2 "Forest"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Shelob, Child of Ungoliant"
+  turn 1 B: block "Shelob, Child of Ungoliant" with "Serra Angel"
+  turn 1 postcombat_main A: activate "Serra Angel"
+  run_to turn 1 end
+  assert life A 23
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "Shelob: the Food is a copy with no other types" {
+  battlefield A: "Shelob, Child of Ungoliant"
+  battlefield B: "Ornithopter"
+  turn 1 A: attack "Shelob, Child of Ungoliant"
+  turn 1 B: block "Shelob, Child of Ungoliant" with "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert is "Ornithopter" artifact
+  assert is "Ornithopter" food
+  assert is not "Ornithopter" creature
+  assert is not "Ornithopter" thopter
+  assert has "Ornithopter" flying
+}
+
+# Any Spider its controller controlled, which needn't still be there; not
+# damage from something else.
+scenario "Shelob: another Spider's damage, and a death with none" {
+  battlefield A: "Shelob, Child of Ungoliant", "Giant Spider", 3 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: 1 "Lightning Bolt"
+  turn 1 A: attack "Giant Spider"
+  turn 1 B: block "Giant Spider" with "Hill Giant"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Giant Spider" deathtouch
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" food
+  assert is "Hill Giant" red
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Shelob: Doubling Season makes two Foods" {
+  battlefield A: "Shelob, Child of Ungoliant", "Doubling Season"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Shelob, Child of Ungoliant"
+  turn 1 B: block "Shelob, Child of Ungoliant" with "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+# ----- Deification ----------------------------------------------------------
+
+scenario "Deification: a creature keeps the last loyalty counter on" {
+  battlefield A: "Jace Beleren", "Grizzly Bears", 2 "Plains"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Deification"
+  turn 1 A: cast "Deification"
+  turn 1 A: choose "Jace"
+  turn 2 B: attack "Serra Angel" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Deification: no creature, no protection" {
+  battlefield A: "Jace Beleren", 2 "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Deification"
+  turn 1 A: cast "Deification"
+  turn 1 A: choose "Jace"
+  turn 2 B: attack "Serra Angel" at "Jace Beleren"
+  run_to turn 2 end
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "Deification: hexproof for the chosen type only" {
+  battlefield A: "Jace Beleren", "Chandra Nalaar", "Grizzly Bears", 2 "Plains"
+  battlefield B: 6 "Swamp"
+  hand A: "Deification"
+  hand B: 2 "Hero's Downfall"
+  turn 1 A: cast "Deification"
+  turn 1 A: choose "Jace"
+  illegal turn 2 B: cast "Hero's Downfall" targeting "Jace Beleren"
+  turn 2 B: cast "Hero's Downfall" targeting "Chandra Nalaar"
+  run_to turn 2 end
+  assert graveyard A contains "Chandra Nalaar"
+  assert battlefield A contains "Jace Beleren"
+}
+
+# Its ruling: the creature dies in the same combat damage step.
+scenario "Deification: the last creature dying at the same time still counts" {
+  battlefield A: "Jace Beleren", "Grizzly Bears", 2 "Plains"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Deification"
+  turn 1 A: cast "Deification"
+  turn 1 A: choose "Jace"
+  turn 2 B: attack "Serra Angel" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Jace Beleren" loyalty 1
+}

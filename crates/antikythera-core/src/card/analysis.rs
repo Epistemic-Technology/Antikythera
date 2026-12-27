@@ -202,6 +202,8 @@ impl Effect {
                     | (F::NAMES_BATCH | F::ASKS).when(matches!(of, Recipient::BatchOne { .. }))
             }
             Effect::BecomeCopy { .. } => F::ENTERS_UNKNOWN,
+            // The player chooses what it enchants.
+            Effect::ReturnAsAura { .. } => F::ASKS | F::ENTERS_UNKNOWN,
             // Most ask, and many put cards onto the battlefield.
             // "exile one of them": a batch's. The one that
             // adds mana is a loyalty ability's, never a mana ability (CR
@@ -2019,6 +2021,7 @@ pool_caps! {
     enters_attacking,
     static_player_grants,
     coin_ignorers,
+    transforms_ask,
     timestamps_matter,
     worlds,
     loss_replacers,
@@ -2153,6 +2156,11 @@ impl CardPool {
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
+        let transforms_ask = def.as_transforms.as_ref().is_some_and(|effects| {
+            effects
+                .iter()
+                .any(|e| e.asks() || matches!(e, Effect::BecomeCopy { .. }))
+        });
         let each_type_grants = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.each_type))
         });
@@ -2254,6 +2262,7 @@ impl CardPool {
             enters_attacking,
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
+            transforms_ask,
             timestamps_matter,
             worlds,
             loss_replacers,

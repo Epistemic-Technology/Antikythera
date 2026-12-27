@@ -3225,6 +3225,9 @@ pub struct GameState {
     /// only with `CardPool::HISTORY_GIANT_DAMAGE` (Aegar, the Freezing
     /// Flame).
     pub giant_damage: Vec<(PlayerId, ObjId)>,
+    /// The same for a Spider, kept only with
+    /// `CardPool::HISTORY_SPIDER_DAMAGE` (Shelob, Child of Ungoliant).
+    pub spider_damage: Vec<(PlayerId, ObjId)>,
     /// The spells of `cast_this_turn` (by position) whose characteristics
     /// or mana value on the stack differed from their card's printed ones
     /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
@@ -6839,6 +6842,25 @@ impl GameState {
         rule.max(stat)
     }
 
+    /// Whether damage can't take the last loyalty counter off `id`
+    /// (`PlayerStaticKind::LoyaltyFloor`, Deification).
+    pub(crate) fn keeps_loyalty(&self, id: ObjId) -> bool {
+        self.static_in_play(StaticKinds::LIFE_FLOOR)
+            && self.objects.get(id).is_some_and(|o| {
+                self.characteristics(id).is_some_and(|c| {
+                    c.is_planeswalker()
+                        && self.player_statics_of().any(|(p, k, source)| {
+                            k == crate::card::PlayerStaticKind::LoyaltyFloor
+                                && p == o.controller
+                                && matches!(
+                                    self.objects.get(source).map(|s| s.chosen),
+                                    Some(Chosen::Subtype(t)) if c.has_subtype(t)
+                                )
+                        })
+                })
+            })
+    }
+
     /// The number `id` noted as it entered (`CountExpr::NotedNumber`), as it
     /// is or last was.
     pub fn noted_number(&self, id: ObjId) -> u32 {
@@ -7836,6 +7858,21 @@ impl GameState {
         false
     }
 
+    /// Whether a permanent whose card has an "As this transforms" ability
+    /// is on the battlefield (`CardPool::transforms_ask`).
+    #[cold]
+    #[inline(never)]
+    fn transforming_may_ask(&self) -> bool {
+        self.battlefield.iter().any(|id| {
+            let card = self.pool.get(self.objects[*id].card);
+            card.as_transforms.is_some()
+                || card
+                    .faces
+                    .iter()
+                    .any(|f| self.pool.get(*f).as_transforms.is_some())
+        })
+    }
+
     /// Whether a card exiled "until this leaves the battlefield" (CR
     /// 610.3), or until another permanent does (Calix, Destiny's Hand),
     /// could ask a question as it returns with nothing on the
@@ -8029,6 +8066,10 @@ impl GameState {
             // Kira Nerys: a creature entering attacking asks what it
             // attacks, during combat.
             || (self.pool.enters_attacking && replacers >= 1 && self.combat.is_some())
+            // "As this permanent transforms into Curse of Leeches, attach
+            // it to a player.": whenever it may transform, the untap
+            // step's change of day and night included.
+            || (self.pool.transforms_ask && self.transforming_may_ask())
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers
@@ -9292,7 +9333,8 @@ impl GameState {
         // "except it's a 1/1 green Frog": its colors and creature types are
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
-            c.subtypes.retain(|s| !s.is_creature_type());
+            c.subtypes
+                .retain(|s| !ce.loses_others && !s.is_creature_type());
             // CR 707.9d: a characteristic-defining ability that defines the
             // creature types or colors the exception sets isn't copied
             // (changeling, "~ is every creature type", "~ is also a

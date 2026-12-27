@@ -1,0 +1,8 @@
+card "Bronzehide Lion" {
+  oracle_id 0db3b29e-e21c-4240-8e5e-959ba6bcf706
+  cost {G}{W}
+  type Creature — Cat
+  pt 3/3
+  activated {G}{W}: this gains indestructible until end of turn
+  triggered when this dies: return this as Aura { enchant creature you control } { activated {G}{W}: enchanted creature gains indestructible until end of turn } and loses other abilities
+}

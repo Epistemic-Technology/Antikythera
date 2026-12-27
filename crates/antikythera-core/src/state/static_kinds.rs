@@ -64,7 +64,7 @@ impl StaticKinds {
             K::ActivateAsHaste => Self::AS_HASTE,
             K::Rule(_) => Self::RULE,
             K::CantPlayLands(_) | K::NoMoreThanYou => Self::LANDS_BANNED,
-            K::LifeFloor { .. } => Self::LIFE_FLOOR,
+            K::LifeFloor { .. } | K::LoyaltyFloor => Self::LIFE_FLOOR,
             K::CastLimit(_) | K::OwnTurnTwoSpells | K::AttackersCantCast => Self::CAST_LIMIT,
             K::SkipStep { .. } => Self::SKIP_STEP,
             K::NoLegendRule { .. } | K::NoLegendRuleFor { .. } => Self::NO_LEGEND_RULE,

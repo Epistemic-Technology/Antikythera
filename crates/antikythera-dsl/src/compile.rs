@@ -51,6 +51,7 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
             message: "named by another card but never defined".to_string(),
         });
     }
+    pool.add_aura_returns();
     // The dungeon cards (CR 309), after the tokens their rooms make.
     antikythera_core::dungeons::add_dungeons(&mut pool);
     // CR 205.3e: a player may choose any creature type there is, on a card
@@ -367,6 +368,59 @@ pub fn add_card(
         pool.set_counts_owner(from, to, r);
         pool.alias(&t.name, r);
     }
+    // What a creature that returns as an Aura has then (Bronzehide Lion):
+    // a definition of its own, `<card> (aura)`.
+    if let Some(abilities) = returned_aura_abilities(card) {
+        let mut t = render::aura_returned(card, abilities);
+        t.kind = Kind::Token;
+        t.display_name = Some(card.name.clone());
+        t.name = format!("{} (aura)", card.name);
+        let mut c = Compiler {
+            pool,
+            card: &t,
+            lookup: by_name,
+            groups: Vec::new(),
+            many: None,
+            tmap: TargetMap::default(),
+            implied: Vec::new(),
+            implied_used: std::rc::Rc::default(),
+            chose_target: None,
+            scavenge: None,
+            transfigure: None,
+            station: None,
+            delayed_targets: Vec::new(),
+            own_targets: None,
+            sunburst: None,
+            extort: None,
+            recover_half: None,
+            echo_life: None,
+            they_twins: Vec::new(),
+            rampage: None,
+            battle_cry: None,
+            token: None,
+            cast_snapshot: None,
+            granting: false,
+            attacks_opponent: false,
+            other_host: false,
+            delayed_counts: Vec::new(),
+            counts_len: 0,
+            reveal_who: None,
+            reveal_creature: false,
+            exile_until: false,
+            unknown_subtype: None,
+            created_tokens: false,
+            after_tap_choice: false,
+            asked_this_way: false,
+            eot_first: false,
+            choice_names: Vec::new(),
+        };
+        let from = c.pool.ability_count();
+        let def = c.card()?;
+        let to = pool.ability_count();
+        let r = pool.add(def);
+        pool.set_counts_owner(from, to, r);
+        pool.alias(&t.name, r);
+    }
     let token = match derived_token(card) {
         Some(t) => {
             let mut c = Compiler {
@@ -537,6 +591,22 @@ pub fn add_card(
         add_stages(pool, card, &stages[1..], r, by_name)?;
     }
     Ok(r)
+}
+
+/// The abilities of the Aura `card` returns as (`Effect::ReturnAsAura`).
+fn returned_aura_abilities(card: &Card) -> Option<&[Ability]> {
+    card.abilities.iter().find_map(|a| match a {
+        Ability::Triggered { effects, .. } => {
+            effects
+                .iter()
+                .flat_map(|s| &s.effects)
+                .find_map(|e| match e {
+                    Effect::ReturnAsAura { abilities, .. } => Some(abilities.as_slice()),
+                    _ => None,
+                })
+        }
+        _ => None,
+    })
 }
 
 /// Compile a Class's later levels or a solved Case (`stage_cards`) and
@@ -3118,7 +3188,10 @@ impl Compiler<'_> {
                 }));
             }
         }
-        if let Some(x) = &card.except {
+        // (Vizier of Many Faces: the exceptions are the embalmed token's.)
+        if let Some(x) = &card.except
+            && (!x.embalmed || card.kind == Kind::Token)
+        {
             let mut abilities = Vec::new();
             for a in &x.abilities {
                 abilities.push(self.ability(a)?);
@@ -3138,8 +3211,9 @@ impl Compiler<'_> {
                     }),
                 legendary: x.legendary,
                 exactly: x.exactly,
+                loses_others: x.loses_others,
                 own_name: x.own_name,
-                no_mana_cost: false,
+                no_mana_cost: x.embalmed,
                 colors_exactly: x.colors_only,
                 loyalty_x: false,
                 loyalty: x.loyalty,
@@ -3257,6 +3331,10 @@ impl Compiler<'_> {
 
     #[allow(clippy::too_many_lines)] // one line per filter field
     fn filter(&mut self, f: &Filter) -> ObjFilter {
+        if f.status.damaged_by_your_spider {
+            self.pool
+                .note_history(antikythera_core::card::CardPool::HISTORY_SPIDER_DAMAGE);
+        }
         // "artifact, enchantment, or creature with flying": only the
         // creature needs flying.
         if let Some((others, creature)) = f.creature_side() {
@@ -7117,6 +7195,7 @@ impl Compiler<'_> {
             ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
             ChoiceKind::LandOrNonland => CoreChoiceKind::LandOrNonland,
+            ChoiceKind::PlaneswalkerType => CoreChoiceKind::PlaneswalkerType,
             ChoiceKind::CreatureTypeIn(names) => {
                 let mut types = [antikythera_core::card::Subtype::default(); 8];
                 for (t, n) in types.iter_mut().zip(names) {
@@ -11702,6 +11781,16 @@ impl Compiler<'_> {
             Effect::CollectEvidence(n) => out.push(CoreEffect::CollectEvidence(*n)),
             Effect::Forage => out.push(CoreEffect::Forage),
             Effect::BecomeAura => out.push(CoreEffect::BecomeAura),
+            Effect::ReturnAsAura { loses, .. } => {
+                let key = format!("{} (aura)", self.card.name);
+                let Some(template) = self.pool.lookup(&key) else {
+                    return self.err("`return this as Aura` belongs in a trigger of the card");
+                };
+                out.push(CoreEffect::ReturnAsAura {
+                    template,
+                    loses: *loses,
+                });
+            }
             Effect::BecomeLicid { to, pay } => out.push(CoreEffect::BecomeLicid {
                 to: r(*to),
                 pay: pay.clone(),
@@ -19491,6 +19580,13 @@ fn derived_token(card: &Card) -> Option<Card> {
     }
     if pt.is_some() {
         t.pt = pt;
+    }
+    // "except if this creature was embalmed, the token has no mana cost,
+    // it's white, and it's a Zombie in addition to its other types."
+    if let Some(x) = t.except.as_mut().filter(|x| x.embalmed) {
+        x.subtypes = vec!["Zombie".to_string()];
+        x.colors = vec![Color::White];
+        x.colors_only = true;
     }
     // A token in a graveyard ceases to exist (CR 704.5d): the keyword that
     // made it does nothing on it.

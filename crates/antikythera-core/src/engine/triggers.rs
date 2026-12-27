@@ -2734,6 +2734,10 @@ impl GameState {
                         ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
+                            // A Spider this trigger's controller controlled
+                            // as it dealt the damage.
+                            && (!f.status.damaged_by_your_spider
+                                || self.spider_damage.contains(&(w.controller, *old)))
                             // "Whenever a creature dealt damage by equipped
                             // creature this turn dies" (Scythe of the
                             // Wretched): the creature the source is attached

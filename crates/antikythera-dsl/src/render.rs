@@ -7050,6 +7050,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.damaged_by_yours {
         s.push_str(" dealt damage this turn by a source you controlled");
     }
+    if f.status.damaged_by_your_spider {
+        s.push_str(" dealt damage this turn by a Spider you controlled");
+    }
     // "a creature dealt damage by enchanted creature this turn" (Kumano's
     // Blessing).
     if f.status.damaged_by_attached {
@@ -7990,6 +7993,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
             let ns: Vec<String> = (*min..=*max).map(|n| n.to_string()).collect();
             format!("{} at random", or_list(&ns))
         }
+        ChoiceKind::PlaneswalkerType => "a planeswalker type".to_string(),
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "a permanent type".to_string()
@@ -9962,6 +9966,12 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             ));
         }
     }
+    if x.embalmed {
+        parts.push(
+            "if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its other types"
+                .to_string(),
+        );
+    }
     if x.not_legendary {
         parts.push(
             if x.the_token {
@@ -10035,7 +10045,11 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         if let Some((p, t)) = x.pt.filter(|_| !x.pt_apart) {
             words.push(format!("{p}/{t}"));
         }
-        words.extend(x.colors.iter().map(|c| color_name(*c).to_string()));
+        // "a legendary blue and black Zombie" (Olag, Ludevic's Hubris).
+        let colors: Vec<&str> = x.colors.iter().map(|c| color_name(*c)).collect();
+        if !colors.is_empty() {
+            words.push(colors.join(" and "));
+        }
         words.extend(x.subtypes.iter().cloned());
         words.extend(x.types.iter().map(|t| type_noun(*t).to_string()));
         // "a 1/1 white Spirit creature with flying in addition to its
@@ -10158,6 +10172,14 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             let text = ability_text(about, a, &());
             has.push(format!("\"{text}\""));
         }
+    }
+    // "it's a Food artifact with \"...,\" and it loses all other card
+    // types" (Shelob, Child of Ungoliant).
+    if x.loses_others {
+        let what = parts.pop().unwrap_or_default();
+        let with = list(&has);
+        let with = with.trim_end_matches(['.', '"']);
+        return format!("{what} with {with},\" and it loses all other card types");
     }
     if !has.is_empty() {
         // "except the token has \"When this token enters, ...\"" (Mythos
@@ -21658,6 +21680,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(text)
         }
+        // Bronzehide Lion, Old-Growth Troll.
+        Effect::ReturnAsAura { abilities, loses } => {
+            let aura = aura_returned(ctx.card, abilities);
+            let mut quotes: Vec<String> = abilities
+                .iter()
+                .map(|a| {
+                    let text = ability_text(&aura, a, ctx.lookup);
+                    if let Some(host) = text.strip_prefix("Enchant ") {
+                        format!("enchant {host}")
+                    } else {
+                        format!("\"{}\"", text.replace('"', "'"))
+                    }
+                })
+                .collect();
+            if *loses && let Some(last) = quotes.last_mut() {
+                *last = format!("{},\" and it loses all other abilities", last.trim_end_matches(['.', '"']));
+            }
+            Clause::imperative(format!(
+                "return it to the battlefield. It's an Aura enchantment with {}",
+                quotes.join(" and ")
+            ))
+        }
         // Elemental Expressionist.
         Effect::LeavingExilesAnd { to, ability } => {
             let q = quoted(ability, ctx.card, CardType::Creature, ctx.lookup);
@@ -28070,7 +28114,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::RandomNumber { .. } => "the chosen number".to_string(),
-                ChoiceKind::CreatureTypeIn(types) => or_list(types),
+                ChoiceKind::PlaneswalkerType => "a planeswalker type".to_string(),
+        ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
                 ChoiceKind::Player { .. }
                 | ChoiceKind::RandomOpponent
@@ -43118,6 +43163,19 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
     }
 }
 
+/// The Aura `Effect::ReturnAsAura` with `abilities` makes of `card`, with
+/// those abilities only (`compile.rs` compiles it for the engine).
+pub(crate) fn aura_returned(card: &Card, abilities: &[Ability]) -> Card {
+    let mut aura = card.blank();
+    aura.name.clone_from(&card.name);
+    aura.types = vec![CardType::Enchantment];
+    aura.subtypes = vec!["Aura".to_string()];
+    aura.abilities = abilities.to_vec();
+    aura.groups.clone_from(&card.groups);
+    aura.counts.clone_from(&card.counts);
+    aura
+}
+
 fn quoted(a: &Ability, card: &Card, noun: CardType, lookup: &dyn Lookup) -> String {
     quoted_as(a, card, &[noun], lookup)
 }
@@ -50721,10 +50779,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // you get an emblem with ...".
         Ability::AsTransforms(effects) => {
             let mut ctx = Ctx::new(card, lookup, &[]);
+            // "..., it becomes a copy of" (Olag, Ludevic's Hubris).
+            ctx.source_mentioned = true;
             ctx.current = Some(a);
             format!(
                 "As this {} transforms into {}, {}",
-                self_noun(card),
+                // Curse of Leeches: a creature until then.
+                if card.subtypes.iter().any(|s| s == "Aura") {
+                    "permanent".to_string()
+                } else {
+                    self_noun(card)
+                },
                 card.name,
                 lowercase_first(&sentences(effects, &mut ctx))
             )
@@ -52359,6 +52424,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::DamageAsInfect => {
                     "all damage is dealt to you as though its source had infect".to_string()
+                }
+                K::LoyaltyFloor => {
+                    "if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but one of those counters are removed".to_string()
                 }
                 K::LifeFloor { n, .. } => format!(
                     "damage that would reduce your life total to less than {n} reduces it to {n} instead"

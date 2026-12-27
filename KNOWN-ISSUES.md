@@ -525,6 +525,11 @@ touch the most played cards come first.
   which cloaked permanent was which card from the order. A fix would
   shuffle `exiled` in `cloak()` with `self.rng`; no scenario can observe the
   order, so one needs a check of the face-down ids' order.
+- **A nontoken creature another card's effect made a copy of Bronzehide Lion
+  or Old-Growth Troll stays in the graveyard as it dies.** The Aura faces
+  (`CardPool::add_aura_returns`) are built for the two cards and for cards
+  with a copy ability of their own, not for one Cytoshape changed. A Clone
+  that returns as an Aura isn't offered its own "enter as a copy" either.
 - **A Clone that a mutating spell goes over loses its copy effect.** The
   merged permanent becomes the spell's card with the copy effect gone; CR
   730.2c keeps the copy effect on the merged permanent. Unclear against CR

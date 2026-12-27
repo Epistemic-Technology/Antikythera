@@ -1,0 +1,17 @@
+card "Curse of Leeches // Leeching Lurker" {
+  oracle_id 44eb0caa-ba16-49e4-915c-bd5e1ce770e6
+  layout transform
+  cost {2}{B}
+  type Enchantment — Aura Curse
+  enchant player
+  as this transforms: procedure attach this to a player
+  triggered at beginning of enchanted controller's upkeep: they lose 1 life and you gain 1 life
+  daybound
+  face "Leeching Lurker" {
+    type Creature — Leech Horror
+    pt 4/4
+    color black
+    keywords lifelink
+    nightbound
+  }
+}

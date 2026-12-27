@@ -1852,6 +1852,40 @@ impl GameState {
     }
 
     /// `Effect::ReturnTransformed`.
+    /// `Effect::ReturnAsAura`: under the control of the ability's
+    /// controller, who chooses what it enchants as it enters (CR 303.4f);
+    /// with nothing to enchant it stays in its graveyard as it was (CR
+    /// 303.4g).
+    pub(in crate::engine::casting) fn return_as_aura_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        template: crate::card::CardRef,
+    ) {
+        let Some(id) = self
+            .source_now(ctx)
+            .filter(|id| self.objects[*id].zone == Zone::Graveyard)
+        else {
+            return;
+        };
+        let o = &self.objects[id];
+        let Some(face) = self.pool.aura_return(o.card, template) else {
+            return;
+        };
+        let was = o.def;
+        self.objects[id].def = face;
+        self.cbump();
+        let new = self.put_onto_battlefield(id, ctx.controller);
+        if let Some(o) = self.objects.get_mut(id)
+            && o.zone != Zone::Battlefield
+            && o.def == face
+        {
+            o.def = was;
+            self.cbump();
+        } else {
+            ctx.created = Some(new);
+        }
+    }
+
     pub(in crate::engine::casting) fn return_transformed_effect(&mut self, ctx: &mut EffectCtx) {
         // CR 702.167a, 712.14: the card exiled to pay the cost
         // returns with its back face up, under its owner's control.

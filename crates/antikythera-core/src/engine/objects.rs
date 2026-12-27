@@ -5624,6 +5624,19 @@ impl GameState {
                 {
                     self.note_giant_damage(by, source, id);
                 }
+                if let Some(by) = controller
+                    && self
+                        .pool
+                        .history(crate::card::CardPool::HISTORY_SPIDER_DAMAGE)
+                    && !self.spider_damage.contains(&(by, id))
+                    && self.characteristics_or_lki(source).is_some_and(|c| {
+                        self.pool
+                            .subtype_lookup("Spider")
+                            .is_some_and(|t| c.has_subtype(t))
+                    })
+                {
+                    self.spider_damage.push((by, id));
+                }
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat, amount);
@@ -5781,7 +5794,17 @@ impl GameState {
         }
         let life = std::mem::replace(&mut self.life_results, outer).unwrap_or_default();
         self.settle_life(life);
-        for (id, kind, n) in results.removed {
+        for (id, kind, mut n) in results.removed {
+            // Deification: all the damage dealt at once would take them all.
+            if kind == CounterKind::Loyalty
+                && self.player_static_sources > 0
+                && let had = self.objects.get(id).map_or(0, |o| o.counters(kind))
+                && had > 0
+                && n >= had
+                && self.keeps_loyalty(id)
+            {
+                n = had - 1;
+            }
             self.remove_counters(id, kind, n);
         }
         for (p, by, n) in results.poison {

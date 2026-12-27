@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 413
+- A card that waits on two features is listed under each. About 406
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -32,21 +32,21 @@ what to build next.
 |---|---|---|
 | Casting and costs | 20 | 49 |
 | Mana and payment | 7 | 9 |
-| Targets and filters | 18 | 34 |
+| Targets and filters | 17 | 33 |
 | Triggered abilities | 24 | 47 |
-| Replacement and prevention | 12 | 24 |
+| Replacement and prevention | 11 | 23 |
 | Continuous effects and characteristics | 21 | 19 |
-| Copying | 10 | 12 |
-| Zones, digs and searches | 13 | 14 |
-| Combat | 15 | 25 |
+| Copying | 8 | 9 |
+| Zones, digs and searches | 12 | 13 |
+| Combat | 14 | 24 |
 | Counters and tokens | 11 | 24 |
-| Card faces, face-down and merged permanents | 6 | 5 |
+| Card faces, face-down and merged permanents | 5 | 4 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 17 | 50 |
-| Choices and randomness | 6 | 24 |
-| Counts, conditions and one-off effects | 8 | 17 |
-| Wording families and the rest | 17 | 51 |
+| Keyword mechanics | 16 | 49 |
+| Choices and randomness | 5 | 23 |
+| Counts, conditions and one-off effects | 7 | 16 |
+| Wording families and the rest | 16 | 50 |
 
 ## The features with the most cards waiting
 
@@ -252,9 +252,6 @@ what to build next.
   in a count, Biomantic Mastery); each player but the target. Cards:
   Cybernetica Datasmith ("another target player"); Death by Dragons (each
   player but the target).
-- **One-off targets, subjects and choices.** [1] Each card needs its own
-  target, subject or choice shape. Cards: Deification (see "A chosen
-  planeswalker type").
 - **Targeting bans on groups.** [2] A group of objects can't be targeted.
   Cards: Lurker; Autumn Willow.
 - **Changing a target to a given object.** [2] A spell's or ability's target is
@@ -436,12 +433,6 @@ what to build next.
   spell).
 - **Damage that "can't be prevented or dealt instead".** [1] Damage immune to
   both prevention and redirection. Cards: Lava Burst.
-- **A chosen planeswalker type and a loyalty-damage replacement.** [1] Needs a
-  `ChoiceKind` for a planeswalker type as this enters, hexproof given by that
-  type, and a replacement where damage takes loyalty off (`remove_counters(id,
-  Loyalty, amount)` in `engine/objects.rs`): "if it would remove all loyalty
-  counters and you control a creature, all but one instead". Cards:
-  Deification.
 - **"The next time damage would be dealt" from several sources at once.** [1]
   The redirection `next time a source would deal damage` covers one source;
   Oracle covers all the damage of that event (CR 615). Cards: Mirrorwood
@@ -500,7 +491,10 @@ what to build next.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
 - **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
-  that artifact. Cards: Bludgeon Brawl.
+  that artifact. Cards: Bludgeon Brawl (not started: the group is "each
+  noncreature, non-Equipment artifact", which the static itself makes
+  Equipment, so it is judged before the type is added; both the equip cost
+  and the +X/+0 the Equipment gives read the artifact's own mana value).
 - **Giving control of a permanent to an opponent.** Cards: none named.
 - **Other effects lasting "until your next turn".** "Becomes a copy of ...
   until your next turn", cost changes until your next turn, and "can't cast"
@@ -518,16 +512,8 @@ what to build next.
 
 ## Copying
 
-- **Copies and pronouns.** [1] *(wording)* Copy effects and pronoun references
-  whose rendered text differs from Oracle. Cards: Ludevic, Necrogenius //
-  Olag, Ludevic's Hubris.
-- **Copy exceptions beyond the ones the language has.** [3] Including an
-  exception that applies only under a condition. Cards: Shelob, Child of Ungoliant (a Food
-  artifact with a quoted ability that loses its other card types: the
-  exceptions add types but can't replace them); Vizier of Many Faces
-  (conditional, on embalm: the token is itself a copy made by embalm, so the
-  exception has to ask whether that ability made it);
-  Flesh Duplicate (conditional).
+- **Copy exceptions beyond the ones the language has.** [1] Including an
+  exception that applies only under a condition. Cards: Flesh Duplicate (conditional).
 - **A copy whose target is a given object.** [1] The copy is made with its
   target set to a specific object rather than chosen anew. Cards: Exterminator
   Magmarch.
@@ -547,8 +533,6 @@ what to build next.
   chosen; the copy must survive the chosen creature leaving, so it needs a
   snapshot of those values kept with the Aura, applied in layer 1 to
   whatever it enchants).
-- **A copy of an exiled card applied as the permanent transforms.** [1] Cards:
-  Ludevic, Necrogenius // Olag, Ludevic's Hubris.
 - **A copy until turned face down.** [1] A copy effect that ends when the
   permanent is turned face down. Cards: Vesuvan Shapeshifter.
 
@@ -563,7 +547,8 @@ what to build next.
   `GameState::rare` that `triggers.rs` reads as a land enters, and voyage
   counters; X is read from the card in exile before it returns, and nothing
   happens if it has left exile, even to come back; the Omenkeel's lines are
-  untried); Uvilda, Dean of Perfection // Nassari, Dean of Expression
+  untried; not started in the wave of 2026-12-27);
+  Uvilda, Dean of Perfection // Nassari, Dean of Expression
   (Nassari's two lines are in the language; Uvilda's needs an ability kept
   with an exiled card as suspend is, `make_suspended`, but with refine
   counters: removing one at its owner's upkeep, and with the last a permission
@@ -586,15 +571,6 @@ what to build next.
   there and then, mid-resolution; a cast an effect allows now waits in
   `exile_casts.pending` until the resolution ends, too late for a mana source
   the search or the rest of the effect changes).
-- **Returning to the battlefield as an Aura with a granted ability.** [1] The
-  card comes back as an Aura enchantment with enchant and an ability it grants
-  the enchanted permanent. Cards: Old-Growth Troll (a face for the returned
-  card can be derived in `CardPool::add` as a Licid's `aura_face` is, with the
-  types Aura enchantment and the two granted abilities, and `become_def` puts
-  it on; missing are the choice of the Forest as it enters under that face,
-  staying in the graveyard with no Forest, a statement that holds the quoted
-  abilities for the renderer, and the same face for another card that is a
-  copy of the Troll as it dies).
 - **"Exile it instead" into "their graveyard".** [1] *(wording)* Cards: Arcane
   Heist.
 - **Return and search filters by an ability the card has.** "Card with
@@ -629,12 +605,6 @@ what to build next.
   *(wording)* Cards: Rose, Cutthroat Raider; Martok, Hero of the Empire.
 - **Changing what a creature attacks.** [2] Cards: Portal Manipulator;
   Capricopian.
-- **Per-turn damage records.** [1] "Dealt damage by a Spider" (Shelob, Child of
-  Ungoliant); noncombat damage dealt to a permanent this turn is in (`noncombat
-  damaged`). The record is which permanents a Spider dealt damage to this turn
-  and who controlled that Spider then, kept only with such a card in the pool
-  (as `note_freerunning` does for Assassins), and read by a dies trigger.
-  Cards: Shelob, Child of Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
 - **"Tapped and attacking that player" or "attacking" alone.** [2] *(wording)*
@@ -682,7 +652,9 @@ what to build next.
   Forms (a count of kinds among permanents).
 - **Counters on exiled cards and a target's counters as last known.** [1]
   Counters put on a card in exile and counted or checked there later, and
-  reading the counters a target had when it left. Cards: The Animus.
+  reading the counters a target had when it left. Cards: The Animus (memory
+  counters exist, `CounterKind::Memory`; it needs an exile that puts one on
+  the card, and `TargetSpec::ExileCard` with a counter in its filter).
 - **Cards with rad counters.** [4] The counters and their trigger are done;
   these need another form. Cards: The Master, Transcendent; Mariposa Military
   Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
@@ -731,11 +703,6 @@ what to build next.
   trigger ("you may turn this creature face down"). A named choice made as it
   enters or turns face up (`as this enters or turned face up becomes choice`)
   is done. Cards: Vesuvan Shapeshifter.
-- **A card returned to the battlefield as an Aura.** [1] A creature that dies
-  and returns as an Aura with new abilities. Cards: Bronzehide Lion
-  (not tried: a definition of its own for the returned object, as
-  `CardPool::with_text` makes one for changed text, would give it the Aura's
-  type, `enchant creature you control` and abilities).
 - **Seven land cards in hand.** [1] A cost of revealing the hand (a new `part`
   in `card/cost_parts.rs`) and a condition on seven land cards in it. The back
   face needs `Effect::AddManaProduced` once for each other land with the
@@ -848,8 +815,6 @@ what to build next.
   true for" lists shared from one set of objects to another (landwalk and
   protection families exist: `has landwalk`, `has protection`). Cards: Altar
   of the Wretched // Wretched Bonemass.
-- **Keyword designations read as conditions or references.** [1] Whether a
-  creature was embalmed. Cards: Vizier of Many Faces (embalmed).
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
   Sage.
@@ -902,8 +867,6 @@ what to build next.
   4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Library of Lat-Nam; Fatal
   Lore. Shrouded Lore's `Effect::OpponentChoosesGraveyardRepeat` is a one-off
   for its loop.
-- **Choice and name one-offs.** [1] Each needs a choice or naming rule of its
-  own; the backlog names the cards without describing it. Cards: Deification.
 - **A chosen opponent and card name with a draw trigger.** [1] "Choose an
   opponent and a card name" as it enters; the chosen player reveals each card
   they draw, with a trigger on that player drawing the named card. Cards:
@@ -935,9 +898,6 @@ what to build next.
   of the creatures that went to a graveyard, not of those destroyed; "all green
   creatures or all white creatures" chosen as the spell resolves. Cards: Mogg
   Infestation; Reign of Terror (also the choice).
-- **Aura and Equipment attachments.** [1] Attaching, moving and reattaching
-  Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Bronzehide Lion.
 - **Each opponent exiling their greatest-power creature, with damage equal to
   its power.** [1] `each opponent exiles 1 creature with greatest power per
   player` prints "they control" before the comparison, and the damage equal to
@@ -976,9 +936,6 @@ what to build next.
   Ancestral Communion ("your commander"); Jocasta, Automaton Avenger (the
   same); Cultist of the Absolute (difference not recorded); Sanctum of
   Eternity (difference not recorded).
-- **One-off wordings.** [1] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Curse of Leeches //
-  Leeching Lurker.
 - **Two statics, effects or durations in one sentence, or the reverse.** [1]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:

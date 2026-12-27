@@ -1,0 +1,23 @@
+card "Ludevic, Necrogenius // Olag, Ludevic's Hubris" {
+  oracle_id f6f684f6-0c8a-4676-ba4e-d3e064293128
+  layout transform
+  cost {U}{B}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  triggered whenever this enters or attacks: mill 1 card
+  activated {X}{U}{U}{B}{B}, exile X creature cards from graveyard, x can't be 0, sorcery: transform this
+  face "Olag, Ludevic's Hubris" {
+    type Legendary Creature — Zombie
+    pt 4/4
+    color blue black
+    as this transforms: this becomes a copy of 1 creature card exiled with this with exceptions; procedure counters per exiled creature card
+    except {
+      named this
+      pt 4/4
+      pt apart
+      legendary
+      colors blue black
+      subtypes Zombie
+    }
+  }
+}
