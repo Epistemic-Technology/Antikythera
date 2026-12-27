@@ -1,0 +1,6 @@
+card "Finale of Promise" {
+  oracle_id d6fafb50-9531-4fbf-bb1e-ebb4dd39281c
+  cost {X}{R}{R}
+  type Sorcery
+  spell: cast free both up to 1 target instant card with mana value X or less from your graveyard andor up to 1 target sorcery card with mana value X or less from your graveyard exile instead; if x 10 or more, procedure copy each cast this way twice
+}

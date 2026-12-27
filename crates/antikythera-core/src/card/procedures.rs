@@ -719,6 +719,24 @@ procedures! {
     EachMayCounterThenPeace: "each may counter then not attack you" => "each player may put two +1/+1 counters on a creature they control. If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn";
     /// Faramir, Prince of Ithilien, at the chosen player's end step.
     DrawUnlessAttacked: "draw if they didn't attack you" => "you draw a card if they didn't attack you that turn";
+    /// Hand of Vecna: which of the two is chosen as the ability resolves,
+    /// and X is fixed then (its rulings).
+    EquippedOrVecna: "equipped creature or Vecna gets hand size" => "equipped creature or a creature you control named Vecna gets +X/+X until end of turn, where X is the number of cards in your hand";
+    /// The Great Work, chapter III.
+    CastFromAnyGraveyard: "cast instants and sorceries from any graveyard" => "until end of turn, you may cast instant and sorcery spells from any graveyard. If a spell cast this way would be put into a graveyard, exile it instead";
+    /// Karn, Living Legacy.
+    PayThenDig: "pay any mana then look at that many" => "pay any amount of mana. Look at that many cards from the top of your library, then put one of those cards into your hand and the rest on the bottom of your library in a random order";
+    /// Baral and Kari Zev.
+    CastLesserSharingType: "cast lesser spell sharing type from hand" => "you may cast a spell with lesser mana value that shares a card type with it from your hand without paying its mana cost";
+    /// Gix, Yawgmoth Praetor.
+    PlayExiledFree: "play lands and cast exiled free" => "you may play lands and cast spells from among cards exiled this way without paying their mana costs";
+    /// Ziatora's Envoy.
+    PlayTopWithinDamage: "play top card within damage or take it" => "look at the top card of your library. You may play a land from the top of your library or cast a spell with mana value less than or equal to the damage dealt from the top of your library without paying its mana cost. If you don't, put that card into your hand";
+    /// Research.
+    ShuffleInOutside: "shuffle in up to four from outside" => "shuffle up to four cards you own from outside the game into your library";
+    /// Finale of Promise: the spells the resolution has cast, copied once
+    /// they are on the stack.
+    CopyThoseTwice: "copy each cast this way twice" => "copy each of those spells twice. You may choose new targets for the copies";
     /// Endless Whispers, at the next end step.
     TakesThisCard: "puts this card onto battlefield" => "{who} puts this card from its owner's graveyard onto the battlefield under their control";
     /// Detection Tower.

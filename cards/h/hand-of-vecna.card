@@ -1,0 +1,8 @@
+card "Hand of Vecna" {
+  oracle_id 3b7f0dd3-5b4c-4ac0-a43a-ddc62a44663e
+  cost {3}
+  type Legendary Artifact — Equipment
+  triggered at beginning of your combat: procedure equipped creature or Vecna gets hand size
+  equip part pay 1 life per card in hand
+  equip {2}
+}

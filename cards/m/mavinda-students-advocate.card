@@ -1,0 +1,8 @@
+card "Mavinda, Students' Advocate" {
+  oracle_id 1c248187-0be3-4a03-a817-14f68f638ae7
+  cost {2}{W}
+  type Legendary Creature — Bird Advisor
+  pt 2/3
+  keywords flying
+  activated {0}, once each turn: may cast target instant or sorcery card from your graveyard this turn costs {8} more unless own creature exile instead your
+}

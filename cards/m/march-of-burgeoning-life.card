@@ -1,0 +1,7 @@
+card "March of Burgeoning Life" {
+  oracle_id a81fd70c-c2bc-4863-97a0-facde86f024c
+  cost {X}{G}
+  type Instant
+  additional cost may exile any number green cards from hand less {2} each
+  spell: choose target creature with mana value less than X; search creature card with same name as target 1 to battlefield tapped
+}

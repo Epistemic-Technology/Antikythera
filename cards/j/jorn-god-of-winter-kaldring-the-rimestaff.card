@@ -1,0 +1,13 @@
+card "Jorn, God of Winter // Kaldring, the Rimestaff" {
+  oracle_id bd43b485-e42e-4c20-adcb-799b0ce18a59
+  layout modal_dfc
+  cost {2}{G}
+  type Legendary Snow Creature — God
+  pt 3/3
+  triggered whenever this attacks: untap each single snow permanent you control
+  face "Kaldring, the Rimestaff" {
+    cost {1}{U}{B}
+    type Legendary Snow Artifact
+    activated {T}: may play target snow permanent card from your graveyard this turn enters tapped
+  }
+}

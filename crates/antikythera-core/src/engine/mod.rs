@@ -874,6 +874,7 @@ impl GameState {
             next_spell_free: Vec::new(),
             outside_plays: Vec::new(),
             next_uncounterable: 0,
+            artifact_ability_used: 0,
             spell_gains: Vec::new(),
             spell_counters: Vec::new(),
             spell_bloodthirst: Vec::new(),
@@ -2693,8 +2694,10 @@ impl GameState {
                     // (A target that costs life, `targeted_life`, too: none
                     // left is an undone cast, not a refill.)
                     let statics = self.pool.target_cost_changes && self.cost_change_sources > 0;
+                    let rider = !is_ability && self.rider_by_targets(spell);
                     let cost_checked = !is_ability
                         && (self.pool.get(def).target_cost.is_some()
+                            || rider
                             || self.pool.targeted_life
                             || statics);
                     // What is still to be chosen: of a variable group, the
@@ -2706,7 +2709,9 @@ impl GameState {
                     };
                     // (`target_payable` holds for every target of a spell
                     // without a target cost.)
-                    if cost_checked && (self.pool.get(def).target_cost.is_some() || statics) {
+                    if cost_checked
+                        && (self.pool.get(def).target_cost.is_some() || rider || statics)
+                    {
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             self.target_payable(spell, *t, rest, begun)
@@ -5034,7 +5039,10 @@ impl GameState {
         // permission's rider, CR 614.1c).
         let tapped = from == Zone::Exile
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
-            && self.permission_rider(player, id).land_tapped;
+            && self.permission_rider(player, id).land_tapped
+            || matches!(from, Zone::Exile | Zone::Graveyard)
+                && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+                && self.permission_rider(player, id).tapped;
         let new = self.put_onto_battlefield_with(
             id,
             player,
@@ -6236,6 +6244,7 @@ impl GameState {
         let active = self.active_player;
         if let Some(e) = &mut self.exile_casts {
             e.one_of_plays.clear();
+            e.any_graveyard.clear();
             e.playable.retain(|pe| match pe.until {
                 crate::card::PlayUntil::ThisTurn => false,
                 // The turn is counted as the next begins (`own_ends`).
@@ -7089,6 +7098,10 @@ impl GameState {
                 .enumerate()
                 .filter(|(_, n)| **n > 0)
                 .fold(0, |a, (i, _)| a | (1 << i));
+            self.next_spell_less = [0; 4];
+            self.next_spell_free.clear();
+            self.next_uncounterable = 0;
+            self.artifact_ability_used = 0;
             self.spell_gains.clear();
             self.spell_counters.clear();
             self.spell_bloodthirst.clear();
@@ -7125,6 +7138,7 @@ impl GameState {
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
                 e.miracle_granted.clear();
+                e.any_graveyard.clear();
                 if !e.playable.is_empty() {
                     // Those that end with this turn ended in its cleanup
                     // step (`end_turn_permissions`); the rest count it.
@@ -7153,8 +7167,11 @@ impl GameState {
                                 }
                                 true
                             }
+                            // (`RogueTurns`: whatever becomes of its source,
+                            // Robber of the Rich's ruling.)
                             crate::card::PlayUntil::YourNextEndStep
                             | crate::card::PlayUntil::UntilYourNextTurn
+                            | crate::card::PlayUntil::RogueTurns
                             | crate::card::PlayUntil::UntilAnotherExiled => true,
                             // Ends when its source leaves or changes
                             // control (CR 400.7).

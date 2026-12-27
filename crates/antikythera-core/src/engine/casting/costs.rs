@@ -1557,6 +1557,8 @@ impl GameState {
                 };
                 if kind != pass
                     || !class.includes(ab)
+                    || *class == crate::card::AbilityClass::FirstOfArtifact
+                        && self.artifact_ability_used & (1 << p.index().min(7)) != 0
                     || match activator {
                         Some(RulePlayers::You) => p != you,
                         Some(RulePlayers::Opponents) => p == you,

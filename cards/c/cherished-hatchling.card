@@ -1,0 +1,7 @@
+card "Cherished Hatchling" {
+  oracle_id bd7111bc-9b8f-4c4b-b61c-7841a857ce6b
+  cost {1}{G}
+  type Creature — Dinosaur
+  pt 2/1
+  triggered when this dies: you gain ability { spells Dinosaur you cast have flash } until end of turn, and delayed this: whenever you cast Dinosaur spell this turn, it gains ability { triggered when this enters: you may this fights another target creature } indefinitely
+}

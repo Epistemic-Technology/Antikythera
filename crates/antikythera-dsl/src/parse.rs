@@ -5465,6 +5465,15 @@ impl P {
             }
             // "You may pay {0} rather than pay the equip cost of the first
             // equip ability you activate each turn."
+            // `first ability you activate of artifact cost {2} less`: "The
+            // first activated ability of an artifact you activate each turn
+            // costs {2} less to activate."
+            "first"
+                if self.at_words(&["first", "ability", "you", "activate", "of", "artifact"]) =>
+            {
+                self.pos += 2;
+                self.activation_cost(antikythera_core::card::AbilityClass::FirstOfArtifact)
+            }
             "first" if self.at_words(&["first", "equip", "free"]) => {
                 self.pos += 3;
                 let your_turns = self.eat_words(&["during", "your", "turns"]);
@@ -7236,6 +7245,11 @@ impl P {
                 self.pos += 6;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::CasualtyX))
+            }
+            "crew" if self.at_words(&["crew", "by", "loyalty", "counter"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::CrewLoyalty))
             }
             "bushido" | "soulshift" | "afflict" | "toxic" | "crew" | "bloodthirst" | "backup"
             | "saddle" | "poisonous" | "frenzy" | "absorb" | "fabricate" | "renown"
@@ -13605,6 +13619,10 @@ impl P {
             })?;
             (Some(Recipient::ExiledWith(i)), None, None)
         } else if self.at_word("target")
+            // `for each opponent, cast free up to 1 target instant or
+            // sorcery card from that player's graveyard` (Diluvian
+            // Primordial).
+            || (self.at_words(&["up", "to"]) && self.word_at(3).as_deref() == Some("target"))
             || self.at_words(&["exiled", "card"])
             // `cast now that target 1`: "you may cast that card" after
             // "Choose target ... card in your graveyard." (Conduit of
@@ -14232,12 +14250,14 @@ impl P {
         }
         // `unless any player may this deals 4 damage to you`: "unless a
         // player has this creature deal 4 damage to them".
-        if self.at_words(&["unless", "any", "player", "may"]) {
-            self.pos += 4;
+        let have_you = self.at_words(&["unless", "any", "opponent", "may", "have", "you"]);
+        if have_you || self.at_words(&["unless", "any", "player", "may"]) {
+            self.pos += if have_you { 6 } else { 4 };
             let act = self.clause()?;
             return Ok(Effect::UnlessAnyPlayer {
                 act: Box::new(act),
                 effect: Box::new(e),
+                have_you,
             });
         }
         // `unless controller of target 1 may this deals count equal power
@@ -15318,6 +15338,20 @@ impl P {
                 filter = Filter {
                     not_types: std::mem::take(&mut filter.types),
                     not_subtypes,
+                    ..Filter::default()
+                };
+            } else if not.is_some()
+                && filter.subtypes.len() == 1
+                && filter
+                    == (Filter {
+                        subtypes: filter.subtypes.clone(),
+                        ..Filter::default()
+                    })
+            {
+                // `if target 1 isnt Vehicle`: "If it isn't a Vehicle"
+                // (Tezzeret, Betrayer of Flesh).
+                filter = Filter {
+                    not_subtypes: std::mem::take(&mut filter.subtypes),
                     ..Filter::default()
                 };
             } else if not.is_some() {
@@ -16747,7 +16781,10 @@ impl P {
             || self.word_pair_at(2) == ("that", "card")
             // (`cast free up to 2 instant or sorcery spell from graveyard or
             // hand` is `cast_free`'s, Invoke Calamity.)
+            // (`cast free up to 1 target ... card from that player's
+            // graveyard` is too, Diluvian Primordial.)
             || self.word_pair_at(2) == ("up", "to")
+                && self.word_at(5).as_deref() != Some("target")
                 && !(4..12).any(|k| {
                     self.word_at(k).as_deref() == Some("spell")
                         && self.word_at(k + 1).as_deref() == Some("from")
@@ -16797,6 +16834,13 @@ impl P {
         // `cast now target instant card from your graveyard`: paying its
         // costs.
         if self.eat_words(&["cast", "free"]) {
+            if self.eat_word("both") {
+                let first = self.recipient()?;
+                self.expect_word("andor")?;
+                let second = self.recipient()?;
+                self.expect_words(&["exile", "instead"])?;
+                return Ok(Effect::CastBothFree(first, second));
+            }
             return self.cast_free(false);
         }
         if self.eat_words(&["cast", "now"]) {
@@ -22933,6 +22977,9 @@ impl P {
         } else if self.eat_words(&["lore", "turns"]) {
             // "During any turn you put a lore counter on this Saga".
             antikythera_core::card::PlayUntil::LoreCounterTurns
+        } else if self.eat_words(&["rogue", "turns"]) {
+            // "During any turn you attacked with a Rogue".
+            antikythera_core::card::PlayUntil::RogueTurns
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })
@@ -23821,10 +23868,16 @@ impl P {
         if self.eat_word("costs") {
             let n = self.mana_cost()?.mana_value();
             self.expect_word("more")?;
-            rider.more = u8::try_from(n).unwrap_or(u8::MAX);
-            rider.more_opponents = self.eat_word("opponent");
-            rider.each = !rider.more_opponents && self.eat_word("each");
+            let n = u8::try_from(n).unwrap_or(u8::MAX);
+            if self.eat_words(&["unless", "own", "creature"]) {
+                rider.unless_own_creature = n;
+            } else {
+                rider.more = n;
+                rider.more_opponents = self.eat_word("opponent");
+                rider.each = !rider.more_opponents && self.eat_word("each");
+            }
         }
+        rider.tapped = self.eat_words(&["enters", "tapped"]);
         rider.land_tapped = self.eat_words(&["lands", "tapped"]);
         rider.exile = self.eat_words(&["exile", "instead"]);
         if rider.exile {
@@ -27031,6 +27084,8 @@ impl P {
                 self.expect_word("flash")?;
                 if play {
                     self.expect_word("play")?;
+                } else if self.eat_words(&["uncounterable", "with", "counter"]) {
+                    return Ok(Effect::NextSpellSummoned(filter));
                 }
                 Ok(Effect::NextSpellFlash { filter, play })
             }
@@ -28214,6 +28269,9 @@ impl P {
                     Some(crate::ast::CopyCastWording::ThoseCards)
                 } else if self.eat_words(&["that", "card"]) {
                     Some(crate::ast::CopyCastWording::ThatCard)
+                } else if self.at_words(&["them", "may", "cast"]) {
+                    self.pos += 1;
+                    Some(crate::ast::CopyCastWording::Them)
                 } else if self.eat_words(&["the", "exiled", "card"]) {
                     Some(crate::ast::CopyCastWording::TheExiledCard)
                 } else {
@@ -28966,7 +29024,19 @@ impl P {
                     // A group named before the delayed trigger stays one
                     // inside it (`delayed them:`, Random Encounter).
                     self.group_named = was_group || attackers;
+                    // "When this creature dies, ... whenever you cast a
+                    // Dinosaur spell this turn, it gains ..." (Cherished
+                    // Hatchling): "it" is the spell, not the source the
+                    // outer trigger is about.
+                    let was_self = self.self_trigger;
+                    if matches!(
+                        t,
+                        Trigger::CastsSpell { .. } | Trigger::CastsFiltered { .. }
+                    ) {
+                        self.self_trigger = false;
+                    }
                     let e = self.sentences_inline();
+                    self.self_trigger = was_self;
                     self.group_named = was_group;
                     self.delayed_attackers = was_attackers;
                     self.delayed_dies = was_dies;
@@ -35283,6 +35353,15 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 "with" if self.at_words(&["with", "no", "abilities"]) => {
                     f.no_abilities = true;
                     self.pos += 3;
+                }
+                // "with mana value less than X" (Scrap Welder).
+                "with"
+                    if self.at_words(&["with", "mana", "value", "less", "than", "x"])
+                        && f.mana_value.is_none() =>
+                {
+                    self.pos += 6;
+                    f.mana_value = Some((Cmp::LessThan, 0));
+                    f.status.mana_value_x = true;
                 }
                 // "with mana value X": X of the spell.
                 "with"

@@ -1689,6 +1689,15 @@ impl GameState {
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
             self.apply_spell_colors(id, new);
         }
+        // An ability an effect gave the spell ("it gains \"When this creature
+        // enters, ...\"", Cherished Hatchling) is the permanent's from the
+        // moment it enters, so it sees its own entering (CR 400.7a, 603.6a).
+        if to == Zone::Battlefield
+            && old.zone == Zone::Stack
+            && self.spell_grants.iter().any(|g| g.0 == id && g.5.is_some())
+        {
+            self.apply_spell_grants(id, new);
+        }
         if !follow.is_empty() {
             for mut e in follow {
                 e.affected = Affected::Objects(smallvec::smallvec![new]);
@@ -2036,6 +2045,15 @@ impl GameState {
             // It ceases to exist at the next check, also when it never was
             // on the battlefield (Hallowed Moonlight exiles it instead).
             self.sba_touch();
+        }
+        if to == Zone::Graveyard
+            && old.kind == ObjKind::Card
+            && self
+                .exile_casts
+                .as_ref()
+                .is_some_and(|e| !e.any_graveyard.is_empty())
+        {
+            self.note_any_graveyard(new);
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).graveyard_active() {
             if old.zone == Zone::Graveyard {

@@ -1448,6 +1448,31 @@ impl GameState {
                 || self.way_targets_available(&self.offer_basis(p, top, def, AltCast::PayLife)))
     }
 
+    /// Whether `p` attacked with a Rogue this turn (Robber of the Rich).
+    #[cold]
+    pub(super) fn attacked_with_rogue(&self, p: PlayerId, source: ObjId) -> bool {
+        let Some(rogue) = self.pool.subtype_lookup("Rogue") else {
+            return false;
+        };
+        let mut subtypes = crate::card::SubtypeSet::default();
+        subtypes.push(rogue);
+        let attacked = crate::card::StaticCondition::Happened {
+            count: crate::card::TurnCount {
+                filter: Some(Box::new(crate::card::ObjFilter {
+                    subtypes,
+                    ..crate::card::ObjFilter::default()
+                })),
+                ..crate::card::TurnCount::of(
+                    crate::card::TurnEvent::Attacked,
+                    crate::card::TurnWho::You,
+                )
+            },
+            cmp: crate::card::Cmp::AtLeast,
+            n: 1,
+        };
+        self.condition_now(&attacked, p, source)
+    }
+
     /// Whether any permanent gives `p` a static permission to cast spells
     /// from their hand without paying their mana costs
     /// (`AbilityDef::CastFree`), before looking at the cards.

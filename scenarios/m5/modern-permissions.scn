@@ -1,0 +1,449 @@
+# Riders on permissions to cast (`costs {8} more unless own creature`,
+# `enters tapped`, `Rogue turns`), and bounds of "less than X".
+
+scenario "Scrap Welder: returns an artifact card with lesser mana value, hasty" {
+  battlefield A: "Scrap Welder", "Icy Manipulator"
+  graveyard A: "Bottle Gnomes", "Ornithopter"
+  turn 1 A: activate "Scrap Welder" sacrificing "Icy Manipulator" targeting "Bottle Gnomes"
+  turn 1 A: attack "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert has "Bottle Gnomes" haste
+}
+
+scenario "Scrap Welder: equal mana value isn't less" {
+  battlefield A: "Scrap Welder", "Bottle Gnomes"
+  graveyard A: "Palladium Myr", "Ornithopter"
+  illegal turn 1 A: activate "Scrap Welder" sacrificing "Bottle Gnomes" targeting "Palladium Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Palladium Myr"
+}
+
+scenario "March of Burgeoning Life: finds a creature of the same name, tapped" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "March of Burgeoning Life"
+  library A: "Island", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "March of Burgeoning Life" x 3 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped newest A "Grizzly Bears"
+  assert library A lacks "Grizzly Bears"
+}
+
+scenario "March of Burgeoning Life: the target's mana value must be less than X" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "March of Burgeoning Life"
+  illegal turn 1 A: cast "March of Burgeoning Life" x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "March of Burgeoning Life"
+}
+
+scenario "Bloodthirsty Adversary: {2}{R} twice: two counters, two copies cast" {
+  battlefield A: 8 "Mountain"
+  hand A: "Bloodthirsty Adversary"
+  graveyard A: "Volcanic Hammer", "Lava Spike", "Fireball"
+  turn 1 A: cast "Bloodthirsty Adversary"
+  answer A: "2"
+  target A: "Volcanic Hammer"
+  target A: "Lava Spike"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert counters "Bloodthirsty Adversary" +1/+1 2
+  assert life B 14
+  assert exile A contains "Volcanic Hammer"
+  assert exile A contains "Lava Spike"
+}
+
+scenario "Mavinda: {8} more unless the spell targets a creature you control" {
+  battlefield A: "Mavinda, Students' Advocate", "Forest"
+  graveyard A: "Giant Growth"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Mavinda, Students' Advocate" targeting "Giant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" from graveyard targeting "Mavinda, Students' Advocate"
+  run_to turn 1 postcombat_main
+  assert pt "Mavinda, Students' Advocate" 5 6
+  assert exile A contains "Giant Growth"
+}
+
+scenario "Mavinda: an opponent's creature as the target costs {8} more" {
+  battlefield A: "Mavinda, Students' Advocate", "Forest"
+  graveyard A: "Giant Growth"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Mavinda, Students' Advocate" targeting "Giant Growth"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Giant Growth" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Mavinda: with {8} more, a spell with no such target can be cast" {
+  battlefield A: "Mavinda, Students' Advocate", 10 "Mountain"
+  graveyard A: "Volcanic Hammer"
+  turn 1 A: activate "Mavinda, Students' Advocate" targeting "Volcanic Hammer"
+  turn 1 A: wait
+  turn 1 A: cast "Volcanic Hammer" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 10
+}
+
+scenario "Jorn: attacking untaps each snow permanent you control, Jorn too" {
+  battlefield A: "Jorn, God of Winter", "Snow-Covered Forest" tapped, "Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jorn, God of Winter"
+  run_to turn 1 postcombat_main
+  assert untapped "Jorn, God of Winter"
+  assert untapped "Snow-Covered Forest"
+  assert tapped "Forest"
+}
+
+scenario "Kaldring: a snow land played from the graveyard enters tapped" {
+  battlefield A: "Kaldring, the Rimestaff"
+  graveyard A: "Snow-Covered Forest", "Forest"
+  turn 1 A: activate "Kaldring, the Rimestaff" targeting "Snow-Covered Forest"
+  turn 1 A: wait
+  turn 1 A: play "Snow-Covered Forest"
+  run_to turn 1 postcombat_main
+  assert tapped "Snow-Covered Forest"
+}
+
+scenario "Kaldring: a snow creature cast that way enters tapped" {
+  battlefield A: "Kaldring, the Rimestaff", 3 "Forest"
+  graveyard A: "Boreal Druid"
+  turn 1 A: activate "Kaldring, the Rimestaff" targeting "Boreal Druid"
+  turn 1 A: wait
+  turn 1 A: cast "Boreal Druid" from graveyard
+  run_to turn 1 postcombat_main
+  assert tapped "Boreal Druid"
+}
+
+scenario "Robber of the Rich: the card is cast this turn, with mana of any color" {
+  battlefield A: "Robber of the Rich", "Mountain"
+  hand B: "Island"
+  library B: "Giant Growth", "Forest"
+  turn 1 A: attack "Robber of the Rich"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Giant Growth" from exile targeting "Robber of the Rich"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Robber of the Rich: on a later turn only after attacking with a Rogue" {
+  battlefield A: "Robber of the Rich", "Mountain", "Grizzly Bears"
+  hand B: "Island"
+  library B: "Giant Growth", 10 "Forest"
+  turn 1 A: attack "Robber of the Rich"
+  illegal turn 3 A: cast "Giant Growth" from exile targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 postcombat_main A: cast "Giant Growth" from exile targeting "Grizzly Bears"
+  turn 5 A: attack "Robber of the Rich"
+  turn 5 postcombat_main A: cast "Giant Growth" from exile targeting "Grizzly Bears"
+  run_to turn 5 end
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "Robber of the Rich: nothing without more cards in the defender's hand" {
+  battlefield A: "Robber of the Rich"
+  hand A: "Island"
+  hand B: "Island"
+  library B: "Giant Growth", "Forest"
+  turn 1 A: attack "Robber of the Rich"
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+}
+
+# "applies to the next creature card you cast that turn" (its ruling).
+scenario "Savage Summoning: the next creature spell has flash and enters with a counter" {
+  battlefield A: 3 "Forest"
+  hand A: "Savage Summoning", "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Savage Summoning"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Savage Summoning: it can't be countered" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Savage Summoning", "Grizzly Bears"
+  hand B: "Counterspell"
+  turn 1 A: cast "Savage Summoning"
+  turn 1 B: cast "Counterspell" targeting "Savage Summoning"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Counterspell"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Savage Summoning: the creature spell can't be countered" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Savage Summoning", "Grizzly Bears"
+  hand B: "Counterspell"
+  turn 1 A: cast "Savage Summoning"
+  turn 1 begin_combat A: cast "Grizzly Bears"
+  turn 1 begin_combat B: cast "Counterspell" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Counterspell"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Savage Summoning: two of them, two counters; only the next creature" {
+  battlefield A: 6 "Forest"
+  hand A: 2 "Savage Summoning", "Grizzly Bears", "Runeclaw Bear"
+  turn 1 A: cast "Savage Summoning"
+  turn 1 A: cast "Savage Summoning"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Runeclaw Bear" 2 2
+}
+
+# Tezzeret's reduction: the first activated ability of an artifact each
+# turn, a mana ability too (its rulings).
+scenario "Tezzeret: the first artifact ability costs {2} less, the second doesn't" {
+  battlefield A: "Tezzeret, Betrayer of Flesh", "Rod of Ruin", "Jayemdae Tome", 5 "Mountain"
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Jayemdae Tome"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped_count "Mountain" 5
+}
+
+scenario "Tezzeret: an artifact's mana ability earlier in the turn uses it up" {
+  battlefield A: "Tezzeret, Betrayer of Flesh", "Rod of Ruin", "Fellwar Stone", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  turn 1 upkeep A: activate "Fellwar Stone"
+  illegal turn 1 A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Tezzeret: +1 keeps a discarded artifact card's worth" {
+  battlefield A: "Tezzeret, Betrayer of Flesh"
+  hand A: "Rod of Ruin", "Island"
+  library A: 3 "Forest"
+  turn 1 A: activate "Tezzeret, Betrayer of Flesh" ability 1
+  turn 1 precombat_main A: discard "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Tezzeret: -2 makes a non-Vehicle artifact 4/4, a Vehicle its own size" {
+  battlefield A: "Tezzeret, Betrayer of Flesh" with 8 loyalty, "Rod of Ruin", "Smuggler's Copter"
+  turn 1 A: activate "Tezzeret, Betrayer of Flesh" ability 2 targeting "Rod of Ruin"
+  turn 3 A: activate "Tezzeret, Betrayer of Flesh" ability 2 targeting "Smuggler's Copter"
+  run_to turn 3 postcombat_main
+  assert pt "Rod of Ruin" 4 4
+  assert is "Rod of Ruin" creature
+  assert is "Rod of Ruin" artifact
+  assert pt "Smuggler's Copter" 3 3
+  assert is "Smuggler's Copter" creature
+}
+
+scenario "Tezzeret: the emblem draws as an artifact becomes tapped" {
+  battlefield A: "Tezzeret, Betrayer of Flesh" with 6 loyalty, "Rod of Ruin", 3 "Mountain"
+  turn 1 A: activate "Tezzeret, Betrayer of Flesh" ability 3
+  turn 1 A: wait
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "Karn: +1 makes a tapped Powerstone" {
+  battlefield A: "Karn, Living Legacy"
+  turn 1 A: activate "Karn, Living Legacy" ability 1
+  run_to turn 1 postcombat_main
+  assert tapped "Powerstone"
+}
+
+scenario "Karn: -1 looks at as many cards as the mana paid, and takes one" {
+  battlefield A: "Karn, Living Legacy", 3 "Mountain"
+  library A: "Island", "Shock", "Forest", "Hill Giant"
+  turn 1 A: activate "Karn, Living Legacy" ability 2
+  answer A: x 3
+  turn 1 precombat_main A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert library A count 3
+  assert library A contains "Hill Giant"
+  assert tapped_count "Mountain" 3
+}
+
+scenario "Karn: -1 with nothing paid looks at nothing" {
+  battlefield A: "Karn, Living Legacy", 3 "Mountain"
+  library A: "Island", "Shock"
+  turn 1 A: activate "Karn, Living Legacy" ability 2
+  answer A: x 0
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+}
+
+# The emblem's activated ability works from the command zone (CR 114.4);
+# an artifact creature that just came pays it (its ruling).
+scenario "Karn: the emblem taps an untapped artifact for 1 damage" {
+  battlefield A: "Karn, Living Legacy" with 7 loyalty, "Rod of Ruin", 1 "Mountain"
+  hand A: "Ornithopter"
+  turn 1 A: activate "Karn, Living Legacy" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Living Legacy emblem" sacrificing "Rod of Ruin" targeting player B
+  turn 1 A: activate "Karn, Living Legacy emblem" sacrificing "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Rod of Ruin"
+  assert tapped "Ornithopter"
+}
+
+scenario "Monk Class: only the second spell each turn costs {1} less" {
+  battlefield A: "Monk Class", 5 "Forest"
+  hand A: 3 "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Grizzly Bears"
+  assert tapped_count "Forest" 5
+}
+
+scenario "Monk Class: level 2 returns a nonland permanent" {
+  battlefield A: "Monk Class", "Plains", "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Monk Class"
+  turn 1 A: trigger "Monk Class" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Monk Class: at level 3 the exiled card is cast only after another spell" {
+  battlefield A: "Monk Class", 2 "Plains", 2 "Island", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Ornithopter"
+  library A: "Grizzly Bears", 8 "Mountain"
+  library B: 8 "Mountain"
+  turn 1 A: activate "Monk Class"
+  turn 1 A: trigger "Monk Class" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Monk Class"
+  illegal turn 3 upkeep A: cast "Grizzly Bears" from exile
+  turn 3 A: check cannot_cast "Grizzly Bears"
+  turn 3 A: cast "Ornithopter"
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears" from exile
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Forest" 1
+}
+
+scenario "Cherished Hatchling: it dies, and a Dinosaur is cast at instant speed and may fight" {
+  battlefield A: "Cherished Hatchling", 6 "Forest"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Colossal Dreadmaw"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 upkeep B: cast "Shock" targeting "Cherished Hatchling"
+  turn 2 upkeep A: cast "Colossal Dreadmaw"
+  turn 2 upkeep A: trigger "Colossal Dreadmaw" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Colossal Dreadmaw"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Cherished Hatchling: only Dinosaur spells, and only that turn" {
+  battlefield A: "Cherished Hatchling", 6 "Forest"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Colossal Dreadmaw", "Grizzly Bears"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 upkeep B: cast "Shock" targeting "Cherished Hatchling"
+  turn 2 draw A: check cannot_cast "Grizzly Bears"
+  turn 3 upkeep A: check cannot_cast "Colossal Dreadmaw"
+  turn 3 A: cast "Colossal Dreadmaw"
+  run_to turn 3 postcombat_main
+  # Cast on a later turn, it has no fight.
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Urabrask: each instant or sorcery deals 1 and adds {R}; three turn it over" {
+  battlefield A: "Urabrask", 2 "Mountain"
+  hand A: 3 "Lava Spike"
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Urabrask"
+  run_to turn 1 postcombat_main
+  # 3 times 3 and 1, then chapter I's 3.
+  assert life B 5
+  assert battlefield A contains "The Great Work"
+}
+
+scenario "Urabrask: two spells aren't enough" {
+  battlefield A: "Urabrask", 2 "Mountain"
+  hand A: 2 "Lava Spike"
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: activate "Urabrask"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urabrask"
+}
+
+scenario "The Great Work: chapter I hits the opponent and their creatures" {
+  battlefield A: "The Great Work"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+}
+
+# Cards put into a graveyard later in the turn too: the permission is over
+# the graveyards, not the cards in them (CR 611.2c is about objects changed).
+scenario "The Great Work: chapter III casts from any graveyard, then exile" {
+  battlefield A: "The Great Work" with 2 lore, 4 "Mountain"
+  graveyard B: "Lava Spike"
+  hand A: "Shock"
+  start turn 1 A
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Lava Spike"
+  assert exile A contains "Shock"
+  assert battlefield A contains "Urabrask"
+  # 3 + 2 + 2, and Urabrask's 1 for each of the three spells.
+  assert life B 10
+}
+
+scenario "The Great Work: only until end of turn" {
+  battlefield A: "The Great Work" with 2 lore, 4 "Mountain"
+  graveyard A: "Lava Spike", "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  illegal turn 3 A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Lava Spike"
+}

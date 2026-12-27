@@ -1,0 +1,7 @@
+card "Hankyu" {
+  oracle_id 940909b2-f59e-4f87-a119-675efd60a5bc
+  cost {1}
+  type Artifact — Equipment
+  static equipped: has ability { activated {T}: put 1 aim counter on granter }, has ability { activated {T}, part remove all aim counters from granter: deal count equal aim counters removed this way damage to any target }
+  equip {4}
+}

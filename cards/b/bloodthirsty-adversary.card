@@ -1,0 +1,8 @@
+card "Bloodthirsty Adversary" {
+  oracle_id 3b943c3e-1f18-4997-b6d0-28ef75aed88e
+  cost {1}{R}
+  type Creature — Vampire
+  pt 2/2
+  keywords haste
+  triggered when this enters: you may pay {2}{R} any times; when you do, put that much +1/+1 counters on this creature, then exile up to that much target andor instant or sorcery card with mana value 3 or less from your graveyard and copy them may cast any number free
+}

@@ -22,7 +22,7 @@ fn generic(n: u32) -> crate::mana::ManaRequirement {
 
 impl GameState {
     /// "`p` may pay any amount of mana": the amount paid, 0 for none.
-    fn pay_any_amount(&mut self, p: PlayerId, source: ObjId) -> u32 {
+    pub(super) fn pay_any_amount(&mut self, p: PlayerId, source: ObjId) -> u32 {
         let max = (1u32..=99)
             .take_while(|&n| self.can_pay(p, &generic(n)))
             .last()

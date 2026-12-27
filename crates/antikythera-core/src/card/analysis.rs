@@ -808,7 +808,8 @@ impl AbilityDef {
 
     /// "Sacrifice [the granting Equipment]:" as its cost.
     fn sacrifices_granter(&self) -> bool {
-        matches!(self, AbilityDef::Activated(a) if a.cost.sacrifice == Some(SacCost::Granter))
+        matches!(self, AbilityDef::Activated(a) if a.cost.sacrifice == Some(SacCost::Granter)
+                || matches!(a.cost.part, Some((crate::card::CostPart::AimCounters, _))))
     }
 }
 

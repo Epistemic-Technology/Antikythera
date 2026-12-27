@@ -1,0 +1,6 @@
+card "Ion Storm" {
+  oracle_id 448e0cf2-c97c-4dc0-96ef-91f1eb75d97c
+  cost {2}{R}
+  type Enchantment
+  activated {1}{R}, part plus one or charge counter from permanent: this deals 2 damage to any target
+}

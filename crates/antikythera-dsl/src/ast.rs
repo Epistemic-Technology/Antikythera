@@ -85,6 +85,13 @@ pub struct Rider {
     /// put it on the bottom of its owner's library instead" (Quintorius,
     /// Loremaster; `CastRider::bottom`).
     pub bottom: bool,
+    /// `enters tapped`: ". If you do, it enters tapped"
+    /// (`CastRider::tapped`).
+    pub tapped: bool,
+    /// `costs {8} more unless own creature`: ". If that spell doesn't
+    /// target a creature you control, it costs {8} more to cast this way"
+    /// (`CastRider::unless_own_creature`).
+    pub unless_own_creature: u8,
 }
 
 /// How a `Rider` words its spending.
@@ -1843,6 +1850,9 @@ pub enum CopyCastWording {
     /// (Saruman of Many Colors: the card the effect before exiled, not one
     /// the source exiled earlier); the recipient is `Those::Exiled`.
     TheExiledCard,
+    /// `copy them`: "... and copy them. You may cast ..." (Bloodthirsty
+    /// Adversary); the recipient is `Those::Exiled`.
+    Them,
     /// `create copy of this may cast`: "Create a copy of this card. You
     /// may cast the copy." (Q, Stacking the Deck's granted ability).
     Create,
@@ -4277,6 +4287,10 @@ pub enum Mechanic {
     /// `crew 1, once`: "Crew 1. Activate only once each turn." (Luxurious
     /// Locomotive).
     CrewOnce(u32),
+    /// "You may remove a loyalty counter from a planeswalker you control
+    /// rather than pay Heart of Kiran's crew cost." (CR 118.9): the crew
+    /// ability once more, for the other cost.
+    CrewLoyalty,
     /// CR 702.74: an alternative cost; sacrificed as it enters if evoked.
     Evoke(ManaCost),
     /// CR 702.35: cast for this cost as it's discarded.
@@ -7991,6 +8005,11 @@ pub enum Effect {
     /// `next spell can't be countered`: "the next spell you cast this turn
     /// can't be countered".
     NextSpellUncounterable,
+    /// `next creature spell flash uncounterable with counter`: "The next
+    /// creature spell you cast this turn can be cast as though it had
+    /// flash. That spell can't be countered. That creature enters with an
+    /// additional +1/+1 counter on it." (Savage Summoning).
+    NextSpellSummoned(Filter),
     /// `that spell gains bloodthirst 3`: "it gains bloodthirst 3"
     /// (Bloodlord of Vaasgoth, CR 702.54), the cast trigger's spell.
     SpellBloodthirst(u32),
@@ -8587,6 +8606,13 @@ pub enum Effect {
         /// `owned` is `more.owned`).
         among: bool,
     },
+    /// `cast free both up to 1 target instant card ... andor up to 1 target
+    /// sorcery card ... exile instead`: "You may cast up to one target
+    /// instant card and/or up to one target sorcery card from your graveyard
+    /// each with mana value X or less without paying their mana costs. If a
+    /// spell cast this way would be put into your graveyard, exile it
+    /// instead." (Finale of Promise): each offered in turn.
+    CastBothFree(Recipient, Recipient),
     /// `it is now enchantment`: "It's an enchantment." (the Enduring
     /// cycle's returned permanent; "They're an artifact." with `pronoun
     /// they`): its card types become these, indefinitely (layer 4), so it
@@ -9554,6 +9580,10 @@ pub enum Effect {
     UnlessAnyPlayer {
         act: Box<Effect>,
         effect: Box<Effect>,
+        /// `<clause> unless any opponent may have you draw 1 card`:
+        /// "... unless any opponent has you draw a card" (Development):
+        /// the opponent decides, the controller acts.
+        have_you: bool,
     },
     /// `destroy target permanent unless controller of target 1 may this
     /// deals count equal power damage to you`: "... unless its controller

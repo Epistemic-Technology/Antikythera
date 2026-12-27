@@ -213,6 +213,8 @@ impl GameState {
                 waterbend: a.waterbend && b.waterbend,
                 your_turn: a.your_turn && b.your_turn,
                 free_equipment: a.free_equipment || b.free_equipment,
+                tapped: a.tapped && b.tapped,
+                unless_own_creature: a.unless_own_creature.min(b.unless_own_creature),
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -433,8 +435,8 @@ impl GameState {
         let def = b.def;
         let mut req = self.base_cost(b);
         // "A spell cast this way costs {2} more to cast."
-        if b.rider.more > 0 {
-            req.generic += u32::from(b.rider.more);
+        if b.rider.more > 0 || b.rider.unless_own_creature > 0 {
+            req.generic += self.rider_more(b);
         }
         // What a plain cast from the hand doesn't have, out of line.
         if b.x > 0
@@ -725,6 +727,26 @@ impl GameState {
     /// either may be the one).
     fn own_target_cost(&self, b: &CostBasis, tc: &(i32, crate::card::ObjFilter)) -> bool {
         self.target_times(b, tc.0, 1, |t| self.target_fits(&tc.1, t, b.p, b.id)) > 0
+    }
+
+    /// What the permission `b`'s spell is cast by adds to its cost: "A spell
+    /// cast this way costs {2} more to cast."; "If that spell doesn't target a creature you control, it costs {8}
+    /// more to cast this way." (Mavinda): less than nothing asks
+    /// `target_times` whether an open target could be one.
+    #[cold]
+    #[inline(never)]
+    fn rider_more(&self, b: &CostBasis) -> u32 {
+        let own = |t| {
+            matches!(t, crate::state::Target::Object(id)
+                if self.objects.get(id).is_some_and(|o| {
+                    o.zone == crate::state::Zone::Battlefield && o.controller == b.p
+                }) && self.is_creature_on_battlefield(id))
+        };
+        let mut more = u32::from(b.rider.more);
+        if b.rider.unless_own_creature > 0 && self.target_times(b, -1, 1, own) == 0 {
+            more += u32::from(b.rider.unless_own_creature);
+        }
+        more
     }
 
     /// How many of the targets `b.targets` names `fits` holds for, each
