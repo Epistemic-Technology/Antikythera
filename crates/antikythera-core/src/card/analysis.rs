@@ -1908,45 +1908,7 @@ impl CardPool {
         let pick_cost = def.picks_many_cost()
             // Retrace's or jump-start's discard beside another cost.
             || ((def.retrace || def.jump_start) && other_casts)
-            || def.abilities.iter().any(|a| {
-                // A mana ability's graveyard exile is asked as payment
-                // activates it, during any action that pays.
-                matches!(a, AbilityDef::Activated(ab)
-                    if ab.cost.exile_cards.is_some() && ab.is_mana_ability())
-                    ||
-                matches!(a, AbilityDef::CostChange(cc)
-                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)
-                        // "Spells you cast have an alternative cost:
-                        // collect evidence 10." (Conspiracy Unraveler); and
-                        // any such cost beside the discard of retrace or
-                        // jump-start, asked as it is paid.
-                        || g.alt.is_some()))
-                    // "Each nonland card in your graveyard has escape."
-                    // (Underworld Breach): escape's other cards are asked
-                    // as a spell is paid for.
-                    || matches!(a, AbilityDef::CardGrant(g)
-                        // The cost of retrace, jump-start, or beam me up
-                        // beside the card's own (CR 118.9d) is asked too.
-                        if matches!(&g.grant, GrantedWay::Escape(_)
-                                | GrantedWay::Retrace
-                                | GrantedWay::JumpStart
-                                | GrantedWay::BeamMeUp)
-                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.sacrifice || r.exile_others > 0))
-                    // "You may cast that card by discarding a card": the
-                    // discard beside its own costs, once they are chosen
-                    // (The Infamous Cruelclaw).
-                    || matches!(a, AbilityDef::Triggered(t)
-                        if t.effects.iter().any(|e| matches!(e, Effect::CastAmong {
-                            cost: crate::card::AmongCost::Discard,
-                            ..
-                        })))
-                    // "you may cast creature spells from your graveyard by
-                    // foraging" (Osteomancer Adept): the forage is asked
-                    // as such a spell is paid for.
-                    || matches!(a, AbilityDef::Activated(ab)
-                        if ab.effects.iter().any(|e| matches!(e,
-                            Effect::GraveCastTurn { rider, .. } if rider.forage)))
-            });
+            || def.abilities.iter().any(AbilityDef::lends_picked_cost);
         let targeted_life = def
             .abilities
             .iter()
@@ -2363,5 +2325,49 @@ impl CardPool {
             }
         }
         out
+    }
+}
+
+impl AbilityDef {
+    /// For `CardDef::pick_cost`: whether this ability has the player pick
+    /// what pays for a spell other than its own card, or as mana is paid.
+    pub(crate) fn lends_picked_cost(&self) -> bool {
+        // A mana ability's graveyard exile is asked as payment
+        // activates it, during any action that pays.
+        matches!(self, AbilityDef::Activated(ab)
+                    if ab.cost.exile_cards.is_some() && ab.is_mana_ability())
+                    ||
+                matches!(self, AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)
+                        // "Spells you cast have an alternative cost:
+                        // collect evidence 10." (Conspiracy Unraveler); and
+                        // any such cost beside the discard of retrace or
+                        // jump-start, asked as it is paid.
+                        || g.alt.is_some()))
+                    // "Each nonland card in your graveyard has escape."
+                    // (Underworld Breach): escape's other cards are asked
+                    // as a spell is paid for.
+                    || matches!(self, AbilityDef::CardGrant(g)
+                        // The cost of retrace, jump-start, or beam me up
+                        // beside the card's own (CR 118.9d) is asked too.
+                        if matches!(&g.grant, GrantedWay::Escape(_)
+                                | GrantedWay::Retrace
+                                | GrantedWay::JumpStart
+                                | GrantedWay::BeamMeUp)
+                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.sacrifice || r.exile_others > 0))
+                    // "You may cast that card by discarding a card": the
+                    // discard beside its own costs, once they are chosen
+                    // (The Infamous Cruelclaw).
+                    || matches!(self, AbilityDef::Triggered(t)
+                        if t.effects.iter().any(|e| matches!(e, Effect::CastAmong {
+                            cost: crate::card::AmongCost::Discard,
+                            ..
+                        })))
+                    // "you may cast creature spells from your graveyard by
+                    // foraging" (Osteomancer Adept): the forage is asked
+                    // as such a spell is paid for.
+                    || matches!(self, AbilityDef::Activated(ab)
+                        if ab.effects.iter().any(|e| matches!(e,
+                            Effect::GraveCastTurn { rider, .. } if rider.forage)))
     }
 }

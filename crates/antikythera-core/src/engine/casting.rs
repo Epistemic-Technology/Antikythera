@@ -6298,17 +6298,7 @@ impl GameState {
             };
             return self.behold_candidates(p, &filled, this);
         }
-        let mut board: SmallVec<[ObjId; 4]> = self
-            .permanents_of(p)
-            .filter(|s| {
-                !b.hand
-                    && *s != this
-                    && self.characteristics(*s).is_some_and(|c| {
-                        b.filter
-                            .matches(*s, self.objects[*s].controller, &c, Some(this), Some(p))
-                    })
-            })
-            .collect();
+        let mut board: SmallVec<[ObjId; 4]> = self.beheld_permanents(p, b, this).collect();
         // "a warped creature card you own in exile": the cards warp's
         // delayed trigger exiled, still castable later (CR 702.185a).
         let warped: SmallVec<[ObjId; 4]> = if b.warped {
@@ -6327,13 +6317,7 @@ impl GameState {
         } else {
             SmallVec::new()
         };
-        let hand = self.player(p).hand.iter().copied().filter(|h| {
-            !b.warped
-                && *h != this
-                && self
-                    .characteristics(*h)
-                    .is_some_and(|c| b.filter.matches_characteristics(&c))
-        });
+        let hand = self.beheld_in_hand(p, b, this);
         if b.warped {
             board.extend(warped);
             return board;
@@ -6346,6 +6330,57 @@ impl GameState {
             board.extend(hand);
             board
         }
+    }
+
+    /// `behold_candidates` on the battlefield.
+    fn beheld_permanents<'a>(
+        &'a self,
+        p: PlayerId,
+        b: &'a crate::card::Behold,
+        this: ObjId,
+    ) -> impl Iterator<Item = ObjId> + 'a {
+        self.permanents_of(p).filter(move |s| {
+            !b.hand
+                && *s != this
+                && self.characteristics(*s).is_some_and(|c| {
+                    b.filter
+                        .matches(*s, self.objects[*s].controller, &c, Some(this), Some(p))
+                })
+        })
+    }
+
+    /// `behold_candidates` in the hand.
+    fn beheld_in_hand<'a>(
+        &'a self,
+        p: PlayerId,
+        b: &'a crate::card::Behold,
+        this: ObjId,
+    ) -> impl Iterator<Item = ObjId> + 'a {
+        self.player(p).hand.iter().copied().filter(move |h| {
+            !b.warped
+                && *h != this
+                && self
+                    .characteristics(*h)
+                    .is_some_and(|c| b.filter.matches_characteristics(&c))
+        })
+    }
+
+    /// Whether there are as many `behold_candidates` as `b` asks for:
+    /// looked for only until there are.
+    pub(super) fn enough_to_behold(
+        &self,
+        p: PlayerId,
+        b: &crate::card::Behold,
+        this: ObjId,
+    ) -> bool {
+        let n = b.n as usize;
+        if b.filter.chosen || b.warped {
+            return self.behold_candidates(p, b, this).len() >= n;
+        }
+        let all = self
+            .beheld_in_hand(p, b, this)
+            .chain(self.beheld_permanents(p, b, this));
+        all.take(n).count() >= n
     }
 
     /// The creature types `p` could choose for a behold of a chosen type
@@ -13660,7 +13695,16 @@ impl GameState {
                     skip.sort_unstable();
                     let mut skip = skip.into_iter().peekable();
                     let pool = self.pool.nameable();
-                    let mut options: Vec<Choice> = Vec::with_capacity(known.len() + pool.len());
+                    // With the answer known (the action is replayed), the
+                    // list is needed only as far as that; two options, so
+                    // that it was a question.
+                    let enough = self
+                        .mid
+                        .answers
+                        .get(self.mid.next)
+                        .map_or(usize::MAX, |a| *a as usize + 2);
+                    let enough = enough.min(known.len() + pool.len());
+                    let mut options: Vec<Choice> = Vec::with_capacity(enough.max(known.len()));
                     options.extend(known.iter().map(|(_, _, def)| Choice::Discard {
                         card: ObjId::default(),
                         def: *def,
@@ -13668,6 +13712,9 @@ impl GameState {
                     // Ranks count from 1.
                     let mut last = 0;
                     for c in pool {
+                        if options.len() >= enough {
+                            break;
+                        }
                         while skip.next_if(|r| *r < c.rank).is_some() {}
                         if c.rank == last
                             || skip.peek() == Some(&c.rank)

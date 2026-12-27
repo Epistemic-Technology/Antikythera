@@ -1103,7 +1103,7 @@ impl GameState {
             return false;
         }
         if let Some(b) = &add.behold
-            && self.behold_candidates(p, b, spell).len() < b.n as usize
+            && !self.enough_to_behold(p, b, spell)
         {
             return false;
         }
