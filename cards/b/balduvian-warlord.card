@@ -1,0 +1,7 @@
+card "Balduvian Warlord" {
+  oracle_id f73d1525-ab0b-4772-9dfa-66e1c84c3ea4
+  cost {3}{R}
+  type Creature — Human Barbarian
+  pt 3/2
+  activated {T}, during declare blockers: target blocking creature procedure blocks another instead
+}

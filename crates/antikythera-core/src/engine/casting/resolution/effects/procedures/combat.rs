@@ -230,6 +230,7 @@ impl GameState {
             group: DemandGroup::Theirs,
             player,
             aim: None,
+            a_player: false,
             span: DemandSpan::ThisTurn,
             by,
             created: self.turn_number,

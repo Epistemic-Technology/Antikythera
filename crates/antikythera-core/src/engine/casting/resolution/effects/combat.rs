@@ -248,8 +248,9 @@ impl GameState {
         span: DemandSpan,
     ) {
         use crate::card::{DemandAim, DemandWho};
+        let a_player = aim == DemandAim::Player;
         let aim = match aim {
-            DemandAim::Any => None,
+            DemandAim::Any | DemandAim::Player => None,
             DemandAim::You => Some(Target::Player(ctx.controller)),
             DemandAim::Opponent => Some(Target::Player(self.opponent(ctx.controller))),
             // A planeswalker gone from the battlefield can't be
@@ -296,6 +297,7 @@ impl GameState {
                 },
                 player,
                 aim,
+                a_player,
                 span,
                 by: ctx.controller,
                 created: self.turn_number,

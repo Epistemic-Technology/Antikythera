@@ -1020,11 +1020,9 @@ the feature they also need.
   red or green permanent.** The colours should restrict the spell too. Aether
   Gust is written `choose target spell or thatare red or green permanent`
   instead.
-- **A bound in a reflexive or cost-X target is 0.** "Mana value of the
-  discarded card" (Argentum Masticore), "power of amassed Army" (Grishnákh,
-  Brash Instigator) and "less than X" from a sacrifice cost (Scrap Welder) all
-  read 0 when the target is chosen. None is written. Backlog: "A bound in a
-  reflexive or cost-X target" in [Targets and
+- **A bound from a sacrifice cost in a target is 0.** "Less than X" (Scrap
+  Welder) reads 0 when the target is chosen; the card is not written.
+  Backlog: "A bound in a reflexive or cost-X target" in [Targets and
   filters](docs/coverage-backlog.md#targets-and-filters).
 - **`up to that much target` in a reflexive trigger after "sacrifice one or
   more" offers no targets.** Swashbuckler Extraordinaire: `sacrifice one or
@@ -1109,12 +1107,11 @@ the feature they also need.
   and `triggering it` is rejected (no triggering object in a delayed trigger).
   Unchecked report; card not written.
 - **`and it doesn't untap` after a group tap in a delayed trigger names the
-  object the trigger is about, not each tapped creature.** Triton Tactics:
-  `delayed targets 1 to 2: at end of combat this turn, tap each single
-  creature that was blocked by one of those creatures this turn, and it
-  doesn't untap next untap step` gates, but the attacker untaps. The card is
-  not written. Backlog: "Targets chosen by combat history" in [Targets and
-  filters](docs/coverage-backlog.md#targets-and-filters).
+  object the trigger is about, not each tapped creature.** `delayed targets 1
+  to 2: at end of combat this turn, tap each single creature that was blocked
+  by one of those creatures this turn, and it doesn't untap next untap step`
+  gates, but the attacker untaps. Triton Tactics uses a procedure instead; no
+  card has the form.
 - **`return one of them` is not wired for a batched dies trigger.** Rinoa,
   Angel Wing: `triggered do once each turn whenever one or more attacking
   creature you control die: you may return one of them to battlefield tapped

@@ -1,0 +1,8 @@
+token "1/2 black Bat creature with flying and \"{1}{B}, Sacrifice this token: Return an exiled card named Sengir Nosferatu to the battlefield under its owner's control.\"" {
+  name "Bat"
+  type Creature — Bat
+  pt 1/2
+  color black
+  keywords flying
+  activated {1}{B}, sacrifice this: procedure return exiled Nosferatu
+}

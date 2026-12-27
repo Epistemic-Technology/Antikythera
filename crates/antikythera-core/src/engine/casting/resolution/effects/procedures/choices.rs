@@ -506,7 +506,7 @@ impl GameState {
     }
 
     /// The permanents whose characteristics are `ok`.
-    fn permanents_that(&self, ok: impl Fn(&Characteristics) -> bool) -> Vec<ObjId> {
+    pub(super) fn permanents_that(&self, ok: impl Fn(&Characteristics) -> bool) -> Vec<ObjId> {
         self.battlefield
             .iter()
             .copied()

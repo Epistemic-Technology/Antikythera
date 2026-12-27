@@ -1,0 +1,8 @@
+card "Tatsunari, Toad Rider" {
+  oracle_id e87be082-eafd-480e-b150-d27fd937e1b1
+  cost {2}{B}
+  type Legendary Creature — Human Ninja
+  pt 3/3
+  triggered whenever you cast enchantment spell if you don't control creature named "Keimi": create 1 "Keimi"
+  activated {1}{G/U}: this and target Frog you control each gain ability { can't be blocked except by creature with flying or reach } until end of turn
+}

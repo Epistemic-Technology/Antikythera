@@ -1376,6 +1376,7 @@ fn apply_parts(work: &mut Work<'_>, l: &Live, layer: Layer) -> bool {
                 | crate::card::CountExpr::ItsManaValue
                 | crate::card::CountExpr::ItsCounters(_)
                 | crate::card::CountExpr::ItsBushido
+                | crate::card::CountExpr::ItsAttacks
                 | crate::card::CountExpr::ItsSymbols(_)
                 | crate::card::CountExpr::SharesTypeWithIt(_)
                 | crate::card::CountExpr::NamedLikeIt(_)),
@@ -3354,6 +3355,7 @@ fn per_count(
         CountExpr::ItsCounters(kind) => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| o.counters(*kind) as usize),
+        CountExpr::ItsAttacks => source.map_or(0, |s| state.times_attacked(s)),
         // "for each point of bushido it has": its abilities as layer 6
         // left them.
         CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),

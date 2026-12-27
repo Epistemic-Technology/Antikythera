@@ -388,6 +388,7 @@ impl GameState {
             | TargetSpec::AnyOther
             | TargetSpec::AnyOtherTarget
             | TargetSpec::AnyOtherHost
+            | TargetSpec::OtherPermanentOrOpponent
             | TargetSpec::OtherPlayer => true,
             TargetSpec::Filtered(f) => matches!(
                 self.pool.filter(f).relation,
@@ -805,7 +806,9 @@ impl GameState {
         // then exile.
         if matches!(
             spec,
-            TargetSpec::PermanentOrGraveyard(_) | TargetSpec::GraveyardOrExile { .. }
+            TargetSpec::PermanentOrGraveyard(_)
+                | TargetSpec::GraveyardOrExile { .. }
+                | TargetSpec::SpellNonlandOrGraveyard
         ) {
             for p in self.players_in_game() {
                 for id in &self.player(p).graveyard {
@@ -838,7 +841,12 @@ impl GameState {
                 return true;
             }
         }
-        if spec.is_spell() || matches!(spec, TargetSpec::SpellOr(_)) {
+        if spec.is_spell()
+            || matches!(
+                spec,
+                TargetSpec::SpellOr(_) | TargetSpec::SpellNonlandOrGraveyard
+            )
+        {
             for id in &self.stack {
                 let t = Target::Object(*id);
                 if Some(*id) != source && self.is_legal_target_for(caster, spec, t, source) && !f(t)
@@ -912,7 +920,7 @@ impl GameState {
         trigger_amount: u32,
         part: &dyn Fn(usize) -> usize,
     ) -> Vec<bool> {
-        targets
+        let mut legal: Vec<bool> = targets
             .iter()
             .enumerate()
             .map_while(|(i, t)| {
@@ -929,6 +937,32 @@ impl GameState {
                         && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
                 })
             })
-            .collect()
+            .collect();
+        // "with total power 10 or less" once it no longer holds: every one
+        // of the group is illegal (Nethroi's ruling).
+        if let Some(TargetSpec::Many(m)) = specs.last()
+            && let Some(total) = self.pool.many(*m).total_power
+        {
+            let lo = specs.len() - 1;
+            let sum: i64 = targets.iter().skip(lo).map(|t| self.target_power(*t)).sum();
+            if sum > i64::from(total.eval(0)) {
+                for l in legal.iter_mut().skip(lo) {
+                    *l = false;
+                }
+            }
+        }
+        legal
+    }
+
+    /// The power of a target as it is where it is; 0 for a player or an
+    /// object gone.
+    pub(in crate::engine) fn target_power(&self, t: Target) -> i64 {
+        match t {
+            Target::Object(id) => self
+                .objects
+                .get(id)
+                .map_or(0, |o| i64::from(self.zone_characteristics(id, o).power)),
+            Target::Player(_) => 0,
+        }
     }
 }

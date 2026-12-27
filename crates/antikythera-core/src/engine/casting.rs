@@ -1322,6 +1322,9 @@ impl GameState {
         let ctx = EffectCtx {
             trigger_obj,
             trigger_amount,
+            // "the amassed Army's power": the object a reflexive ability
+            // carries is what the resolution created or amassed.
+            created: trigger_obj,
             counts: if b.granted {
                 self.bound_def(b, source)
             } else {
@@ -1938,6 +1941,9 @@ impl GameState {
                     .objects
                     .get(ctx.source)
                     .map_or(0, |o| o.counters(*kind));
+            }
+            CountExpr::ItsAttacks => {
+                return u32::try_from(self.times_attacked(ctx.source)).unwrap_or(u32::MAX);
             }
             CountExpr::MakerCounters(kind) => return self.maker_counters(ctx.source, *kind),
             CountExpr::ItsBushido => {

@@ -11,6 +11,7 @@ mod permanents;
 mod phrases;
 mod piles;
 mod seats;
+mod tail;
 
 use crate::card::{
     CardType, ChoiceKind, CounterKind, Modification, Procedure, PtValue, Recipient, Subtype,
@@ -110,6 +111,21 @@ impl GameState {
             | P::AttackerBoosted
             | P::CopiesAtOthers
             | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
+            // One card each (`tail.rs`).
+            P::ExposeOpponents
+            | P::OpponentReturnsTwo
+            | P::TwoTimeCountersOff
+            | P::TwoTimeCountersOn
+            | P::MayRemoveCounter
+            | P::TapThoseItBlocked
+            | P::UntapThoseCreatures
+            | P::SacrificeForTopCard
+            | P::CombatAfterMain
+            | P::CounterIfFought
+            | P::PassesAlong
+            | P::LegendsProtected
+            | P::ReturnExiledNosferatu
+            | P::BlocksAnother => self.tail_procedure(ctx, what, &named),
             // Attack and block history (`procedures/combat.rs`).
             P::TapIdle
             | P::ActivePlayerAttacks

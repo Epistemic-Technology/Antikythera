@@ -1,0 +1,7 @@
+card "Grishnákh, Brash Instigator" {
+  oracle_id 1f139012-fa71-4f5f-8c57-6847bff95678
+  cost {2}{R}
+  type Legendary Creature — Goblin Soldier
+  pt 1/1
+  triggered when this enters: amass Orcs 2; when you do, until end of turn, gain control of target nonlegendary creature an opponent controls with power at most count equal power of amassed Army; untap that creature; it gains haste until end of turn
+}

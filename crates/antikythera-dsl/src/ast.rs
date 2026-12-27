@@ -1047,6 +1047,9 @@ pub enum CountExpr {
     /// `spore counters on affected`: "for each spore counter on it" (each
     /// affected creature's own, as `ItsCounters`; Thelon of Havenwood).
     ItsCountersIt(antikythera_core::card::CounterKind),
+    /// `its attacks this turn`: "for each time it has attacked this turn"
+    /// (each affected creature's own; Moraug, Fury of Akoum).
+    ItsAttacks,
     /// `its bushido`: "for each point of bushido it has" (each affected
     /// creature's own; Takeno, Samurai General).
     ItsBushido,
@@ -3851,6 +3854,13 @@ pub enum Ability {
     CantBeSacrificed {
         token: bool,
     },
+    /// `can't attack owner`: "can't attack its owner" (CR 508.1c), only
+    /// within `AttacksButNotOwner`.
+    CantAttackOwner,
+    /// `attacks if able, cant be sacrificed or attack owner`: "Alexios
+    /// attacks each combat if able, can't be sacrificed, and can't attack
+    /// its owner."
+    AttacksButNotOwner,
     /// `you can't sacrifice Treasure token`: "You can't sacrifice Treasure
     /// tokens." (Quark, Humble Proprietor; CR 701.21a: only a permanent's
     /// controller sacrifices it, so it is "can't be sacrificed" given to

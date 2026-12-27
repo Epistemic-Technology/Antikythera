@@ -1,0 +1,10 @@
+card "Devastating Mastery" {
+  oracle_id 07bfb7d2-f171-4ce1-876a-f9fb5c7cd11a
+  cost {2}{W}{W}{W}{W}
+  type Sorcery
+  alternative cost {2}{W}{W}
+  spell {
+    if alt cost paid, procedure opponent returns up to two
+    destroy all nonland permanent
+  }
+}

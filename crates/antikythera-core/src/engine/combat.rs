@@ -373,6 +373,18 @@ impl GameState {
         self.can_pay_to_attack(p, &Self::annex_requirement(tax, phyrexian, None))
     }
 
+    /// `id` attacked or blocked (`fought_since_upkeep`).
+    pub(super) fn note_fought(&mut self, id: ObjId) {
+        if !self.pool.history(crate::card::CardPool::HISTORY_FOUGHT) {
+            return;
+        }
+        for p in self.players_in_game().collect::<Vec<_>>() {
+            if !self.fought_since_upkeep.contains(&(p, id)) {
+                self.fought_since_upkeep.push((p, id));
+            }
+        }
+    }
+
     /// `tax` generic mana and `n` times {W/P}, `life` of them with 2 life.
     fn annex_requirement(tax: u32, n: u32, life: Option<u32>) -> crate::mana::ManaRequirement {
         let small = |n: u32| u8::try_from(n).unwrap_or(u8::MAX);
@@ -1584,6 +1596,7 @@ impl GameState {
                 self.declaring_attackers = false;
             }
             self.attackers_this_turn.push(id);
+            self.note_fought(id);
             // "Each opponent who attacked you or a planeswalker you
             // control this turn" (Sandswirl Wanderglyph).
             let attacked = match target {
@@ -1897,6 +1910,9 @@ impl GameState {
             if blocks.iter().any(|(x, _)| x == b) && !self.blockers_this_turn.contains(b) {
                 self.blockers_this_turn.push(*b);
             }
+        }
+        for (b, _) in &blocks {
+            self.note_fought(*b);
         }
         // Blocking status feeds statics ("as long as equipped creature is
         // blocking or blocked by a Goblin", Sting, the Glinting Dagger),
