@@ -17452,6 +17452,16 @@ pub enum SpellFrom {
 }
 
 impl SpellFrom {
+    /// Whether a card its player owns (`own`) or doesn't, played from
+    /// `zone`, qualifies: "your hand" isn't an opponent's (Silent-Blade
+    /// Oni, Sen Triplets), which is "anywhere other than your hand".
+    pub fn allows_of(self, zone: Option<crate::state::Zone>, own: bool) -> bool {
+        if zone == Some(crate::state::Zone::Hand) && !own {
+            return self != SpellFrom::Hand && (self == SpellFrom::NotHand || self.allows(zone));
+        }
+        self.allows(zone)
+    }
+
     /// Whether a spell cast from `zone` qualifies.
     pub fn allows(self, zone: Option<crate::state::Zone>) -> bool {
         use crate::state::Zone;
