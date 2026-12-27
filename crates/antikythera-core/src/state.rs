@@ -6981,32 +6981,37 @@ impl GameState {
 
     /// The chosen-name bans in force ("Spells with the chosen name can't
     /// be cast.", "Activated abilities of sources with the chosen name
-    /// can't be activated ..."): each with the name's definition and the
+    /// can't be activated ...") on a name `name` shares: each with the
     /// source's controller.
     fn name_bans(
         &self,
-    ) -> impl Iterator<Item = (crate::card::NameBan, crate::card::CardRef, PlayerId)> + '_ {
-        self.battlefield
-            .iter()
-            .filter(|id| {
-                self.flags_of(&self.objects[**id]).has_player_static() && !self.abilities_lost(**id)
-            })
+        name: impl Fn() -> crate::card::NameId,
+    ) -> impl Iterator<Item = (crate::card::NameBan, PlayerId)> {
+        self.player_static_ids()
+            .into_iter()
             .filter_map(move |id| {
-                let o = &self.objects[*id];
-                let name = o.chosen.card_ref()?;
+                let o = &self.objects[id];
+                let banned = self.pool.def_name(o.chosen.card_ref()?);
+                if o.zone != Zone::Battlefield || !self.pool.shares_name(banned, name()) {
+                    return None;
+                }
                 let ctl = o.controller;
-                // A permanent that has lost its abilities bans nothing
-                // (CR 613.1f; a land made a basic type, CR 305.7).
-                let has = self.characteristics(*id)?.abilities;
-                Some(self.own_abilities(*id).iter().filter_map(
-                    move |a| match self.pool.ability(*a) {
+                Some(self.own_abilities(id).iter().filter_map(move |a| {
+                    match self.pool.ability(*a) {
+                        // A permanent that has lost the ability bans nothing
+                        // (CR 613.1f; a land made a basic type, CR 305.7).
                         crate::card::AbilityDef::PlayerStatic {
                             kind: crate::card::PlayerStaticKind::ChosenName(ban),
                             ..
-                        } if has.contains(a) => Some((*ban, name, ctl)),
+                        } if self
+                            .characteristics(id)
+                            .is_some_and(|c| c.abilities.contains(a)) =>
+                        {
+                            Some((*ban, ctl))
+                        }
                         _ => None,
-                    },
-                ))
+                    }
+                }))
             })
             .flatten()
     }
@@ -7018,21 +7023,23 @@ impl GameState {
     pub fn name_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
         let name = self.pool.def_name(def);
         (self.player_static_sources > 0
-            && (self.name_bans().any(|(ban, d, ctl)| {
-                (ban == crate::card::NameBan::Cast
-                    || (ban == crate::card::NameBan::CastOpponents && ctl != p))
-                    && self.pool.defs_share_name(d, def)
-            }) || self.player_statics_of().any(|(who, kind, src)| {
-                // "Your opponents can't cast spells with the same name as
-                // the exiled card." (CR 607.2a): a card exiled face down
-                // has no name (CR 406.3a).
-                matches!(kind, crate::card::PlayerStaticKind::ExiledName { players, .. }
+            && (self.static_in_play(StaticKinds::CHOSEN_NAME)
+                && self.name_bans(|| name).any(|(ban, ctl)| {
+                    ban == crate::card::NameBan::Cast
+                        || (ban == crate::card::NameBan::CastOpponents && ctl != p)
+                })
+                || self.static_in_play(StaticKinds::EXILED_NAME)
+                    && self.player_statics_of().any(|(who, kind, src)| {
+                        // "Your opponents can't cast spells with the same name as
+                        // the exiled card." (CR 607.2a): a card exiled face down
+                        // has no name (CR 406.3a).
+                        matches!(kind, crate::card::PlayerStaticKind::ExiledName { players, .. }
                     if self.rule_players_include(players, who, src, p))
-                    && self.exiled_with(src).any(|c| {
-                        let o = &self.objects[c];
-                        !o.exiled_face_down() && self.pool.defs_share_name(o.def, def)
-                    })
-            })))
+                            && self.exiled_with(src).any(|c| {
+                                let o = &self.objects[c];
+                                !o.exiled_face_down() && self.pool.defs_share_name(o.def, def)
+                            })
+                    })))
             || self.name_rules.iter().any(|r| {
                 (!r.opponents || r.until != p)
                     && r.only.is_none_or(|o| o == p)
@@ -7470,18 +7477,15 @@ impl GameState {
     /// Whether an activated ability (`mana`: a mana ability) of `source`
     /// can't be activated by a chosen-name ban (Pithing Needle).
     pub fn name_cant_activate(&self, source: ObjId, mana: bool) -> bool {
-        self.player_static_sources > 0 && {
+        self.static_in_play(StaticKinds::CHOSEN_NAME) && {
             // The name it has now, not its definition's (CR 201.2). A Room
             // with both doors unlocked has both names (CR 709.5).
-            self.name_bans().any(|(ban, d, _)| {
-                (match ban {
+            self.name_bans(|| self.current_name(source))
+                .any(|(ban, _)| match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
                     crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
-                }) && self
-                    .pool
-                    .shares_name(self.pool.def_name(d), self.current_name(source))
-            })
+                })
         }
     }
 
