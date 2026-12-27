@@ -9872,6 +9872,16 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         // `target of chosen type card`: no "permanent" for a card.
         format!("target {} card{named}{mv} {from} {whose}", of_chosen(c))
     } else {
+        // `target Assassin card or card with freerunning from your
+        // graveyard` (Jacob Frye): the quality follows its own noun.
+        if g.alt_card && g.or.as_ref().is_some_and(|o| o.status.has_freerunning) {
+            g.or = None;
+            g.alt_card = false;
+            return format!(
+                "target {} card or card with freerunning{named}{mv} {from} {whose}",
+                filter(&g)
+            );
+        }
         // `target with cycling card`: a card quality alone, no
         // "permanent".
         let what = filter(&g);
