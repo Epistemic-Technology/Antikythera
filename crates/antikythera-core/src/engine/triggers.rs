@@ -204,21 +204,8 @@ impl GameState {
                         None => continue,
                     }
                 }
-                // "For as long as Lwaxana Troi remains tapped, if a
-                // triggered ability of that creature triggers, that ability
-                // triggers an additional time." (CR 603.2d).
                 if !self.trigger_again_links.is_empty() && !w.in_graveyard && !w.in_exile {
-                    copies += self
-                        .trigger_again_links
-                        .iter()
-                        .filter(|(src, of)| {
-                            *of == w.source
-                                && self
-                                    .objects
-                                    .get(*src)
-                                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
-                        })
-                        .count();
+                    copies += self.linked_trigger_copies(w.source);
                 }
                 // CR 603.2c: "one or more ... enter", once per batch.
                 let batch = once_per_batch(&t.trigger);
@@ -1334,6 +1321,51 @@ impl GameState {
             }
         }
         Some(n)
+    }
+
+    /// How many times a triggered mana ability of the permanent `source`,
+    /// with the characteristics `chars`, triggers as `tapped` is tapped for
+    /// mana (CR 603.2d, 605.4).
+    pub(super) fn mana_trigger_copies(
+        &self,
+        source: ObjId,
+        chars: &Characteristics,
+        tapped: ObjId,
+    ) -> usize {
+        if self.player_static_sources == 0 && self.trigger_again_links.is_empty() {
+            return 1;
+        }
+        let o = &self.objects[source];
+        let watcher = Watcher {
+            source,
+            controller: o.controller,
+            tapped: o.tapped,
+            chars: *chars,
+            in_graveyard: false,
+            in_exile: false,
+            delayed: false,
+        };
+        let event = Event::TappedForMana { obj: tapped };
+        let more = self
+            .extra_triggers(&watcher, &event, &TriggerSpec::Dies(TriggerObj::This))
+            .unwrap_or(0);
+        1 + more + self.linked_trigger_copies(source)
+    }
+
+    /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
+    /// of that creature triggers, that ability triggers an additional
+    /// time." (CR 603.2d): how many more for one of `source`.
+    fn linked_trigger_copies(&self, source: ObjId) -> usize {
+        self.trigger_again_links
+            .iter()
+            .filter(|(src, of)| {
+                *of == source
+                    && self
+                        .objects
+                        .get(*src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+            })
+            .count()
     }
 
     /// Whether `cond` must hold for every object of a batched trigger

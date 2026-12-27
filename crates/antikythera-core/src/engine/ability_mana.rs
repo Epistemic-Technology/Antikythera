@@ -615,11 +615,15 @@ impl GameState {
                             && what.matches(tapped, by, &tc, Some(*src), Some(o.controller))
                             && self.tapped_status_ok(what, tapped)
                         {
-                            out.push(ManaBoost {
+                            let boost = ManaBoost {
                                 source: *src,
                                 ability: *a,
                                 made: form.made.map(|m| chosen_kind(m, o.chosen)),
-                            });
+                            };
+                            // CR 605.4: "triggers an additional time" is
+                            // for triggered mana abilities too.
+                            let n = self.mana_trigger_copies(*src, &c, tapped);
+                            out.extend(std::iter::repeat_n(boost, n));
                         }
                     }
                     // CR 106.12, 614.1a: "it produces three times as much
