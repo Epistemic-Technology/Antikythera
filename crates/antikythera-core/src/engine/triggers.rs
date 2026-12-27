@@ -2801,7 +2801,7 @@ impl GameState {
                             // A Spider this trigger's controller controlled
                             // as it dealt the damage.
                             && (!f.status.damaged_by_your_spider
-                                || self.spider_damage.contains(&(w.controller, *old)))
+                                || self.spider_damaged(w.controller, *old))
                             // "Whenever a creature dealt damage by equipped
                             // creature this turn dies" (Scythe of the
                             // Wretched): the creature the source is attached

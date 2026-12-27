@@ -243,7 +243,7 @@ impl GameState {
             }
             if self.top_play_sources > 0
                 || !self.top_grants.is_empty()
-                || !self.shared_tops.is_empty()
+                || !self.shared_tops().is_empty()
             {
                 self.note_seen_tops();
             }
@@ -256,7 +256,7 @@ impl GameState {
                 acted = true;
             }
             // Metamorphic Alteration, before what it copies is judged.
-            if !self.locked_copies.is_empty() && self.apply_locked_copies() {
+            if self.copies_locked() && self.apply_locked_copies() {
                 acted = true;
             }
             if self.combat.is_some() {

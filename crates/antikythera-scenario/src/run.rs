@@ -6044,7 +6044,7 @@ impl Runner {
             // Another player's, which they may play the top card of this
             // turn (Xanathar, Guild Kingpin).
             .or_else(|| {
-                st.shared_tops
+                st.shared_tops()
                     .iter()
                     .filter(|(who, _)| *who == p)
                     .filter_map(|(_, q)| st.player(*q).library.last().copied())
@@ -6052,7 +6052,7 @@ impl Runner {
             })
             // Or play cards from the hand of (Sen Triplets).
             .or_else(|| {
-                st.shared_hands
+                st.shared_hands()
                     .iter()
                     .filter(|(who, _)| *who == p)
                     .flat_map(|(_, q)| st.player(*q).hand.iter().copied())

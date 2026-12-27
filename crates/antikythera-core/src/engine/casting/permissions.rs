@@ -1331,12 +1331,12 @@ impl GameState {
         if self.top_play_sources > 0 || !self.top_grants.is_empty() {
             out.extend(self.player(p).library.last().copied());
         }
-        for (who, q) in &self.shared_tops {
+        for (who, q) in self.shared_tops() {
             if *who == p && *q != p {
                 out.extend(self.player(*q).library.last().copied());
             }
         }
-        for (who, q) in &self.shared_hands {
+        for (who, q) in self.shared_hands() {
             if *who == p && *q != p {
                 out.extend(self.player(*q).hand.iter().copied());
             }
@@ -1356,8 +1356,8 @@ impl GameState {
     ) -> SmallVec<[TopPerm; 2]> {
         // Another player's library (Xanathar, Guild Kingpin): any card.
         // Another player's hand (Sen Triplets): any card too.
-        if !self.shared_tops.is_empty() && self.shared_top(p, card)
-            || !self.shared_hands.is_empty() && self.shared_hand_card(p, card)
+        if !self.shared_tops().is_empty() && self.shared_top(p, card)
+            || !self.shared_hands().is_empty() && self.shared_hand_card(p, card)
         {
             return smallvec::smallvec![TopPerm {
                 src: None,
@@ -2912,7 +2912,7 @@ impl GameState {
         c: &crate::state::Characteristics,
     ) -> bool {
         c.has(Keyword::CantActivate)
-            || (!self.shared_hands.is_empty() && self.hand_shared(p))
+            || (!self.shared_hands().is_empty() && self.hand_shared(p))
             || (self.player_static_sources > 0
                 && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
     }

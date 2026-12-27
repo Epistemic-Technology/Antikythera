@@ -2171,6 +2171,30 @@ pub struct TurnRare {
     pub riots: Vec<(ObjId, Timestamp)>,
 }
 
+/// Lists one card each fills, apart from `GameState` so that copying a game
+/// without them copies one empty pointer. Unlike `TurnRare`'s they don't all
+/// end as a turn begins.
+#[derive(Clone, Default, Debug)]
+pub struct OneOffLists {
+    /// "Until end of turn, ... you may look at the top card of their library
+    /// any time, you may play the top card of their library" (Xanathar,
+    /// Guild Kingpin): the player who may and whose library.
+    pub shared_tops: Vec<(PlayerId, PlayerId)>,
+    /// "This turn, that player can't ... activate abilities and plays with
+    /// their hand revealed. You may play lands and cast spells from that
+    /// player's hand this turn." (Sen Triplets): the player who may and
+    /// whose hand.
+    pub shared_hands: Vec<(PlayerId, PlayerId)>,
+    /// (player, permanent) pairs, as `GameState::giant_damage`: a Spider
+    /// that player controlled dealt damage to the permanent this turn, kept
+    /// only with `CardPool::HISTORY_SPIDER_DAMAGE` (Shelob, Child of
+    /// Ungoliant).
+    pub spider_damage: Vec<(PlayerId, ObjId)>,
+    /// The copiable values an Aura locked in as it entered, which what it
+    /// enchants has while it does (`ChoiceKind::CreatureToCopy`).
+    pub locked_copies: Vec<(ObjId, Copiable)>,
+}
+
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
@@ -2805,6 +2829,9 @@ pub struct GameState {
     /// This turn's effects of a few cards (`TurnRare`); `None` when there
     /// are none, and as each turn begins.
     pub rare: Option<Box<TurnRare>>,
+    /// What a few other cards set up, each list with an end of its own;
+    /// `None` until one of them does.
+    pub one_offs: Option<Box<OneOffLists>>,
     /// The life each player paid in the last round of payments (Plague of
     /// Vermin), for "each 1 life they paid this way".
     pub life_paid_round: Vec<(PlayerId, u32)>,
@@ -3251,9 +3278,6 @@ pub struct GameState {
     /// only with `CardPool::HISTORY_GIANT_DAMAGE` (Aegar, the Freezing
     /// Flame).
     pub giant_damage: Vec<(PlayerId, ObjId)>,
-    /// The same for a Spider, kept only with
-    /// `CardPool::HISTORY_SPIDER_DAMAGE` (Shelob, Child of Ungoliant).
-    pub spider_damage: Vec<(PlayerId, ObjId)>,
     /// The spells of `cast_this_turn` (by position) whose characteristics
     /// or mana value on the stack differed from their card's printed ones
     /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
@@ -3668,15 +3692,6 @@ pub struct GameState {
     /// Permissions to play from the top of a library until end of turn
     /// (`Effect::TopPermission`), by player.
     pub top_grants: Vec<(PlayerId, crate::card::TopPlay)>,
-    /// "Until end of turn, ... you may look at the top card of their library
-    /// any time, you may play the top card of their library" (Xanathar,
-    /// Guild Kingpin): the player who may and whose library.
-    pub shared_tops: SmallVec<[(PlayerId, PlayerId); 1]>,
-    /// "This turn, that player can't ... activate abilities and plays with
-    /// their hand revealed. You may play lands and cast spells from that
-    /// player's hand this turn." (Sen Triplets): the player who may and
-    /// whose hand.
-    pub shared_hands: SmallVec<[(PlayerId, PlayerId); 1]>,
     /// Permissions to cast spells from a graveyard until end of turn
     /// (`Effect::GraveCastTurn`): the player, the cards, the rider.
     pub grave_turn_grants: Vec<(PlayerId, crate::card::ObjFilter, crate::card::GraveRider)>,
@@ -3995,10 +4010,6 @@ pub struct GameState {
     /// battlefield" trigger and the permanent its "choose a creature ..."
     /// chose (Zenos yae Galvus); empty in most games.
     pub chosen_links: Vec<(ObjId, ObjId)>,
-    /// The copiable values an Aura locked in as it entered, which what it
-    /// enchants has while it does (`ChoiceKind::CreatureToCopy`). Empty in
-    /// almost every game.
-    pub locked_copies: Vec<(ObjId, Copiable)>,
     /// Paradigm spells that have resolved (CR 702.192a): their controller,
     /// the card, and the exiled card that is the source of the delayed
     /// trigger copying it (the copy is made even if that card has left

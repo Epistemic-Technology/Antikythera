@@ -126,7 +126,7 @@ procedures! {
     /// The Book of Vile Darkness: the exiled cards are this card and those
     /// its cost exiled.
     CreateVecna: "create Vecna of exiled" => "create Vecna, a legendary 8/8 black Zombie God creature token with indestructible and all triggered abilities of the exiled cards";
-    /// Xanathar, Guild Kingpin (`GameState::shared_tops`).
+    /// Xanathar, Guild Kingpin (`OneOffLists::shared_tops`).
     PlayTheirTop: "play their top any mana this turn" => "until end of turn, that player can't cast spells, you may look at the top card of their library any time, you may play the top card of their library, and you may spend mana as though it were mana of any color to cast spells this way";
     /// Garth One-Eye: the names are `GARTH` (`effects/procedures/one_offs`).
     CopyNamedCard: "copy unchosen Garth card" => "choose a card name that hasn't been chosen from among Disenchant, Braingeyser, Terror, Shivan Dragon, Regrowth, and Black Lotus. Create a copy of the card with the chosen name. You may cast the copy";
@@ -982,7 +982,7 @@ procedures! {
     PlayedOwnerDraws: "note played owner draws" => "";
     /// The second.
     ReturnBorrowed: "note return borrowed" => "";
-    /// Sen Triplets (`GameState::shared_hands`).
+    /// Sen Triplets (`OneOffLists::shared_hands`).
     ShareHand: "share hand this turn" => "this turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn";
 }
 

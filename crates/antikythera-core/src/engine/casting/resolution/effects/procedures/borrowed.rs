@@ -108,8 +108,9 @@ impl GameState {
                     duration: Duration::UntilEndOfTurn,
                     starts: None,
                 });
-                if !self.shared_hands.contains(&(me, q)) {
-                    self.shared_hands.push((me, q));
+                let hands = &mut self.one_offs.get_or_insert_default().shared_hands;
+                if !hands.contains(&(me, q)) {
+                    hands.push((me, q));
                 }
                 // Their mana abilities are barred: the lists of mana
                 // sources are kept by `cversion`.

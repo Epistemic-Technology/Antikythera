@@ -2691,7 +2691,7 @@ pub struct StatusQuals {
     #[serde(default)]
     pub damaged_by_yours: bool,
     /// "dealt damage this turn by a Spider you controlled" (Shelob, Child
-    /// of Ungoliant; `GameState::spider_damage`). Judged only by dies
+    /// of Ungoliant; `OneOffLists::spider_damage`). Judged only by dies
     /// triggers.
     #[serde(default)]
     pub damaged_by_your_spider: bool,
@@ -12757,7 +12757,7 @@ pub enum ChoiceKind {
     OtherCreatureYouControl,
     /// "As this Aura enters, choose a creature. / Enchanted creature is a
     /// copy of the chosen creature." (Metamorphic Alteration): the copiable
-    /// values that creature has then are kept (`GameState::locked_copies`).
+    /// values that creature has then are kept (`OneOffLists::locked_copies`).
     CreatureToCopy,
     /// "you may choose a nonland permanent" (Scheming Fence): any
     /// player's, kept the same way.
@@ -22176,7 +22176,7 @@ impl CardPool {
     pub const HISTORY_GIANT_DAMAGE: u16 = 64;
     /// `GameState::cycled_this_game`.
     pub const HISTORY_CYCLED: u16 = 128;
-    /// `GameState::spider_damage`.
+    /// `OneOffLists::spider_damage`.
     pub const HISTORY_SPIDER_DAMAGE: u16 = 256;
 
     /// A card in the pool reads a per-object history: the game keeps it.

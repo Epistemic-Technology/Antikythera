@@ -1850,7 +1850,8 @@ impl GameState {
                     // Its values now, whatever becomes of it.
                     if copies {
                         let values = self.copiable(*o);
-                        self.locked_copies.push((new, values));
+                        let lists = self.one_offs.get_or_insert_default();
+                        lists.locked_copies.push((new, values));
                     }
                     // "The chosen creature gets +3/+3" reads the link.
                     self.cbump();
@@ -3905,11 +3906,11 @@ impl GameState {
     /// with its Metamorphic Alteration dies as the copy (its ruling).
     #[inline]
     pub(super) fn settle_linked_copies(&mut self) {
-        if self.temp_copies.is_empty() && self.locked_copies.is_empty() || self.lookback.is_some() {
+        if self.temp_copies.is_empty() && !self.copies_locked() || self.lookback.is_some() {
             return;
         }
         self.expire_linked_copies();
-        if !self.locked_copies.is_empty() {
+        if self.copies_locked() {
             self.apply_locked_copies();
         }
     }
@@ -3929,7 +3930,7 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
         };
-        let mut locked = std::mem::take(&mut self.locked_copies);
+        let mut locked = std::mem::take(&mut self.one_offs.get_or_insert_default().locked_copies);
         locked.retain(|(aura, _)| there(self, *aura));
         let mut any = false;
         for (aura, values) in &locked {
@@ -3959,7 +3960,7 @@ impl GameState {
             self.temp_copy(host, before, None, Some((*aura, true)), false);
             any = true;
         }
-        self.locked_copies = locked;
+        self.one_offs.get_or_insert_default().locked_copies = locked;
         any
     }
 
@@ -5713,14 +5714,15 @@ impl GameState {
                     && self
                         .pool
                         .history(crate::card::CardPool::HISTORY_SPIDER_DAMAGE)
-                    && !self.spider_damage.contains(&(by, id))
+                    && !self.spider_damaged(by, id)
                     && self.characteristics_or_lki(source).is_some_and(|c| {
                         self.pool
                             .subtype_lookup("Spider")
                             .is_some_and(|t| c.has_subtype(t))
                     })
                 {
-                    self.spider_damage.push((by, id));
+                    let lists = self.one_offs.get_or_insert_default();
+                    lists.spider_damage.push((by, id));
                 }
                 self.bump();
                 self.sba_touch();

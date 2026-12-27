@@ -201,7 +201,7 @@ impl GameState {
                 0
             };
             let bits = self
-                .shared_tops
+                .shared_tops()
                 .iter()
                 .filter(|(_, q)| *q == p)
                 .fold(bits, |b, (who, _)| b | 1 << who.index().min(7));
@@ -209,10 +209,38 @@ impl GameState {
         }
     }
 
+    /// `OneOffLists::shared_tops`.
+    #[inline]
+    pub fn shared_tops(&self) -> &[(PlayerId, PlayerId)] {
+        self.one_offs.as_ref().map_or(&[], |l| &l.shared_tops)
+    }
+
+    /// `OneOffLists::shared_hands`.
+    #[inline]
+    pub fn shared_hands(&self) -> &[(PlayerId, PlayerId)] {
+        self.one_offs.as_ref().map_or(&[], |l| &l.shared_hands)
+    }
+
+    /// Whether a Spider `p` controlled dealt damage to `id` this turn
+    /// (`OneOffLists::spider_damage`).
+    pub(crate) fn spider_damaged(&self, p: PlayerId, id: ObjId) -> bool {
+        self.one_offs
+            .as_ref()
+            .is_some_and(|l| l.spider_damage.contains(&(p, id)))
+    }
+
+    /// `OneOffLists::locked_copies`: whether there are any.
+    #[inline]
+    pub(crate) fn copies_locked(&self) -> bool {
+        self.one_offs
+            .as_ref()
+            .is_some_and(|l| !l.locked_copies.is_empty())
+    }
+
     /// Whether `card` is the top card of a library `p` may play the top card
     /// of this turn (`shared_tops`).
     pub(crate) fn shared_top(&self, p: PlayerId, card: ObjId) -> bool {
-        self.shared_tops
+        self.shared_tops()
             .iter()
             .any(|(who, q)| *who == p && self.player(*q).library.last() == Some(&card))
     }
@@ -223,7 +251,7 @@ impl GameState {
         self.objects.get(card).is_some_and(|o| {
             o.zone == Zone::Hand
                 && self
-                    .shared_hands
+                    .shared_hands()
                     .iter()
                     .any(|(who, q)| *who == p && *q == o.owner && o.owner != p)
         })
@@ -232,14 +260,14 @@ impl GameState {
     /// Whether `p`'s hand is one another player may play cards from this
     /// turn: it is revealed, and `p` can't activate abilities.
     pub(crate) fn hand_shared(&self, p: PlayerId) -> bool {
-        self.shared_hands.iter().any(|(_, q)| *q == p)
+        self.shared_hands().iter().any(|(_, q)| *q == p)
     }
 
     /// Whether some hand may be revealed by an effect now
     /// (`hands_revealed`).
     #[inline]
     pub(crate) fn hands_may_be_revealed(&self) -> bool {
-        self.top_play_sources > 0 || !self.shared_hands.is_empty()
+        self.top_play_sources > 0 || !self.shared_hands().is_empty()
     }
 
     /// Whether the top card of `owner`'s library is revealed ("Play with
@@ -303,7 +331,7 @@ impl GameState {
             Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),
             Zone::Library => {
                 Self::seen_by(o, viewer)
-                    || (!self.shared_tops.is_empty() && self.shared_top(viewer, id))
+                    || (!self.shared_tops().is_empty() && self.shared_top(viewer, id))
                     || (o.owner == viewer
                         && self.player(viewer).library.last() == Some(&id)
                         && self.may_look(viewer).0)

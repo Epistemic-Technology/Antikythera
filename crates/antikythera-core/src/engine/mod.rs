@@ -826,6 +826,7 @@ impl GameState {
             noted_types: Vec::new(),
             counter_kinds: Vec::new(),
             rare: None,
+            one_offs: None,
             life_paid_round: Vec::new(),
             delayed_groups: Vec::new(),
             resolving_group: None,
@@ -939,7 +940,6 @@ impl GameState {
             cast_this_game: Vec::new(),
             cycled_this_game: Vec::new(),
             giant_damage: Vec::new(),
-            spider_damage: Vec::new(),
             cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -1105,8 +1105,6 @@ impl GameState {
             exile_on_resolve: Vec::new(),
             exile_then_on_resolve: Vec::new(),
             top_grants: Vec::new(),
-            shared_tops: smallvec::SmallVec::new(),
-            shared_hands: smallvec::SmallVec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
             starting_life: 20,
@@ -1166,7 +1164,6 @@ impl GameState {
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
-            locked_copies: Vec::new(),
             paradigms: Vec::new(),
             epics: Vec::new(),
             epic_made: Vec::new(),
@@ -6330,9 +6327,11 @@ impl GameState {
         self.granted_graveyard_cast.clear();
         self.granted_graveyard_play.clear();
         self.top_grants.clear();
-        self.shared_tops.clear();
-        if !self.shared_hands.is_empty() {
-            self.shared_hands.clear();
+        if let Some(lists) = self.one_offs.as_mut() {
+            lists.shared_tops.clear();
+        }
+        if !self.shared_hands().is_empty() {
+            self.one_offs.get_or_insert_default().shared_hands.clear();
             // Mana abilities may be activated again: the lists of mana
             // sources are kept by `cversion`.
             self.cbump();
@@ -7056,7 +7055,9 @@ impl GameState {
             self.entered_as.clear();
             self.damaged_by_this_turn.clear();
             self.giant_damage.clear();
-            self.spider_damage.clear();
+            if let Some(lists) = self.one_offs.as_mut() {
+                lists.spider_damage.clear();
+            }
             self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();

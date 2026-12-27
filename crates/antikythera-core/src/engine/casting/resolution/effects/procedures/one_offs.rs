@@ -238,8 +238,9 @@ impl GameState {
                 });
                 // The mana is a permission's rider (`permission_rider`).
                 self.exile_casts.get_or_insert_with(Box::default).riders = true;
-                if !self.shared_tops.contains(&(me, q)) {
-                    self.shared_tops.push((me, q));
+                let tops = &mut self.one_offs.get_or_insert_default().shared_tops;
+                if !tops.contains(&(me, q)) {
+                    tops.push((me, q));
                 }
                 self.bump();
             }
