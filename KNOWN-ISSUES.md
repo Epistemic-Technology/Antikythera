@@ -669,8 +669,6 @@ touch the most played cards come first.
     offered.
   - Shuriken's "unless it was unattached from a Ninja" is judged as the
     ability resolves, not as the cost was paid.
-  - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps
-    the X it triggered with when the doubling resolves first.
   - Under Yixlid Jailer a changeling card in a graveyard loses its creature
     types, and a card put onto the battlefield from a graveyard loses
     "enters with counters" (Triskelion) and "enters tapped" (Rimewood Falls).

@@ -79,3 +79,31 @@ scenario "Ochre Jelly: five, two, one, none" {
   run_to turn 6 upkeep
   assert battlefield A lacks "Ochre Jelly"
 }
+
+# Ruling: "If a permanent has an ability that triggers when it's cast and that
+# references the value of X, you choose whether to double the value of X
+# before or after that ability resolves."
+scenario "Unbound Flourishing: Hydroid Krasis's cast trigger after the doubling" {
+  battlefield A: "Unbound Flourishing", 2 "Forest", 2 "Island"
+  hand A: "Hydroid Krasis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hydroid Krasis" x 2
+  turn 1 A: trigger "Hydroid Krasis"
+  run_to turn 1 end
+  assert life A 22
+  assert hand A count 2
+  assert counters "Hydroid Krasis" +1/+1 4
+}
+
+# X 1 finds no Grizzly Bears; doubled first, X 2 looks at two cards and does.
+scenario "Unbound Flourishing: Genesis Hydra's cast trigger after the doubling" {
+  battlefield A: "Unbound Flourishing", 3 "Forest"
+  hand A: "Genesis Hydra"
+  library A: "Island", "Grizzly Bears", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Hydra" x 1
+  turn 1 A: trigger "Genesis Hydra"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Genesis Hydra" +1/+1 2
+}

@@ -1,7 +1,7 @@
 //! The procedures about seats at the table, life totals compared, and the
 //! command zone (`card/procedures.rs`).
 
-use crate::card::{Keyword, KeywordSet, Modification, Procedure};
+use crate::card::{AbilityDef, Keyword, KeywordSet, Modification, Procedure, TriggerSpec};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
@@ -83,6 +83,24 @@ impl GameState {
                 let spell = ctx.trigger_obj;
                 if let Some(x) = self.x_values.iter_mut().find(|(s, _)| Some(*s) == spell) {
                     x.1 = x.1.saturating_mul(2);
+                    // Its own "when you cast this spell" abilities still on
+                    // the stack use the spell's X as they resolve (CR
+                    // 107.3m; Unbound Flourishing's ruling).
+                    for (s, n) in &mut self.x_values {
+                        let of_spell = self
+                            .objects
+                            .get(*s)
+                            .and_then(|o| o.ability.as_ref())
+                            .is_some_and(|a| {
+                                Some(a.source) == spell
+                                    && matches!(self.pool.ability(a.ability),
+                                        AbilityDef::Triggered(t)
+                                            if t.trigger == TriggerSpec::CastThis)
+                            });
+                        if of_spell {
+                            *n = n.saturating_mul(2);
+                        }
+                    }
                     self.cbump();
                 }
             }
