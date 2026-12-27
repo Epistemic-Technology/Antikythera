@@ -6194,11 +6194,11 @@ impl GameState {
                 !d.this_turn
                     || match d.until {
                         crate::state::DelayedUntil::ThisTurn => false,
-                        crate::state::DelayedUntil::YourNextTurn => true,
+                        crate::state::DelayedUntil::YourNextTurn
+                        | crate::state::DelayedUntil::WhileSourceTapped => true,
                         crate::state::DelayedUntil::EndOfYourNextTurn => {
                             !(p == d.controller && turn > d.turn)
                         }
-                        crate::state::DelayedUntil::WhileSourceTapped => true,
                         crate::state::DelayedUntil::WhileSourceExiled => objects
                             .get(d.ability.source)
                             .is_some_and(|o| o.zone == Zone::Exile),
@@ -6328,7 +6328,12 @@ impl GameState {
         self.granted_graveyard_play.clear();
         self.top_grants.clear();
         self.shared_tops.clear();
-        self.shared_hands.clear();
+        if !self.shared_hands.is_empty() {
+            self.shared_hands.clear();
+            // Mana abilities may be activated again: the lists of mana
+            // sources are kept by `cversion`.
+            self.cbump();
+        }
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
         self.loyalty_again.clear();
