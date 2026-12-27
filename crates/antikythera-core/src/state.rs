@@ -2098,6 +2098,31 @@ pub struct Merged {
     pub flags: crate::card::DefFlags,
 }
 
+/// What one or two cards each set up for the rest of the turn, kept apart
+/// so that a game without them carries one empty pointer.
+#[derive(Clone, Default, Debug)]
+pub struct TurnRare {
+    /// "The next time target creature adapts this turn, it adapts as though
+    /// it had no +1/+1 counters on it." (Biomancer's Familiar; CR 701.46).
+    pub readapts: Vec<ObjId>,
+    /// "... and you can't get additional poison counters this turn"
+    /// (Melira, the Living Cure).
+    pub poisoned: Vec<PlayerId>,
+    /// "Each token that would be created under an opponent's control this
+    /// turn is created under your control instead." (Crafty Cutpurse): one
+    /// entry for each such effect, its controller.
+    pub token_takers: Vec<PlayerId>,
+    /// "The next time you cast an instant or sorcery spell from your hand
+    /// this turn, put that card into your hand instead ..." (Soulfire Grand
+    /// Master): the players whose next such spell it is.
+    pub next_returns: Vec<PlayerId>,
+    /// The spells those became, which go to the hand as they resolve.
+    pub returning: Vec<ObjId>,
+    /// What an Aura token being created is attached to (Arna Kennerüd; CR
+    /// 303.4f), set only while it is.
+    pub token_host: Option<ObjId>,
+}
+
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
@@ -2716,6 +2741,9 @@ pub struct GameState {
     /// those kinds" ability (Aragorn, Company Leader): a trigger's amount
     /// is a set of them, by index.
     pub counter_kinds: Vec<crate::card::CounterKind>,
+    /// This turn's effects of a few cards (`TurnRare`); `None` when there
+    /// are none, and as each turn begins.
+    pub rare: Option<Box<TurnRare>>,
     /// The life each player paid in the last round of payments (Plague of
     /// Vermin), for "each 1 life they paid this way".
     pub life_paid_round: Vec<(PlayerId, u32)>,
@@ -8069,7 +8097,9 @@ impl GameState {
         let mut n = usize::from(self.player_static_in_play(|k| {
             matches!(
                 k,
-                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+                PlayerStaticKind::GetCountersPlusOne
+                    | PlayerStaticKind::EnergyPlusOne
+                    | PlayerStaticKind::PoisonOnce
             )
         }));
         let granted = self.grant_sources > 0;
@@ -9875,6 +9905,23 @@ impl GameState {
             })
     }
 
+    /// Whether a card has freerunning: the alternative cost with its
+    /// condition (CR 702.173a).
+    pub fn has_freerunning(&self, def: CardRef) -> bool {
+        self.pool
+            .get(def)
+            .alt_cost
+            .as_ref()
+            .and_then(|a| a.condition)
+            .is_some_and(|i| {
+                *self.pool.condition(i)
+                    == crate::card::StaticCondition::happened(
+                        crate::card::TurnEvent::AssassinDamage,
+                        crate::card::TurnWho::You,
+                    )
+            })
+    }
+
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
     #[allow(clippy::too_many_lines)] // one check per qualifier
     fn status_quals_ok(&self, mut q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
@@ -9932,6 +9979,9 @@ impl GameState {
             return false;
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
+            return false;
+        }
+        if q.has_freerunning && (!self.has_freerunning(o.def) || self.printed_abilities_lost(id)) {
             return false;
         }
         // "if it has the same name as a spell that was cast this turn"

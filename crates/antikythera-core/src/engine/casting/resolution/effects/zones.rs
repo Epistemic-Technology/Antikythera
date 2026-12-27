@@ -618,9 +618,10 @@ impl GameState {
                     self.set_acting(None);
                 }
                 Some(crate::card::PerHandExiled::Create(token)) => {
-                    for (def, k) in self.tokens_to_create(p, token, from_hand) {
+                    let taker = self.token_taker(p);
+                    for (def, k) in self.tokens_to_create(taker, token, from_hand) {
                         for _ in 0..k {
-                            self.create_token_with(def, p, false);
+                            self.create_token_with(def, taker, false);
                         }
                     }
                 }

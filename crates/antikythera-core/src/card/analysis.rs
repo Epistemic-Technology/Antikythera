@@ -2103,7 +2103,9 @@ impl CardPool {
         let player_counter_mods = def.abilities.iter().any(|a| match a {
             AbilityDef::PlayerStatic { kind, .. } => matches!(
                 kind,
-                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+                PlayerStaticKind::GetCountersPlusOne
+                    | PlayerStaticKind::EnergyPlusOne
+                    | PlayerStaticKind::PoisonOnce
             ),
             AbilityDef::Replacement(r) => {
                 matches!(r.replaces, Replaces::AnyCounters { .. })

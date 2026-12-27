@@ -3085,6 +3085,9 @@ pub struct StatusQuals {
     /// the card.
     #[serde(default)]
     pub has_modular: bool,
+    /// "card with freerunning" (CR 702.173a): judged on the card.
+    #[serde(default)]
+    pub has_freerunning: bool,
     /// "if it has mutate" (CR 702.140; Pollywog Symbiote): the card has a
     /// mutate ability, whether or not it is cast for its mutate cost.
     /// Judged on the card.
@@ -3355,6 +3358,7 @@ impl StatusQuals {
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
+            || self.has_freerunning
             || self.has_mutate
             || self.has_unearth
             || self.same_name_cast_this_turn
@@ -6030,6 +6034,11 @@ pub struct PlayExiledMore {
     /// Covetous; `GameState::exiled_by`), with `counter`.
     #[serde(default)]
     pub by_you: bool,
+    /// "Each player may play lands and cast spells from among cards they
+    /// exiled with this artifact" (Uba Mask, Shared Fate): whoever controls
+    /// it, for the player `GameState::exiled_by` has for the card.
+    #[serde(default)]
+    pub each_player: bool,
 }
 
 impl PlayExiledMore {
@@ -12762,6 +12771,15 @@ pub enum PlayerStaticKind {
     /// "If you would get one or more {E}, you get that many plus one {E}
     /// instead." (Izzet Generatorium; CR 614.1a): energy only.
     EnergyPlusOne,
+    /// "If you would get one or more poison counters, instead you get one
+    /// poison counter and you can't get additional poison counters this
+    /// turn." (Melira, the Living Cure; CR 614.1a).
+    PoisonOnce,
+    /// "As long as this card is in your graveyard, if you would learn, you
+    /// may instead return this card to the battlefield." (Retriever
+    /// Phoenix; CR 701.48): read from the cards in the graveyard as its
+    /// owner learns (`Procedure::LearnReturn`); nothing on the battlefield.
+    LearnReturns,
     /// "You may look at an additional two cards each time you surveil."
     /// (Enhanced Surveillance; CR 701.25a): each surveil of one or more
     /// cards the controller does looks at `n` more (keeping them on top is
@@ -14606,7 +14624,13 @@ pub enum Replacement {
     /// from your graveyard." (Sutured Ghoul; `many`): a card of any of
     /// `types` (one if there is any; with `many`, any number, chosen one
     /// at a time), linked to the permanent (CR 607.2a).
-    EnterExileGraveyardCards { types: TypeSet, many: bool },
+    /// `any`: from any graveyard ("exile a creature card from a graveyard",
+    /// Dermotaxi).
+    EnterExileGraveyardCards {
+        types: TypeSet,
+        many: bool,
+        any: bool,
+    },
     /// "As this creature enters, mill four cards." (CR 614.1c, 614.12):
     /// the ability's `then` effects happen as it enters, the entering
     /// object their source (X is its spell's); `Effect::EntersWith` among

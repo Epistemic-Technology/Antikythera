@@ -1,0 +1,12 @@
+card "Wizard's Spellbook" {
+  oracle_id 740fe41a-16bb-4c97-a03c-f678f15a0a0c
+  cost {5}{U}{U}
+  type Artifact — Book
+  activated {T}, sorcery {
+    exile target instant or sorcery card from a graveyard
+    roll d20
+    result 1 to 9: copy that card may cast
+    result 10 to 19: procedure copy that card cast for one
+    result 20: procedure copy all exiled with this cast free
+  }
+}

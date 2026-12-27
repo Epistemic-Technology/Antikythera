@@ -4677,6 +4677,8 @@ pub enum Mechanic {
     ExileEntersCards {
         types: Vec<antikythera_core::card::CardType>,
         many: bool,
+        /// `from a graveyard`: any player's (Dermotaxi).
+        any: bool,
     },
     /// `tribute 2` (CR 702.104): as it enters, an opponent of your choice
     /// may put N +1/+1 counters on it; `if tribute not paid` after.
@@ -4817,6 +4819,11 @@ pub struct PlayExiledMore {
     /// `by you`: "exiled by an ability you controlled" (Evelyn, the
     /// Covetous).
     pub by_you: bool,
+    /// `each player`: "Each player may play lands and cast spells from
+    /// among cards they exiled with this artifact this turn." (Uba Mask);
+    /// with `look`, "Each player may look at cards they exiled with this
+    /// enchantment, and they may ..." (Shared Fate).
+    pub each_player: bool,
     /// `among` with a counter: "You may play lands and cast spells from
     /// among cards you own in exile with croak counters on them."
     /// (Grolnok, the Omnivore; wording only).
@@ -6201,6 +6208,11 @@ pub enum Trigger {
     /// delayed trigger about an object it owns being yours: Saffi
     /// Eriksdotter).
     DiesToYourGraveyard,
+    /// `when it is put into a graveyard this turn`: the same for a target
+    /// that may be no creature ("Choose another target creature or
+    /// artifact. When it's put into a graveyard this turn, ...", Melira,
+    /// the Living Cure).
+    ThatToGraveyard,
     /// `whenever this is dealt combat damage`.
     DealtCombatDamage(TriggerObj),
     /// `whenever this deals damage to creature`, `... to player`, `... to

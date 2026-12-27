@@ -1,0 +1,9 @@
+card "Arna Kennerüd, Skycaptain" {
+  oracle_id 436e7548-f8d5-43af-947d-b382da0d19b3
+  cost {2}{W}{U}{B}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  keywords flying, lifelink
+  ward discard 1 card
+  triggered whenever modified creature you control attacks: procedure double counters then copy attached
+}

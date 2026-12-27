@@ -3502,6 +3502,8 @@ Leviathan` after the noun is `non-Kraken, non-Leviathan` printed "each
 creature that isn't a Kraken or Leviathan" (Summon: Leviathan; a plural
 noun prints "that aren't" and the names as written). Both are judged as targets are chosen and again as
 the ability resolves; elsewhere they don't restrict.
+`Assassin card or card with freerunning` (of a target in a graveyard:
+"target Assassin card or card with freerunning", Jacob Frye),
 `with modular` ("each creature you control with modular", Arcbound
 Overseer), `with kicker` ("a card with a kicker ability", multikicker
 too; `dig 5 take with kicker card ...`, Coralhelm Chronicler), `with X
@@ -9722,6 +9724,12 @@ player) pairs.
 | `clash then return target creature to hand; if you win, you may put that target 1 on top of library instead` | "Clash with an opponent, then return target creature to its owner's hand. If you win, you may put that creature on top of its owner's library instead." (Whirlpool Whelm, CR 701.23): `InsteadCond::WonClash` (`EffectCond::WonClash`); the clash happens first and only what follows it in the sentence is replaced. |
 | `prevent next 1 damage to target creature and each other creature that shares color with target 1 this turn` | "Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn." (Wojek Apothecary's radiance): `Affects::TargetAndGroup`, a shield for the target and one for each creature of the group as it resolves (CR 615.7, 611.2c). |
 | `target 1 gains no life this turn` | After a target player or planeswalker: "If that player or that planeswalker's controller would gain life this turn, that player gains no life instead." (Flames of the Blood Hand; `PlayerRuleKind::GainsNoLife`): the player, or the planeswalker's controller, locked in as it resolves; no life is gained, so no other life-gain replacement applies. |
+| `you get poison counters once each turn` | "If you would get one or more poison counters, instead you get one poison counter and you can't get additional poison counters this turn." (Melira, the Living Cure; `PlayerStaticKind::PoisonOnce`). |
+| `you learn returning this from graveyard` | "As long as this card is in your graveyard, if you would learn, you may instead return this card to the battlefield." (Retriever Phoenix; `PlayerStaticKind::LearnReturns`). |
+| `play exiled [look] each player [this turn] lands and spells` | "Each player may play lands and cast spells from among cards they exiled with this artifact [this turn]." (Uba Mask); with `look`, "Each player may look at cards they exiled with this enchantment, and they may ..." (Shared Fate). |
+| `as this enters exile creature card from a graveyard` | "As this Vehicle enters, exile a creature card from a graveyard." (Dermotaxi): any player's graveyard. |
+| `delayed target 1: when it is put into a graveyard this turn, ...` | "When it's put into a graveyard this turn, ..." (Melira, the Living Cure): of a target that may be no creature. |
+| `whenever a player casts instant or sorcery card`, `whenever a player casts a card named as an exiled card` | "Whenever a player casts an instant or sorcery card" (Eye of the Storm: not a copy), "Whenever a player casts a card, if it has the same name as one of the cards exiled with this artifact" (Spellweaver Helix). |
 | `you get energy plus one` | "If you would get one or more {E}, you get that many plus one {E} instead." (Izzet Generatorium; `PlayerStaticKind::EnergyPlusOne`): each instruction giving the controller energy gives one more. |
 | `if 4 energy paid or lost this turn` | "Activate only if you've paid or lost four or more {E} this turn." (Izzet Generatorium; `Tally::EnergyPaid`, `TurnEvent::EnergyPaid`): energy paid for costs and effects or lost ("loses all counters"), in counters. |
 | `lose game instead shuffle all and restart` | "If you would lose the game, instead shuffle your hand, your graveyard, and all permanents you own into your library, then draw seven cards and your life total becomes 20." (Lich's Mirror; `PlayerStaticKind::ShuffleInsteadOfLosing`, CR 614.1a): for any loss; it shuffles itself away, so a loss it doesn't cure (ten poison counters, too few cards for the seven draws) comes at the next check of state-based actions. |
@@ -10178,6 +10186,16 @@ player) pairs.
 | `procedure copy destroyed artifacts` | "for each artifact destroyed this way, create a token that's a copy of it. Those tokens gain haste" | Red Sun's Twilight. |
 | `procedure others copy it` | "each player other than its controller creates a token that's a copy of it" | Fractured Identity, after `exile target nonland permanent`. |
 | `procedure each creature token copied` | "for each creature token on the battlefield, its controller creates a token that's a copy of that creature" | Parallel Evolution. |
+| `procedure attach that Aura to the token` | "If that enchantment is an Aura, you may attach it to the token" | Ajani's Chosen |
+| `target creature procedure adapts anew next time` | "The next time target creature adapts this turn, it adapts as though it had no +1/+1 counters on it" (`TurnRare::readapts`) | Biomancer's Familiar |
+| `procedure exile it then that player copies all exiled` | "exile it. Then that player copies each instant or sorcery card exiled with this enchantment. For each copy, the player may cast the copy without paying its mana cost" | Eye of the Storm |
+| `procedure may copy the other cast free` | "you may copy the other. If you do, you may cast the copy without paying its mana cost" | Spellweaver Helix |
+| `procedure copy that card cast for one` | "Copy that card. You may cast the copy by paying {1} rather than paying its mana cost" | Wizard's Spellbook |
+| `procedure copy all exiled with this cast free` | "Copy each card exiled with this artifact. You may cast any number of the copies without paying their mana costs" | Wizard's Spellbook |
+| `procedure double counters then copy attached` | "double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature" | Arna Kennerüd, Skycaptain |
+| `procedure that player exiles the draw`, `procedure that player exiles an opponent's top` | In a `replace a player draws: effects late`: "that player exiles that card face up instead", "that player exiles the top card of one of their opponents' libraries face down instead"; `play exiled each player ...` lets them play it | Uba Mask, Shared Fate |
+| `procedure next spell from hand returns` | "The next time you cast an instant or sorcery spell from your hand this turn, put that card into your hand instead of into your graveyard as it resolves" | Soulfire Grand Master |
+| `procedure take tokens this turn` | "each token that would be created under an opponent's control this turn is created under your control instead" | Crafty Cutpurse |
 | `procedure copy revealed creatures` | "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return {this} to its owner's hand" | Haunting Imitation, whose `except` block says the exceptions. |
 | `procedure copy graveyard creatures` | "for each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect" | Grist, the Plague Swarm, whose `except` block says the exceptions. |
 | `procedure copy a permanent you control` | "create a token that's a copy of a permanent you control" | Awaken the Maelstrom. |

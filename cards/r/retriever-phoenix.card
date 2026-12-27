@@ -1,0 +1,9 @@
+card "Retriever Phoenix" {
+  oracle_id 279e573d-b7a3-4e62-a708-3ec992d97972
+  cost {3}{R}
+  type Creature — Phoenix
+  pt 2/2
+  keywords flying, haste
+  triggered when this enters if you cast it: learn
+  you learn returning this from graveyard
+}

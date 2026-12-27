@@ -26,6 +26,7 @@
 use smallvec::{SmallVec, smallvec};
 
 use super::casting::EffectCtx;
+use super::objects::PlayerCounter;
 use crate::card::{
     AbilityDef, AbilityId, Affects, CardRef, CounterKind, Keyword, ObjFilter, RedirectTo,
     Replacement, ReplacementAbility, Replaces, RuleKind, Who,
@@ -2833,7 +2834,7 @@ impl GameState {
         by: Option<PlayerId>,
         to: PlayerId,
         count: u32,
-        energy: bool,
+        what: PlayerCounter,
     ) -> u32 {
         if count == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
             return count;
@@ -2879,12 +2880,16 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             for (who, kind, src) in self.player_statics_of() {
-                if who == to
-                    && (kind == crate::card::PlayerStaticKind::GetCountersPlusOne
-                        || (energy && kind == crate::card::PlayerStaticKind::EnergyPlusOne))
-                {
+                use crate::card::PlayerStaticKind as K;
+                let order = match kind {
+                    K::GetCountersPlusOne => 2,
+                    K::EnergyPlusOne if what == PlayerCounter::Energy => 2,
+                    K::PoisonOnce if what == PlayerCounter::Poison => 3,
+                    _ => continue,
+                };
+                if who == to {
                     let def = self.objects.get(src).map_or(CardRef(0), |o| o.def);
-                    each.push((2, def));
+                    each.push((order, def));
                 }
             }
         }
@@ -2917,6 +2922,13 @@ impl GameState {
             got = match kind {
                 0 => got.saturating_mul(2),
                 1 => got / 2,
+                // "instead you get one poison counter and you can't get
+                // additional poison counters this turn" (Melira, the Living
+                // Cure).
+                3 => {
+                    self.rare.get_or_insert_default().poisoned.push(to);
+                    1
+                }
                 _ => got.saturating_add(1),
             };
             self.emit(Event::Replaced { by });
@@ -4775,16 +4787,15 @@ impl GameState {
             // creature cards" (Sutured Ghoul; CR 614.1c, 607.2a). The
             // entering card itself can't be chosen (ruling).
             (
-                Replacement::EnterExileGraveyardCards { types, many },
+                Replacement::EnterExileGraveyardCards { types, many, any },
                 Proposed::ZoneChange {
                     obj, controller, ..
                 },
             ) => {
                 let mut cands: Vec<ObjId> = self
-                    .player(controller)
-                    .graveyard
-                    .iter()
-                    .copied()
+                    .players_in_game()
+                    .filter(|p| any || *p == controller)
+                    .flat_map(|p| self.player(p).graveyard.iter().copied())
                     .filter(|id| {
                         !self.entering.contains(id)
                             && self

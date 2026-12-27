@@ -47,6 +47,10 @@ macro_rules! one_offs {
 }
 
 one_offs! {
+    /// Eye of the Storm: a card, not a copy of one (its ruling).
+    PlayerCastsInstantCard: "whenever a player casts instant or sorcery card" => "whenever a player casts an instant or sorcery card", WATCH_CAST;
+    /// Spellweaver Helix: judged again as it resolves (CR 603.4).
+    CastsNamesake: "whenever a player casts a card named as an exiled card" => "whenever a player casts a card, if it has the same name as one of the cards exiled with {this}", WATCH_CAST;
     /// Erdwal Illuminator (CR 701.16).
     InvestigatesFirst: "whenever you investigate first time each turn" => "whenever you investigate for the first time each turn", WATCH_ACT;
     /// Balduvian Fallen: "that much" is the {B} and {R} spent.
