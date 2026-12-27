@@ -670,6 +670,13 @@ touch the most played cards come first.
   the Jailer entered (Snapcaster Mage's flashback) stay, where the later
   timestamp should remove them (CR 613.7).
   `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
+- **A text change doesn't reach procedures that name a color or land type in
+  the engine.** Quicksilver Fountain's follow a change of its land type
+  (`Procedure::with_land`); others still hold the word in code, among them
+  `PlainsForDifference`, `SacrificeForests`, `PlainsSparedByTapping`,
+  `DamageForWhiteInHand` and `PayLifeForWhite`, so Mind Bend or Sleight of
+  Mind on those cards changes the printed words and not what happens
+  (CR 612.1).
 - **Quicksilver Elemental and a granter that has left.** If Hankyu leaves the
   battlefield after the Elemental gained its "{T}: Put an aim counter on
   Hankyu", the ability isn't offered; activating it would be legal and would
