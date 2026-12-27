@@ -82,3 +82,17 @@ scenario "Metamorphic Alteration: two on one creature, the first leaves first" {
   assert battlefield A contains 1 "Serra Angel"
   assert battlefield A contains 1 "Hill Giant"
 }
+
+# CR 113.2c: two instances of the granted ability, each another activated
+# ability for the other.
+scenario "Tazri, Stalwart Survivor: under two of them any creature can be tapped" {
+  battlefield A: "Tazri, Stalwart Survivor", "Hill Giant", 4 "Island", "Goblin Balloon Brigade" tapped
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Tazri, Stalwart Survivor"
+  turn 1 A: wait
+  turn 1 A: activate "Hill Giant"
+  turn 1 A: activate "Goblin Balloon Brigade" ability 1
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}

@@ -3964,7 +3964,9 @@ fn gate_open(work: &Work<'_>, cond: &StaticCondition, on_battlefield: Option<Obj
 /// instances, and each triggers (two Snake Umbras on one creature draw two
 /// cards). So has one given the same activated ability twice, which counts
 /// only if its uses are limited ("Activate only once each turn.": each
-/// instance may be, `GameState::uses_spent`). Toxic adds up (CR 702.164b),
+/// instance may be, `GameState::uses_spent`) or if it asks for another
+/// activated ability, which each instance is for the other (two Tazris,
+/// Stalwart Survivor). Toxic adds up (CR 702.164b),
 /// absorb applies once for each (CR 702.64b), and so do "This creature gets
 /// +1/+1 as long as ..." and "Spells your opponents cast that target this
 /// creature cost {2} more to cast". Other kinds gain nothing from a second
@@ -3973,7 +3975,7 @@ fn gate_open(work: &Work<'_>, cond: &StaticCondition, on_battlefield: Option<Obj
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
     (match state.pool.ability(a) {
         AbilityDef::Triggered(_) | AbilityDef::Toxic(_) => true,
-        AbilityDef::Activated(ab) => ab.uses_limited(),
+        AbilityDef::Activated(ab) => ab.uses_limited() || ab.counts_others(),
         AbilityDef::CostChange(cc) => cc.target.is_some(),
         AbilityDef::Replacement(r) => {
             matches!(r.replacement, crate::card::Replacement::PreventNext(_))
