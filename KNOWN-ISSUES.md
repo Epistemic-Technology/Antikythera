@@ -659,8 +659,6 @@ touch the most played cards come first.
     card, not the face played.
   - A text change doesn't rewrite a state trigger's condition ("When you
     control no Islands": Dandân, Island Fish Jasconius).
-  - Etched Slith's "when you do" triggers once under Doubling Season, where
-    its ruling says once for each counter (Red Hulk has the same form).
   - Ziatora's Envoy doesn't offer the land back face of a modal double-faced
     card (Kazandu Mammoth).
   - Lazav, Dimir Mastermind copies nothing when the creature card is exiled

@@ -119,6 +119,11 @@ pub(in crate::engine) struct EffectCtx {
     /// right after it doesn't trigger (The Royal Scions' ruling), though
     /// "if you do" holds (CR 118.12; The Celestus' ruling).
     pub drew_short: bool,
+    /// The instruction just carried out was to put a counter on something,
+    /// and this many were put (more than one under Doubling Season): "when
+    /// you do" right after it triggers once for each (CR 603.12a; Etched
+    /// Slith's ruling).
+    pub each_put: u32,
 }
 
 /// Whether an instruction that could do nothing (a counter for a permanent
@@ -181,6 +186,7 @@ impl EffectCtx {
             mill_short: false,
             drew: None,
             drew_short: false,
+            each_put: 0,
         }
     }
 

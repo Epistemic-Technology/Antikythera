@@ -16775,6 +16775,9 @@ impl GameState {
         if ctx.drew_short && !matches!(effect, Effect::Reflexive(_)) {
             ctx.drew_short = false;
         }
+        if ctx.each_put > 0 && !matches!(effect, Effect::Reflexive(_)) {
+            ctx.each_put = 0;
+        }
         // CR 603.2c: each instruction is its own event for "one or more"
         // triggers ("discard a card, then ... discards a card": two).
         // What a card joins with "and" is one event, kept as several
@@ -17545,7 +17548,11 @@ impl GameState {
             Effect::IfYouDo(inner) => self.if_you_do_effect(ctx, inner),
             Effect::IfYouDoOr(cond, inner) => self.if_you_do_or_effect(ctx, *cond, inner),
             Effect::OnExiledReturn(ability) => self.on_exiled_return_effect(ctx, *ability),
-            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability, None),
+            Effect::Reflexive(ability) => {
+                for _ in 0..ctx.each_put.max(1) {
+                    self.reflexive_effect(ctx, *ability, None);
+                }
+            }
             Effect::ReflexiveTokens {
                 ability,
                 token,
@@ -19085,6 +19092,7 @@ impl GameState {
                         did: ctx.did,
                         idle: ctx.idle,
                         drew_short: ctx.drew_short,
+                        each_put: ctx.each_put,
                         chosen: ctx.chosen,
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
@@ -19098,6 +19106,7 @@ impl GameState {
                     ctx.did = second.did;
                     ctx.idle = second.idle;
                     ctx.drew_short = second.drew_short;
+                    ctx.each_put = second.each_put;
                     ctx.chosen = second.chosen;
                     // "Pay any amount of life, then look at that many
                     // cards" in an entwined Plunge into Darkness: the
