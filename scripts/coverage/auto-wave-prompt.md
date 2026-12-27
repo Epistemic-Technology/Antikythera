@@ -78,12 +78,11 @@ Opus-only wave; its lists, notes and scripts are in
 
 ## Where the last wave left off (2026-12-27)
 
-Main has Modern at 99.6% (95 cards open, all one-offs in
-`docs/coverage-backlog.md`), Legacy at 91.6%, and about 300 audit faults
-fixed. Ready to assign, in
-`~/.local/state/coverage-wave/wave-2026-12-26/assign-f.md`: fix lists
-f3, f22, f24-f29, b2, c2, c3, d1, d2 and card lists h6-h8. What that
-wave taught:
+Main has Modern at 99.7% (71 cards open, all one-offs in
+`docs/coverage-backlog.md`; 28 of them on lists `h7.tsv` and `h8.tsv`
+under `~/.local/state/coverage-wave/wave-2026-12-26/groups/` were not
+tried), Legacy at 91.7%, and every fix list of that wave's audits
+assigned and landed. New faults need new audits. What that wave taught:
 
 - With two cargo slots, thirty build agents wait hours for a build.
   Launch eight to ten at a time.
@@ -101,6 +100,16 @@ wave taught:
   conflict.
 - Remove a worktree as soon as its branch has landed; thirty of them
   filled the disk.
+- Card audits find one cause on several cards (three agents each fixed
+  "shuffle even though the card has gone", and merged it shuffled
+  twice). Group fault rows by cause, not by card, before assigning.
+- The gate checks rendered text only. A card agent also runs
+  `xcargo test --profile iter -p antikythera-dsl` (the format round trip
+  and the slug file names) before it hands back.
+- A fix agent that starts by rerunning its failing scenarios on main
+  finds a third to a half already fixed, and costs about 0.2 points of
+  the weekly meter. Tell every agent to keep work off hot paths: two
+  batches landed 1 to 3% slower each.
 
 ## Running it
 
