@@ -2741,6 +2741,24 @@ impl GameState {
                     u32::try_from(total.max(0)).unwrap_or(u32::MAX)
                 });
             }
+            // "the milled card's mana value" with more than one card milled
+            // by a replacement: the sum of the answers (CR 701.17d; Heed the
+            // Mists under Bruvac).
+            CountExpr::MovedStat {
+                verb: crate::card::ThisWay::Milled,
+                stat,
+                greatest: false,
+                total: false,
+                there: false,
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::Milled))
+                        .map(|m| self.stat_value(m.old, *stat))
+                        .sum()
+                });
+            }
             // CR 608.2h: the moved object as it last existed.
             CountExpr::MovedStat {
                 verb,
