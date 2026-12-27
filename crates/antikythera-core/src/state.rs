@@ -13726,7 +13726,7 @@ impl GameState {
                 continue;
             }
             if d.a_player {
-                out = Some(Some(Target::Player(defender)));
+                out.push(Some(Target::Player(defender)));
                 continue;
             }
             let aim_ok = match d.aim {
