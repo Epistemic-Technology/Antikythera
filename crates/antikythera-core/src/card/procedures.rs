@@ -38,6 +38,13 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Aura swap (CR 702.65a): printed as the keyword.
+    AuraSwap: "exchange this with an Aura in hand" => "you may exchange this Aura with an Aura card in your hand";
+    /// Zareth San, the Trickster: from the hand, the player it attacks
+    /// chosen as it enters.
+    EnterAttackingAnyone: "put this from hand attacking" => "put this card from your hand onto the battlefield tapped and attacking";
+    /// Kotose, the Silent Spider: about the card just exiled.
+    NamesakesPlayOne: "exile namesakes play one" => "search that player's graveyard, hand, and library for any number of cards with the same name as that card and exile them. Then that player shuffles. For as long as you control {this}, you may play one of the exiled cards, and you may spend mana as though it were mana of any color to cast it";
     /// Ajani's Chosen: about the enchantment that entered and the token.
     AttachItToToken: "attach that Aura to the token" => "if that enchantment is an Aura, you may attach it to the token";
     /// Biomancer's Familiar.

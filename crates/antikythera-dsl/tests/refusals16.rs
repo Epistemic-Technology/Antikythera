@@ -46,16 +46,25 @@ fn a_cost_sacrifices_permanents_of_one_filter() {
 }
 
 #[test]
-fn protection_from_a_chosen_type_is_refused() {
+fn protection_from_a_chosen_type_needs_the_choice() {
     // "Human creatures you control have protection from creatures of the
-    // chosen type." (Riders of Gavony) protected from nothing.
+    // chosen type." (Riders of Gavony): the static reads the type its own
+    // card chose. With no creature type chosen it would protect from
+    // nothing, so it is refused.
     let kind = "Creature — Human Knight\n  pt 3/3";
-    let e = load_card(
+    let line = "static Human creature you control: has protection from creature of chosen type";
+    let r = load_card(
         kind,
-        "as this enters choose creature type\n  static Human creature you control: has protection from creature of chosen type",
-    )
-    .unwrap_err();
-    assert!(e.contains("protection"), "{e}");
+        &format!("as this enters choose creature type\n  {line}"),
+    );
+    assert!(r.is_ok(), "{r:?}");
+    for text in [
+        line.to_string(),
+        format!("as this enters choose color\n  {line}"),
+    ] {
+        let e = load_card(kind, &text).unwrap_err();
+        assert!(e.contains("protection"), "{e}");
+    }
     let r = load_card(
         kind,
         "static Human creature you control: has protection from creature",

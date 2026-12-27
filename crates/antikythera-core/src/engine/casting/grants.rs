@@ -1786,8 +1786,15 @@ impl GameState {
         }
         // CR 702.49a: one option per unblocked attacker that could be
         // returned.
-        if ab.keyword == Some(ActivatedKeyword::Ninjutsu) {
+        if let Some(k) = ab.keyword.filter(|k| k.returns_attacker()) {
+            let rogue = (k == ActivatedKeyword::ReturnRogue)
+                .then(|| self.pool.subtype_lookup("Rogue"))
+                .flatten();
             for c in self.unblocked_attackers(p) {
+                if rogue.is_some_and(|r| !self.characteristics(c).is_some_and(|x| x.has_subtype(r)))
+                {
+                    continue;
+                }
                 options.push(Choice::Activate {
                     source: id,
                     ability: a,

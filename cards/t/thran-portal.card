@@ -1,0 +1,8 @@
+card "Thran Portal" {
+  oracle_id 926ce6a2-7bdd-4380-ac65-bc902ba0c284
+  type Land — Gate
+  enters tapped unless you control at most 2 other land
+  as this enters choose land type
+  static this: add chosen type
+  this mana costs life
+}

@@ -636,7 +636,8 @@ thread_local! {
 /// The characteristics the permanent `id` would have if the static
 /// abilities of `aura` gave no protection: "This effect doesn't remove this
 /// Aura" (CR 702.16n) spares the Aura its own effect only, not protection
-/// from anything else.
+/// from anything else. An effect that "doesn't remove Auras" (`CardDef::
+/// auras_stay`) spares every one, so what gives it gives none here either.
 pub(crate) fn without_protection_from(
     state: &GameState,
     aura: ObjId,
@@ -948,6 +949,9 @@ fn pass(
     if through == Layer::L7dSwitchPt {
         restore_rules(&mut work, &live);
     }
+    if state.pool.mana_for_life {
+        mana_for_life(&mut work);
+    }
 
     if let Some(ask) = LOSS_OF.with(std::cell::Cell::get) {
         let lost = live.iter().any(|l| {
@@ -975,6 +979,30 @@ fn pass(
         Derived::Battlefield(crate::state::CharMap::new(work.ids, work.chars)),
         again,
     )
+}
+
+/// "Mana abilities of this land cost an additional 1 life to activate."
+/// (Thran Portal): whatever mana abilities it has once the layers are done,
+/// those of its basic land types (CR 305.6) included.
+#[cold]
+fn mana_for_life(work: &mut Work<'_>) {
+    let pool = &work.state.pool;
+    for c in &mut work.chars {
+        let like = c.abilities.iter().find_map(|a| match pool.ability(*a) {
+            AbilityDef::ManaForLife(like) => Some(*like),
+            _ => None,
+        });
+        let Some(like) = like else { continue };
+        let mut abilities = crate::card::AbilitySet::default();
+        for a in &c.abilities {
+            abilities.push(pool.mana_for_life(*a, like[0]));
+        }
+        for color in c.land_mana() {
+            abilities.push(like[color as usize]);
+        }
+        c.abilities = abilities;
+        c.supertypes = c.supertypes.lose_land_mana();
+    }
 }
 
 /// CR 613.11: "can't be blocked", "can't attack" and the like, said of an
@@ -2374,10 +2402,16 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                     .abilities
                     .contains(&ability);
             let timestamp = static_timestamp(work, live, *id, ability, &sa.parts, granted_cda);
-            let mut parts =
-                exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
+            let mut parts = exiled_keyword_parts(
+                work,
+                *id,
+                live_parts(work.state, obj.chosen, &sa.parts, granted_cda),
+            );
             repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
-            if NO_PROTECTION_OF.with(std::cell::Cell::get) == Some(*id) {
+            if NO_PROTECTION_OF
+                .with(std::cell::Cell::get)
+                .is_some_and(|a| a == *id || work.state.pool.get(obj.def).auras_stay)
+            {
                 drop_protection(work.state, &mut parts);
             }
             live.push(Live {
@@ -2496,6 +2530,7 @@ fn exiled_keyword_parts(
 /// the source's `chosen`; with none chosen, that part does nothing. A
 /// granted "power is equal to ..." applies in layer 7b (`granted_cda`).
 fn live_parts(
+    state: &GameState,
     chosen: crate::state::Chosen,
     parts: &[Modification],
     granted_cda: bool,
@@ -2519,6 +2554,12 @@ fn live_parts(
                 crate::state::Chosen::Number(n) => a
                     .get(usize::from(n))
                     .map(|id| Modification::AddAbility(*id)),
+                _ => None,
+            },
+            Modification::ProtectionFromChosenCreatures(from) => match chosen {
+                crate::state::Chosen::Subtype(s) => Some(Modification::AddAbility(
+                    state.pool.protection_from_type(*from, s),
+                )),
                 _ => None,
             },
             Modification::ProtectionFromChosenType(a) => match chosen {
@@ -3945,6 +3986,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ProtectionFromChosenParity(_)
         | Modification::ProtectionFromOtherNumbers(_)
         | Modification::ProtectionFromChosenType(_)
+        | Modification::ProtectionFromChosenCreatures(_)
         | Modification::ProtectionFromExiledTypes(_)
         | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType

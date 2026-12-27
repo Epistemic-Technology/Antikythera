@@ -1166,24 +1166,25 @@ impl DefFlags {
             // A keyword with a triggered ability ("Equipped creature has
             // prowess") grants that ability too.
             abilities.iter().any(|a| {
-                matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| match m {
-                    Modification::AddAbility(_)
-                    | Modification::AddActivatedOf(_)
-                    | Modification::AddNonmanaActivatedOf(_) => true,
-                    Modification::AddKeywords(ks) => [
-                        Keyword::Prowess,
-                        Keyword::Exalted,
-                        Keyword::Persist,
-                        Keyword::Undying,
-                        Keyword::Flanking,
-                        Keyword::Exploit,
-                        Keyword::Decayed,
-                    ]
-                    .into_iter()
-                    .any(|k| ks.contains(k))
-                        || ks.intersects(KeywordSet::TRIGGERED),
-                    _ => false,
-                }))
+                matches!(a, AbilityDef::ManaForLife(_))
+                    || matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| match m {
+                        Modification::AddAbility(_)
+                        | Modification::AddActivatedOf(_)
+                        | Modification::AddNonmanaActivatedOf(_) => true,
+                        Modification::AddKeywords(ks) => [
+                            Keyword::Prowess,
+                            Keyword::Exalted,
+                            Keyword::Persist,
+                            Keyword::Undying,
+                            Keyword::Flanking,
+                            Keyword::Exploit,
+                            Keyword::Decayed,
+                        ]
+                        .into_iter()
+                        .any(|k| ks.contains(k))
+                            || ks.intersects(KeywordSet::TRIGGERED),
+                        _ => false,
+                    }))
             }),
         );
         flags.set(
@@ -2023,6 +2024,7 @@ pool_caps! {
     first_targets,
     powerup_again,
     exhaust_again,
+    mana_for_life,
     foreign_activated,
 }
 
@@ -2151,6 +2153,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::ExhaustAgain));
+        let mana_for_life = def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::ManaForLife(_)));
         let foreign =
             |a: &AbilityDef| matches!(a, AbilityDef::Activated(ab) if ab.activators.is_some());
         let foreign_activated = def.abilities.iter().any(|a| {
@@ -2253,6 +2259,7 @@ impl CardPool {
             first_targets,
             powerup_again,
             exhaust_again,
+            mana_for_life,
             foreign_activated,
         }
     }

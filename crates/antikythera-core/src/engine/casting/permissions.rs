@@ -3125,7 +3125,7 @@ impl GameState {
         }
         // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
         // its cost, a creature to return.
-        if k == ActivatedKeyword::Ninjutsu {
+        if k.returns_attacker() {
             return true;
         }
         if k.once_ever() {

@@ -3857,6 +3857,9 @@ pub enum Ability {
     /// an exhaust ability this turn, you may activate exhaust abilities as
     /// though they haven't been activated." (Elvish Refueler).
     ExhaustAgain,
+    /// `this mana costs life`: "Mana abilities of this land cost an
+    /// additional 1 life to activate." (Thran Portal).
+    ManaForLife,
     /// `cant be sacrificed`, `cant be sacrificed token`: "This creature
     /// can't be sacrificed.", "This token can't be sacrificed." (CR
     /// 701.21; `token` is wording only, for a quoted ability granted to
@@ -4045,6 +4048,9 @@ pub enum Ability {
     /// `protection doesn't remove this`: "This effect doesn't remove this
     /// Aura.", printed after the static ability before it.
     AuraStays,
+    /// `protection doesn't remove Auras`: "This effect doesn't remove
+    /// Auras." (Spectra Ward).
+    AurasStay,
     /// A line a two-player game makes moot (`TwoPlayerLine`).
     TwoPlayer(TwoPlayerLine),
     /// `damage isn't removed during cleanup`: "Damage isn't removed from
@@ -4394,6 +4400,13 @@ pub enum Mechanic {
     /// CR 702.49: `ninjutsu {1}{U}`: from the hand, return an unblocked
     /// attacker you control; this card enters tapped and attacking.
     Ninjutsu(ManaCost),
+    /// `return-rogue {2}{U}{B}`: "{2}{U}{B}, Return an unblocked attacking
+    /// Rogue you control to its owner's hand: Put this card from your hand
+    /// onto the battlefield tapped and attacking." (Zareth San).
+    ReturnRogue(ManaCost),
+    /// CR 702.65: `aura-swap {2}{U}`: exchange this Aura with an Aura card
+    /// in your hand.
+    AuraSwap(ManaCost),
     /// CR 702.97: `scavenge {5}{G}`: exile it from your graveyard as a
     /// sorcery; +1/+1 counters equal to its power on target creature.
     Scavenge(ManaCost),
@@ -4784,6 +4797,10 @@ pub struct PlayExiledMore {
     /// cast a spell this way, you may spend mana as though it were mana of
     /// any color to cast it." (Intellect Devourer; wording only).
     pub any_color: bool,
+    /// `snow as any color`: ", and you may spend mana from snow sources as
+    /// though it were mana of any color to cast those spells" (Draugr
+    /// Necromancer).
+    pub snow_as_any: bool,
     /// `flash`: "During your turn, you may cast cards exiled with Azula and
     /// you may cast them as though they had flash."
     pub flash: bool,

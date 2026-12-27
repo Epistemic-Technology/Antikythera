@@ -1678,6 +1678,10 @@ impl Compiler<'_> {
                     };
                     b = b.teamwork(n);
                 }
+                Ability::AurasStay => {
+                    b = b.auras_stay();
+                    continue;
+                }
                 Ability::AuraStays => {
                     b = b.aura_stays();
                 }
@@ -2801,6 +2805,7 @@ impl Compiler<'_> {
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
                     | Ability::AuraStays
+                    | Ability::AurasStay
                     | Ability::TwoPlayer(_)
                     | Ability::SelfCost { .. }
                     | Ability::TargetCost { .. }
@@ -14352,6 +14357,25 @@ impl Compiler<'_> {
     /// A modification, registering a granted ability ("has \"...\"").
     fn modification_or_grant(&mut self, m: &Mod) -> Result<Modification, CompileError> {
         if let Mod::AddAbility(a) = m {
+            // "protection from creatures of the chosen type" (Riders of
+            // Gavony): the static's source chose it.
+            if let Ability::Protection(f) = &**a {
+                let mut f = self.filter(f);
+                let of_type = self.card.abilities.iter().any(|a| {
+                    matches!(
+                        a,
+                        Ability::AsEntersChoose {
+                            kind: ChoiceKind::CreatureType { .. },
+                            ..
+                        }
+                    )
+                });
+                if f.chosen && f.or.is_none() && of_type {
+                    f.chosen = false;
+                    let from = self.pool.register_ability(AbilityDef::Protection(f));
+                    return Ok(Modification::ProtectionFromChosenCreatures(from));
+                }
+            }
             let mut def = self.ability(a)?;
             self.grant_bounds(&mut def);
             self.check_granter(&def)?;
@@ -14855,7 +14879,7 @@ impl Compiler<'_> {
             Ability::EquipDiscount { .. } => {
                 return self.err("an equip discount is a property of the card");
             }
-            Ability::AuraStays => {
+            Ability::AuraStays | Ability::AurasStay => {
                 return self.err("`protection doesn't remove this` is not an ability");
             }
             Ability::TwoPlayer(_) => {
@@ -16675,6 +16699,32 @@ counters: 0,
                         }],
                     })
                 }
+                Mechanic::AuraSwap(cost) => self.keyword_ability(
+                    a,
+                    CoreCost {
+                        mana: cost.clone(),
+                        ..CoreCost::default()
+                    },
+                    Vec::new(),
+                    vec![CoreEffect::Procedure {
+                        what: antikythera_core::card::Procedure::AuraSwap,
+                        who: antikythera_core::card::Recipient::You,
+                    }],
+                    None,
+                ),
+                Mechanic::ReturnRogue(cost) => self.keyword_ability(
+                    a,
+                    CoreCost {
+                        mana: cost.clone(),
+                        ..CoreCost::default()
+                    },
+                    Vec::new(),
+                    vec![CoreEffect::Procedure {
+                        what: antikythera_core::card::Procedure::EnterAttackingAnyone,
+                        who: antikythera_core::card::Recipient::You,
+                    }],
+                    Some(antikythera_core::card::ActivatedKeyword::ReturnRogue),
+                ),
                 Mechanic::Ninjutsu(cost) => self.keyword_ability(
                     a,
                     CoreCost {
@@ -17432,6 +17482,21 @@ counters: 0,
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
             Ability::MulliganExile => AbilityDef::MulliganExile,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
+            Ability::ManaForLife => {
+                AbilityDef::ManaForLife(antikythera_core::mana::Color::ALL.map(|c| {
+                    let cost = CoreCost {
+                        tap: true,
+                        life: 1,
+                        ..CoreCost::default()
+                    };
+                    let mana = CoreEffect::AddMana(vec![antikythera_core::mana::Mana::Colored(c)]);
+                    let mut ab = self.keyword_ability(a, cost, Vec::new(), vec![mana], None);
+                    if let AbilityDef::Activated(ab) = &mut ab {
+                        ab.text = format!("{{T}}, Pay 1 life: Add {{{}}}.", c.letter());
+                    }
+                    self.pool.register_ability(ab)
+                }))
+            }
             Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
             Ability::CantAttackOwner => AbilityDef::CantAttackOwner,
             Ability::AttacksButNotOwner => self.ability(&Ability::Static {
@@ -17693,7 +17758,9 @@ counters: 0,
                 owned: *owned,
                 look: *look,
                 more: antikythera_core::card::PlayExiledMore {
-                    spend: if more.any_color {
+                    spend: if more.snow_as_any {
+                        antikythera_core::card::SpendAs::SnowAsAny
+                    } else if more.any_color {
                         antikythera_core::card::SpendAs::AnyColor
                     } else if more.any_type {
                         antikythera_core::card::SpendAs::AnyType
@@ -18981,6 +19048,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Disguise(_)
         | Mechanic::DisguiseLess(..)
         | Mechanic::Ninjutsu(_)
+        | Mechanic::ReturnRogue(_)
+        | Mechanic::AuraSwap(_)
         | Mechanic::Scavenge(_)
         | Mechanic::Dash(_)
         | Mechanic::Warp(_)

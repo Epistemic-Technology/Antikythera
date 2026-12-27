@@ -252,7 +252,8 @@ pub(in crate::engine) fn resolve_payment(
         return None;
     }
     req.expansions().into_iter().find_map(|(r, l)| {
-        if i64::from(l) > i64::from(life) {
+        // `{S}`, another way than which may pay (`ColoredWith::Snow`).
+        if i64::from(l) > i64::from(life) || r.snow > 0 {
             return None;
         }
         plain_payment_plan(sources, pool, &r).map(|p| (p, r, l))
@@ -2671,7 +2672,7 @@ impl GameState {
     ) -> bool {
         let spare = self.spare_sources(sources, barred);
         let sources = spare.as_deref().unwrap_or(sources);
-        if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
+        if req.asks_snow() && self.snow_payment(sources, pool, req, life).is_some() {
             return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
@@ -4439,7 +4440,7 @@ impl GameState {
         let sources = spare.as_ref().unwrap_or(sources);
         let ps = self.player(p);
         let left = Self::life_besides(ps.life, barred);
-        if req.snow > 0
+        if req.asks_snow()
             && let Some((plan, req, life)) = self.snow_payment(sources, &ps.mana_pool, req, left)
         {
             self.tap_for_plan(p, &plan);
@@ -4698,6 +4699,15 @@ impl GameState {
         req: &ManaRequirement,
         life: i32,
     ) -> Option<(Sources, ManaRequirement, u32)> {
+        if req.colored_with == crate::mana::ColoredWith::Snow {
+            return req.expansions().iter().find_map(|(r, l)| {
+                let left = life - i32::try_from(*l).unwrap_or(i32::MAX);
+                (left >= 0)
+                    .then(|| self.snow_payment(sources, pool, r, left))
+                    .flatten()
+                    .map(|(plan, r, more)| (plan, r, more + l))
+            });
+        }
         let k = usize::try_from(req.snow).ok()?;
         let mut rest = *req;
         rest.snow = 0;

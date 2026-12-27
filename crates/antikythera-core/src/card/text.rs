@@ -22,8 +22,8 @@ use serde::de::{self, IntoDeserializer, Visitor};
 use serde::ser::{self, Serialize};
 
 use super::{
-    AbilityDef, AbilityId, AbilitySet, CardDef, CardPool, CardRef, Keyword, KeywordSet,
-    ManyTargets, ObjFilter, StaticCondition, Subtype, SubtypeSet, TargetSpec,
+    AbilityDef, AbilityId, AbilitySet, CardDef, CardPool, CardRef, Effect, Keyword, KeywordSet,
+    ManyTargets, ObjFilter, SacCost, StaticCondition, Subtype, SubtypeSet, TargetSpec,
 };
 use crate::mana::{Color, ColorSet};
 
@@ -521,6 +521,8 @@ struct Known {
     /// token it creates), whose colors are words of that text.
     defs: HashMap<(CardRef, TextMap, bool), CardRef>,
     abilities: HashMap<(AbilityId, TextMap), AbilityId>,
+    /// Abilities made from another in some other way (`CardPool::made`).
+    made: HashMap<(AbilityId, Made), AbilityId>,
     /// By which list, index and change.
     indexed: HashMap<(Index, u16, TextMap), u16>,
     counts: [usize; 6],
@@ -564,7 +566,91 @@ const fn high(i: u16) -> usize {
     (u16::MAX - i) as usize
 }
 
+/// How an ability is made from another as a game needs it.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+enum Made {
+    /// `AbilityDef::Protection` from this subtype too.
+    OfSubtype(Subtype),
+    /// A mana ability that costs 1 life more.
+    ForLife,
+}
+
 impl CardPool {
+    /// The ability `make` gives, made from `first`: whose facts it has.
+    fn made(
+        &self,
+        first: AbilityId,
+        how: Made,
+        make: impl FnOnce() -> AbilityDef,
+    ) -> Option<AbilityId> {
+        let texts = self.texts.get_or_init(|| Box::new(Texts::empty()));
+        let mut known = texts.known.lock().expect("no panic while rewriting");
+        if let Some(to) = known.made.get(&(first, how)) {
+            return Some(*to);
+        }
+        let n = known.counts[4];
+        if n >= CHUNK * CHUNKS {
+            return None;
+        }
+        known.counts[4] += 1;
+        let to = AbilityId(FROM + u32::try_from(n).unwrap_or(0));
+        let owner = if first.0 < FROM {
+            self.counts_owner(first)
+        } else {
+            self.text_counts_owner(first)
+        };
+        texts
+            .abilities
+            .set(n, (make(), self.first_ability(first), owner));
+        known.made.insert((first, how), to);
+        Some(to)
+    }
+
+    /// The protection `template` ("from creatures"), from those of the
+    /// creature type `s` only (Riders of Gavony).
+    #[cold]
+    pub(crate) fn protection_from_type(&self, template: AbilityId, s: Subtype) -> AbilityId {
+        let made = self.made(template, Made::OfSubtype(s), || {
+            match self.ability(template).clone() {
+                AbilityDef::Protection(mut f) => {
+                    f.subtypes = SubtypeSet::new();
+                    f.subtypes.push(s);
+                    AbilityDef::Protection(f)
+                }
+                a => a,
+            }
+        });
+        made.unwrap_or(template)
+    }
+
+    /// The mana ability `a` with a cost of 1 life more (Thran Portal); `a`
+    /// itself if it isn't one. `like`: "{T}, Pay 1 life: Add ..." for one
+    /// written as a tap for mana.
+    #[cold]
+    pub(crate) fn mana_for_life(&self, a: AbilityId, like: AbilityId) -> AbilityId {
+        let new = match (self.ability(a), self.ability(like)) {
+            (AbilityDef::Activated(ab), _) if ab.is_mana_ability() => {
+                let mut ab = ab.clone();
+                ab.cost.life += 1;
+                ab
+            }
+            (AbilityDef::TapForMana(m), AbilityDef::Activated(ab)) => {
+                let mut ab = ab.clone();
+                ab.effects = vec![Effect::AddMana(vec![*m])];
+                ab
+            }
+            (AbilityDef::SacForMana(m), AbilityDef::Activated(ab)) => {
+                let mut ab = ab.clone();
+                ab.cost.sacrifice = Some(SacCost::This);
+                ab.effects = vec![Effect::AddMana(vec![*m])];
+                ab
+            }
+            _ => return a,
+        };
+        self.made(a, Made::ForLife, || AbilityDef::Activated(new))
+            .unwrap_or(a)
+    }
+
     /// Take from `d`, a card in a graveyard, its abilities (CR 613.1f).
     /// Its spell abilities and what is part of casting it stay: they do
     /// nothing in a graveyard, and a spell cast from there has them back.

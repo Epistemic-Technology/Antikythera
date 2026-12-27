@@ -1869,6 +1869,37 @@ fn list(items: &[String]) -> String {
     }
 }
 
+/// "basic land, Sphere, or Locus land card" names the noun once, last:
+/// "basic, Sphere, or Locus land card".
+fn one_land_noun(text: &mut String) {
+    let Some(at) = text.find("basic land, ") else {
+        return;
+    };
+    if text[at..]
+        .split_once(" card")
+        .is_some_and(|(list, _)| list.ends_with(" land"))
+    {
+        text.replace_range(at + "basic".len().."basic land".len() + at, "");
+    }
+}
+
+/// "basic, Sphere, and Locus lands" for a filter of land types joined by
+/// "or"; `None` if some part names no land.
+fn land_kinds(f: &Filter, card: &Card) -> Option<String> {
+    let mut kinds = Vec::new();
+    let mut next = Some(f.clone());
+    while let Some(mut one) = next {
+        next = one.or.take().map(|f| *f);
+        let phrase = card_filter_phrase(&one, card);
+        // "Sphere" and "Locus" are land types, printed with or without it.
+        if !one.types.contains(&CardType::Land) {
+            return None;
+        }
+        kinds.push(phrase.strip_suffix(" land").unwrap_or(&phrase).to_string());
+    }
+    Some(format!("{} lands", list(&kinds)))
+}
+
 /// "Fungi and/or Saprolings", "A, B, and/or C".
 fn and_or_list(items: &[String]) -> String {
     match items.split_last() {
@@ -1951,8 +1982,14 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
     };
     let kind = match r.spend {
         SpendAs::Normal => None,
-        SpendAs::AnyColor => Some("any color"),
+        // `mana` below is what is spent.
+        SpendAs::AnyColor | SpendAs::ColorlessAsAny | SpendAs::SnowAsAny => Some("any color"),
         SpendAs::AnyType => Some("any type"),
+    };
+    let mana = match r.spend {
+        SpendAs::ColorlessAsAny => "colorless mana",
+        SpendAs::SnowAsAny => "mana from snow sources",
+        _ => "mana",
     };
     let spell = if plural { "them" } else { "that spell" };
     // "... during your turn by waterbending {X} rather than paying its
@@ -1975,7 +2012,7 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             format!(", and mana of {k} can be spent to cast it")
         }
         (Some(k), SpendWording::AsThough) => {
-            format!(", and you may spend mana as though it were mana of {k} to cast {spell}")
+            format!(", and you may spend {mana} as though it were mana of {k} to cast {spell}")
         }
         (Some(k), SpendWording::AsThoughIt) => {
             format!(", and you may spend mana as though it were mana of {k} to cast it")
@@ -3253,6 +3290,11 @@ impl<'a> Ctx<'a> {
                 let there = put_there_suffix(&mut g, false);
                 if from == "in" && only_nonbasic(&g) {
                     return format!("{tgt} card in {whose}{there} other than a basic land card");
+                }
+                // "target card other than a basic land card from an
+                // opponent's graveyard" (Kotose).
+                if only_nonbasic(&g) {
+                    return format!("{tgt} card other than a basic land card from {whose}{there}");
                 }
                 format!(
                     "{tgt} {} {from} {whose}{there}",
@@ -33620,6 +33662,23 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     {
         c.text = format!("has {rest}");
     }
+    // "becomes a 9/9 ... artifact creature, loses all abilities, and gains
+    // indestructible and toxic 9" (Monument to Perfection): one list of
+    // what it gains.
+    if clauses.len() > 3
+        && let [.., had, last] = clauses.as_mut_slice()
+        && had.text.starts_with("gains ")
+        && last.text.starts_with("gains toxic ")
+    {
+        had.text.push_str(&last.text.replacen("gains", " and", 1));
+        clauses.pop();
+    }
+    // "a basic, Sphere, or Locus land card".
+    if matches!(s.effects.as_slice(), [Effect::Search { .. }]) {
+        for c in clauses.iter_mut() {
+            one_land_noun(&mut c.text);
+        }
+    }
     let base_pt_apart = !while_counter
         && s.effects
             .iter()
@@ -40264,6 +40323,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 counters(Num::N(*count), *kind)
             )
         }
+        // "If a nontoken creature an opponent controls would die, exile
+        // that card with an ice counter on it instead." (Draugr
+        // Necromancer).
+        (Replaces::Dies { to: Affects::Objects(f) }, Outcome::ExileWithCounter(k)) => format!(
+            "If {} would die, exile that card with {} on it instead.",
+            filter_a(f, ctx.card),
+            counters(Num::N(1), *k)
+        ),
         (Replaces::Dies { to }, Outcome::Instead(zone)) => {
             let who = match to {
                 Affects::Target(i) if ctx.it_target == Some(*i) => "it".to_string(),
@@ -44264,6 +44331,18 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         // "you control five or more differently named lands".
         // "if you control four or more Demons with different names"
         // (Liliana's Contract): a creature type is worded so.
+        // "there are nine or more lands with different names among the
+        // basic, Sphere, and Locus lands you control" (Monument to
+        // Perfection).
+        StaticCond::DifferentlyNamedAtLeast(f, n)
+            if f.or.is_some() && land_kinds(f, card).is_some() =>
+        {
+            format!(
+                "there are {} lands with different names among the {} you control",
+                or_more(*n),
+                land_kinds(f, card).unwrap_or_default()
+            )
+        }
         StaticCond::DifferentlyNamedAtLeast(f, n) if !f.subtypes.is_empty() => format!(
             "you control {} {} with different names",
             or_more(*n),
@@ -50004,6 +50083,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("Disguise {cost}. This cost is reduced by {{1}}{each}.")
             }
             crate::ast::Mechanic::Ninjutsu(c) => format!("Ninjutsu {c}"),
+            crate::ast::Mechanic::ReturnRogue(c) => format!(
+                "{c}, Return an unblocked attacking Rogue you control to its owner's hand: Put this card from your hand onto the battlefield tapped and attacking."
+            ),
+            crate::ast::Mechanic::AuraSwap(c) => format!("Aura swap {c}"),
             crate::ast::Mechanic::Reconfigure(c) => format!("Reconfigure {c}"),
             crate::ast::Mechanic::Cleave(c, _) => format!("Cleave {c}"),
             crate::ast::Mechanic::Scavenge(c) => format!("Scavenge {c}"),
@@ -50489,6 +50572,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
              activate.",
             this_ref(card)
         ),
+        Ability::AurasStay => "This effect doesn't remove Auras.".to_string(),
         Ability::AuraStays => "This effect doesn't remove this Aura.".to_string(),
         Ability::TwoPlayer(crate::ast::TwoPlayerLine::AsTransformsChooseOpponent) => format!(
             "As this {} transforms into {}, choose an opponent.",
@@ -50710,6 +50794,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     } else {
                         "cast spells"
                     };
+                    // "You may cast spells from among cards in exile your
+                    // opponents own with ice counters on them, and you may
+                    // spend mana from snow sources ..." (Draugr
+                    // Necromancer).
+                    if more.not_owned {
+                        let spend = if more.snow_as_any {
+                            ", and you may spend mana from snow sources as though it were mana of any color to cast those spells"
+                        } else {
+                            ""
+                        };
+                        return format!(
+                            "{lead} may {what} from among cards in exile your opponents own with {} counters on them{spend}.",
+                            k.name()
+                        );
+                    }
                     return format!(
                         "{lead} may {what} from among {whose} in exile with {} counters on them.",
                         k.name()
@@ -51059,6 +51158,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::YouCantSacrifice(f) => {
             format!("You can't sacrifice {}.", filter_phrase(f, card, true))
         }
+        Ability::ManaForLife => format!(
+            "Mana abilities of {} cost an additional 1 life to activate.",
+            this_ref(card)
+        ),
         Ability::ExhaustAgain => "During your turn, as long as you haven't activated an exhaust \
                                   ability this turn, you may activate exhaust abilities as though \
                                   they haven't been activated."
@@ -51738,7 +51841,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     antikythera_core::card::ActivatedKeyword::Boast => "Boast abilities",
                     antikythera_core::card::ActivatedKeyword::Exhaust => "Exhaust abilities",
                     antikythera_core::card::ActivatedKeyword::PowerUp => "Power-up abilities",
-                    antikythera_core::card::ActivatedKeyword::Ninjutsu => "Ninjutsu abilities",
+                    antikythera_core::card::ActivatedKeyword::Ninjutsu
+                    | antikythera_core::card::ActivatedKeyword::ReturnRogue => "Ninjutsu abilities",
                 },
                 AbilityClass::Equip => "Equip abilities",
                 AbilityClass::Loyalty => "Loyalty abilities",
@@ -53321,7 +53425,7 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
                 text = format!("When it enters this way, {}", &text[head.len()..]);
                 true
             }
-            Ability::AuraStays => true,
+            Ability::AuraStays | Ability::AurasStay => true,
             // "Reveal the first card you draw on each of your turns.
             // Whenever you reveal a land card this way, draw a card.
             // Whenever you reveal a nonland card this way, ..." (Keranos).

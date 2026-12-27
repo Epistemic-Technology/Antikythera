@@ -1,0 +1,8 @@
+card "Draugr Necromancer" {
+  oracle_id ccdf3399-b836-47ab-802d-af5a9c24d759
+  cost {3}{B}
+  type Snow Creature — Zombie Cleric
+  pt 4/4
+  replace nontoken creature an opponent controls dies: exile with ice counter
+  play exiled not owned with ice counter among snow as any color spells
+}

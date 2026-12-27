@@ -1,0 +1,8 @@
+card "Spectra Ward" {
+  oracle_id effb99e6-db1b-4ada-879d-431d9d13d4b7
+  cost {3}{W}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: gets +2/+2, has protection from white, protection from blue, protection from black, protection from red, protection from green
+  protection doesn't remove Auras
+}

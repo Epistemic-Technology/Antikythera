@@ -10568,7 +10568,17 @@ impl GameState {
         self.protected_attachment(aura, target)
             && self.characteristics(aura).is_some_and(|a| {
                 let controller = self.objects[aura].controller;
-                crate::layers::without_protection_from(self, aura, target).is_some_and(|t| {
+                // An ordinary Aura is spared only what `auras_stay` gives.
+                let spared = if self.pool.get(self.objects[aura].def).aura_stays {
+                    Some(aura)
+                } else {
+                    self.battlefield
+                        .iter()
+                        .copied()
+                        .find(|x| self.pool.get(self.objects[*x].def).auras_stay)
+                };
+                let Some(spared) = spared else { return true };
+                crate::layers::without_protection_from(self, spared, target).is_some_and(|t| {
                     self.host_protected_from(&t, &a, Some(aura), target, controller)
                 })
             })

@@ -1,0 +1,333 @@
+# Cards of the Modern tail about spending mana, protection and entering in
+# combat: each scenario asserts what the Oracle text or a quoted ruling says.
+
+# --- Abstruse Appropriation ---
+
+scenario "Abstruse Appropriation: colorless mana casts the exiled card" {
+  battlefield A: 2 "Plains", 2 "Swamp", 4 "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Abstruse Appropriation"
+  library A: 4 "Island"
+  library B: 4 "Island"
+  turn 1 A: cast "Abstruse Appropriation" targeting "Grizzly Bears"
+  turn 3 A: cast "Grizzly Bears" from exile
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Abstruse Appropriation: only colorless mana is so spent" {
+  battlefield A: 2 "Plains", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Abstruse Appropriation"
+  library A: 4 "Island"
+  library B: 4 "Island"
+  turn 1 A: cast "Abstruse Appropriation" targeting "Grizzly Bears"
+  illegal turn 3 A: cast "Grizzly Bears" from exile
+  run_to turn 3 end
+  assert exile B contains "Grizzly Bears"
+}
+
+# "you can cast it only during your main phase when the stack is empty."
+scenario "Abstruse Appropriation: a creature card keeps its timing" {
+  battlefield A: 2 "Plains", 2 "Swamp", 4 "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Abstruse Appropriation"
+  library A: 4 "Island"
+  library B: 4 "Island"
+  turn 1 A: cast "Abstruse Appropriation" targeting "Grizzly Bears"
+  illegal turn 2 upkeep A: cast "Grizzly Bears" from exile
+  run_to turn 2 end
+  assert exile B contains "Grizzly Bears"
+}
+
+# --- Draugr Necromancer ---
+
+scenario "Draugr Necromancer: exiles the dead with ice and casts them with snow mana" {
+  battlefield A: "Draugr Necromancer", "Mountain", 2 "Snow-Covered Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears" from exile
+  run_to turn 1 end
+  assert graveyard B count 0
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Draugr Necromancer: mana from other sources keeps its color" {
+  battlefield A: "Draugr Necromancer", "Mountain", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears" from exile
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+}
+
+# "including cards that were exiled by previous Draugr Necromancers."
+scenario "Draugr Necromancer: your own creature dies as usual, and the {1} may be any mana" {
+  battlefield A: "Draugr Necromancer", "Memnite", 2 "Mountain", "Snow-Covered Swamp", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears" from exile
+  run_to turn 1 end
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# --- Kotose, the Silent Spider ---
+
+scenario "Kotose: exiles the namesakes and plays one of them with any mana" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  hand A: "Kotose, the Silent Spider"
+  hand B: "Grizzly Bears"
+  graveyard B: "Grizzly Bears"
+  library B: "Grizzly Bears", "Forest", "Forest", "Forest"
+  library A: 4 "Island"
+  turn 1 A: cast "Kotose, the Silent Spider"
+  turn 3 A: cast "Grizzly Bears" from exile
+  illegal turn 3 postcombat_main A: cast "Grizzly Bears" from exile
+  run_to turn 3 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert exile B count 2
+  assert graveyard B count 0
+}
+
+# "if Kotose leaves the battlefield and later returns, you won't be able to
+# play the cards"
+scenario "Kotose: no permission once Kotose has left" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  battlefield B: "Mountain", "Mountain", "Swamp", "Swamp"
+  hand A: "Kotose, the Silent Spider"
+  hand B: "Murder"
+  graveyard B: "Grizzly Bears"
+  library A: 4 "Island"
+  library B: 4 "Forest"
+  turn 1 A: cast "Kotose, the Silent Spider"
+  turn 2 B: cast "Murder" targeting "Kotose, the Silent Spider"
+  illegal turn 3 A: cast "Grizzly Bears" from exile
+  run_to turn 3 end
+  assert exile B contains "Grizzly Bears"
+}
+
+# --- Thran Portal ---
+
+scenario "Thran Portal: the chosen type's mana costs 1 life" {
+  hand A: "Thran Portal", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: play "Thran Portal"
+  answer A: "Forest"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert is "Thran Portal" Forest
+  assert is "Thran Portal" Gate
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Thran Portal"
+  assert life A 19
+}
+
+scenario "Thran Portal: enters tapped with three other lands" {
+  battlefield A: 3 "Plains"
+  hand A: "Thran Portal"
+  start turn 1 A precombat_main
+  turn 1 A: play "Thran Portal"
+  answer A: "Swamp"
+  run_to turn 1 end
+  assert tapped "Thran Portal"
+  assert life A 20
+}
+
+# "If Thran Portal somehow gains another mana ability, that ability also
+# costs an additional 1 life to activate."
+scenario "Thran Portal: a mana ability it gains costs 1 life too" {
+  battlefield A: "Chromatic Lantern" tapped
+  hand A: "Thran Portal", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: play "Thran Portal"
+  answer A: "Forest"
+  turn 1 postcombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert life A 19
+}
+
+# "the last ability of each of them applies only to itself."
+scenario "Thran Portal: two of them cost 1 life each" {
+  hand A: 2 "Thran Portal", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Thran Portal"
+  answer A: "Forest"
+  turn 3 A: play "Thran Portal"
+  answer A: "Forest"
+  turn 3 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 18
+}
+
+# --- Arcanum Wings ---
+
+scenario "Arcanum Wings: aura swap puts the Aura in hand onto the creature" {
+  battlefield A: "Grizzly Bears", "Arcanum Wings" on "Grizzly Bears", 3 "Island"
+  hand A: "Eldrazi Conscription"
+  turn 1 A: activate "Arcanum Wings"
+  turn 1 A: choose "Eldrazi Conscription"
+  run_to turn 1 end
+  assert attached "Eldrazi Conscription" to "Grizzly Bears"
+  assert hand A contains "Arcanum Wings"
+  assert pt "Grizzly Bears" 12 12
+}
+
+# "If on resolution, half the exchange can't be completed (such as if the
+# only Aura in your hand can't enchant the permanent), nothing happens."
+scenario "Arcanum Wings: no exchange with an Aura that can't enchant the creature" {
+  battlefield A: "Grizzly Bears", "Arcanum Wings" on "Grizzly Bears", 3 "Island"
+  hand A: "Wild Growth"
+  turn 1 A: activate "Arcanum Wings"
+  run_to turn 1 end
+  assert attached "Arcanum Wings" to "Grizzly Bears"
+  assert has "Grizzly Bears" flying
+  assert hand A contains "Wild Growth"
+}
+
+# --- Monument to Perfection ---
+
+scenario "Monument to Perfection: searches for a Locus" {
+  battlefield A: "Monument to Perfection", 3 "Plains"
+  library A: "Island", "Cloudpost", "Island"
+  turn 1 A: activate "Monument to Perfection"
+  turn 1 A: choose "Cloudpost"
+  run_to turn 1 end
+  assert hand A contains "Cloudpost"
+}
+
+# "Monument to Perfection's last ability lasts indefinitely."
+scenario "Monument to Perfection: nine names make a 9/9 with toxic 9 for good" {
+  battlefield A: "Monument to Perfection", "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Cloudpost", "Glimmerpost", "Snow-Covered Forest"
+  library A: 4 "Island"
+  library B: 4 "Island"
+  turn 1 A: activate "Monument to Perfection" ability 2
+  turn 3 A: attack "Monument to Perfection"
+  run_to turn 3 postcombat_main
+  assert pt "Monument to Perfection" 9 9
+  assert has "Monument to Perfection" indestructible
+  assert life B 11
+  assert poison B 9
+}
+
+scenario "Monument to Perfection: eight names are not enough" {
+  battlefield A: "Monument to Perfection", "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Cloudpost", 3 "Snow-Covered Forest"
+  library A: "Island"
+  illegal turn 1 A: activate "Monument to Perfection" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Monument to Perfection"
+}
+
+# --- Riders of Gavony ---
+
+scenario "Riders of Gavony: Humans have protection from the chosen type's creatures" {
+  battlefield A: 2 "Plains", 2 "Forest", "Elite Vanguard", "Grizzly Bears"
+  battlefield B: "Raging Goblin", "Hill Giant"
+  hand A: "Riders of Gavony"
+  turn 1 A: cast "Riders of Gavony"
+  turn 1 A: choose Goblin
+  turn 1 A: attack "Elite Vanguard", "Grizzly Bears"
+  illegal turn 1 B: block "Elite Vanguard" with "Raging Goblin"
+  turn 1 B: block "Grizzly Bears" with "Raging Goblin"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "Riders of Gavony: creatures of other types may block" {
+  battlefield A: 4 "Plains", "Elite Vanguard"
+  battlefield B: "Hill Giant"
+  hand A: "Riders of Gavony"
+  turn 1 A: cast "Riders of Gavony"
+  turn 1 A: choose Goblin
+  turn 1 A: attack "Elite Vanguard"
+  turn 1 B: block "Elite Vanguard" with "Hill Giant"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard A contains "Elite Vanguard"
+}
+
+# --- Spectra Ward ---
+
+# "The protection granted by Spectra Ward won't cause any Aura to be put
+# into its owner's graveyard, including Spectra Ward itself."
+scenario "Spectra Ward: Auras already there stay" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 5 "Plains"
+  hand A: "Spectra Ward"
+  turn 1 A: cast "Spectra Ward" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert attached "Spectra Ward" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 5 6
+}
+
+scenario "Spectra Ward: protection from each color keeps spells off" {
+  battlefield A: "Grizzly Bears", "Spectra Ward" on "Grizzly Bears", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Holy Strength"
+  hand B: "Shock"
+  illegal turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  illegal turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+}
+
+# "if the enchanted creature gains protection from white in another way,
+# Spectra Ward will be put into its owner's graveyard"
+scenario "Spectra Ward: protection from white given by something else removes it" {
+  battlefield A: "Grizzly Bears", "Spectra Ward" on "Grizzly Bears", 2 "Plains"
+  hand A: "Cho-Manno's Blessing"
+  battlefield A: "White Ward" on "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Spectra Ward"
+  assert attached "White Ward" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# --- Zareth San, the Trickster ---
+
+scenario "Zareth San: swaps in for an unblocked Rogue and takes a permanent card" {
+  battlefield A: "Blighted Agent", "Faerie Miscreant", 2 "Island", 2 "Swamp"
+  battlefield B: "Forest"
+  graveyard B: "Serra Angel"
+  hand A: "Zareth San, the Trickster"
+  turn 1 A: attack "Faerie Miscreant"
+  turn 1 declare_blockers A: activate "Zareth San, the Trickster" sacrificing "Faerie Miscreant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Faerie Miscreant"
+  assert tapped "Zareth San, the Trickster"
+  assert life B 16
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Zareth San: only a Rogue can be returned" {
+  battlefield A: "Grizzly Bears", 2 "Island", 2 "Swamp"
+  hand A: "Zareth San, the Trickster"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers A: activate "Zareth San, the Trickster" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Zareth San, the Trickster"
+  assert life B 18
+}
+
+# "It doesn't have to be attacking the same player or planeswalker that the
+# returned Rogue was attacking."
+scenario "Zareth San: may attack a planeswalker instead" {
+  battlefield A: "Faerie Miscreant", 2 "Island", 2 "Swamp"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand A: "Zareth San, the Trickster"
+  turn 1 A: attack "Faerie Miscreant"
+  turn 1 declare_blockers A: activate "Zareth San, the Trickster" sacrificing "Faerie Miscreant"
+  turn 1 declare_blockers A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 1
+}

@@ -669,8 +669,20 @@ impl GameState {
             return;
         };
         let mut top_counter = false;
+        let card = way.card;
         if self.by_card_permission(choice, &way) {
-            self.use_one_of(player, way.card);
+            // The permission is used up, but what it adds to the cast still
+            // holds: kept until the cast begins.
+            let rider = match &self.exile_casts {
+                Some(e) if e.riders => self.permission_rider(player, card),
+                _ => crate::card::CastRider::default(),
+            };
+            self.use_one_of(player, card);
+            if !rider.is_none()
+                && let Some(e) = &mut self.exile_casts
+            {
+                e.effect_riders.push((player, card, rider));
+            }
         }
         let from = self.objects[way.card].zone;
         // Another face of a card in exile, by a permanent's permission to
@@ -802,6 +814,9 @@ impl GameState {
             0
         };
         let spell = self.begin_way(player, way);
+        if let Some(e) = &mut self.exile_casts {
+            e.effect_riders.retain(|r| r.1 != card);
+        }
         if top_counter {
             let objects = &self.objects;
             self.top_counter_spells
