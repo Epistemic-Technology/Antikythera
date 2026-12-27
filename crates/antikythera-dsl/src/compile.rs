@@ -5913,6 +5913,7 @@ impl Compiler<'_> {
 
     /// An ability's targets; its effects, compiled next, refer to a
     /// variable group as all its targets.
+    #[allow(clippy::too_many_lines)]
     fn targets(&mut self, ts: &[Target], effects: &[Sentence]) -> Vec<TargetSpec> {
         // "Whenever you attack this turn, target creature you control gets
         // +1/+1": a delayed ability's own targets, the ability's last, are
@@ -13489,7 +13490,9 @@ impl Compiler<'_> {
             Trigger::Exploits => TriggerSpec::Exploits,
             Trigger::Championed => TriggerSpec::Championed,
             // Compiled by the card (`haunted`), as a dies trigger.
-            Trigger::HauntedDies => TriggerSpec::Dies(CoreTriggerObj::This),
+            Trigger::HauntedDies | Trigger::ThatToGraveyard => {
+                TriggerSpec::Dies(CoreTriggerObj::This)
+            }
             Trigger::BecomesPlotted => TriggerSpec::BecomesPlotted,
             Trigger::Foretells => TriggerSpec::Foretells,
             Trigger::DrawsNth {
@@ -13578,7 +13581,6 @@ impl Compiler<'_> {
             }
             Trigger::DiesUnderYourControl => TriggerSpec::DiesUnderYourControl,
             Trigger::DiesToYourGraveyard => TriggerSpec::DiesToYourGraveyard,
-            Trigger::ThatToGraveyard => TriggerSpec::Dies(CoreTriggerObj::This),
             Trigger::DealtCombatDamage(o) => TriggerSpec::DealtCombatDamage(self.trigger_obj(o)),
             Trigger::DealsDamage { obj, to, combat } => TriggerSpec::DealsDamage {
                 what: self.trigger_obj(obj),

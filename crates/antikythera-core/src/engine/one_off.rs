@@ -53,6 +53,15 @@ impl GameState {
                     action: KeywordAction::PaysCumulativeUpkeep,
                     ..
                 },
+            )
+            | (
+                T::EchoPaid,
+                Event::Acted {
+                    player,
+                    obj,
+                    action: KeywordAction::PaysEcho,
+                    ..
+                },
             ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
             (T::LabyrinthTargets, Event::Targeted { target, by }) => {
                 let creature = *target != source
@@ -153,15 +162,6 @@ impl GameState {
                 let p = self.attached_player_of(source)?;
                 (p == self.active_player).then_some((None, Some(p)))
             }
-            (
-                T::EchoPaid,
-                Event::Acted {
-                    player,
-                    obj,
-                    action: KeywordAction::PaysEcho,
-                    ..
-                },
-            ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
             // CR 120.10. The record is of the whole turn, so the condition
             // still holds as the ability resolves (CR 603.4).
             (T::GiantExcess, Event::ExcessDamage { obj, .. }) => {
