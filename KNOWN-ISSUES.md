@@ -904,6 +904,12 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
+- **A question missed when Molt Tender's mana pays for an untargeted
+  ability.** From reading the test for when a question can come mid-action
+  (`may_need_mid_decision`, `state.rs`), not from a failing game: activating
+  an ability with no target, paid with mana from Molt Tender's graveyard
+  exile, may not be foreseen as asking. A release build then takes the
+  first option silently; a debug build would assert.
 - **"This creature or equipped creature" as a leaves or dies trigger's
   subject.** It still sees only the equipped creature, not the source (the
   attack, block and damage forms see both). No card known.
