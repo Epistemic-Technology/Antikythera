@@ -1,0 +1,2798 @@
+# Audit T00: the last thirteen Modern cards and four template cards of
+# 2026-12-27, by their rulings and by what their texts imply.
+
+# T00 audit: Booby Trap, Cover of Winter, Guile, Quicksilver Fountain,
+# Unpredictable Cyclone.
+
+# "a card name other than a basic land card name".
+scenario "T00 Booby Trap: a basic land's name can't be chosen" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  library B: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 2 precombat_main
+  assert life B 20
+}
+
+# Ruling: "If Booby Trap's last ability is countered, Booby Trap remains on
+# the battlefield (and no damage is dealt)."
+scenario "T00 Booby Trap: its trigger countered, it stays and works the next time" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Island"
+  hand A: "Booby Trap"
+  hand B: "Stifle"
+  library B: "Shock", "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 draw B: cast "Stifle" targeting "Booby Trap"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Booby Trap"
+  assert life B 20
+  run_to turn 6 precombat_main
+  assert graveyard A contains "Booby Trap"
+  assert life B 10
+}
+
+# CR 121.8 / 702.52a: a card returned by dredge instead of a draw isn't drawn.
+scenario "T00 Booby Trap: a dredged card isn't drawn" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  graveyard B: "Darkblast"
+  library B: 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Darkblast"
+  turn 2 upkeep B: choose "Darkblast"
+  run_to turn 2 precombat_main
+  assert hand B contains "Darkblast"
+  assert life B 20
+  assert battlefield A contains "Booby Trap"
+}
+
+# CR 201.4b: either name of a split card may be chosen; the card in the
+# library or hand has both (CR 709.4a).
+scenario "T00 Booby Trap: a split card has both its names" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  library B: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Ice"
+  run_to turn 2 precombat_main
+  assert life B 10
+}
+
+# "sacrifice this artifact": another player now controls it, so the
+# ability's controller can't (CR 701.21a).
+scenario "T00 Booby Trap: stolen in response to the trigger, no sacrifice and no damage" {
+  battlefield A: 6 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "Booby Trap"
+  hand B: "Word of Seizing"
+  battlefield B: 5 "Mountain"
+  library B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 draw B: cast "Word of Seizing" targeting "Booby Trap"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Booby Trap"
+  assert life B 20
+  assert life A 20
+}
+
+# The chosen player stays the chosen one: with B in control of it, B
+# sacrifices it and is dealt the damage.
+scenario "T00 Booby Trap: the player it chose controls it and draws the card" {
+  battlefield A: 6 "Plains"
+  battlefield B: 5 "Mountain", 3 "Island"
+  hand A: "Booby Trap"
+  hand B: "Word of Seizing", "Divination"
+  library B: "Forest", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 B: cast "Word of Seizing" targeting "Booby Trap"
+  turn 2 B: wait
+  turn 2 B: cast "Divination"
+  run_to turn 2 begin_combat
+  assert life B 10
+  assert graveyard A contains "Booby Trap"
+}
+
+# A copy makes choices of its own as it enters (CR 707.6); two Traps on one
+# name each do their own 10.
+scenario "T00 Booby Trap: Sculpting Steel copies it with a choice of its own" {
+  battlefield A: 9 "Plains"
+  hand A: "Booby Trap", "Sculpting Steel"
+  library B: "Forest", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Booby Trap"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 4 precombat_main
+  assert life B 10
+  assert battlefield A contains 1 "Booby Trap"
+  run_to turn 6 precombat_main
+  assert game_over
+  assert winner A
+}
+
+# A card put into the hand without the word "draw" isn't drawn (CR 121.5):
+# neither revealed by this nor a trigger.
+scenario "T00 Booby Trap: a tutored card isn't drawn" {
+  battlefield A: 6 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: "Booby Trap"
+  hand B: "Demonic Tutor"
+  library B: "Forest", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 B: cast "Demonic Tutor"
+  turn 2 B: choose "Shock"
+  run_to turn 2 begin_combat
+  assert hand B contains "Shock"
+  assert unknown A "Shock"
+  assert life B 20
+}
+
+# CR 614.12 / 603.6: blinked, it is a new object with new choices.
+scenario "T00 Booby Trap: blinked, a new name; the old one no longer counts" {
+  battlefield A: 8 "Plains"
+  hand A: "Booby Trap", "Flicker"
+  library B: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker" targeting "Booby Trap"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert battlefield A contains "Booby Trap"
+  run_to turn 4 precombat_main
+  assert life B 10
+}
+
+# Cover of Winter
+
+# A's own creatures attacking: the blocker's combat damage to them.
+scenario "T00 Cover of Winter: combat damage to your attacking creature" {
+  battlefield A: "Cover of Winter" with 2 age, "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+  assert damage "Hill Giant" 2
+}
+
+# "to you and/or one or more creatures you control": a planeswalker is
+# neither.
+scenario "T00 Cover of Winter: a planeswalker isn't covered" {
+  battlefield A: "Cover of Winter" with 2 age, "Jace Beleren" with 3 loyalty
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Jace Beleren"
+  assert life A 20
+}
+
+scenario "T00 Cover of Winter: two of them each prevent" {
+  battlefield A: "Cover of Winter" with 1 age, "Cover of Winter" with 2 age
+  battlefield B: "Serra Angel", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+# CR 615.12: damage that can't be prevented.
+scenario "T00 Cover of Winter: damage that can't be prevented" {
+  battlefield A: "Cover of Winter" with 3 age
+  battlefield B: "Serra Angel", "Leyline of Punishment"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+# CR 702.24a: an age counter, then {S} for each; snow mana only (CR 107.4h).
+scenario "T00 Cover of Winter: the cumulative upkeep grows and needs snow mana" {
+  battlefield A: "Cover of Winter" with 1 age, "Snow-Covered Plains", 3 "Plains"
+  battlefield B: "Serra Angel"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Cover of Winter"
+}
+
+scenario "T00 Cover of Winter: the cumulative upkeep paid, the shield is one more" {
+  battlefield A: "Cover of Winter" with 1 age, 2 "Snow-Covered Plains"
+  battlefield B: "Serra Angel"
+  start turn 3 A upkeep
+  turn 4 B: attack "Serra Angel"
+  run_to turn 3 precombat_main
+  assert counters "Cover of Winter" age 2
+  assert tapped_count "Snow-Covered Plains" 2
+  run_to turn 4 postcombat_main
+  assert life A 18
+}
+
+# Counters can't be put on it, so its upkeep costs nothing (CR 702.24a).
+scenario "T00 Cover of Winter: under Solemnity" {
+  battlefield A: "Cover of Winter", "Solemnity", "Snow-Covered Plains"
+  battlefield B: "Serra Angel"
+  start turn 3 A upkeep
+  turn 3 A: activate "Cover of Winter"
+  turn 4 B: attack "Serra Angel"
+  run_to turn 4 postcombat_main
+  assert battlefield A contains "Cover of Winter"
+  assert counters "Cover of Winter" age 0
+  assert life A 16
+}
+
+# CR 702.2c, 702.15b: prevented damage isn't dealt: no deathtouch, no lifelink.
+scenario "T00 Cover of Winter: deathtouch and lifelink of prevented damage" {
+  battlefield A: "Cover of Winter" with 1 age, "Hill Giant"
+  battlefield B: "Typhoid Rats", "Child of Night"
+  start turn 2 B
+  turn 2 B: attack "Typhoid Rats", "Child of Night"
+  turn 2 A: block "Typhoid Rats" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life A 19
+  assert life B 21
+}
+
+# "you" is whoever controls it now.
+scenario "T00 Cover of Winter: stolen, it shields its new controller only" {
+  battlefield A: "Cover of Winter" with 2 age, "Hill Giant"
+  battlefield B: "Aura Thief", "Serra Angel"
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Shock" targeting "Aura Thief"
+  turn 2 B: attack "Serra Angel"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Cover of Winter"
+  assert life A 16
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+# CR 616.1: the player who is dealt the damage orders Furnace of Rath's
+# doubling and the prevention: 4 doubled less 3 is 5; prevented first, 2.
+scenario "T00 Cover of Winter: before Furnace of Rath's doubling" {
+  battlefield A: "Cover of Winter" with 3 age
+  battlefield B: "Serra Angel", "Furnace of Rath"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: apply "Cover of Winter"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "T00 Cover of Winter: after Furnace of Rath's doubling" {
+  battlefield A: "Cover of Winter" with 3 age
+  battlefield B: "Serra Angel", "Furnace of Rath"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: apply "Furnace of Rath"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+# Guile
+
+# Ruling: exiled "instead", so nothing is "countered this way" and the rest
+# of the spell goes on: Remand still draws, and the card isn't returned.
+scenario "T00 Guile: Remand exiles it, casts it, and still draws" {
+  battlefield A: "Guile", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Remand"
+  hand B: "Hill Giant"
+  library A: "Opt", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Remand" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert hand B count 0
+  assert hand A contains "Opt"
+}
+
+# "Draw a card for each spell countered this way": none was. Each may be cast.
+scenario "T00 Guile: Swift Silence counters nothing, so it draws nothing" {
+  battlefield A: "Guile", 2 "Island", 3 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Swift Silence"
+  hand B: "Lightning Bolt", "Shock"
+  library A: 4 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Swift Silence"
+  target A: player B
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 15
+  assert hand A count 0
+}
+
+# Ward is a triggered ability of A's that would counter the spell.
+scenario "T00 Guile: ward's counter is an ability you control" {
+  battlefield A: "Guile", "Waterfall Aerialist"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Waterfall Aerialist"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Waterfall Aerialist"
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# Chalice of the Void: a triggered ability counters.
+scenario "T00 Guile: Chalice of the Void exiles your own spell and you cast it free, once more countered" {
+  battlefield A: "Guile", "Chalice of the Void" with 1 charge
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: decline "Shock"
+  run_to turn 2 begin_combat
+  assert exile B contains "Shock"
+  assert life A 20
+}
+
+# CR 702.34a: a spell cast with flashback is exiled anyway; Guile's
+# permission covers the card it exiled.
+scenario "T00 Guile: a spell cast with flashback" {
+  battlefield A: "Guile", 2 "Island"
+  battlefield B: 5 "Mountain"
+  graveyard B: "Firebolt"
+  hand A: "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Firebolt" from graveyard targeting player A
+  turn 2 A: cast "Counterspell" targeting "Firebolt"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 18
+  # Cast by A from exile for no flashback cost: to its owner's graveyard.
+  assert graveyard B contains "Firebolt"
+}
+
+# Two Guiles: exiled once, cast once.
+scenario "T00 Guile: two of them do it once" {
+  battlefield A: 2 "Guile", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Counterspell"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Lightning Bolt"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 17
+  assert life A 20
+  assert graveyard B contains 1 "Lightning Bolt"
+}
+
+# Ruling: Lignify and Yixlid Jailer. The trigger is the card's in the
+# graveyard.
+scenario "T00 Guile: without its abilities on the battlefield, it is still shuffled in" {
+  battlefield A: "Guile", "Lignify" on "Guile"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Guile"
+  run_to turn 2 begin_combat
+  assert library A contains "Guile"
+  assert graveyard A lacks "Guile"
+}
+
+# So a Clone of Guile, a Clone in the graveyard, isn't shuffled in.
+scenario "T00 Guile: a Clone of it that dies is only a Clone" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Swamp", "Guile"
+  hand A: "Clone"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Guile"
+  turn 2 B: cast "Murder" targeting A "Guile"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Clone"
+}
+
+# Ruling: from any zone; and removed from the graveyard in response, it
+# stays where it is.
+scenario "T00 Guile: discarded, and exiled in response to its trigger" {
+  battlefield A: "Swamp"
+  battlefield B: "Tormod's Crypt", "Swamp"
+  hand A: "Guile"
+  hand B: "Duress"
+  battlefield B: 2 "Swamp"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 B: activate "Tormod's Crypt" targeting player A in response to "Guile"
+  run_to turn 2 begin_combat
+  assert exile A contains "Guile"
+  assert library A lacks "Guile"
+}
+
+# "You may play that card" but not when a land may not be played (CR 305.3):
+# it is B's turn.
+scenario "T00 Guile: a land face can't be played on another player's turn" {
+  battlefield A: "Guile", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Counterspell"
+  hand B: "Shatterskull Smashing"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shatterskull Smashing" x 0
+  turn 2 A: cast "Counterspell" targeting "Shatterskull Smashing"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Shatterskull, the Hammer Pass"
+}
+
+# CR 118.9d: an additional cost is still paid; here it can't be, so the card
+# stays exiled.
+scenario "T00 Guile: a mandatory additional cost that can't be paid" {
+  battlefield A: 2 "Island", "Guile"
+  battlefield B: 2 "Mountain"
+  hand A: "Counterspell"
+  hand B: "Tormenting Voice", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tormenting Voice" discarding "Forest"
+  turn 2 A: cast "Counterspell" targeting "Tormenting Voice"
+  run_to turn 2 begin_combat
+  assert exile B contains "Tormenting Voice"
+  assert hand A count 0
+}
+
+# Adventure: the spell exiled is the card, which may be cast as either.
+scenario "T00 Guile: a countered Adventure, and the creature cast" {
+  battlefield A: "Guile", 2 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Counterspell"
+  hand B: "Bonecrusher Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stomp" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Stomp"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+# "can't be blocked except by three or more creatures".
+scenario "T00 Guile: three blockers" {
+  battlefield A: "Guile"
+  battlefield B: 3 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Guile"
+  turn 1 B: block "Guile" with "Hill Giant"
+  turn 1 B: block "Guile" with "Hill Giant"
+  turn 1 B: block "Guile" with "Hill Giant"
+  turn 1 A: assign "Guile" to "Hill Giant" 3, "Hill Giant" 3, "Hill Giant" 0
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains 2 "Hill Giant"
+  assert library A contains "Guile"
+}
+
+# Quicksilver Fountain
+
+# "for as long as it has a flood counter on it".
+scenario "T00 Quicksilver Fountain: Vampire Hexmage takes the counter off" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Forest", "Vampire Hexmage"
+  start turn 2 B upkeep
+  turn 2 B: check is "Forest" Island
+  turn 2 B: activate "Vampire Hexmage" targeting "Forest"
+  run_to turn 2 begin_combat
+  assert is "Forest" Forest
+  assert is not "Forest" Island
+}
+
+# Once the counters have gone the effect is over (CR 611.2b): a flood counter
+# put there later by Aquitect's Will makes it an Island in addition, no more.
+scenario "T00 Quicksilver Fountain: a later flood counter doesn't bring its effect back" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Vampire Hexmage", 2 "Island"
+  hand B: "Aquitect's Will"
+  start turn 2 B upkeep
+  turn 2 B: activate "Vampire Hexmage" targeting "Forest"
+  turn 2 B: wait
+  turn 2 B: cast "Aquitect's Will" targeting "Forest"
+  run_to turn 2 begin_combat
+  assert counters "Forest" flood 1
+  assert is "Forest" Island
+  assert is "Forest" Forest
+}
+
+# No counter can be put on the land, so it isn't an Island.
+scenario "T00 Quicksilver Fountain: under Solemnity" {
+  battlefield A: "Quicksilver Fountain", "Solemnity"
+  battlefield B: "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert is "Forest" Forest
+  assert is not "Forest" Island
+}
+
+# CR 305.7: it loses the abilities of its rules text.
+scenario "T00 Quicksilver Fountain: a nonbasic land loses its abilities" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Mishra's Factory", "Island"
+  start turn 2 B upkeep
+  illegal turn 2 B: activate "Mishra's Factory"
+  turn 2 B: tap "Mishra's Factory" for blue
+  run_to turn 2 precombat_main
+  assert is "Mishra's Factory" Island
+  run_to turn 2 begin_combat
+  assert tapped "Mishra's Factory"
+}
+
+# "target non-Island land": Tropical Island is one.
+scenario "T00 Quicksilver Fountain: an Island that is also something else isn't a target" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Tropical Island", "Mountain"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep B: trigger "Quicksilver Fountain" targeting "Tropical Island"
+  run_to turn 2 precombat_main
+  assert is "Tropical Island" Forest
+  assert is "Mountain" Island
+}
+
+# The ability is controlled by the Fountain's controller, who can't target
+# an opponent's land with hexproof (CR 702.11b).
+scenario "T00 Quicksilver Fountain: an opponent's land with hexproof" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Sacred Ground", "Slippery Karst", "Forest", "Asceticism"
+  battlefield B: "Dryad Arbor"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep B: trigger "Quicksilver Fountain" targeting "Dryad Arbor"
+  run_to turn 2 precombat_main
+  assert is not "Dryad Arbor" Island
+}
+
+# Ruling: the timestamp is that of the resolution. Evil Presence earlier: an
+# Island; Evil Presence later: a Swamp.
+scenario "T00 Quicksilver Fountain: over an earlier Evil Presence, under a later one" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Forest", "Swamp"
+  battlefield A: "Evil Presence" on "Forest"
+  battlefield A: 2 "Swamp"
+  hand A: "Evil Presence"
+  start turn 2 B upkeep
+  turn 2 upkeep B: trigger "Quicksilver Fountain" targeting "Forest"
+  turn 3 A: cast "Evil Presence" targeting "Forest"
+  run_to turn 2 precombat_main
+  assert is "Forest" Island
+  assert is not "Forest" Swamp
+  run_to turn 3 begin_combat
+  assert is "Forest" Swamp
+  assert is not "Forest" Island
+}
+
+# "all lands on the battlefield": the condition is judged again as the
+# ability resolves (CR 603.4).
+scenario "T00 Quicksilver Fountain: a land that isn't an Island arrives in response" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Sakura-Tribe Elder"
+  library B: "Forest", "Mountain", "Forest"
+  start turn 2 B upkeep
+  turn 2 end B: activate "Sakura-Tribe Elder"
+  turn 2 end B: choose "Mountain"
+  run_to turn 3 upkeep
+  assert counters "Forest" flood 1
+  assert is "Forest" Island
+}
+
+# Urborg makes every land a Swamp in addition: they are Islands still.
+scenario "T00 Quicksilver Fountain: Islands that are also Swamps" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Urborg, Tomb of Yawgmoth" with 1 flood
+  battlefield B: "Prismatic Omen"
+  start turn 2 B upkeep
+  run_to turn 3 upkeep
+  assert counters "Forest" flood 0
+  assert is "Forest" Forest
+}
+
+# Doubling Season: two counters; one Fountain's drain takes them all.
+scenario "T00 Quicksilver Fountain: two counters under Doubling Season, all removed" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Doubling Season"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert counters "Forest" flood 2
+  run_to turn 3 upkeep
+  assert counters "Forest" flood 0
+  assert is not "Forest" Island
+}
+
+# Unpredictable Cyclone
+
+# "another nonland card": a second Unpredictable Cyclone cycled is another
+# card than the one on the battlefield.
+scenario "T00 Unpredictable Cyclone: cycling a second one digs for an enchantment" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  hand A: "Unpredictable Cyclone"
+  library A: "Forest", "Hill Giant", "Glorious Anthem", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unpredictable Cyclone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glorious Anthem"
+  assert library A count 3
+  assert hand A count 0
+}
+
+# Ruling: any of the cycled card's types.
+scenario "T00 Unpredictable Cyclone: an artifact creature stops at either type" {
+  battlefield A: "Unpredictable Cyclone", 1 "Island"
+  hand A: "Glassdust Hulk"
+  library A: "Shock", "Sol Ring", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glassdust Hulk"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 2
+}
+
+# Ruling: X is 0.
+scenario "T00 Unpredictable Cyclone: a spell with X" {
+  battlefield A: "Unpredictable Cyclone", 5 "Island"
+  hand A: "Miscalculation"
+  library A: "Volcanic Geyser", "Forest"
+  target A: player B
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert library A count 1
+  assert hand A count 0
+}
+
+# Ruling: a mandatory additional cost is paid, or the card isn't cast.
+scenario "T00 Unpredictable Cyclone: an additional cost that can't be paid" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Miscalculation"
+  library A: "Fling", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert library A count 2
+  assert graveyard A lacks "Fling"
+}
+
+# Ruling: additional costs such as kicker may be paid.
+scenario "T00 Unpredictable Cyclone: a kicker may be paid" {
+  battlefield A: "Unpredictable Cyclone", 7 "Mountain"
+  hand A: "Barkhide Mauler"
+  battlefield A: "Forest"
+  library A: "Shock", "Goblin Bushwhacker", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barkhide Mauler"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Bushwhacker"
+  assert pt "Goblin Bushwhacker" 2 1
+}
+
+# Two of them: the first replaces the draw, so there is none left (CR 614.5).
+scenario "T00 Unpredictable Cyclone: two of them dig once" {
+  battlefield A: 2 "Unpredictable Cyclone", 2 "Forest"
+  hand A: "Barkhide Mauler"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barkhide Mauler"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A count 2
+}
+
+# Typecycling searches; it draws nothing, so nothing is replaced.
+scenario "T00 Unpredictable Cyclone: typecycling" {
+  battlefield A: "Unpredictable Cyclone", 2 "Forest"
+  hand A: "Valley Rannet"
+  library A: "Hill Giant", "Mountain", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Valley Rannet"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 begin_combat
+  assert hand A contains "Mountain"
+  assert library A count 2
+  assert battlefield A lacks "Hill Giant"
+}
+
+# CR 614.17c-style: a draw that can't happen isn't replaced (Narset).
+scenario "T00 Unpredictable Cyclone: a player who can't draw" {
+  battlefield A: "Unpredictable Cyclone", 2 "Forest"
+  battlefield B: "Narset, Parter of Veils" with 5 loyalty
+  hand A: "Barkhide Mauler"
+  library A: "Forest", "Hill Giant", "Grizzly Bears"
+  start turn 3 A draw
+  turn 3 A: activate "Barkhide Mauler"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 2
+}
+
+# Rings of Brighthearth: the copy is a cycling ability of that card too.
+scenario "T00 Unpredictable Cyclone: a copied cycling ability digs as well" {
+  battlefield A: "Unpredictable Cyclone", 4 "Forest", "Rings of Brighthearth"
+  hand A: "Barkhide Mauler"
+  library A: "Shock", "Hill Giant", "Opt", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barkhide Mauler"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 3
+}
+
+# An Adventure: the card is a creature card, and may be cast as either.
+scenario "T00 Unpredictable Cyclone: an adventurer card found by its creature type, cast as its Adventure" {
+  battlefield A: "Unpredictable Cyclone", 2 "Forest"
+  hand A: "Barkhide Mauler"
+  library A: "Bonecrusher Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: choose "mode 2"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+# ... and an instant cycled doesn't stop at it: outside the stack it has
+# only its creature characteristics (CR 715.4).
+scenario "T00 Unpredictable Cyclone: an instant doesn't stop at an adventurer card" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  hand A: "Miscalculation"
+  library A: "Bonecrusher Giant", "Shock", "Forest"
+  target A: player B
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert library A contains "Bonecrusher Giant"
+  assert graveyard A contains "Shock"
+}
+
+# Uvilda, Dean of Perfection // Nassari, Dean of Expression
+
+# "you may cast it": for its costs, so X is chosen and paid: {X}{R} with X 4
+# is {R} once it costs {4} less (CR 601.2b, 601.2f).
+scenario "T00 Uvilda: X is chosen, and {4} of it is free" {
+  battlefield A: "Uvilda, Dean of Perfection", "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 7 upkeep A: cast "Blaze" x 4 targeting player B
+  run_to turn 7 precombat_main
+  assert life B 16
+  assert graveyard A contains "Blaze"
+}
+
+# An additional cost is part of the total the reduction applies to (CR
+# 601.2f): {1}{U} and kicker {1}{U} less {4} is {U}{U}.
+scenario "T00 Uvilda: kicked, the kicker's generic mana is less too" {
+  battlefield A: "Uvilda, Dean of Perfection", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Into the Roil"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  target A: "Hill Giant"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  run_to turn 7 draw
+  assert hand B contains "Hill Giant"
+  assert hand A count 4
+}
+
+# It isn't cast "without paying its mana cost", so an alternative cost may be
+# paid (CR 118.9): overload {6}{U} less {4} is {2}{U}.
+scenario "T00 Uvilda: cast for its overload cost, {4} less" {
+  battlefield A: "Uvilda, Dean of Perfection", 3 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Cyclonic Rift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 7 upkeep A: wait one
+  turn 7 upkeep A: wait one
+  turn 7 upkeep A: cast "Cyclonic Rift" overloaded
+  run_to turn 7 draw
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+# Its last ability countered: the card stays exiled, never to be cast.
+scenario "T00 Uvilda: the cast trigger countered" {
+  battlefield A: "Uvilda, Dean of Perfection", 5 "Mountain"
+  battlefield B: "Island"
+  hand A: "Lava Axe"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: cast "Stifle" targeting "Lava Axe"
+  run_to turn 9 precombat_main
+  assert exile A contains "Lava Axe"
+  assert life B 20
+}
+
+# Two cards, each with abilities of its own.
+scenario "T00 Uvilda: two cards refined a turn apart" {
+  battlefield A: "Uvilda, Dean of Perfection", 2 "Mountain"
+  hand A: "Lava Axe", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 1 A: choose "Lava Axe"
+  turn 3 A: activate "Uvilda, Dean of Perfection"
+  target A: player B
+  target A: player B
+  run_to turn 7 precombat_main
+  assert life B 15
+  assert counters "Shock" refine 1
+  run_to turn 9 precombat_main
+  assert life B 13
+}
+
+# "you may cast it" from exile: a ban on casting from there leaves it exiled
+# (ruling).
+scenario "T00 Uvilda: with Drannith Magistrate it can't be cast" {
+  battlefield A: "Uvilda, Dean of Perfection", 2 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  run_to turn 9 precombat_main
+  assert exile A contains "Lava Axe"
+  assert life B 20
+}
+
+# Out of exile before its counters are gone: nothing more happens.
+scenario "T00 Uvilda: the card pulled from exile" {
+  battlefield A: "Uvilda, Dean of Perfection", 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Lava Axe"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 7 upkeep B: cast "Pull from Eternity" targeting "Lava Axe"
+  run_to turn 9 precombat_main
+  assert graveyard A contains "Lava Axe"
+  assert life B 20
+}
+
+# A split card (one half an instant, one a sorcery) is cast as either half.
+scenario "T00 Uvilda: a split card, cast as the half chosen" {
+  battlefield A: "Uvilda, Dean of Perfection", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Fire // Ice"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  target A: "Hill Giant"
+  run_to turn 7 draw
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Fire // Ice"
+}
+
+# Uvilda's card is cast from exile, so Nassari grows (her last ability).
+scenario "T00 Nassari: a refined card is a spell cast from exile" {
+  battlefield A: "Uvilda, Dean of Perfection", "Nassari, Dean of Expression", "Mountain"
+  hand A: "Lava Axe"
+  library B: 2 "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  target A: player B
+  run_to turn 7 precombat_main
+  assert life B 15
+  assert counters "Nassari, Dean of Expression" +1/+1 1
+}
+
+scenario "T00 Nassari: any spell cast from exile, a creature off its Adventure" {
+  battlefield A: "Nassari, Dean of Expression", 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bonecrusher Giant"
+  assert counters "Nassari, Dean of Expression" +1/+1 1
+}
+
+# "you may cast spells": not play a land.
+scenario "T00 Nassari: a land can't be played" {
+  battlefield A: "Nassari, Dean of Expression", 3 "Mountain"
+  library B: "Forest", "Forest"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert exile B contains "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Forest"
+}
+
+# Ruling: the normal timing restrictions: an instant already in the upkeep,
+# a creature in the main phase only. Nassari needn't still be there.
+scenario "T00 Nassari: gone, the card may still be cast that turn" {
+  battlefield A: "Nassari, Dean of Expression", 2 "Mountain"
+  battlefield B: 3 "Swamp"
+  library B: "Grizzly Bears", "Forest"
+  hand B: "Murder"
+  start turn 1 A upkeep
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Murder" targeting "Nassari, Dean of Expression"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Nassari, Dean of Expression"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "T00 Nassari: an instant in the upkeep" {
+  battlefield A: "Nassari, Dean of Expression", 2 "Mountain"
+  library B: "Healing Salve", "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: wait
+  turn 1 upkeep A: cast "Healing Salve" targeting player A
+  run_to turn 1 precombat_main
+  assert life A 23
+  assert counters "Nassari, Dean of Expression" +1/+1 1
+}
+
+# An alternative cost is a cost of casting it (CR 118.9a): evoke.
+scenario "T00 Nassari: evoke with mana of any color" {
+  battlefield A: "Nassari, Dean of Expression", 3 "Mountain"
+  library B: "Mulldrifter", "Forest"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# The Animus
+
+# Ruling: only what is printed; the creature's counters, damage and Auras
+# stay with it, and the copy ends as A's next turn begins though the Animus
+# has gone.
+scenario "T00 The Animus: counters on the creature stay, and the Animus needn't" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda" with 1 +1/+1
+  battlefield B: 2 "Plains"
+  graveyard B: "Kamahl, Pit Fighter"
+  hand B: "Disenchant"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  turn 3 begin_combat B: cast "Disenchant" targeting "The Animus"
+  run_to turn 4 precombat_main
+  assert graveyard A contains "The Animus"
+  assert pt "Kamahl, Pit Fighter" 7 2
+  run_to turn 5 upkeep
+  assert pt "Isamaru, Hound of Konda" 3 3
+}
+
+# The other target gone in response: nothing happens (ruling).
+scenario "T00 The Animus: the creature no longer yours" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  battlefield B: 5 "Mountain"
+  graveyard B: "Kamahl, Pit Fighter"
+  hand B: "Word of Seizing"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  turn 3 precombat_main B: cast "Word of Seizing" targeting "Isamaru, Hound of Konda" in response to trigger "The Animus"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Isamaru, Hound of Konda"
+}
+
+# Not on an opponent's end step.
+scenario "T00 The Animus: your end step only" {
+  battlefield A: "The Animus"
+  graveyard A: "Kamahl, Pit Fighter"
+  start turn 2 B
+  run_to turn 3 upkeep
+  assert graveyard A contains "Kamahl, Pit Fighter"
+  run_to turn 4 upkeep
+  assert exile A contains "Kamahl, Pit Fighter"
+  assert counters "Kamahl, Pit Fighter" memory 1
+}
+
+# The copy has the name of the card: the legend rule (CR 704.5j).
+scenario "T00 The Animus: a second of that name by copying" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  graveyard A: "Kamahl, Pit Fighter"
+  start turn 1 A end
+  target A: "Kamahl, Pit Fighter"
+  target A: "Isamaru, Hound of Konda"
+  target A: "Kamahl, Pit Fighter"
+  turn 3 A: activate "The Animus" targeting auto
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Kamahl, Pit Fighter"
+  assert battlefield A lacks "Isamaru, Hound of Konda"
+}
+
+# "legendary creature card" and "legendary creature you control".
+scenario "T00 The Animus: neither target may be nonlegendary" {
+  battlefield A: "The Animus", "Grizzly Bears", "Isamaru, Hound of Konda"
+  graveyard B: "Hill Giant", "Kamahl, Pit Fighter"
+  start turn 1 A end
+  illegal turn 1 end A: trigger "The Animus" targeting "Hill Giant"
+  illegal turn 3 A: activate "The Animus" targeting "Grizzly Bears", "Kamahl, Pit Fighter"
+  run_to turn 3 begin_combat
+  assert exile B contains "Kamahl, Pit Fighter"
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 707.2: a Clone of the creature, made while it is a copy, stays one.
+scenario "T00 The Animus: a Clone of the copy keeps it" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  battlefield B: 4 "Island"
+  graveyard B: "Kamahl, Pit Fighter"
+  hand B: "Clone"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  turn 4 B: cast "Clone"
+  turn 4 B: copy "Kamahl, Pit Fighter"
+  run_to turn 5 upkeep
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield B contains "Kamahl, Pit Fighter"
+}
+
+# A modal double-faced card in exile has its front face's characteristics
+# (CR 712.8a).
+scenario "T00 The Animus: a copy of Cosima exiles itself, and what is in exile is the card" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  graveyard A: "Cosima, God of the Voyage"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Cosima, God of the Voyage"
+  run_to turn 3 begin_combat
+  assert pt "Cosima, God of the Voyage" 2 4
+  assert is "Cosima, God of the Voyage" God
+  run_to turn 5 draw
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+# Giant Oyster
+
+# "remove all -1/-1 counters": whatever put them there, another Oyster's too;
+# the other goes on.
+scenario "T00 Giant Oyster: two on one creature, one untaps" {
+  battlefield A: 2 "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, "Island"
+  hand B: "Twiddle"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 4 B: cast "Twiddle" targeting oldest "Giant Oyster"
+  answer B: yes
+  answer B: no
+  run_to turn 3 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  run_to turn 4 begin_combat
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  assert tapped "Colossal Dreadmaw"
+  turn 5 untap A: accept "Giant Oyster"
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+}
+
+# The creature itself untapped by something else: only its controller's
+# untap step is barred; the counters go on while the Oyster stays tapped.
+scenario "T00 Giant Oyster: the creature untapped by Twiddle still withers" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, "Island"
+  hand B: "Twiddle"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 4 B: cast "Twiddle" targeting "Colossal Dreadmaw"
+  answer B: yes
+  answer B: no
+  turn 5 untap A: accept "Giant Oyster"
+  run_to turn 5 precombat_main
+  assert untapped "Colossal Dreadmaw"
+  assert counters "Colossal Dreadmaw" -1/-1 1
+}
+
+# The target untapped in response: the ability does nothing, so nothing is
+# removed later.
+scenario "T00 Giant Oyster: its target untapped in response, no part of it happens" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped with 2 -1/-1, "Island"
+  hand B: "Twiddle"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 3 B: cast "Twiddle" targeting "Colossal Dreadmaw"
+  answer B: yes
+  answer B: no
+  turn 5 untap A: decline "Giant Oyster"
+  run_to turn 5 precombat_main
+  assert untapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 2
+}
+
+# "each of your draw steps": the ability's controller's, though another
+# player has the Oyster (CR 113.7a). Threaten untaps it, which ends it.
+scenario "T00 Giant Oyster: stolen while tapped, the counters go on in A's draw steps" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, 4 "Island"
+  hand B: "Control Magic"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 4 B: cast "Control Magic" targeting "Giant Oyster"
+  run_to turn 5 precombat_main
+  assert battlefield B contains "Giant Oyster"
+  assert tapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 1
+  turn 6 untap B: decline "Giant Oyster"
+  run_to turn 6 precombat_main
+  assert untapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 0
+}
+
+# A creature that left and came back is another object (CR 400.7).
+scenario "T00 Giant Oyster: the creature blinked is free" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, "Plains", "Plains"
+  hand B: "Cloudshift"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 4 B: cast "Cloudshift" targeting "Colossal Dreadmaw"
+  turn 5 untap A: accept "Giant Oyster"
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  assert untapped "Colossal Dreadmaw"
+}
+
+# It kills: a 2/2 after two draw steps.
+scenario "T00 Giant Oyster: two draw steps kill a Grizzly Bears" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Grizzly Bears" tapped
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Grizzly Bears"
+  turn 5 untap A: accept "Giant Oyster"
+  run_to turn 3 precombat_main
+  assert pt "Grizzly Bears" 1 1
+  run_to turn 5 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Sphinx of the Second Sun: that turn's second draw step is one of A's too.
+scenario "T00 Giant Oyster: an additional draw step" {
+  battlefield A: "Giant Oyster", "Sphinx of the Second Sun"
+  battlefield B: "Colossal Dreadmaw" tapped
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  answer A: no
+  run_to turn 3 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+  run_to turn 4 upkeep
+  assert tapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 2
+}
+
+# A new activation after untapping is a new effect on the new target only.
+scenario "T00 Giant Oyster: untapped and used on another creature" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, "Hill Giant" tapped
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 4 B: attack "Hill Giant"
+  turn 5 untap A: decline "Giant Oyster"
+  turn 5 upkeep A: activate "Giant Oyster" targeting "Hill Giant"
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  assert counters "Hill Giant" -1/-1 1
+  run_to turn 6 precombat_main
+  assert untapped "Colossal Dreadmaw"
+  assert tapped "Hill Giant"
+}
+
+# Apple of Eden, Isu Relic
+
+# Cast this way a spell counts though it is countered ("whenever you ...
+# cast a spell this way").
+scenario "T00 Apple of Eden: a countered spell's owner still draws" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Swamp"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand B: "Grizzly Bears"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B contains "Island"
+  assert hand B count 1
+}
+
+# Cost: {T}, pay 4 life, sacrifice: with 3 life it can't be paid (CR 119.4).
+scenario "T00 Apple of Eden: not with 3 life" {
+  life A 3
+  battlefield A: "Apple of Eden, Isu Relic"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Apple of Eden, Isu Relic"
+}
+
+# "target opponent" with hexproof.
+scenario "T00 Apple of Eden: an opponent with hexproof" {
+  battlefield A: "Apple of Eden, Isu Relic"
+  battlefield B: "Leyline of Sanctity"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Apple of Eden, Isu Relic"
+}
+
+# Ruling: normal timing and one land a turn.
+scenario "T00 Apple of Eden: the land drop already used, and no creature in combat" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Forest"
+  hand A: "Plains"
+  hand B: "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: play "Island"
+  illegal turn 1 begin_combat A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Island"
+  run_to turn 2 upkeep
+  assert hand B contains "Island"
+  assert hand B contains "Grizzly Bears"
+}
+
+# "At the beginning of the next end step": with the turn ended by Time Stop
+# that is the one of B's turn (CR 603.7b); the permission is over.
+scenario "T00 Apple of Eden: the turn ended before its end step" {
+  battlefield A: "Apple of Eden, Isu Relic", 6 "Island"
+  hand A: "Time Stop"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Time Stop"
+  run_to turn 2 precombat_main
+  assert exile B contains "Shock"
+  run_to turn 3 upkeep
+  assert hand B contains "Shock"
+}
+
+# The return countered: they stay exiled, face down.
+scenario "T00 Apple of Eden: the return trigger countered" {
+  battlefield A: "Apple of Eden, Isu Relic", "Island"
+  hand A: "Stifle"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 end A: cast "Stifle" targeting "Apple of Eden, Isu Relic"
+  run_to turn 3 upkeep
+  assert exile B contains "Shock"
+  assert face_down "Shock"
+}
+
+# An Adventure cast this way exiles itself on an adventure for A (CR
+# 715.3d): a new object, not returned; cast from there it isn't "this way".
+scenario "T00 Apple of Eden: a card on an adventure isn't returned, and its creature is no second draw" {
+  battlefield A: "Apple of Eden, Isu Relic", 5 "Mountain"
+  hand B: "Bonecrusher Giant", "Shock"
+  library B: 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 postcombat_main A: cast "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert hand B count 1
+  run_to turn 2 upkeep
+  assert battlefield A contains "Bonecrusher Giant"
+  assert hand B count 2
+}
+
+scenario "T00 Apple of Eden: a card on an adventure stays exiled at the end step" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Swamp", "Mountain"
+  hand B: "Bonecrusher Giant", "Shock"
+  library B: 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 2 upkeep
+  assert exile B contains "Bonecrusher Giant"
+  assert hand B contains "Shock"
+  assert hand B count 2
+}
+
+# "mana of any type": {C} and snow aside, colorless mana for a color; and X.
+scenario "T00 Apple of Eden: colorless mana for colored, and X" {
+  battlefield A: "Apple of Eden, Isu Relic", 4 "Wastes"
+  hand B: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# A spell cast from exile: Nassari grows.
+scenario "T00 Apple of Eden: with Nassari, a spell cast from exile" {
+  battlefield A: "Apple of Eden, Isu Relic", "Nassari, Dean of Expression", "Swamp"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Nassari, Dean of Expression" +1/+1 1
+}
+
+# The exiled card may be played as a modal card's other face; a land face is
+# a land played this way.
+scenario "T00 Apple of Eden: a modal double-faced card's land" {
+  battlefield A: "Apple of Eden, Isu Relic"
+  hand B: "Shatterskull Smashing"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shatterskull, the Hammer Pass"
+  assert hand B contains "Island"
+}
+
+# Cosima, God of the Voyage // The Omenkeel
+
+# Under B's control: B's upkeep, B's choice to exile it; the ability it gains
+# in exile is its owner's (CR 113.8, 108.4a): A's lands, A's choices, and it
+# comes back under A's control, A drawing.
+scenario "T00 Cosima: exiled by a player who had taken it, it is its owner's voyage" {
+  battlefield A: "Cosima, God of the Voyage"
+  battlefield B: "Control Magic" on "Cosima, God of the Voyage"
+  hand A: 2 "Island"
+  hand B: "Swamp"
+  library A: 8 "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep B: accept "Cosima, God of the Voyage"
+  turn 2 B: play "Swamp"
+  turn 3 A: play "Island"
+  turn 5 A: play "Island"
+  turn 5 A: decline "Cosima, God of the Voyage"
+  run_to turn 2 begin_combat
+  assert exile A contains "Cosima, God of the Voyage"
+  assert counters "Cosima, God of the Voyage" voyage 0
+  run_to turn 4 upkeep
+  assert counters "Cosima, God of the Voyage" voyage 1
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Cosima, God of the Voyage"
+  assert pt "Cosima, God of the Voyage" 3 5
+  # Two draw steps and one card.
+  assert hand A count 3
+}
+
+# Exiled by something else in response: it wasn't exiled by its own ability
+# (ruling), so it gains nothing.
+scenario "T00 Cosima: Path to Exile in response to the upkeep trigger" {
+  battlefield A: "Cosima, God of the Voyage"
+  battlefield B: "Plains"
+  hand A: "Island"
+  hand B: "Path to Exile"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Path to Exile" targeting "Cosima, God of the Voyage"
+  answer A: no
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Cosima, God of the Voyage"
+  assert counters "Cosima, God of the Voyage" voyage 0
+}
+
+# Pulled from exile before a land enters: a new object without the ability.
+scenario "T00 Cosima: put into the graveyard from exile" {
+  battlefield A: "Cosima, God of the Voyage"
+  battlefield B: "Plains"
+  hand A: "Island"
+  hand B: "Pull from Eternity"
+  start turn 1 A upkeep
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Pull from Eternity" targeting "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cosima, God of the Voyage"
+}
+
+# Ruling: it left exile with the trigger on the stack: nothing happens.
+scenario "T00 Cosima: pulled from exile in response to a land's trigger" {
+  battlefield A: "Cosima, God of the Voyage"
+  battlefield B: "Plains"
+  hand A: "Island"
+  hand B: "Pull from Eternity"
+  library A: 5 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  turn 1 precombat_main B: cast "Pull from Eternity" targeting "Cosima, God of the Voyage"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cosima, God of the Voyage"
+  assert battlefield A lacks "Cosima, God of the Voyage"
+  assert hand A count 0
+}
+
+# Solemnity bans counters on permanents: a card in exile gets one, and it
+# returns with none but X cards are drawn.
+scenario "T00 Cosima: under Solemnity" {
+  battlefield A: "Cosima, God of the Voyage", "Solemnity"
+  hand A: 2 "Island"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  turn 3 A: play "Island"
+  turn 3 A: decline "Cosima, God of the Voyage"
+  run_to turn 3 begin_combat
+  assert pt "Cosima, God of the Voyage" 2 4
+  # A draw step and one card.
+  assert hand A count 2
+}
+
+# Containment Priest: a creature that would enter uncast is exiled; the
+# cards are drawn all the same, and the card in exile is a new object
+# without the ability.
+scenario "T00 Cosima: back into Containment Priest" {
+  battlefield A: "Cosima, God of the Voyage", "Azusa, Lost but Seeking"
+  battlefield B: "Containment Priest"
+  hand A: 3 "Island"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: accept "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  turn 1 A: accept "Cosima, God of the Voyage"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: decline "Cosima, God of the Voyage"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert exile A contains "Cosima, God of the Voyage"
+  assert counters "Cosima, God of the Voyage" voyage 0
+  assert hand A count 1
+}
+
+# A second voyage starts from nothing.
+scenario "T00 Cosima: a second voyage" {
+  battlefield A: "Cosima, God of the Voyage", "Azusa, Lost but Seeking"
+  hand A: 4 "Island"
+  library A: 8 "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: accept "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  turn 1 A: accept "Cosima, God of the Voyage"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: decline "Cosima, God of the Voyage"
+  turn 3 upkeep A: accept "Cosima, God of the Voyage"
+  turn 3 A: play "Island"
+  turn 3 A: decline "Cosima, God of the Voyage"
+  run_to turn 1 begin_combat
+  assert pt "Cosima, God of the Voyage" 3 5
+  run_to turn 3 begin_combat
+  assert pt "Cosima, God of the Voyage" 2 4
+  # 2 left, 1 drawn by Cosima, 1 in the draw step, 1 played.
+  assert hand A count 3
+}
+
+# A token copy that exiles itself ceases to exist (CR 111.7).
+scenario "T00 Cosima: a token copy of it that sails is gone" {
+  battlefield A: "Cosima, God of the Voyage", "Mirror Gallery", 4 "Island"
+  hand A: "Quasiduplicate", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Cosima, God of the Voyage"
+  turn 3 A: play "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Cosima, God of the Voyage"
+  run_to turn 3 draw
+  assert battlefield A lacks "Cosima, God of the Voyage"
+  assert exile A count 1
+  run_to turn 3 begin_combat
+  assert counters "Cosima, God of the Voyage" voyage 1
+}
+
+# A Clone of it: the card exiled is Clone, which has the ability it gained,
+# and it returns choosing anew what to copy, with the counters.
+scenario "T00 Cosima: a Clone of it sails and comes back a Clone" {
+  battlefield A: 4 "Island"
+  battlefield B: "Cosima, God of the Voyage", "Serra Angel"
+  hand A: "Clone", 2 "Island"
+  library A: 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Cosima, God of the Voyage"
+  turn 3 A: play "Island"
+  turn 5 A: play "Island"
+  turn 5 precombat_main A: decline "Clone"
+  turn 5 precombat_main A: copy "Serra Angel"
+  run_to turn 3 begin_combat
+  assert exile A contains "Clone"
+  assert counters "Clone" voyage 1
+  run_to turn 5 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+# The Omenkeel: "a Vehicle you control", any; it needn't be The Omenkeel.
+scenario "T00 The Omenkeel: another Vehicle's damage, and a small library" {
+  battlefield A: "The Omenkeel", "Sky Skiff", "Hill Giant", 2 "Forest"
+  hand A: "Plains"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "Sky Skiff"
+  turn 1 A: attack "Sky Skiff"
+  turn 1 postcombat_main A: play "Swamp"
+  illegal turn 1 postcombat_main A: play "Island"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Swamp"
+  assert exile B contains "Island"
+}
+
+# Normal timing: not on B's turn, nor by B.
+scenario "T00 The Omenkeel: its hit prevented exiles nothing" {
+  battlefield A: "The Omenkeel", "Hill Giant"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  library B: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "The Omenkeel"
+  turn 1 A: attack "The Omenkeel"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 end
+  assert exile B count 0
+}
+
+# Two hits, first from one Omenkeel's trigger, then the other's.
+scenario "T00 The Omenkeel: two of them both trigger for one Vehicle" {
+  battlefield A: 2 "The Omenkeel", "Hill Giant", "Mirror Gallery"
+  library B: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "The Omenkeel"
+  turn 1 A: attack "The Omenkeel"
+  run_to turn 1 end
+  assert life B 17
+  assert exile B count 6
+}
+
+# Ria Ivor, Bane of Bladehold
+
+# "that damage": what the trampler would deal to the player, not to the
+# blocker.
+scenario "T00 Ria Ivor: a trampler's damage to the player only" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Colossal Dreadmaw"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 4 "Phyrexian Mite"
+}
+
+# The tokens: toxic 1, can't block, artifact creatures.
+scenario "T00 Ria Ivor: the Mites are toxic and can't block" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Phyrexian Mite"
+  turn 3 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Ria Ivor, Bane of Bladehold"
+  turn 3 A: attack "Phyrexian Mite", "Phyrexian Mite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Phyrexian Mite"
+  assert is newest "Phyrexian Mite" artifact
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert poison B 2
+}
+
+# "this combat": unused, it is over by the turn's second combat, when Ria
+# triggers anew.
+scenario "T00 Ria Ivor: a second combat phase" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 begin_combat combat 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 begin_combat combat 2 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains 2 "Phyrexian Mite"
+}
+
+# Two shields on a double striker: "the next time" twice (CR 615.7).
+scenario "T00 Ria Ivor: the trigger copied, both of a double striker's hits" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Boros Swiftblade", "Strionic Resonator", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Ria Ivor, Bane of Bladehold" targeting "Boros Swiftblade"
+  turn 1 begin_combat A: activate "Strionic Resonator" targeting "Ria Ivor, Bane of Bladehold"
+  turn 1 A: attack "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 2 "Phyrexian Mite"
+}
+
+# Prevented damage isn't dealt: no lifelink, no toxic (CR 120.3), and no
+# trigger on combat damage.
+scenario "T00 Ria Ivor: no lifelink and no combat damage trigger" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Child of Night", "Curiosity" on "Child of Night"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Child of Night"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert hand A count 0
+  assert battlefield A contains 2 "Phyrexian Mite"
+}
+
+# Ria gone after the ability resolved: the effect stays. Planeswalkers
+# aren't players.
+scenario "T00 Ria Ivor: gone, and the target attacks a planeswalker" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant"
+  battlefield B: "Jace Beleren" with 5 loyalty, "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert battlefield A lacks "Phyrexian Mite"
+}
+
+scenario "T00 Ria Ivor: killed after her ability resolved, the Mites still come" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Murder" targeting "Ria Ivor, Bane of Bladehold"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ria Ivor, Bane of Bladehold"
+  assert life B 20
+  assert battlefield A contains 3 "Phyrexian Mite"
+}
+
+# An opponent's creature may be the target; only your combat steps trigger.
+scenario "T00 Ria Ivor: not at the beginning of an opponent's combat" {
+  battlefield A: "Ria Ivor, Bane of Bladehold"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield A lacks "Phyrexian Mite"
+}
+
+# Sen Triplets
+
+# Ruling: "You can't activate abilities of cards in the target opponent's
+# hand": no cycling, no ninjutsu, no foretelling (CR 702.143a: "a card in
+# your hand").
+scenario "T00 Sen Triplets: a card's cycling isn't yours to activate, nor its owner's" {
+  battlefield A: "Sen Triplets", 4 "Forest"
+  battlefield B: 4 "Forest"
+  hand B: "Barkhide Mauler"
+  start turn 1 A upkeep
+  illegal turn 1 A: activate "Barkhide Mauler"
+  turn 1 B: check cannot_activate "Forest"
+  run_to turn 1 begin_combat
+  assert hand B contains "Barkhide Mauler"
+}
+
+scenario "T00 Sen Triplets: a card in that hand can't be foretold or suspended" {
+  battlefield A: "Sen Triplets", 4 "Island"
+  hand B: "Behold the Multiverse", "Ancestral Vision"
+  start turn 1 A upkeep
+  illegal turn 1 A: foretell "Behold the Multiverse"
+  illegal turn 1 A: suspend "Ancestral Vision"
+  run_to turn 1 begin_combat
+  assert hand B count 2
+  assert exile B count 0
+}
+
+# In response to the trigger, B still may cast and activate.
+scenario "T00 Sen Triplets: the ban starts as the ability resolves" {
+  battlefield A: "Sen Triplets"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Shock" targeting player A
+  turn 1 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 2 upkeep B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 18
+  run_to turn 2 draw
+  assert life A 15
+}
+
+# Triggered abilities are unaffected (ruling), and so are A's own plays.
+scenario "T00 Sen Triplets: that player's triggered abilities still work" {
+  battlefield A: "Sen Triplets", 2 "Forest"
+  battlefield B: "Soul Warden"
+  hand A: "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 21
+}
+
+# The effect isn't tied to the Triplets staying.
+scenario "T00 Sen Triplets: killed that turn, the permission and the ban remain" {
+  battlefield A: "Sen Triplets", 3 "Swamp", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Murder"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Murder" targeting "Sen Triplets"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: check cannot_activate "Mountain"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Sen Triplets"
+  assert life B 18
+}
+
+# Its alternative costs are A's to pay (CR 118.9): evoke, overload.
+scenario "T00 Sen Triplets: a card evoked from that hand" {
+  battlefield A: "Sen Triplets", 3 "Island"
+  hand B: "Mulldrifter"
+  library A: 5 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "T00 Sen Triplets: a card overloaded from that hand" {
+  battlefield A: "Sen Triplets", 5 "Mountain"
+  battlefield B: "Sol Ring", "Rod of Ruin"
+  hand B: "Vandalblast"
+  start turn 1 A upkeep
+  turn 1 A: cast "Vandalblast" overloaded
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Rod of Ruin"
+}
+
+# Its additional costs are paid with A's things.
+scenario "T00 Sen Triplets: an additional cost discards from your own hand" {
+  battlefield A: "Sen Triplets", 2 "Mountain"
+  hand A: "Plains"
+  hand B: "Tormenting Voice", "Forest"
+  library A: 5 "Island"
+  start turn 1 A upkeep
+  turn 1 A: cast "Tormenting Voice" discarding "Plains"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Plains"
+  assert hand B contains "Forest"
+  assert hand A count 2
+}
+
+# An Adventure: A casts it, and it is A who may cast the creature later (CR
+# 715.3d).
+scenario "T00 Sen Triplets: an Adventure from that hand, then its creature on a later turn" {
+  battlefield A: "Sen Triplets", 3 "Mountain"
+  hand B: "Bonecrusher Giant"
+  start turn 1 A upkeep
+  turn 1 A: cast "Stomp" targeting player B
+  turn 3 A: cast "Bonecrusher Giant"
+  run_to turn 2 upkeep
+  assert exile B contains "Bonecrusher Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+# CR 702.88a: rebound works if the spell was cast "from your hand".
+scenario "T00 Sen Triplets: a rebound spell from another's hand doesn't rebound" {
+  battlefield A: "Sen Triplets", 3 "Mountain"
+  hand B: "Staggershock"
+  start turn 1 A upkeep
+  turn 1 A: cast "Staggershock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+  assert graveyard B contains "Staggershock"
+}
+
+# CR 702.102a: fuse is for a card cast from your own hand.
+scenario "T00 Sen Triplets: a split card's half, not fused" {
+  battlefield A: "Sen Triplets", 3 "Plains", 2 "Mountain"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand B: "Wear // Tear"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Wear // Tear" targeting "Rod of Ruin", "Glorious Anthem"
+  turn 1 A: cast "Tear" targeting "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Rod of Ruin"
+}
+
+# A modal card's land face; and its morph way (CR 702.37c, no "your hand").
+scenario "T00 Sen Triplets: a land face, and a creature cast face down" {
+  battlefield A: "Sen Triplets", 3 "Island"
+  hand B: "Shatterskull Smashing", "Exalted Angel"
+  start turn 1 A upkeep
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  turn 1 A: cast "Exalted Angel" face_down
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shatterskull, the Hammer Pass"
+  assert pt "face-down creature" 2 2
+}
+
+# "target opponent": one with hexproof can't be chosen.
+scenario "T00 Sen Triplets: an opponent with hexproof" {
+  battlefield A: "Sen Triplets"
+  battlefield B: "Leyline of Sanctity", "Mountain"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 precombat_main
+  assert unknown A "Shock"
+  run_to turn 1 begin_combat
+  assert life A 18
+}
+
+# Turning a face-down creature up is a special action, neither a spell nor an
+# ability (CR 116.2b); its mana needs no ability when it is in the pool, but
+# mana abilities are barred: Zoetic Cavern's morph costs {2}.
+scenario "T00 Sen Triplets: a morph can't be paid for without mana abilities" {
+  battlefield A: "Sen Triplets"
+  battlefield B: 3 "Island"
+  hand B: "Willbender"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Willbender" face_down
+  illegal turn 3 precombat_main B: unmorph "Willbender"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "face-down creature"
+}
+
+# The Triplets under B's control: B's upkeep, A is the opponent.
+scenario "T00 Sen Triplets: under another player's control" {
+  battlefield A: "Sen Triplets", "Mountain"
+  battlefield B: "Control Magic" on "Sen Triplets", "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 2 B upkeep
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: check cannot_activate "Mountain"
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert known B "Lightning Bolt"
+}
+
+# Ruling: no more than one land, theirs or yours.
+scenario "T00 Sen Triplets: one land of the two hands" {
+  battlefield A: "Sen Triplets"
+  hand A: "Island"
+  hand B: "Mountain"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  illegal turn 1 A: play "Mountain"
+  run_to turn 1 begin_combat
+  assert hand B contains "Mountain"
+}
+
+# An additional beginning phase in the same turn (Sphinx of the Second Sun):
+# a second trigger; the ban is over in the next turn all the same.
+scenario "T00 Sen Triplets: a second upkeep in the turn" {
+  battlefield A: "Sen Triplets", "Sphinx of the Second Sun"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 end B: check cannot_activate "Mountain"
+  turn 2 upkeep B: cast "Shock" targeting player A
+  run_to turn 2 draw
+  assert life A 18
+}
+
+# Bludgeon Brawl
+
+# A token's mana value is 0: equip {0}, and +0/+0.
+scenario "T00 Bludgeon Brawl: a Treasure token" {
+  battlefield A: "Bludgeon Brawl", "Treasure", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Treasure" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Treasure" to "Grizzly Bears"
+  assert is "Treasure" Equipment
+  assert pt "Grizzly Bears" 2 2
+}
+
+# An Equipment entering: Sigarda's Aid attaches it, Puresteel Paladin draws.
+scenario "T00 Bludgeon Brawl: an artifact enters as an Equipment" {
+  battlefield A: "Bludgeon Brawl", "Sigarda's Aid", "Puresteel Paladin", 3 "Plains"
+  hand A: "Rod of Ruin"
+  library A: "Forest", "Island"
+  battlefield A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rod of Ruin"
+  target A: "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert attached "Rod of Ruin" to "Puresteel Paladin"
+  assert pt "Puresteel Paladin" 6 2
+  assert hand A contains "Forest"
+}
+
+# "Equipment you control have equip {0}" (metalcraft): another equip ability.
+scenario "T00 Bludgeon Brawl: Puresteel Paladin's equip {0}" {
+  battlefield A: "Bludgeon Brawl", "Puresteel Paladin", "Rod of Ruin", "Sol Ring", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 3 targeting "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert pt "Puresteel Paladin" 6 2
+}
+
+# "Equip costs you pay cost {1} less."
+scenario "T00 Bludgeon Brawl: equip for less with Auriok Steelshaper" {
+  battlefield A: "Bludgeon Brawl", "Auriok Steelshaper", "Rod of Ruin", "Hill Giant", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Rod of Ruin" to "Hill Giant"
+  assert tapped_count "Plains" 3
+}
+
+# CR 613.8: what Bludgeon Brawl applies to depends on March of the Machines,
+# whatever the order they came in: the artifacts are creatures, so none is an
+# Equipment.
+scenario "T00 Bludgeon Brawl: with a later March of the Machines" {
+  battlefield A: "Bludgeon Brawl", "March of the Machines", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Rod of Ruin" Equipment
+  turn 1 A: check cannot_activate "Rod of Ruin" ability 2
+  run_to turn 1 begin_combat
+  assert is "Rod of Ruin" creature
+}
+
+# CR 613.8 again: Encroaching Mycosynth makes A's nonland permanents artifacts,
+# so with a later one the noncreature permanents are Equipment.
+scenario "T00 Bludgeon Brawl: with a later Encroaching Mycosynth" {
+  battlefield A: "Bludgeon Brawl", "Encroaching Mycosynth", "Glorious Anthem", "Grizzly Bears", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glorious Anthem" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is "Bludgeon Brawl" Equipment
+  assert attached "Glorious Anthem" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 6 3
+}
+
+# Ruling: an Aura that is an artifact too is an Equipment: "enchanted
+# creature" and "equipped creature" are both the creature it is attached to,
+# and it can be moved by its equip ability.
+scenario "T00 Bludgeon Brawl: an Aura that is an Equipment as well" {
+  battlefield A: "Bludgeon Brawl", "Encroaching Mycosynth", "Grizzly Bears", "Hill Giant", "Holy Strength" on "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Grizzly Bears" 4 4
+  turn 1 A: activate "Holy Strength" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Holy Strength" to "Hill Giant"
+  assert pt "Hill Giant" 5 5
+  assert pt "Grizzly Bears" 2 2
+}
+
+# No longer an artifact: no longer an Equipment, so it is unattached (CR
+# 704.5n).
+scenario "T00 Bludgeon Brawl: an artifact that stops being one" {
+  battlefield A: "Bludgeon Brawl", "Liquimetal Coating", "Glorious Anthem", "Grizzly Bears", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" ability 1 targeting "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: activate "Glorious Anthem" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Glorious Anthem" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 6 3
+  run_to turn 2 upkeep
+  assert is not "Glorious Anthem" artifact
+  assert is not "Glorious Anthem" Equipment
+  assert pt "Grizzly Bears" 3 3
+}
+
+# Two of them: the first makes it an Equipment, and then the second no longer
+# applies ("non-Equipment"; CR 613.8b: a loop of dependencies goes by
+# timestamp).
+scenario "T00 Bludgeon Brawl: two of them do it once" {
+  battlefield A: 2 "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Rod of Ruin" ability 3
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 6 2
+}
+
+# X in an artifact's mana cost is 0 on the battlefield (CR 202.3e).
+scenario "T00 Bludgeon Brawl: an artifact with X in its cost" {
+  battlefield A: "Bludgeon Brawl", "Chalice of the Void" with 2 charge, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chalice of the Void" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Chalice of the Void" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Stolen, it stays on the creature; its new controller may equip theirs (CR
+# 301.5d).
+scenario "T00 Bludgeon Brawl: an artifact stolen while attached" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  battlefield B: 8 "Island", "Hill Giant"
+  hand B: "Annex", "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  turn 2 B: cast "Confiscate" targeting "Rod of Ruin"
+  turn 2 begin_combat B: check pt "Grizzly Bears" 6 2
+  turn 4 B: activate "Rod of Ruin" ability 2 targeting "Hill Giant"
+  run_to turn 4 begin_combat
+  assert pt "Hill Giant" 7 3
+  assert pt "Grizzly Bears" 2 2
+}
+
+# An artifact land is an Equipment that still makes mana.
+scenario "T00 Bludgeon Brawl: an artifact land" {
+  battlefield A: "Bludgeon Brawl", "Great Furnace", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Great Furnace" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert attached "Great Furnace" to "Grizzly Bears"
+  assert life B 18
+}
+
+# Stoneforge Mystic searches for an Equipment card: Bludgeon Brawl changes
+# permanents only (CR 109.2).
+scenario "T00 Bludgeon Brawl: an artifact card in a library is no Equipment card" {
+  battlefield A: "Bludgeon Brawl", 2 "Plains"
+  hand A: "Stoneforge Mystic"
+  library A: "Rod of Ruin", "Bonesplitter", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stoneforge Mystic"
+  illegal turn 1 A: choose "Rod of Ruin"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Rod of Ruin"
+}
+
+# Leonin Shikari: equip at instant speed covers this equip too.
+scenario "T00 Bludgeon Brawl: Leonin Shikari" {
+  battlefield A: "Bludgeon Brawl", "Leonin Shikari", "Rod of Ruin", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "Rod of Ruin" ability 2 targeting "Leonin Shikari"
+  run_to turn 1 end
+  assert pt "Leonin Shikari" 6 2
+}
+
+# Sleight of Mind, Alter Reality, Whim of Volrath
+
+# Ruling: the text of a spell changed makes its target illegal: Doom Blade
+# on a green creature, "nonblack" made "nongreen".
+scenario "T00 Sleight of Mind: a Doom Blade's target no longer legal" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Sleight of Mind"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 2 A: cast "Sleight of Mind" targeting "Doom Blade"
+  turn 2 A: choose black
+  turn 2 A: choose green
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Doom Blade"
+}
+
+# Ruling: a spell that becomes a permanent keeps the change.
+scenario "T00 Sleight of Mind: a creature spell's protection" {
+  battlefield A: 3 "Plains", "Island"
+  hand A: "White Knight", "Sleight of Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Knight"
+  turn 1 A: cast "Sleight of Mind" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  run_to turn 1 begin_combat
+  assert has "White Knight" protection_from_red
+  assert has not "White Knight" protection_from_black
+}
+
+# Ruling: a different word; and a permanent without color words may be the
+# target.
+scenario "T00 Sleight of Mind: not the same word" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Sleight of Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleight of Mind" targeting "White Knight"
+  turn 1 A: choose black
+  illegal turn 1 A: choose black
+  run_to turn 1 begin_combat
+  assert has not "White Knight" protection_from_black
+}
+
+scenario "T00 Sleight of Mind: on a permanent without a color word" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Sleight of Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleight of Mind" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Sleight of Mind"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# "nonblack" in an activated ability; Alter Reality cast from the hand first.
+scenario "T00 Alter Reality: Royal Assassin's kin: a color word in an activated ability" {
+  battlefield A: 2 "Island", "Circle of Protection: Red", "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Alter Reality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alter Reality" targeting "Circle of Protection: Red"
+  turn 1 A: choose red
+  turn 1 A: choose green
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Circle of Protection: Red"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# "change the text ... basic land type": a Forest becomes an Island, making
+# {U}, until end of turn; and buyback.
+scenario "T00 Whim of Volrath: a Forest's type, bought back" {
+  battlefield A: 3 "Island", "Forest"
+  hand A: "Whim of Volrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whim of Volrath" kicked targeting "Forest"
+  turn 1 A: choose Forest
+  turn 1 A: choose Island
+  run_to turn 1 begin_combat
+  assert is "Forest" Island
+  assert is not "Forest" Forest
+  assert hand A contains "Whim of Volrath"
+  run_to turn 2 upkeep
+  assert is "Forest" Forest
+}
+
+# Landwalk is a land word in the text (the card's own example).
+scenario "T00 Whim of Volrath: landwalk" {
+  battlefield A: "Island", "Bog Wraith"
+  battlefield B: "Forest", "Hill Giant"
+  hand A: "Whim of Volrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whim of Volrath" targeting "Bog Wraith"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Forest
+  turn 1 A: attack "Bog Wraith"
+  illegal turn 1 B: block "Bog Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Sphinx of the Second Sun
+
+# Ruling: "at the beginning of your upkeep" triggers again, in the same turn.
+scenario "T00 Sphinx of the Second Sun: a second upkeep, and the turn goes on" {
+  battlefield A: "Sphinx of the Second Sun", "Phyrexian Arena"
+  library A: 6 "Forest"
+  start turn 3 A upkeep
+  run_to turn 4 upkeep
+  assert life A 18
+  assert hand A count 4
+}
+
+# Ruling: the phase created last happens first: the combat, then the
+# beginning phase; and the main phase after that combat is a postcombat main
+# phase too.
+scenario "T00 Sphinx of the Second Sun: with an additional combat phase" {
+  battlefield A: "Sphinx of the Second Sun", "Hill Giant", 4 "Mountain"
+  hand A: "Relentless Assault"
+  library A: 6 "Forest"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers combat 1 A: attack "Hill Giant"
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main A: cast "Relentless Assault"
+  turn 3 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 4 upkeep
+  assert life B 14
+  assert hand A count 2
+}
+
+# Ruling: "until your next turn" doesn't end with the additional phase.
+scenario "T00 Sphinx of the Second Sun: The Animus's copy lasts through it" {
+  battlefield A: "Sphinx of the Second Sun", "The Animus", "Isamaru, Hound of Konda"
+  graveyard B: "Kamahl, Pit Fighter"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Kamahl, Pit Fighter"
+}
+
+# Two of them: two additional beginning phases.
+scenario "T00 Sphinx of the Second Sun: two of them" {
+  battlefield A: 2 "Sphinx of the Second Sun"
+  library A: 6 "Forest"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert hand A count 2
+}
+
+# Sen Triplets: "your hand" is A's, not the hand the card is in.
+scenario "T00 Sen Triplets: Angel of the Dire Hour wasn't cast from your hand" {
+  battlefield A: "Sen Triplets", 7 "Plains"
+  battlefield B: "Hill Giant"
+  hand B: "Angel of the Dire Hour"
+  start turn 1 A upkeep
+  turn 1 declare_attackers A: attack "Sen Triplets"
+  turn 1 declare_attackers A: cast "Angel of the Dire Hour"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Angel of the Dire Hour"
+  assert battlefield A contains "Sen Triplets"
+}
+
+scenario "T00 Sen Triplets: Deathbringer Regent wasn't cast from your hand" {
+  battlefield A: "Sen Triplets", 7 "Swamp"
+  battlefield B: 5 "Hill Giant"
+  hand B: "Deathbringer Regent"
+  start turn 1 A upkeep
+  turn 1 A: cast "Deathbringer Regent"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 5 "Hill Giant"
+}
+
+scenario "T00 Sen Triplets: Vega, the Watcher sees a spell from elsewhere than your hand" {
+  battlefield A: "Sen Triplets", "Vega, the Watcher", "Mountain"
+  hand B: "Shock"
+  library A: 3 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "T00 Sen Triplets: Omniscience is for your own hand" {
+  battlefield A: "Sen Triplets", "Omniscience"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 begin_combat
+  assert hand B contains "Shock"
+}
+
+# Force of Will: "exile a blue card from your hand" is A's.
+scenario "T00 Sen Triplets: a pitch cost takes a card of yours" {
+  battlefield A: "Sen Triplets", "Mountain", 2 "Island"
+  battlefield B: "Chalice of the Void" with 9 charge
+  hand A: "Opt", "Shock"
+  hand B: "Force of Will", "Counterspell"
+  start turn 1 A upkeep
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Force of Will" alternative targeting "Shock"
+  run_to turn 1 begin_combat
+  assert exile A contains "Opt"
+  assert hand B contains "Counterspell"
+  assert life A 19
+  assert life B 20
+}
+
+# The ban on abilities covers an Equipment, a planeswalker and cards in
+# other zones, but not a cost that needs no ability.
+scenario "T00 Sen Triplets: no abilities from the graveyard either" {
+  battlefield A: "Sen Triplets"
+  battlefield B: 3 "Swamp"
+  graveyard B: "Reassembling Skeleton"
+  start turn 1 A upkeep
+  illegal turn 1 B: activate "Reassembling Skeleton"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Reassembling Skeleton"
+}
+
+# A card played by A enters under A's control; B's landfall doesn't see it.
+scenario "T00 Sen Triplets: a land played from there is a land you control" {
+  battlefield A: "Sen Triplets", "Lotus Cobra"
+  battlefield B: "Lotus Cobra", "Jaddi Offshoot"
+  battlefield A: "Jaddi Offshoot"
+  hand B: "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert life B 20
+}
+
+# Guile again: a spell that can't be countered because of Cavern; an
+# activated ability that counters; Hinder's choice.
+scenario "T00 Guile: an activated ability that counters" {
+  battlefield A: "Guile", "Siren Stormtamer", "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Guile"
+  turn 2 A: activate "Siren Stormtamer" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert damage "Guile" 0
+}
+
+# Countering an ability is no business of Guile's.
+scenario "T00 Guile: Stifle counters an ability as usual" {
+  battlefield A: "Guile", "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Stifle"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Stifle" targeting "Prodigal Sorcerer"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert exile B count 0
+}
+
+# Hinder: "If that spell is countered this way, put that card on the top or
+# bottom": it wasn't.
+scenario "T00 Guile: Hinder" {
+  battlefield A: "Guile", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Hinder"
+  hand B: "Hill Giant"
+  library B: 3 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Hinder" targeting "Hill Giant"
+  turn 2 A: decline "Hill Giant"
+  run_to turn 2 begin_combat
+  assert exile B contains "Hill Giant"
+  assert library B count 3
+}
+
+# "each spell countered this way" / "its controller": Mana Drain's mana is
+# for the spell's mana value; it wasn't countered, but Mana Drain doesn't ask.
+scenario "T00 Guile: Spell Swindle still makes its Treasures" {
+  battlefield A: "Guile", 5 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Spell Swindle"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Spell Swindle" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A contains "Hill Giant"
+}
+
+# "Whenever a spell is countered" (Baral): it was never countered (ruling).
+scenario "T00 Guile: Baral, Chief of Compliance doesn't trigger" {
+  battlefield A: "Guile", "Baral, Chief of Compliance", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Counterspell", "Forest"
+  hand B: "Hill Giant"
+  library A: "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterspell" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert hand A contains "Forest"
+  assert hand A count 1
+  assert graveyard A lacks "Forest"
+}
+
+# B's Guile, A's counterspell: "a spell or ability you control".
+scenario "T00 Guile: an opponent's Guile is no matter" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Mountain", "Guile"
+  hand A: "Counterspell"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterspell" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+# "mana of any type" pays for {C}; "of any color" doesn't (CR 107.4c).
+scenario "T00 Apple of Eden: mana of any type pays for {C}" {
+  battlefield A: "Apple of Eden, Isu Relic", 4 "Mountain"
+  hand B: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+scenario "T00 Nassari: mana of any color doesn't pay for {C}" {
+  battlefield A: "Nassari, Dean of Expression", 4 "Mountain"
+  library B: "Thought-Knot Seer", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: check cannot_cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert exile B contains "Thought-Knot Seer"
+}
+
+# Ruling: a card that left exile isn't returned though it is in exile again.
+scenario "T00 Apple of Eden: a card played and exiled again isn't returned" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Swamp", "Plains"
+  hand A: "Swords to Plowshares"
+  hand B: "Grizzly Bears"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert exile B contains "Grizzly Bears"
+  assert hand B lacks "Grizzly Bears"
+  assert hand B count 1
+}
+
+# With Drannith Magistrate the spells can't be cast; a land may be played.
+scenario "T00 Apple of Eden: with Drannith Magistrate, only the land" {
+  battlefield A: "Apple of Eden, Isu Relic", "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand B: "Shock", "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert hand B contains "Island"
+}
+
+# "until your next turn": an extra turn is one (CR 500.7).
+scenario "T00 The Animus: an extra turn ends the copy" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda", 5 "Island"
+  graveyard B: "Kamahl, Pit Fighter"
+  hand A: "Time Warp"
+  start turn 1 A end
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  turn 3 A: wait
+  turn 3 A: cast "Time Warp" targeting player A
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Kamahl, Pit Fighter"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+# Ruling: the player dealt the damage orders the effects that change it.
+scenario "T00 Ria Ivor: Furnace of Rath's doubling first" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant", "Furnace of Rath"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: apply "Furnace of Rath"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 6 "Phyrexian Mite"
+}
+
+scenario "T00 Ria Ivor: the prevention first" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant", "Furnace of Rath"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: apply "Ria Ivor, Bane of Bladehold"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 3 "Phyrexian Mite"
+}
+
+# First-strike damage all to the blocker isn't "to one or more players", so
+# the regular damage that tramples over is the next time.
+scenario "T00 Ria Ivor: a double striker's first damage goes to its blocker" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Boros Swiftblade", "Rancor" on "Boros Swiftblade"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Boros Swiftblade"
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 B: block "Boros Swiftblade" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+  assert battlefield A contains 3 "Phyrexian Mite"
+}
+
+# The target left and came back: another object (CR 400.7).
+scenario "T00 Ria Ivor: the target blinked" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Raging Goblin", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Ria Ivor, Bane of Bladehold" targeting "Raging Goblin"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: cast "Cloudshift" targeting "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A lacks "Phyrexian Mite"
+}
+
+# Ruling: "An Equipment that's also a creature can't be equipped to
+# anything": crewed in response to its equip ability.
+scenario "T00 Bludgeon Brawl: a Vehicle crewed in response to its equip ability" {
+  battlefield A: "Bludgeon Brawl", "Sky Skiff", "Grizzly Bears", "Hill Giant", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sky Skiff" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Sky Skiff" ability 1
+  run_to turn 1 begin_combat
+  assert is "Sky Skiff" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Ensoul Artifact on what is attached: a creature, no Equipment, unattached
+# (ruling; CR 613.8).
+scenario "T00 Bludgeon Brawl: Ensoul Artifact on an artifact attached to a creature" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest", 2 "Island"
+  hand A: "Ensoul Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Ensoul Artifact" targeting "Rod of Ruin"
+  run_to turn 1 begin_combat
+  assert pt "Rod of Ruin" 5 5
+  assert is not "Rod of Ruin" Equipment
+  assert pt "Grizzly Bears" 2 2
+}
+
+# The equipped creature gone, the artifact stays and may be attached again.
+scenario "T00 Bludgeon Brawl: the creature dies" {
+  battlefield A: "Bludgeon Brawl", "Sol Ring", "Grizzly Bears", "Hill Giant", 2 "Forest", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sol Ring" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sol Ring"
+}
+
+# A dig that finds a card its player can't cast: it goes to the bottom.
+scenario "T00 Unpredictable Cyclone: with Drannith Magistrate" {
+  battlefield A: "Unpredictable Cyclone", 2 "Forest"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Barkhide Mauler"
+  library A: "Shock", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Barkhide Mauler"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 3
+  assert exile A count 0
+  assert hand A count 0
+}
+
+# Both flooded lands and those that became Islands otherwise: Blood Moon,
+# there before the counter was put on, has the earlier timestamp.
+scenario "T00 Quicksilver Fountain: a nonbasic land under an earlier Blood Moon" {
+  battlefield A: "Quicksilver Fountain", "Blood Moon"
+  battlefield B: "Mishra's Factory"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert is "Mishra's Factory" Island
+  assert is not "Mishra's Factory" Mountain
+}
+
+# CR 707.2: a text-changing effect isn't copied.
+scenario "T00 Sleight of Mind: a Clone has the printed words" {
+  battlefield A: "White Knight", 5 "Island"
+  hand A: "Sleight of Mind", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleight of Mind" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "White Knight"
+  run_to turn 1 begin_combat
+  assert has oldest A "White Knight" protection_from_red
+  assert has newest A "White Knight" protection_from_black
+}
+
+# Alter Reality with flashback, on a spell: exiled though it is countered.
+scenario "T00 Alter Reality: flashed back and countered, it is exiled" {
+  battlefield A: 2 "Island", "White Knight"
+  battlefield B: 2 "Island"
+  graveyard A: "Alter Reality"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alter Reality" from graveyard targeting "White Knight"
+  turn 1 B: cast "Counterspell" targeting "Alter Reality"
+  run_to turn 1 begin_combat
+  assert exile A contains "Alter Reality"
+  assert has "White Knight" protection_from_black
+}
+
+# Lands that are all Islands with the text unchanged: a control.
+scenario "T00 Quicksilver Fountain: a flood counter from Aquitect's Will goes too" {
+  battlefield A: "Quicksilver Fountain", 2 "Island", "Forest"
+  hand A: "Aquitect's Will"
+  library A: 3 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquitect's Will" targeting "Forest"
+  run_to turn 1 end_combat
+  assert counters "Forest" flood 1
+  run_to turn 2 upkeep
+  assert counters "Forest" flood 0
+  assert is not "Forest" Island
+}
+
+# Bludgeon Brawl's equip is an equip ability: Fighter Class level 1's kin:
+# "equip abilities you activate cost less"; Bludgeon Brawl under Stony
+# Silence: abilities of artifacts can't be activated.
+scenario "T00 Bludgeon Brawl: under Stony Silence" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  battlefield B: "Stony Silence"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Rod of Ruin" ability 2
+  run_to turn 1 begin_combat
+  assert is "Rod of Ruin" Equipment
+}
+
+# Collector Ouphe-like loss of abilities aside: a token copy's mana value is
+# the copied card's (CR 202.3).
+scenario "T00 Bludgeon Brawl: Sculpting Steel as a copy of the Rod" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 7 "Forest"
+  hand A: "Sculpting Steel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 6 2
+}
+
+# Uvilda under B's control: B's hand, B's upkeeps.
+scenario "T00 Uvilda: stolen, it is the new controller's hand" {
+  battlefield A: "Uvilda, Dean of Perfection"
+  battlefield B: "Control Magic" on "Uvilda, Dean of Perfection", "Mountain"
+  hand A: "Lava Axe"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 4 B: activate "Uvilda, Dean of Perfection"
+  target B: player A
+  run_to turn 5 upkeep
+  assert exile B contains "Shock"
+  assert hand A contains "Lava Axe"
+  run_to turn 10 precombat_main
+  assert life A 18
+}
+
+# The refined card's own mana value is what a counter reads (ruling): Lava
+# Axe's 5 though {R} was paid.
+scenario "T00 Uvilda: the mana value isn't changed by the reduction" {
+  battlefield A: "Uvilda, Dean of Perfection", "Mountain"
+  battlefield B: "Chalice of the Void" with 5 charge
+  hand A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  target A: player B
+  run_to turn 7 precombat_main
+  assert life B 20
+  assert graveyard A contains "Lava Axe"
+}
+
+# Cosima's ability asks as it resolves whether to exile (no silent choice);
+# declining keeps it, and lands do nothing.
+scenario "T00 Cosima: declined in the upkeep, lands do nothing" {
+  battlefield A: "Cosima, God of the Voyage"
+  hand A: "Island"
+  library A: 4 "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: decline "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cosima, God of the Voyage"
+  assert pt "Cosima, God of the Voyage" 2 4
+  assert hand A count 0
+}
+
+scenario "T00 Guile: a Clone of it exiles spells too" {
+  battlefield A: 6 "Island"
+  battlefield B: "Guile", "Mountain"
+  hand A: "Clone", "Counterspell"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Guile"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  target A: player B
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 18
+}
+
+scenario "T00 Guile: without its abilities a spell is countered as usual" {
+  battlefield A: "Guile", "Lignify" on "Guile", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Counterspell"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  run_to turn 2 begin_combat
+  assert life B 20
+  assert graveyard B contains "Shock"
+  assert exile B count 0
+}
+
+# A copy of it has its cumulative upkeep and its shield, and counters of its
+# own.
+scenario "T00 Cover of Winter: Copy Enchantment" {
+  battlefield A: 3 "Island", "Cover of Winter" with 1 age, 3 "Snow-Covered Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Cover of Winter"
+  turn 1 postcombat_main A: activate "Cover of Winter"
+  turn 2 B: attack "Serra Angel"
+  run_to turn 2 postcombat_main
+  # One counter each, or two and none: 2 prevented in all.
+  assert life A 18
+}
+
+# With no mana abilities the player can't pay for a triggered ability either
+# (ruling: "including mana abilities").
+scenario "T00 Sen Triplets: that player can't pay for Soul Net" {
+  battlefield A: "Sen Triplets", 3 "Swamp"
+  battlefield B: "Soul Net", "Forest", "Grizzly Bears"
+  hand A: "Murder"
+  start turn 1 A upkeep
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+  assert untapped "Forest"
+}
+
+scenario "T00 Sen Triplets: on their own turn Soul Net may be paid for" {
+  battlefield A: "Sen Triplets", 3 "Swamp"
+  battlefield B: "Soul Net", "Forest", "Grizzly Bears"
+  hand A: "Murder"
+  start turn 1 A upkeep
+  turn 2 B: wait
+  turn 2 upkeep A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life B 21
+  assert tapped "Forest"
+}
