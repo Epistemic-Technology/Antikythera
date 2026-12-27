@@ -5,7 +5,7 @@ use super::on_battlefield;
 use crate::card::{CardRef, CounterKind, Effect, Modification, Num, Recipient, TargetSpec};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
+use crate::ids::{ObjId, PlayerId};
 use crate::state::{Chosen, Duration, GameState, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
@@ -107,6 +107,7 @@ impl GameState {
         if each && let Some(l) = &mut self.this_way {
             l.each_draws = true;
         }
+        let mut clues: SmallVec<[(PlayerId, u32); 1]> = SmallVec::new();
         for host in hosts {
             for t in self.recipients(ctx, who) {
                 if let Target::Player(p) = t {
@@ -114,6 +115,9 @@ impl GameState {
                         self.set_acting(Some(p));
                     }
                     let n = self.eval_num(count, ctx);
+                    if self.pool.investigating && self.pool.lookup("Clue") == Some(token) {
+                        clues.push((p, n));
+                    }
                     // CR 614.1a: token-creation replacement effects.
                     for (def, k) in self.tokens_to_create(p, token, n) {
                         for _ in 0..k {
@@ -148,6 +152,33 @@ impl GameState {
             self.set_acting(None);
             if let Some(l) = &mut self.this_way {
                 l.each_draws = false;
+            }
+        }
+        if !clues.is_empty() {
+            self.note_investigating(ctx, &clues);
+        }
+    }
+
+    /// CR 701.16a: to investigate is to create a Clue token. The card
+    /// language compiles it to that, so a card that says "investigate" is
+    /// taken to, and one that only creates a Clue isn't (no card does
+    /// both).
+    #[cold]
+    #[inline(never)]
+    fn note_investigating(&mut self, ctx: &EffectCtx, clues: &[(PlayerId, u32)]) {
+        let def = self.source_def(ctx);
+        if !self.pool.get(def).oracle_text.contains("nvestigate") {
+            return;
+        }
+        for &(player, n) in clues {
+            for _ in 0..n {
+                self.log_event(crate::card::TurnEvent::Investigated, player, 1);
+                self.emit(crate::event::Event::Acted {
+                    player,
+                    obj: None,
+                    action: crate::card::KeywordAction::Investigate,
+                    n: 1,
+                });
             }
         }
     }

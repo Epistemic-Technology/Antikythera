@@ -14,6 +14,7 @@ pub mod legality;
 mod loops;
 mod mutate;
 mod objects;
+mod one_off;
 mod replace;
 mod sba;
 mod seats;
@@ -21,6 +22,7 @@ mod text;
 mod triggers;
 
 pub(crate) use replace::Key as ReplacementKey;
+pub(crate) use triggers::is_ward_ability;
 
 use combat::{BlockRoom, block_assignments, block_choices};
 pub use loops::MAX_REPETITIONS;
@@ -787,6 +789,7 @@ impl GameState {
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
             copy_counters: Vec::new(),
+            token_counters: None,
             trigger_again_links: Vec::new(),
             resolution_number: 0,
             put_on_top: None,
@@ -3662,6 +3665,17 @@ impl GameState {
                     let req = self.special_cost(player, cost.requirements(0));
                     self.pay(player, &req);
                     self.end_licid(player, src);
+                    self.bump();
+                } else if let Some((i, _, cost)) = self
+                    .stoppable_delayed(player)
+                    .into_iter()
+                    .find(|(_, s, _)| *s == src)
+                {
+                    // "unless they pay {2} before that step": the delayed
+                    // ability won't trigger (Glass Asp's ruling).
+                    let req = self.special_cost(player, cost.requirements(0));
+                    self.delayed_triggers.remove(i);
+                    self.pay(player, &req);
                     self.bump();
                 }
                 self.give_priority(player);
@@ -6695,7 +6709,14 @@ impl GameState {
         {
             let active = self.active_player;
             e.playable.retain(|pe| {
-                pe.until != crate::card::PlayUntil::YourNextEndStep || pe.player != active
+                // Whose end step: the player's own, or the one `own_ends`
+                // names (Rocco, Street Chef: "until your next end step,
+                // each player may play ...").
+                let whose = match pe.own_ends.checked_sub(crate::state::END_STEP_OF) {
+                    Some(n) => usize::from(n),
+                    None => pe.player.index(),
+                };
+                pe.until != crate::card::PlayUntil::YourNextEndStep || whose != active.index()
             });
         }
         // A static ability conditioned on a part of the turn (CR

@@ -1,0 +1,7 @@
+card "Shuriken" {
+  oracle_id c6e92e21-d3e7-4982-b9f3-af56d4014c07
+  cost {1}
+  type Artifact — Equipment
+  static equipped: has ability { activated {T}, unattach granter: granter deals 2 damage to target creature; granter procedure that controller takes unless ninja }
+  equip {2}
+}

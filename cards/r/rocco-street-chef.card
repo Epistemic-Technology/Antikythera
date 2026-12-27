@@ -1,0 +1,8 @@
+card "Rocco, Street Chef" {
+  oracle_id 071f5b4b-6a1e-4dc3-9c08-b79713191811
+  cost {R}{G}{W}
+  type Legendary Creature — Elf Druid
+  pt 2/4
+  triggered at beginning of your end step: each player exiles top 1 card; procedure each may play own exiled
+  triggered whenever a player plays a land from exile or casts a spell from exile: you does put 1 +1/+1 counter on target creature and create 1 "Food"
+}

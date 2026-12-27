@@ -1,0 +1,8 @@
+card "Helm of Kaldra" {
+  oracle_id 38a3c87f-006e-4fc2-8c67-77b5bbb0471f
+  cost {3}
+  type Legendary Artifact — Equipment
+  static enchanted: has first strike and trample and haste
+  activated {1}: procedure create kaldra
+  equip {2}
+}

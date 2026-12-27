@@ -2729,6 +2729,7 @@ fn filter_tests_ability(f: &ObjFilter, part: &Modification, state: &GameState) -
         Modification::AddKeywords(k)
         | Modification::RemoveKeywords(k)
         | Modification::CantHaveKeywords(k) => tests(*k),
+        Modification::RemoveShields => true,
         Modification::AddAbility(a) => match state.pool.ability(*a) {
             AbilityDef::Toxic(_) => q.toxic,
             AbilityDef::Protection(_) => tests(KeywordSet::of([Keyword::ProtectionFromFilter])),
@@ -4009,6 +4010,28 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             {
                 lose_hexproof_from(c, state);
             }
+        }
+        Modification::RemoveShields => {
+            use crate::card::{AbilityDef as A, Keyword as K};
+            c.keywords = c.keywords.difference(KeywordSet::of([
+                K::Hexproof,
+                K::HexproofFromFilter,
+                K::Shroud,
+                K::Indestructible,
+                K::ProtectionFromWhite,
+                K::ProtectionFromBlue,
+                K::ProtectionFromBlack,
+                K::ProtectionFromRed,
+                K::ProtectionFromGreen,
+                K::ProtectionFromFilter,
+                K::ProtectionFromColoredSpells,
+                K::ProtectionFromSpellsAndCast,
+            ]));
+            c.abilities.retain(|a| match state.pool.ability(*a) {
+                A::HexproofFrom(_) | A::Protection(_) => false,
+                A::Triggered(t) => !crate::engine::is_ward_ability(t),
+                _ => true,
+            });
         }
         Modification::RemoveAllAbilities => {
             keep_changeling_types(c);

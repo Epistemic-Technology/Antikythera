@@ -1,0 +1,89 @@
+//! Trigger events one or two cards have (`TriggerSpec::OneOff`): each a
+//! line of the table below, with the card language's words after `when`,
+//! `whenever` or `at`, and the Oracle text. When each triggers is in
+//! `engine/one_off.rs`.
+
+use super::{
+    WATCH_ACT, WATCH_CAST, WATCH_DAMAGE, WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN, WATCH_TARGETED,
+};
+use serde::{Deserialize, Serialize};
+
+const WATCH_CAST_ACT: u32 = WATCH_CAST | WATCH_ACT;
+
+macro_rules! one_offs {
+    ($($(#[$doc:meta])* $name:ident: $words:literal => $text:literal, $watch:ident;)*) => {
+        /// A trigger event of its own (`TriggerSpec::OneOff`).
+        #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+        pub enum OneOffTrigger {
+            $($(#[$doc])* $name,)*
+        }
+
+        impl OneOffTrigger {
+            pub const ALL: &'static [OneOffTrigger] = &[$(OneOffTrigger::$name),*];
+
+            /// The card language's words, the leading `when`, `whenever`
+            /// or `at` with them.
+            pub const fn words(self) -> &'static str {
+                match self {
+                    $(OneOffTrigger::$name => $words,)*
+                }
+            }
+
+            /// The Oracle text; `{this}` is the source.
+            pub const fn text(self) -> &'static str {
+                match self {
+                    $(OneOffTrigger::$name => $text,)*
+                }
+            }
+
+            /// The events it watches (`TriggerSpec::watch_mask`).
+            pub const fn watch(self) -> u32 {
+                match self {
+                    $(OneOffTrigger::$name => $watch,)*
+                }
+            }
+        }
+    };
+}
+
+one_offs! {
+    /// Erdwal Illuminator (CR 701.16).
+    InvestigatesFirst: "whenever you investigate first time each turn" => "whenever you investigate for the first time each turn", WATCH_ACT;
+    /// Balduvian Fallen: "that much" is the {B} and {R} spent.
+    CumulativePaid: "whenever this cumulative upkeep is paid" => "whenever {this}'s cumulative upkeep is paid", WATCH_ACT;
+    /// Skophos Maze-Warden: "that creature" is the target.
+    LabyrinthTargets: "whenever another creature becomes targeted by your labyrinth" => "whenever another creature becomes the target of an ability of a land you control named Labyrinth of Skophos", WATCH_TARGETED;
+    /// Embodiment of Flame: a spell on the stack is the source.
+    YourSpellDamages: "whenever a spell you control deals damage" => "whenever a spell you control deals damage", WATCH_DAMAGE;
+    /// Flame Channeler.
+    YourSpellDamagesOnce: "when a spell you control deals damage" => "when a spell you control deals damage", WATCH_DAMAGE;
+    /// Ob Nixilis, Captive Kingpin: judged by all the life lost at once.
+    OpponentLosesOne: "whenever one or more opponents each lose exactly 1 life" => "whenever one or more opponents each lose exactly 1 life", WATCH_LIFE_CHANGE;
+    /// Mindlink Mech.
+    CrewedFirst: "whenever this becomes crewed first time each turn" => "whenever {this} becomes crewed for the first time each turn", WATCH_ACT;
+    /// Repeated Reverberation, a delayed trigger ("this turn" follows).
+    NextSpellOrLoyalty: "when next you cast instant or sorcery or activate loyalty" => "when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability", WATCH_CAST_ACT;
+    /// Fires of Mount Doom, a delayed trigger about the exiled card.
+    PlaysThatCard: "when you play a card this way" => "when you play a card this way", WATCH_CAST;
+    /// Havengul Lich, the same for casting it ("this turn" follows).
+    CastsThatCard: "when you cast that card" => "when you cast it", WATCH_CAST;
+    /// Voltaic Visionary (CR 607.2a).
+    PlaysExiledWith: "when you play a card exiled with this" => "when you play a card exiled with {this}", WATCH_CAST;
+    /// Orvar, the All-Form. What it targets is judged again as the ability
+    /// resolves, by its one effect (CR 603.4).
+    TargetsYourOthers: "whenever you cast instant or sorcery targeting your others" => "whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control", WATCH_CAST;
+    /// Shadow of the Second Sun (CR 505.1a).
+    EnchantedSecondMain: "at beginning of each of enchanted player's postcombat main phases" => "at the beginning of each of enchanted player's postcombat main phases", WATCH_STEP_BEGIN;
+}
+
+impl OneOffTrigger {
+    /// Whether it is a delayed trigger that triggers once (CR 603.7c).
+    pub const fn next(self) -> bool {
+        matches!(
+            self,
+            OneOffTrigger::NextSpellOrLoyalty
+                | OneOffTrigger::PlaysThatCard
+                | OneOffTrigger::CastsThatCard
+        )
+    }
+}

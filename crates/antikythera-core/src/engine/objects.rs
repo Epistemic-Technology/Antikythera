@@ -818,6 +818,14 @@ impl GameState {
             }
             self.copy_counters.retain(|c| c.0 != id);
         }
+        // "The token enters with half that many +1/+1 counters on it"
+        // (Ochre Jelly).
+        if let Some((k, n)) = self.token_counters
+            && n > 0
+            && self.objects[id].kind == ObjKind::Token
+        {
+            enter = enter.add_counters(k, n);
+        }
         self.propose(Proposed::ZoneChange {
             obj: id,
             to: Zone::Battlefield,
@@ -4379,7 +4387,7 @@ impl GameState {
 
     /// Count an event about `id` this turn (`GameState::object_events`).
     #[cold]
-    fn note_object_event(&mut self, id: ObjId, what: crate::card::ObjEvent) {
+    pub(super) fn note_object_event(&mut self, id: ObjId, what: crate::card::ObjEvent) {
         match self
             .object_events
             .iter_mut()

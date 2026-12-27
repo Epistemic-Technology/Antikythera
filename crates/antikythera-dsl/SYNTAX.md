@@ -10677,3 +10677,47 @@ followed by `then` or, in a delayed trigger, by `at beginning of ...`.
 | `life reduced to 0 instead transform this` | "If your life total would be reduced to 0 or less, instead transform this creature and your life total becomes 3. Then if this creature didn't transform this way, you lose the game." | Enduring Angel |
 | `maker slime counters on "Gutter Grime"` | a count, in a token's own text: "the number of slime counters on Gutter Grime", the permanent that created the token | Gutter Grime |
 | `splice part opponent gains 5 life` | "Splice onto Arcane—An opponent gains 5 life." | Roar of Jukai |
+
+### Triggers one or two cards print (h2)
+
+A `triggered` line may use one of these events, each a line of the table in `crates/antikythera-core/src/card/one_off.rs` (`OneOffTrigger`); when it triggers is in `engine/one_off.rs`. Those starting `when` (but not Flame Channeler's) follow `delayed <about>:` and trigger once.
+
+| Words | Oracle text |
+|---|---|
+| `whenever you investigate first time each turn` | "whenever you investigate for the first time each turn" |
+| `whenever this cumulative upkeep is paid` | "whenever {this}'s cumulative upkeep is paid" |
+| `whenever another creature becomes targeted by your labyrinth` | "whenever another creature becomes the target of an ability of a land you control named Labyrinth of Skophos" |
+| `whenever a spell you control deals damage` | "whenever a spell you control deals damage" |
+| `when a spell you control deals damage` | "when a spell you control deals damage" |
+| `whenever one or more opponents each lose exactly 1 life` | "whenever one or more opponents each lose exactly 1 life" |
+| `whenever this becomes crewed first time each turn` | "whenever {this} becomes crewed for the first time each turn" |
+| `when next you cast instant or sorcery or activate loyalty` | "when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability" |
+| `when you play a card this way` | "when you play a card this way" |
+| `when you cast that card` | "when you cast it" |
+| `when you play a card exiled with this` | "when you play a card exiled with {this}" |
+| `whenever you cast instant or sorcery targeting your others` | "whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control" |
+| `at beginning of each of enchanted player's postcombat main phases` | "at the beginning of each of enchanted player's postcombat main phases" |
+
+The instructions that go with them:
+
+| Words | Oracle text |
+|---|---|
+| `procedure boost per black or red spent` | "it gets +1/+0 until end of turn for each {B} or {R} spent this way" |
+| `procedure investigate again` | "investigate an additional time" |
+| `procedure copy one of those targets` | "create a token that's a copy of one of those permanents" |
+| `procedure opponents lose shields` | "permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn" |
+| `procedure half countered copy` | "create a token that's a copy of it" |
+| `procedure create kaldra` | "if you control Equipment named Helm of Kaldra, Sword of Kaldra, and Shield of Kaldra, create Kaldra, a legendary 4/4 colorless Avatar creature token. Attach those Equipment to it" |
+| `procedure multiple choice one` | "if X is 1, scry 1, then draw a card" |
+| `procedure multiple choice two` | "if X is 2, you may choose a player. They return a creature they control to its owner's hand" |
+| `procedure multiple choice three` | "if X is 3, create a 4/4 blue and red Elemental creature token" |
+| `procedure multiple choice all` | "if X is 4 or more, do all of the above" |
+| `procedure beginning phase` | "there is an additional beginning phase after this phase" |
+| `procedure each may play own exiled` | "until your next end step, each player may play the card they exiled this way" |
+| `procedure gains its activated abilities` | "this creature gains all activated abilities of that card until end of turn" |
+| `procedure isnt equipment` | "{this} isn't an Equipment" |
+| `procedure three more` | "it deals an additional 3 damage to that player or planeswalker" |
+| `procedure that controller takes unless ninja` | "that creature's controller gains control of {who} unless it was unattached from a Ninja" |
+| `procedure loses two` | "{who} loses 2 life" |
+
+`room abilities trigger again` is "Room abilities of dungeons you own trigger an additional time." (Hama Pashar). `when creature is put onto battlefield this way, ...` is the reflexive "When a creature is put onto the battlefield this way" (Vivien's Invocation). A delayed ability whose procedure has a cost (`Procedure::stopped_by`) lets its player pay it as a special action before the step (scenario: `ignore "Quenchable Fire"`).

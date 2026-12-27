@@ -1,0 +1,15 @@
+card "Flame Channeler // Embodiment of Flame" {
+  oracle_id ca8950ce-43d9-47bd-85f3-58c1fad42420
+  layout transform
+  cost {1}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered when a spell you control deals damage: transform this
+  face "Embodiment of Flame" {
+    type Creature — Elemental Wizard
+    color red
+    pt 3/3
+    triggered whenever a spell you control deals damage: put 1 flame counter on this
+    activated {1}, remove 1 flame counter from this: exile top 1 card; may play that card this turn
+  }
+}

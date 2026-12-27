@@ -39,6 +39,11 @@ fn is_ward(effects: &[crate::card::Effect]) -> bool {
     )
 }
 
+/// Whether `t` is a ward ability (CR 702.21a).
+pub(crate) fn is_ward_ability(t: &crate::card::TriggeredAbility) -> bool {
+    t.trigger == TriggerSpec::TargetedByOpponent && is_ward(&t.effects)
+}
+
 #[allow(clippy::struct_excessive_bools)] // independent records
 struct Watcher {
     source: ObjId,
@@ -4855,6 +4860,7 @@ impl GameState {
                 let first = c.attackers.iter().find(|a| yours(&a.attacking))?;
                 (first.id == *attacker).then_some((None, Some(p)))
             }
+            (TriggerSpec::OneOff(t), _) => self.one_off_trigger(*t, event, w.source, w.controller),
             (TriggerSpec::Seat(t), Event::Attack { attacker, target }) => self
                 .seat_trigger(*t, w.source, w.controller, *attacker, *target)
                 .map(|p| (None, Some(p))),
@@ -5362,6 +5368,9 @@ impl GameState {
     /// the order of their own (CR 603.3b). Returns whether anything was
     /// done; the caller re-enters the loop (which may yield a decision).
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
+        if !self.pending_triggers.is_empty() && self.pool.exact_losses {
+            self.drop_inexact_losses();
+        }
         if self.pending_triggers.is_empty() {
             self.trigger_rounds = (0, self.next_timestamp);
             return false;
@@ -5869,6 +5878,7 @@ impl GameState {
                     Some((crate::card::CostPart::PlaneswalkerLoyalty, _))
                 ))
         {
+            self.note_object_event(sa.source, crate::card::ObjEvent::Crewed);
             self.emit(Event::BecameCrewed { obj: sa.source });
         }
         let mut ctx = EffectCtx {
@@ -6682,6 +6692,7 @@ fn once_per_player(spec: &TriggerSpec) -> bool {
             // "Whenever a player discards one or more cards"; "one or more
             // players" is a `Batch`.
             | TriggerSpec::DiscardsBatch { whose: Who::Any }
+            | TriggerSpec::OneOff(crate::card::OneOffTrigger::OpponentLosesOne)
     ) || matches!(spec, TriggerSpec::Combat(c) if c.per_player())
 }
 
@@ -6713,6 +6724,10 @@ fn once_per_damage(spec: &TriggerSpec) -> bool {
                 ..
             }
             | TriggerSpec::PlayerDealtDamage { .. }
+            | TriggerSpec::OneOff(
+                crate::card::OneOffTrigger::YourSpellDamages
+                    | crate::card::OneOffTrigger::YourSpellDamagesOnce
+            )
             | TriggerSpec::OpponentDealtDamage
             | TriggerSpec::NoncombatDamageToOpponent { yours: false, .. }
     )

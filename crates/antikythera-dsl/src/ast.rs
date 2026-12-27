@@ -5867,6 +5867,9 @@ pub enum Trigger {
     },
     /// A player attacks, or is attacked: the words are in `SeatTrigger`.
     Seat(antikythera_core::card::SeatTrigger),
+    /// An event one or two cards trigger on: the words are in
+    /// `OneOffTrigger`.
+    OneOff(antikythera_core::card::OneOffTrigger),
     /// `whenever you attack` (`min` 1), `whenever you attack with 3 or
     /// more creatures`, `whenever this and at least 2 other creatures
     /// attack` (battalion: `this`, `min` 3).

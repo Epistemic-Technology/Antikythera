@@ -1,0 +1,7 @@
+card "Havengul Lich" {
+  oracle_id 1fb02bad-0d1f-437f-a269-f51cc19b280f
+  cost {3}{U}{B}
+  type Creature — Zombie Wizard
+  pt 4/4
+  activated {1}: may cast target creature card from a graveyard this turn; delayed target 1: when you cast that card this turn, procedure gains its activated abilities
+}

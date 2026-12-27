@@ -1,0 +1,7 @@
+card "Glass Asp" {
+  oracle_id 22abc3e8-49bb-475a-8248-0ce85274913c
+  cost {1}{G}{G}
+  type Creature — Snake
+  pt 2/1
+  triggered whenever this deals combat damage to a player: delayed that player: that player procedure loses two at beginning of their next draw step
+}

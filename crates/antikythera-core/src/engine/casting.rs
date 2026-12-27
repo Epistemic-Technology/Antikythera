@@ -247,6 +247,18 @@ impl GameState {
         if self.pool.search_bans && self.player_static_sources > 0 {
             self.search_ban_options(p, &sources, &mut options);
         }
+        // "unless they pay {2} before that step" (Glass Asp).
+        if self.pool.stops_delayed && !self.delayed_triggers.is_empty() {
+            for (_, id, cost) in self.stoppable_delayed(p) {
+                let ways = crate::card::SpendWays::default();
+                let req = self.special_cost(p, cost.requirements(0));
+                if !options.contains(&Choice::IgnoreSearchBan(id))
+                    && self.payable_for(p, &sources, &req, Spend::Special(ways))
+                {
+                    options.push(Choice::IgnoreSearchBan(id));
+                }
+            }
+        }
         // "You may pay {W} to end this effect." (the Licids, CR 116.2c).
         if !self.licids.is_empty() {
             for (id, cost) in self.licids_payable(p) {

@@ -31,10 +31,12 @@ pub use costs::{
 
 mod combat_forms;
 mod nested;
+mod one_off;
 mod procedures;
 mod seats;
 pub use combat_forms::CombatTrigger;
 pub use nested::Held;
+pub use one_off::OneOffTrigger;
 pub use procedures::{EnterPrice, Procedure};
 pub use seats::{SeatCond, SeatCount, SeatTrigger};
 
@@ -4238,6 +4240,9 @@ pub enum Modification {
     AddNonmanaActivatedOf(Box<CountExpr>),
     /// "loses flying" (layer 6).
     RemoveKeywords(KeywordSet),
+    /// "lose hexproof, indestructible, protection, shroud, and ward" (Shay
+    /// Cormac): every form of each (CR 702.11e, 702.16, 702.21).
+    RemoveShields,
     /// "can't have or gain flying" (layer 6; the Archetypes): the
     /// keywords are removed, and no effect can give them back. A static
     /// ability with this part applies after every other layer-6 effect,
@@ -4381,6 +4386,7 @@ impl Modification {
             | Modification::AddActivatedOf(_)
             | Modification::AddNonmanaActivatedOf(_)
             | Modification::RemoveKeywords(_)
+            | Modification::RemoveShields
             | Modification::CantHaveKeywords(_)
             | Modification::RemoveAllAbilities
             | Modification::RemoveAllButManaAbilities => Layer::L6Ability,
@@ -6542,13 +6548,15 @@ pub enum TurnEvent {
     /// discard one or more nonland cards for the first time each turn"
     /// (Veronica, Dissident Scribe).
     NonlandDiscarded,
+    /// Times the player investigated (CR 701.16a; Erdwal Illuminator).
+    Investigated,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows. Counted from the last
     /// kind, so two branches that each add one cannot merge into a count
     /// that is one short.
-    pub const COUNT: usize = Self::NonlandDiscarded as usize + 1;
+    pub const COUNT: usize = Self::Investigated as usize + 1;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -6619,6 +6627,7 @@ impl TurnEvent {
             | TurnEvent::Drew
             | TurnEvent::Discarded
             | TurnEvent::NonlandDiscarded
+            | TurnEvent::Investigated
             | TurnEvent::Descended
             | TurnEvent::PlusCountersOn
             | TurnEvent::Equipped
@@ -12721,6 +12730,9 @@ pub enum PlayerStaticKind {
     /// turn." (Keen-Eared Sentry, CR 701.49): a venture by an opponent of
     /// the controller who has already ventured this turn does nothing.
     OpponentsVentureOnce,
+    /// "Room abilities of dungeons you own trigger an additional time."
+    /// (Hama Pashar, Ruin Seeker; CR 309.4c, 603.2d).
+    RoomsAgain,
     /// "You have shroud." (CR 702.18c): the controller can't be the target
     /// of spells or abilities.
     Shroud,
@@ -15508,6 +15520,8 @@ pub enum TriggerSpec {
     PlayersAttacked { whose: Who, each: bool },
     /// A player attacks, or is attacked (`SeatTrigger`).
     Seat(SeatTrigger),
+    /// An event one or two cards trigger on (`OneOffTrigger`).
+    OneOff(OneOffTrigger),
     /// "Whenever a creature you control attacks a player" (CR 508.3a): not
     /// a planeswalker or battle. That player is the triggering player.
     /// `richer`: "attacks a player who has more life than you" (Namor,
@@ -15892,6 +15906,8 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// A player investigates (CR 701.16a), once each time.
+    Investigate,
     /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
     /// card is the triggering object.
     Cycle,
@@ -15961,6 +15977,8 @@ pub enum ObjEvent {
     /// counters are put on this creature for the first time each turn",
     /// Axgard Artisan), one event per instruction.
     PlusOneCountersPut,
+    /// It became crewed (CR 702.122b; Mindlink Mech).
+    Crewed,
 }
 
 /// The event whose triggers an `AbilityDef::TriggerAgain` with a cause
@@ -16393,6 +16411,7 @@ impl TriggerSpec {
             | TriggerSpec::OpponentAttacksYourPlaneswalkers
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Combat(c) => c.watch(),
+            TriggerSpec::OneOff(t) => t.watch(),
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
             | TriggerSpec::CreaturesBlock
@@ -19708,6 +19727,15 @@ pub struct CardPool {
     /// (`PlayerStaticKind::NoSearch`, Leonin Arbiter): until one is added,
     /// no player is offered the special action that ignores it.
     pub search_bans: bool,
+    /// Whether some card triggers on exactly 1 life lost
+    /// (`OneOffTrigger::OpponentLosesOne`, Ob Nixilis, Captive Kingpin).
+    pub exact_losses: bool,
+    /// Whether some card's delayed trigger can be stopped by paying before
+    /// it (`Procedure::stopped_by`, Glass Asp).
+    pub stops_delayed: bool,
+    /// Whether some card watches investigating
+    /// (`OneOffTrigger::InvestigatesFirst`, Erdwal Illuminator).
+    pub investigating: bool,
     /// Whether some card replaces a draw with effects that may ask
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
@@ -19996,6 +20024,9 @@ impl CardPool {
             card_grants: false,
             object_firsts: false,
             search_bans: false,
+            exact_losses: false,
+            stops_delayed: false,
+            investigating: false,
             draw_effects: false,
             attack_costs: false,
             attack_options: false,

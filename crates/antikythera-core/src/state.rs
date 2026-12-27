@@ -560,6 +560,11 @@ pub const WARP_LATER: u8 = u8::MAX;
 /// `ExileCasts::one_of_plays`); the last play ends the others'.
 pub const ONE_OF: u8 = u8::MAX - 1;
 
+/// `PlayableExile::own_ends` with `PlayUntil::YourNextEndStep`: this plus a
+/// player's index for a permission that ends at that player's next end step
+/// and not its own player's (Rocco, Street Chef).
+pub const END_STEP_OF: u8 = 1 << 7;
+
 /// An exiled card a player may play (impulse draw), and until when.
 #[derive(Copy, Clone, Debug)]
 #[allow(clippy::struct_excessive_bools)] // independent printed options
@@ -2555,6 +2560,10 @@ pub struct GameState {
     /// the counters it is to enter with, from its copy choice until it
     /// enters.
     pub copy_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// The counters the tokens being created enter with ("The token enters
+    /// with half that many +1/+1 counters on it", Ochre Jelly), while they
+    /// are.
+    pub token_counters: Option<(crate::card::CounterKind, u32)>,
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
     /// time." (`Effect::TriggerAgainWhileTapped`): (the tapped source, the

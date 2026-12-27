@@ -1629,6 +1629,9 @@ pub enum ThisWayWording {
     /// `card is put into exile this way`: "If a card is put into exile
     /// this way" (Corpse Appraiser): `Is` of an exile.
     IsPutIntoExile,
+    /// `when creature is put onto battlefield this way`: "When a creature
+    /// is put onto the battlefield this way" (Vivien's Invocation).
+    IsPutOntoBattlefield,
     /// `... is milled this way late`: `Is` printed after the sentence it
     /// governs, "You gain 2 life if a Lesson card is milled this way."
     /// (Sparring Dummy).

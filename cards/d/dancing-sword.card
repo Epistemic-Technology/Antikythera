@@ -1,0 +1,8 @@
+card "Dancing Sword" {
+  oracle_id da3b12d1-8867-4063-b50d-3b2f5ce0549f
+  cost {1}{W}
+  type Artifact — Equipment
+  static enchanted: +2/+1
+  triggered when equipped creature dies: you may this becomes 2/1 Construct artifact creature with flying and ability { ward {1} } indefinitely; if you do, procedure isnt equipment
+  equip {1}
+}

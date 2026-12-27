@@ -1,0 +1,8 @@
+card "Erdwal Illuminator" {
+  oracle_id 5ff4ef34-acb9-46c3-8530-f4b093807066
+  cost {1}{U}
+  type Creature — Spirit
+  pt 1/3
+  keywords flying
+  triggered whenever you investigate first time each turn: procedure investigate again
+}

@@ -1987,6 +1987,9 @@ pool_caps! {
     card_grants,
     object_firsts,
     search_bans,
+    exact_losses,
+    stops_delayed,
+    investigating,
     draw_effects,
     attack_costs,
     attack_options,
@@ -2040,6 +2043,15 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        let one_off = |t: crate::card::OneOffTrigger| {
+            def.abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Triggered(x)
+                    if x.trigger == crate::card::TriggerSpec::OneOff(t))
+            })
+        };
+        let exact_losses = one_off(crate::card::OneOffTrigger::OpponentLosesOne);
+        let investigating = one_off(crate::card::OneOffTrigger::InvestigatesFirst);
+        let stops_delayed = def.oracle_text.contains(" before that step");
         let search_bans = def.abilities.iter().any(|a| {
             matches!(
                 a,
@@ -2201,6 +2213,9 @@ impl CardPool {
             card_grants,
             object_firsts: facts.flags.has_object_firsts(),
             search_bans,
+            exact_losses,
+            stops_delayed,
+            investigating,
             draw_effects,
             attack_costs,
             attack_options,

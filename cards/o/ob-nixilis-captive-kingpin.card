@@ -1,0 +1,8 @@
+card "Ob Nixilis, Captive Kingpin" {
+  oracle_id 55b6434b-1542-40fd-b12a-697d40976582
+  cost {2}{B}{R}
+  type Legendary Creature — Demon
+  pt 4/3
+  keywords flying, trample
+  triggered whenever one or more opponents each lose exactly 1 life: put 1 +1/+1 counter on this; impulse 1 next end step first
+}

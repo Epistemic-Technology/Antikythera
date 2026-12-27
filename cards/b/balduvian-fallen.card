@@ -1,0 +1,8 @@
+card "Balduvian Fallen" {
+  oracle_id 3f60a7ce-c714-4e87-a2d9-3710f2d610fa
+  cost {3}{B}
+  type Creature — Zombie
+  pt 3/5
+  cumulative upkeep {1}
+  triggered whenever this cumulative upkeep is paid: procedure boost per black or red spent
+}

@@ -1,0 +1,9 @@
+card "Orvar, the All-Form" {
+  oracle_id 276c4643-13ad-43bf-840b-08c025ebc065
+  cost {3}{U}
+  type Legendary Creature — Shapeshifter
+  pt 3/3
+  keywords changeling
+  triggered whenever you cast instant or sorcery targeting your others: procedure copy one of those targets
+  triggered when a spell or ability an opponent controls causes you to discard this: create token copy of target permanent
+}

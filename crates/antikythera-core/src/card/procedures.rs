@@ -38,6 +38,39 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Balduvian Fallen.
+    BoostPerBlackRed: "boost per black or red spent" => "it gets +1/+0 until end of turn for each {B} or {R} spent this way";
+    /// Erdwal Illuminator.
+    InvestigateAgain: "investigate again" => "investigate an additional time";
+    /// Orvar, the All-Form: chosen as it resolves, among those the spell
+    /// still targets.
+    CopyOneTargeted: "copy one of those targets" => "create a token that's a copy of one of those permanents";
+    /// Shay Cormac.
+    OpponentsLoseShields: "opponents lose shields" => "permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn";
+    /// Ochre Jelly, a delayed trigger's (`tail`).
+    HalfCounteredCopy: "half countered copy" => "create a token that's a copy of it";
+    /// Helm of Kaldra: every Equipment of those names (CR 201.4).
+    CreateKaldra: "create kaldra" => "if you control Equipment named Helm of Kaldra, Sword of Kaldra, and Shield of Kaldra, create Kaldra, a legendary 4/4 colorless Avatar creature token. Attach those Equipment to it";
+    /// Multiple Choice, line by line: each knows of the last.
+    MultipleChoiceOne: "multiple choice one" => "if X is 1, scry 1, then draw a card";
+    MultipleChoiceTwo: "multiple choice two" => "if X is 2, you may choose a player. They return a creature they control to its owner's hand";
+    MultipleChoiceThree: "multiple choice three" => "if X is 3, create a 4/4 blue and red Elemental creature token";
+    MultipleChoiceAll: "multiple choice all" => "if X is 4 or more, do all of the above";
+    /// Shadow of the Second Sun.
+    BeginningPhase: "beginning phase" => "there is an additional beginning phase after this phase";
+    /// Rocco, Street Chef.
+    EachPlaysOwnExiled: "each may play own exiled" => "until your next end step, each player may play the card they exiled this way";
+    /// Havengul Lich.
+    GainsActivatedOfCast: "gains its activated abilities" => "this creature gains all activated abilities of that card until end of turn";
+    /// Dancing Sword.
+    IsntEquipment: "isnt equipment" => "it isn't an Equipment";
+    /// Quenchable Fire, a delayed trigger's (`tail`).
+    ThreeMoreThen: "three more" => "it deals an additional 3 damage to that player or planeswalker";
+    /// Shuriken: "that creature" is the ability's target, "it" the
+    /// Equipment the cost unattached.
+    TakesUnlessNinja: "that controller takes unless ninja" => "that creature's controller gains control of {who} unless it was unattached from a Ninja";
+    /// Glass Asp, a delayed trigger's (`tail`).
+    LosesTwoThen: "loses two" => "{who} loses 2 life";
     /// Grenzo's Ruffians, Super State: relative to the player just dealt
     /// combat damage.
     ThatMuchToOthers: "that much to each other opponent" => "it deals that much damage to each other opponent";
@@ -864,4 +897,33 @@ pub enum EnterPrice {
     },
     /// A land card, if the player wants to.
     DiscardLand,
+}
+
+impl Procedure {
+    /// What a delayed trigger with this one effect prints after its time
+    /// phrase.
+    #[must_use]
+    pub const fn tail(self) -> &'static str {
+        match self {
+            Procedure::HalfCounteredCopy => {
+                ". The token enters with half that many +1/+1 counters on it, rounded down"
+            }
+            Procedure::ThreeMoreThen => {
+                " step unless that player or that planeswalker's controller pays {U} before that step"
+            }
+            Procedure::LosesTwoThen => " unless they pay {2} before that step",
+            _ => "",
+        }
+    }
+
+    /// The cost the player its delayed trigger is about may pay before then
+    /// to stop it, a special action.
+    #[must_use]
+    pub const fn stopped_by(self) -> Option<&'static str> {
+        match self {
+            Procedure::ThreeMoreThen => Some("{U}"),
+            Procedure::LosesTwoThen => Some("{2}"),
+            _ => None,
+        }
+    }
 }

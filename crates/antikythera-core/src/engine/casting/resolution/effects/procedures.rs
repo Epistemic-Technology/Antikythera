@@ -7,6 +7,7 @@ mod combat;
 mod damage;
 mod entering;
 mod graveyards;
+mod one_offs;
 mod payments;
 mod permanents;
 mod phrases;
@@ -76,6 +77,24 @@ impl GameState {
             | P::PayLifeForWhite
             | P::SacrificeForests
             | P::DiscardForKeywords => self.entering_procedure(ctx, what),
+            // Those of `one_offs.rs`.
+            P::BoostPerBlackRed
+            | P::InvestigateAgain
+            | P::CopyOneTargeted
+            | P::OpponentsLoseShields
+            | P::HalfCounteredCopy
+            | P::CreateKaldra
+            | P::MultipleChoiceOne
+            | P::MultipleChoiceTwo
+            | P::MultipleChoiceThree
+            | P::MultipleChoiceAll
+            | P::BeginningPhase
+            | P::EachPlaysOwnExiled
+            | P::GainsActivatedOfCast
+            | P::IsntEquipment
+            | P::ThreeMoreThen
+            | P::TakesUnlessNinja
+            | P::LosesTwoThen => self.one_off_procedure(ctx, what, it, them),
             // Damage and countered spells (`damage.rs`).
             P::DamagePerOwnArtifact
             | P::DamagePerOwnCreature

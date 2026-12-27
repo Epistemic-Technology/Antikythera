@@ -1,0 +1,192 @@
+//! When the triggers of `card/one_off.rs` trigger (`TriggerSpec::OneOff`).
+
+use crate::card::{AbilityDef, CardType, KeywordAction, ObjEvent, OneOffTrigger, TurnEvent};
+use crate::event::Event;
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{GameState, ObjKind, Target, Zone};
+use crate::turn::Step;
+
+impl GameState {
+    /// The triggering object and player if `event` sets off `t` of
+    /// `source`, controlled by `you`.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn one_off_trigger(
+        &self,
+        t: OneOffTrigger,
+        event: &Event,
+        source: ObjId,
+        you: PlayerId,
+    ) -> Option<(Option<ObjId>, Option<PlayerId>)> {
+        use OneOffTrigger as T;
+        match (t, event) {
+            // The tally already counts this one.
+            (
+                T::InvestigatesFirst,
+                Event::Acted {
+                    player,
+                    action: KeywordAction::Investigate,
+                    ..
+                },
+            ) => (*player == you && self.tallied(TurnEvent::Investigated, you) == 1)
+                .then_some((None, Some(you))),
+            (
+                T::CumulativePaid,
+                Event::Acted {
+                    player,
+                    obj,
+                    action: KeywordAction::PaysCumulativeUpkeep,
+                    ..
+                },
+            ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
+            (T::LabyrinthTargets, Event::Targeted { target, by }) => {
+                let creature = *target != source
+                    && self.is_in(*target, Zone::Battlefield)
+                    && self.characteristics(*target)?.is_creature();
+                let b = self.objects.get(*by)?;
+                if !creature || b.kind != ObjKind::Ability {
+                    return None;
+                }
+                // The land as it is, or as it last existed.
+                let land = b.ability?.source;
+                let (controller, c) = match self.objects.get(land) {
+                    Some(o) if o.zone == Zone::Battlefield => {
+                        (o.controller, self.characteristics(land)?)
+                    }
+                    _ => {
+                        let l = self.lki.get(&land)?;
+                        (l.object.controller, l.characteristics)
+                    }
+                };
+                (controller == you
+                    && c.is_land()
+                    && self.name_of_or_lki(land) == "Labyrinth of Skophos")
+                    .then(|| (Some(*target), Some(self.objects[*target].controller)))
+            }
+            // CR 608.2h: a spell that has left the stack since is judged as
+            // it last existed there.
+            (T::YourSpellDamages | T::YourSpellDamagesOnce, Event::Damage { source: s, .. }) => {
+                let spell = |o: &crate::state::GameObject| {
+                    o.zone == Zone::Stack && o.kind != ObjKind::Ability && o.controller == you
+                };
+                match self.objects.get(*s) {
+                    Some(o) => spell(o),
+                    None => self.lki.get(s).is_some_and(|l| spell(&l.object)),
+                }
+                .then_some((Some(*s), Some(you)))
+            }
+            // Whether it was exactly 1 is known once all the life lost at
+            // once is (`drop_inexact_losses`).
+            (T::OpponentLosesOne, Event::LifeChange { player, delta, .. }) => {
+                (*delta < 0 && *player != you).then_some((None, Some(*player)))
+            }
+            (T::CrewedFirst, Event::BecameCrewed { obj }) => (*obj == source
+                && self
+                    .object_events
+                    .iter()
+                    .any(|(o, w, n)| *o == source && *w == ObjEvent::Crewed && *n == 1))
+            .then_some((Some(*obj), Some(you))),
+            (T::NextSpellOrLoyalty, Event::Cast { player, spell, .. }) => {
+                let c = self.characteristics(*spell)?;
+                (*player == you
+                    && (c.types.contains(CardType::Instant) || c.types.contains(CardType::Sorcery)))
+                .then_some((Some(*spell), Some(you)))
+            }
+            (T::NextSpellOrLoyalty, Event::Activated { obj, .. }) => {
+                let o = self.objects.get(*obj)?;
+                let AbilityDef::Activated(ab) = self.pool.ability(o.ability?.ability) else {
+                    return None;
+                };
+                (o.controller == you && ab.is_loyalty()).then_some((Some(*obj), Some(you)))
+            }
+            // The card `source` was, before it was played (CR 400.7).
+            (T::PlaysThatCard, Event::LandPlayed { player, land, .. }) => {
+                (*player == you && self.became(source, *land)).then_some((Some(*land), Some(you)))
+            }
+            (T::PlaysThatCard | T::CastsThatCard, Event::Cast { player, spell, .. }) => {
+                (*player == you && self.became(source, *spell)).then_some((Some(*spell), Some(you)))
+            }
+            (
+                T::PlaysExiledWith,
+                Event::LandPlayed {
+                    player, land: new, ..
+                }
+                | Event::Cast {
+                    player, spell: new, ..
+                },
+            ) => (*player == you
+                && self
+                    .linked_exiles
+                    .iter()
+                    .any(|l| l.source == source && self.became(l.card, *new)))
+            .then_some((Some(*new), Some(you))),
+            (T::TargetsYourOthers, Event::Cast { player, spell, .. }) => {
+                let c = self.characteristics(*spell)?;
+                (*player == you
+                    && (c.types.contains(CardType::Instant) || c.types.contains(CardType::Sorcery))
+                    && !self.targeted_others(*spell, source, you).is_empty())
+                .then_some((Some(*spell), Some(you)))
+            }
+            // CR 505.1a: each main phase after the first is a postcombat
+            // one.
+            (
+                T::EnchantedSecondMain,
+                Event::StepBegin {
+                    step: Step::PostcombatMain,
+                },
+            ) => {
+                let p = self.attached_player_of(source)?;
+                (p == self.active_player).then_some((None, Some(p)))
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether the card `old` was in its last zone moved to become `new`.
+    fn became(&self, old: ObjId, new: ObjId) -> bool {
+        self.lki
+            .get(&old)
+            .is_some_and(|l| l.moved_to == Some(new) && l.object.zone != Zone::Battlefield)
+    }
+
+    /// The permanents `you` control other than `source` that `spell`
+    /// targets, or targeted as it left the stack (Orvar, the All-Form).
+    pub(super) fn targeted_others(&self, spell: ObjId, source: ObjId, you: PlayerId) -> Vec<ObjId> {
+        let targets = match self.objects.get(spell) {
+            Some(o) => &o.targets,
+            None => match self.lki.get(&spell) {
+                Some(l) => &l.object.targets,
+                None => return Vec::new(),
+            },
+        };
+        let mut out: Vec<ObjId> = Vec::new();
+        for t in targets {
+            if let Target::Object(id) = t
+                && *id != source
+                && !out.contains(id)
+                && self
+                    .objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you)
+            {
+                out.push(*id);
+            }
+        }
+        out
+    }
+
+    /// "Whenever one or more opponents each lose exactly 1 life": those
+    /// waiting whose opponent lost more at once don't trigger (Ob Nixilis,
+    /// Captive Kingpin's ruling).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn drop_inexact_losses(&mut self) {
+        let pool = self.pool.clone();
+        self.pending_triggers.retain(|p| {
+            p.ability.trigger_amount == 1
+                || !matches!(pool.ability(p.ability.ability), AbilityDef::Triggered(t)
+                    if t.trigger
+                        == crate::card::TriggerSpec::OneOff(OneOffTrigger::OpponentLosesOne))
+        });
+    }
+}
