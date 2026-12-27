@@ -33711,7 +33711,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     // "a basic, Sphere, or Locus land card".
     if matches!(s.effects.as_slice(), [Effect::Search { .. }]) {
-        for c in clauses.iter_mut() {
+        for c in &mut clauses {
             one_land_noun(&mut c.text);
         }
     }
@@ -41925,16 +41925,19 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     filter.relation == Relation::This,
                 );
                 // "... except mana abilities" (Sharkey, Tyrant of the Shire).
-                use antikythera_core::card::ActivatedKind;
                 return match kind {
                     None => p,
-                    Some(ActivatedKind::ExceptMana) => format!("{p} except mana abilities"),
+                    Some(antikythera_core::card::ActivatedKind::ExceptMana) => {
+                        format!("{p} except mana abilities")
+                    }
                     // Scheming Fence.
-                    Some(ActivatedKind::ExceptLoyalty) => {
+                    Some(antikythera_core::card::ActivatedKind::ExceptLoyalty) => {
                         format!("{p} except for loyalty abilities")
                     }
                     // Nicol Bolas, Dragon-God.
-                    Some(ActivatedKind::Loyalty) => p.sub("all activated", "all loyalty"),
+                    Some(antikythera_core::card::ActivatedKind::Loyalty) => {
+                        p.sub("all activated", "all loyalty")
+                    }
                 };
             }
             if let Mod::AddAbility(a) = m {

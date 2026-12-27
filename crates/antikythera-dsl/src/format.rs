@@ -14064,12 +14064,15 @@ fn modification(m: &Mod) -> String {
                 GroupWord::All => "all ",
                 GroupWord::Each => "each ",
             };
-            use antikythera_core::card::ActivatedKind;
             let (which, except) = match kind {
                 None => ("activated", ""),
-                Some(ActivatedKind::Loyalty) => ("loyalty", ""),
-                Some(ActivatedKind::ExceptMana) => ("activated", " except mana abilities"),
-                Some(ActivatedKind::ExceptLoyalty) => ("activated", " except loyalty abilities"),
+                Some(antikythera_core::card::ActivatedKind::Loyalty) => ("loyalty", ""),
+                Some(antikythera_core::card::ActivatedKind::ExceptMana) => {
+                    ("activated", " except mana abilities")
+                }
+                Some(antikythera_core::card::ActivatedKind::ExceptLoyalty) => {
+                    ("activated", " except loyalty abilities")
+                }
             };
             format!(
                 "has all {which} abilities{here} of {word}{}{except}",

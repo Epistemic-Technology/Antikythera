@@ -1687,7 +1687,6 @@ impl Compiler<'_> {
                 }
                 Ability::AurasStay => {
                     b = b.auras_stay();
-                    continue;
                 }
                 Ability::AuraStays => {
                     b = b.aura_stays();

@@ -44648,6 +44648,15 @@ fn basic_type(w: &str) -> Option<antikythera_core::mana::Color> {
         .find(|c| c.basic_land_type().eq_ignore_ascii_case(w))
 }
 
+/// `the chosen permanent` (Scheming Fence): what the source chose as it
+/// entered (`ChoiceKind::NonlandPermanent`).
+fn the_chosen_permanent() -> Filter {
+    Filter {
+        chosen_linked: true,
+        ..Filter::default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44878,14 +44887,5 @@ card "Blood Artist" {
     fn reports_line_numbers() {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
-    }
-}
-
-/// `the chosen permanent` (Scheming Fence): what the source chose as it
-/// entered (`ChoiceKind::NonlandPermanent`).
-fn the_chosen_permanent() -> Filter {
-    Filter {
-        chosen_linked: true,
-        ..Filter::default()
     }
 }

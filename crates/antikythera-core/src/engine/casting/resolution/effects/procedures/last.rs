@@ -9,6 +9,7 @@ use smallvec::SmallVec;
 impl GameState {
     /// The procedures of this module: `it` is the object `who` names.
     #[cold]
+    #[allow(clippy::too_many_lines)] // one arm per procedure
     pub(super) fn last_procedure(
         &mut self,
         ctx: &mut EffectCtx,
@@ -31,7 +32,6 @@ impl GameState {
             P::ExiledOntoBattlefield => {
                 let cards = self
                     .exiled_with(ctx.source)
-                    .into_iter()
                     .map(|c| (c, self.objects[c].owner))
                     .collect();
                 self.enter_all(cards, false);
@@ -162,7 +162,7 @@ impl GameState {
             if p == me {
                 continue;
             }
-            let mut cands: Vec<ObjId> = self.player(p).hand.iter().copied().collect();
+            let mut cands: Vec<ObjId> = self.player(p).hand.clone();
             cands.extend(self.permanents_of(p));
             chosen.extend(self.pick_from(p, &cands));
         }
@@ -177,7 +177,6 @@ impl GameState {
         };
         let mut out: Vec<_> = c
             .land_mana()
-            .into_iter()
             .map(|color| self.pool.basic_mana(color))
             .collect();
         out.extend(c.abilities.iter().copied().filter(|a| {
