@@ -4030,6 +4030,7 @@ impl GameState {
                     let o = &self.objects[*id];
                     let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, None, Some(p))
+                        && (!filter.status.you_own || o.owner == p)
                         && filter
                             .mana_value
                             .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
