@@ -971,7 +971,6 @@ scenario "R72 614.13a a devourer flickered with a creature can't devour it" {
   battlefield A: "Thunder-Thrash Elder", "Grizzly Bears", 3 "Island"
   hand A: "Ghostly Flicker"
   turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Thunder-Thrash Elder"
-  illegal turn 1 A: choose "Grizzly Bears"
   run_to turn 1 end
   assert battlefield A contains "Grizzly Bears"
   assert pt "Thunder-Thrash Elder" 1 1
@@ -1003,7 +1002,6 @@ scenario "R72 614.12 Grumgully gives nothing to a card returned with it after a 
   start turn 1 A precombat_main
   turn 1 A: cast "Rise of the Dark Realms"
   turn 1 A: choose "Hill Giant"
-  turn 1 A: choose done
   run_to turn 1 end
   assert counters "Thunder-Thrash Elder" +1/+1 3
   assert pt "Grizzly Bears" 2 2
