@@ -1911,6 +1911,8 @@ impl GameState {
                 && self.characteristics(b).is_some_and(|c| c.is_battle())
             {
                 self.battle_attackers_this_turn.push(id);
+                // "as long as it attacked a battle this turn" (War Historian).
+                self.cbump();
             }
             attackers.push(Attacker {
                 id,
