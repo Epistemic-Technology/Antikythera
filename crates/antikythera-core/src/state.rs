@@ -3929,6 +3929,11 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The life totals from before life was paid for how a permanent
+    /// enters ("you may pay 2 life"), while its event is held
+    /// (`held_enters`): how the permanents entering with it enter is judged
+    /// by these (the rulings of Abandoned Campground).
+    pub entering_life: Vec<(PlayerId, i32)>,
     /// The objects entering the battlefield now, or put there or elsewhere
     /// by the same instruction, that may still be where they were: no
     /// choice made as one of them enters can move another (CR 614.13a),
@@ -4922,6 +4927,7 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        self.entering_life.clear();
         if events.len() > 1 && self.pool.timestamps_matter {
             self.order_entered(&events);
         }

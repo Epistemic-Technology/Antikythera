@@ -4276,6 +4276,14 @@ impl GameState {
                         vec![Choice::Accept, Choice::Decline],
                     ) == 0;
                 if paid {
+                    // What enters with it is judged by the life total from
+                    // before (`rewind_entering`).
+                    if self.held_enters.is_some()
+                        && self.entering_life.iter().all(|(p, _)| *p != controller)
+                    {
+                        let before = self.player(controller).life;
+                        self.entering_life.push((controller, before));
+                    }
                     self.pay_life(controller, i32::try_from(life).unwrap_or(i32::MAX));
                 }
                 Outcome::Event(Proposed::ZoneChange {
@@ -5960,6 +5968,9 @@ impl GameState {
             .filter(|id| !self.entered_together(*id))
             .collect();
         self.battlefield = there;
+        for (p, life) in std::mem::take(&mut self.entering_life) {
+            self.player_mut(p).life = life;
+        }
         let from: Vec<(ObjId, Zone)> = self
             .held_enters
             .iter()

@@ -1170,6 +1170,7 @@ impl GameState {
             damage_ahead: Vec::new(),
             batch_kind: 0,
             held_enters: None,
+            entering_life: Vec::new(),
             entering: Vec::new(),
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
