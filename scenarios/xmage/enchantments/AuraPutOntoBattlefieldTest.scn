@@ -59,6 +59,25 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AcademyRese
   assert pt any A "Academy Researchers" 4 4
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ArcanumWings" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Arcanum Wings"
+  battlefield A: 5 "Island"
+  hand A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcanum Wings" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Arcanum Wings" targeting auto
+  answer A: "Glasswing Grace"
+  run_through turn 1 end
+  assert hand A contains 1 "Arcanum Wings"
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AuratouchedMage" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   hand A: "Auratouched Mage"

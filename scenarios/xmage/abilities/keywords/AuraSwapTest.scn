@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/keywords/AuraSwapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuraSwapTest.testAuraSwap1" {
+  # from cards/abilities/keywords/AuraSwapTest.java
+  battlefield A: 5 "Island"
+  hand A: "Arcanum Wings"
+  hand A: "Eldrazi Conscription"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcanum Wings" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: activate "Arcanum Wings" targeting auto
+  answer A: "Eldrazi Conscription"
+  run_through turn 1 end
+  assert hand A contains 1 "Arcanum Wings"
+  assert battlefield A contains 1 "Eldrazi Conscription"
+  assert pt any A "Silvercoat Lion" 12 12
+}

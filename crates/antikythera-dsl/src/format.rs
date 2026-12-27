@@ -8788,6 +8788,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         {
             filter(f)
         }
+        // "the chosen permanent" (Scheming Fence): the phrase stands alone.
+        CountExpr::Permanents(f) if f.chosen_linked => filter(f),
         // "creatures on the battlefield named ~": the name after the place.
         CountExpr::Permanents(f) if f.who.is_none() && f.same.is_some() && !f.named_first => {
             let mut g = f.clone();

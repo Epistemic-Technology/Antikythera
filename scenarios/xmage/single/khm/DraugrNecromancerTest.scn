@@ -1,0 +1,175 @@
+# Converted from XMage's cards/single/khm/DraugrNecromancerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DraugrNecromancerTest.testCastFromExile" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Forest"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B lacks "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "DraugrNecromancerTest.testCastFromExileWithSnow" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Snow-Covered Swamp"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B lacks "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "DraugrNecromancerTest.testCastAdventureCreatureFromExile" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: "Mountain"
+  battlefield A: 2 "Forest"
+  hand A: "Lightning Bolt"
+  battlefield B: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Curious Pair"
+  turn 1 postcombat_main A: cast "Curious Pair" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B lacks "Curious Pair"
+  assert battlefield A contains 1 "Curious Pair"
+}
+
+scenario "DraugrNecromancerTest.testCastAdventureSpellFromExile" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  hand A: "Lightning Bolt"
+  battlefield B: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Curious Pair"
+  turn 1 postcombat_main A: cast "Treats to Share" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B contains 1 "Curious Pair"
+  assert graveyard B lacks "Curious Pair"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "DraugrNecromancerTest.testCastAdventureCreatureFromExileWithSnow" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: "Mountain"
+  battlefield A: 2 "Snow-Covered Swamp"
+  hand A: "Lightning Bolt"
+  battlefield B: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Curious Pair"
+  turn 1 postcombat_main A: cast "Curious Pair" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B lacks "Curious Pair"
+  assert battlefield A contains 1 "Curious Pair"
+}
+
+scenario "DraugrNecromancerTest.testCastAdventureSpellFromExileWithSnow" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: "Mountain"
+  battlefield A: "Snow-Covered Swamp"
+  hand A: "Lightning Bolt"
+  battlefield B: "Curious Pair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Curious Pair"
+  turn 1 postcombat_main A: cast "Treats to Share" any_cost targeting auto
+  run_through turn 1 end
+  assert exile B contains 1 "Curious Pair"
+  assert graveyard B lacks "Curious Pair"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "DraugrNecromancerTest.testCastMDFCFrontFromExile" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 6 "Badlands"
+  hand A: "Murder"
+  hand B: "Birgi, God of Storytelling"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Birgi, God of Storytelling" any_cost targeting auto
+  turn 3 precombat_main A: cast "Murder" any_cost targeting any "Birgi, God of Storytelling"
+  turn 3 postcombat_main A: cast "Birgi, God of Storytelling" any_cost targeting auto
+  run_through turn 3 end
+  assert battlefield A contains 1 "Birgi, God of Storytelling"
+  assert graveyard B lacks "Birgi, God of Storytelling"
+  assert exile B lacks "Birgi, God of Storytelling"
+}
+
+scenario "DraugrNecromancerTest.testCastMDFCBackFromExile" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 8 "Badlands"
+  hand A: "Murder"
+  hand B: "Birgi, God of Storytelling"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Birgi, God of Storytelling" any_cost targeting auto
+  turn 3 precombat_main A: cast "Murder" any_cost targeting any "Birgi, God of Storytelling"
+  turn 3 postcombat_main A: cast "Harnfel, Horn of Bounty" any_cost targeting auto
+  run_through turn 3 end
+  assert battlefield A contains 1 "Harnfel, Horn of Bounty"
+  assert battlefield A lacks "Birgi, God of Storytelling"
+  assert graveyard B lacks "Birgi, God of Storytelling"
+  assert exile B lacks "Birgi, God of Storytelling"
+}
+
+scenario "DraugrNecromancerTest.testCastMDFCFrontFromExileWithSnow" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 6 "Snow-Covered Swamp"
+  hand A: "Murder"
+  hand B: "Birgi, God of Storytelling"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Birgi, God of Storytelling" any_cost targeting auto
+  turn 3 precombat_main A: cast "Murder" any_cost targeting any "Birgi, God of Storytelling"
+  turn 3 postcombat_main A: cast "Birgi, God of Storytelling" any_cost targeting auto
+  run_through turn 3 end
+  assert battlefield A contains 1 "Birgi, God of Storytelling"
+  assert graveyard B lacks "Birgi, God of Storytelling"
+  assert exile B lacks "Birgi, God of Storytelling"
+}
+
+scenario "DraugrNecromancerTest.testCastMDFCBackFromExileWithSnow" {
+  # from cards/single/khm/DraugrNecromancerTest.java
+  battlefield A: "Draugr Necromancer"
+  battlefield A: 8 "Snow-Covered Swamp"
+  hand A: "Murder"
+  hand B: "Birgi, God of Storytelling"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Birgi, God of Storytelling" any_cost targeting auto
+  turn 3 precombat_main A: cast "Murder" any_cost targeting any "Birgi, God of Storytelling"
+  turn 3 postcombat_main A: cast "Harnfel, Horn of Bounty" any_cost targeting auto
+  run_through turn 3 end
+  assert battlefield A contains 1 "Harnfel, Horn of Bounty"
+  assert battlefield A lacks "Birgi, God of Storytelling"
+  assert graveyard B lacks "Birgi, God of Storytelling"
+  assert exile B lacks "Birgi, God of Storytelling"
+}

@@ -1,0 +1,55 @@
+# Converted from XMage's cards/single/dmu/ThranPortalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThranPortalTest.dealsDamage" {
+  # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+  # from cards/single/dmu/ThranPortalTest.java
+  hand A: "Thran Portal"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Thran Portal"
+  # XMage asks: answer A: "Thran"
+  answer A: "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting auto
+  target A: player B
+  run_through turn 1 end
+  assert life A 19
+  assert life B 17
+}
+
+scenario "ThranPortalTest.seenAsChoice" {
+  # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+  # from cards/single/dmu/ThranPortalTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Valakut, the Molten Pinnacle" tapped
+  hand A: "Thran Portal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Thran Portal"
+  # XMage asks: answer A: "Thran"
+  answer A: "Mountain"
+  answer A: yes
+  target A: player B
+  run_through turn 1 precombat_main
+  assert tapped all "Thran Portal"
+  assert life B 17
+}
+
+scenario "ThranPortalTest.chromaticLanternCostInteraction" {
+  # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+  # from cards/single/dmu/ThranPortalTest.java
+  battlefield A: "Chromatic Lantern"
+  hand A: "Thran Portal"
+  hand A: "Academy Loremaster"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Thran Portal"
+  # XMage asks: answer A: "Thran"
+  answer A: "Mountain"
+  turn 1 postcombat_main A: cast "Academy Loremaster" any_cost targeting auto
+  run_through turn 1 end
+  assert life A 19
+  assert battlefield A contains 1 "Academy Loremaster"
+}

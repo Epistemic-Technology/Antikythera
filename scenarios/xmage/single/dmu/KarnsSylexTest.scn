@@ -13,3 +13,39 @@ scenario "KarnsSylexTest.blockPhyrexianMana" {
   run_through turn 1 precombat_main
   assert life A 20
 }
+
+scenario "KarnsSylexTest.allowsManaAbilities" {
+  # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+  # from cards/single/dmu/KarnsSylexTest.java
+  hand A: "Thran Portal"
+  hand A: "Lightning Bolt"
+  battlefield A: "Karn's Sylex" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Thran Portal"
+  # XMage asks: answer A: "Thran"
+  answer A: "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 end
+  assert life A 19
+  assert life B 17
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "KarnsSylexTest.blockedManaAbilitiesWithYasharn" {
+  # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+  # from cards/single/dmu/KarnsSylexTest.java
+  hand A: "Thran Portal"
+  hand A: "Lightning Bolt"
+  battlefield A: "Karn's Sylex" tapped
+  battlefield A: "Yasharn, Implacable Earth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Thran Portal"
+  # XMage asks: answer A: "Thran"
+  answer A: "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+}

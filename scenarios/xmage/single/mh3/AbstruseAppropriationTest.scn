@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/mh3/AbstruseAppropriationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbstruseAppropriationTest.test_ColorlessAsAnyColor" {
+  # from cards/single/mh3/AbstruseAppropriationTest.java
+  hand A: "Abstruse Appropriation"
+  battlefield A: "Plains"
+  battlefield A: 4 "Swamp"
+  hand A: "Wastes"
+  battlefield B: "Darkheart Sliver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Abstruse Appropriation" any_cost targeting any "Darkheart Sliver"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Darkheart Sliver"
+  turn 1 precombat_main A: play "Wastes"
+  turn 1 precombat_main A: check can_cast "Darkheart Sliver"
+  turn 1 precombat_main A: cast "Darkheart Sliver" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Darkheart Sliver"
+  assert tapped_count "Wastes" 1
+  assert tapped_count "Plains" 1
+  assert tapped_count "Swamp" 4
+}

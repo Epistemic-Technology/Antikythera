@@ -1,0 +1,72 @@
+# Converted from XMage's cards/single/vow/SaviorOfOllenbockTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SaviorOfOllenbockTest.test_ExilePermanent" {
+  # from cards/single/vow/SaviorOfOllenbockTest.java
+  lenient combat
+  battlefield A: "Savior of Ollenbock"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savior of Ollenbock"
+  turn 1 A: attack "Silvercoat Lion"
+  target A: "Silvercoat Lion"
+  run_through turn 1 end
+  assert exile A contains 1 "Silvercoat Lion"
+}
+
+scenario "SaviorOfOllenbockTest.test_ExileCard" {
+  # from cards/single/vow/SaviorOfOllenbockTest.java
+  lenient combat
+  battlefield A: "Savior of Ollenbock"
+  battlefield A: "Silvercoat Lion"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savior of Ollenbock"
+  turn 1 A: attack "Silvercoat Lion"
+  target A: "Grizzly Bears"
+  run_through turn 1 end
+  assert exile A contains 1 "Grizzly Bears"
+}
+
+scenario "SaviorOfOllenbockTest.test_ExilePermanentAndReturn" {
+  # from cards/single/vow/SaviorOfOllenbockTest.java
+  lenient combat
+  battlefield A: 3 "Swamp"
+  battlefield A: "Savior of Ollenbock"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savior of Ollenbock"
+  turn 1 A: attack "Silvercoat Lion"
+  target A: "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Savior of Ollenbock"
+  run_through turn 1 end
+  assert battlefield A lacks "Savior of Ollenbock"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Murder"
+}
+
+scenario "SaviorOfOllenbockTest.test_ExileCardAndReturn" {
+  # from cards/single/vow/SaviorOfOllenbockTest.java
+  lenient combat
+  battlefield A: 3 "Swamp"
+  battlefield A: "Savior of Ollenbock"
+  battlefield A: "Silvercoat Lion"
+  graveyard B: "Grizzly Bears"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savior of Ollenbock"
+  turn 1 A: attack "Silvercoat Lion"
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Savior of Ollenbock"
+  run_through turn 1 end
+  assert battlefield A lacks "Savior of Ollenbock"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Murder"
+}

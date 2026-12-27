@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/znr/ZarethSanTheTricksterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZarethSanTheTricksterTest.test_PutTappedAndAttacking" {
+  # from cards/single/znr/ZarethSanTheTricksterTest.java
+  lenient combat
+  hand A: "Zareth San, the Trickster"
+  battlefield A: 4 "Underground Sea"
+  battlefield A: "Merfolk Windrobber"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Merfolk Windrobber"
+  turn 1 declare_blockers A: activate "Zareth San, the Trickster" targeting auto
+  answer A: "Merfolk Windrobber"
+  run_through turn 1 end
+  assert hand A contains 1 "Merfolk Windrobber"
+  assert tapped all "Zareth San, the Trickster"
+  assert life B 16
+}
