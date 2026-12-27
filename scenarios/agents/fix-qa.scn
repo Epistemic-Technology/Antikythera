@@ -43,3 +43,60 @@ scenario "fix-qa Swirl the Mists: Doomed Traveler makes a blue Spirit" {
   run_to turn 1 end
   assert is "Spirit" blue
 }
+
+# ---- Conditions kept in the pool are text too (CR 612.1) ----
+
+# Ruling (Mind Bend): card names aren't changed. The Fish now needs a Swamp
+# to stay.
+scenario "fix-qa Mind Bend: Island Fish Jasconius needs a Swamp" {
+  battlefield A: "Island Fish Jasconius", "Island", "Forest"
+  hand A: "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "Island Fish Jasconius"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island Fish Jasconius"
+}
+
+scenario "fix-qa Mind Bend: Barbarian Outcast stays without a Swamp" {
+  battlefield A: "Barbarian Outcast", "Swamp", "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Mind Bend"
+  hand B: "Stone Rain"
+  turn 1 A: cast "Mind Bend" targeting "Barbarian Outcast"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Island
+  turn 2 B: cast "Stone Rain" targeting "Swamp"
+  run_to turn 2 end
+  assert graveyard A contains "Swamp"
+  assert battlefield A contains "Barbarian Outcast"
+}
+
+# "Activate only if you control a Swamp."
+scenario "fix-qa Mind Bend: Tainted Peak looks for a Forest" {
+  battlefield A: "Tainted Peak", "Swamp", "Island"
+  hand A: "Mind Bend", "Raging Goblin"
+  turn 1 A: cast "Mind Bend" targeting "Tainted Peak"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Forest
+  illegal turn 1 postcombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+}
+
+# "Then if you control a blue creature, draw a card, then discard a card.":
+# a condition inside a spell's instructions.
+scenario "fix-qa Glamerdye: Statute of Denial asks for a green creature" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Statute of Denial", "Glamerdye", "Plains"
+  hand B: "Shock"
+  library A: 5 "Plains"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Statute of Denial" targeting "Shock" in response to "Shock"
+  turn 1 A: cast "Glamerdye" targeting "Statute of Denial" in response to "Statute of Denial"
+  turn 1 A: choose blue
+  turn 1 A: choose green
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A count 3
+}

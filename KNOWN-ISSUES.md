@@ -653,8 +653,6 @@ touch the most played cards come first.
   - Glasspool Mimic // Glasspool Shore played as its land face enters as a
     copy of a creature you control: the copy choice is read from the front
     card, not the face played.
-  - A text change doesn't rewrite a state trigger's condition ("When you
-    control no Islands": Dandân, Island Fish Jasconius).
   - Altaïr Ibn-La'Ahad's tokens aren't doubled by Doubling Season; Etched
     Slith's "when you do" triggers once under it, where its ruling says once
     for each counter (Red Hulk has the same form).

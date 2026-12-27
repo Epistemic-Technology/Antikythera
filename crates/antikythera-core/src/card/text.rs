@@ -826,33 +826,56 @@ fn words_of(ty: &str, name: &str, field: &str) -> Words {
     }
 }
 
-/// The list an index held by this variant or field is into.
+/// The list an index held by this variant or field is into: `field` is
+/// empty for what a variant holds without a name.
 fn index_of(ty: &str, name: &str, field: &str) -> Option<Index> {
-    match (ty, name) {
-        ("TargetSpec", "UpTo" | "Random") => Some(Index::UpTo),
-        ("TargetSpec", "Many") => Some(Index::Many),
-        (
+    match (ty, name, field) {
+        ("TargetSpec", "UpTo" | "Random", _) => Some(Index::UpTo),
+        ("TargetSpec", "Many", _) => Some(Index::Many),
+        (_, "Filter" | "GraveyardCards" | "AttachThisWayTo", "")
+        | ("TargetSpec", "GraveyardCard" | "ExileCard", "filter")
+        | (_, "NoLegendRuleFor" | "UntapLimit" | "EnterTappedUnlessReveal", "filter")
+        | (_, "BattlefieldAndGraveyards", "group")
+        | (_, "CantAttackYou", "attackers")
+        | (_, "CantEnterFrom", "cards")
+        | (_, "ActivationCost", "target")
+        | (_, "ActivateRule", "of")
+        | (_, "Unpreventable", "from")
+        | (
+            _,
+            "CastLimitOf" | "CantCast" | "CantCastBy" | "CantCastAboveLands" | "CantCastFrom",
+            "spells",
+        )
+        | ("PlayerTest", "Controls" | "DidntDiscard", "")
+        | (
             "TargetSpec",
-            "Filtered"
-            | "SpellFiltered"
-            | "SpellOr"
-            | "GraveyardCard"
-            | "ExileCard"
-            | "PermanentOrSuspended"
+            "Filtered" | "SpellFiltered" | "SpellOr" | "PermanentOrSuspended"
             | "PermanentOrGraveyard",
+            "",
         )
         | (
             "Recipient",
             "Group" | "GroupExceptTarget" | "TargetsWhere" | "RandomOf" | "MostControl"
             | "OpponentsWithout" | "TargetAndGroup" | "AttachedAndSharing" | "TriggeringAndGroup"
-            | "YouAndGroup" | "ExiledWith" | "Batch" | "CounteredSources",
+            | "YouAndGroup" | "ExiledWith" | "Batch" | "CounteredSources" | "DamagedWhere",
+            "",
+        ) => Some(Index::Filter),
+        ("TriggerSpec", "State", "")
+        | (
+            _,
+            "Static" | "While" | "WhileSecond" | "StaticAndMeldPair" | "IfCondition" | "IfYouDoOr"
+            | "EnterTappedUnless",
+            "",
         )
-        | ("PlayerTest", "Controls" | "DidntDiscard")
-        | (_, "AttachThisWayTo" | "NoLegendRuleFor" | "UntapLimit" | "Filter" | "GraveyardCards") => {
-            Some(Index::Filter)
-        }
-        (_, "Static" | "While" | "WhileSecond" | "StaticAndMeldPair") => Some(Index::Condition),
-        _ if field == "condition" => Some(Index::Condition),
+        | (_, "EnterTappedUnlessReveal", "or")
+        // (`cast_snapshot` isn't here: a snapshot is known by the pool's
+        // own index, `CardPool::cast_snapshots`.)
+        | (
+            _,
+            _,
+            "condition" | "cond" | "when" | "split_cond" | "cond_cost" | "cond_cost2"
+            | "uncounterable_if" | "flash_if" | "keywords_if" | "cast_only",
+        ) => Some(Index::Condition),
         _ => None,
     }
 }
@@ -934,14 +957,14 @@ impl Mapper<'_> {
                         self.value(v, words_of(ty, name, ""), index_of(ty, name, ""), seen)
                     }
                     Held::Tuple(vs) => vs.iter_mut().enumerate().fold(false, |c, (i, v)| {
-                        // `GroupExceptTarget(u8, u16)`: the last is the index.
-                        let ix = index_of(ty, name, "").filter(|_| i > 0);
+                        // `GroupExceptTarget(u8, u16)`: the last is the
+                        // index; `IfCondition(u16, Vec<Effect>)`: the first.
+                        let first = matches!(name, "IfCondition" | "IfYouDoOr");
+                        let ix = index_of(ty, name, "").filter(|_| first == (i == 0));
                         self.value(v, words_of(ty, name, ""), ix, seen) | c
                     }),
                     Held::Fields(fs) => fs.iter_mut().fold(false, |c, (f, v)| {
-                        let ix =
-                            index_of(ty, name, f).filter(|_| matches!(*f, "filter" | "condition"));
-                        self.value(v, words_of(ty, name, f), ix, seen) | c
+                        self.value(v, words_of(ty, name, f), index_of(ty, name, f), seen) | c
                     }),
                 }
             }
