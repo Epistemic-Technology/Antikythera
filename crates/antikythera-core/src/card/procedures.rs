@@ -793,6 +793,21 @@ procedures! {
     PoolSpell: "exiles it to cast another" => "{who} exiles it. If the player does, they may cast a spell from among other cards exiled with {this} without paying its mana cost";
     /// Possibility Storm: the triggering spell.
     StormSpell: "exiles it to cast its like" => "{who} exiles it, then exiles cards from the top of their library until they exile a card that shares a card type with it. That player may cast that card without paying its mana cost. Then they put all cards exiled with {this} on the bottom of their library in a random order";
+    /// Unpredictable Cyclone, instead of a draw: the card whose cycling
+    /// ability is resolving.
+    CastLikeCycled: "exile until like cycled then may cast" => "exile cards from the top of your library until you exile a card that shares a card type with the cycled card. You may cast that card without paying its mana cost. Then put the exiled cards that weren't cast this way on the bottom of your library in a random order";
+    /// Quicksilver Fountain: the player whose upkeep it is chooses the land.
+    FloodThatLand: "is flooded into Island" => "that player puts a flood counter on {who}. That land is an Island for as long as it has a flood counter on it";
+    /// Quicksilver Fountain (`OneOffTrigger::AllLandsIslands`).
+    DrainFloods: "drain the floods" => "remove all flood counters from them";
+    /// Uvilda, Dean of Perfection.
+    RefineFromHand: "refine from hand" => "you may exile an instant or sorcery card from your hand and put three refine counters on it. It gains \"At the beginning of your upkeep, if this card is exiled, remove a refine counter from it\" and \"When the last refine counter is removed from this card, if it's exiled, you may cast it. It costs {4} less to cast this way.\"";
+    /// Nassari, Dean of Expression.
+    CastOpponentsTops: "exile opponents' tops to cast" => "exile the top card of each opponent's library. Until end of turn, you may cast spells from among those exiled cards, and you may spend mana as though it were mana of any color to cast those spells";
+    /// The abilities that gives the card (`Builtin::RefineUpkeep`,
+    /// `Builtin::RefineCast`); they print nothing.
+    RefineTurn: "refine turn" => "";
+    RefinedCast: "refined cast" => "";
     /// Locke, Treasure Hunter, after a mill.
     CastOneMilled: "cast one of the milled this turn" => "until end of turn, you may cast a spell from among those cards";
     /// Candlekeep Inspiration.

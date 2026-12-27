@@ -8003,6 +8003,7 @@ fn thats_a_subtype(f: &Filter, card: &Card) -> Option<String> {
 
 /// What "Choose ..." chooses: "a creature type other than Wall", "a
 /// color", "a basic land type".
+#[allow(clippy::too_many_lines)] // one branch per choice
 fn choice_noun(k: &ChoiceKind) -> String {
     match k {
         ChoiceKind::Color { except: None } => "a color".to_string(),
@@ -8083,6 +8084,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Land) => {
             "a land card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentAndNotBasicLand) => {
+            "an opponent and a card name other than a basic land card name".to_string()
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NotBasicLand) => {
             "a card name other than a basic land card name".to_string()
@@ -19366,7 +19370,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *who == Recipient::You {
                 return Clause::imperative(text);
             }
-            let s = ctx.subj(*who);
+            let mut s = ctx.subj(*who);
+            // "that player puts a flood counter on target non-Island land
+            // they control of their choice".
+            if *what == antikythera_core::card::Procedure::FloodThatLand {
+                s = s.sub("that player controls", "they control");
+            }
             if let Some(rest) = text.strip_prefix("{who} ") {
                 return Clause::with_subject(*who, s, rest.to_string());
             }
@@ -39344,6 +39353,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 _ => format!("If {subj} would lose life{when}, something else happens instead."),
             }
         }
+        // "If a cycling ability of another nonland card would cause you to
+        // draw a card, instead ..." (Unpredictable Cyclone).
+        (Replaces::DrawByCycling, _) => {
+            return format!(
+                "If a cycling ability of another nonland card would cause you to draw a card, instead {}",
+                lowercase_first(&sentences(&r.then, ctx))
+            );
+        }
         // "If a spell or ability would cause its controller to gain life,
         // that player loses that much life instead." (Rain of Gore).
         (Replaces::GainLifeByOwn, _) => "If a spell or ability would cause its controller to gain life, that player loses that much life instead.".to_string(),
@@ -52507,6 +52524,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::DamageAsInfect => {
                     "all damage is dealt to you as though its source had infect".to_string()
                 }
+                K::OneOff(s) => s.text().replace("{this}", &this_ref(card)),
                 K::LoyaltyFloor => {
                     "if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but one of those counters are removed".to_string()
                 }

@@ -1,0 +1,8 @@
+card "Booby Trap" {
+  oracle_id 3e46381a-7850-4e50-9213-e1a180299977
+  cost {6}
+  type Artifact
+  as this enters choose opponent and card name except basic land
+  chosen player reveals draws
+  triggered when the chosen player draws card with chosen name: sacrifice this; if you do, this artifact deals 10 damage to that player
+}

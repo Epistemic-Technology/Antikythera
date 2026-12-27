@@ -222,7 +222,9 @@ impl GameState {
             }
             P::CounterThenCast => {
                 let Some(spell) = it else { return };
-                self.counter_spell(spell, CounteredTo::Exile, me);
+                if self.counter_spell(spell, CounteredTo::Exile, me) {
+                    return;
+                }
                 let card = self
                     .this_way_moved(|m| m.old == spell && m.to == Zone::Exile)
                     .first()

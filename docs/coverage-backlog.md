@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 392
+- A card that waits on two features is listed under each. About 377
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -32,19 +32,19 @@ what to build next.
 |---|---|---|
 | Casting and costs | 19 | 44 |
 | Mana and payment | 5 | 7 |
-| Targets and filters | 16 | 32 |
-| Triggered abilities | 23 | 45 |
-| Replacement and prevention | 10 | 22 |
-| Continuous effects and characteristics | 20 | 17 |
-| Copying | 7 | 8 |
-| Zones, digs and searches | 11 | 12 |
-| Combat | 14 | 24 |
+| Targets and filters | 16 | 31 |
+| Triggered abilities | 22 | 44 |
+| Replacement and prevention | 9 | 18 |
+| Continuous effects and characteristics | 19 | 15 |
+| Copying | 7 | 7 |
+| Zones, digs and searches | 10 | 10 |
+| Combat | 13 | 23 |
 | Counters and tokens | 11 | 24 |
 | Card faces, face-down and merged permanents | 3 | 2 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 14 | 47 |
-| Choices and randomness | 5 | 23 |
+| Keyword mechanics | 14 | 45 |
+| Choices and randomness | 4 | 22 |
 | Counts, conditions and one-off effects | 7 | 16 |
 | Wording families and the rest | 16 | 50 |
 
@@ -235,13 +235,6 @@ what to build next.
 
 ## Triggered abilities
 
-- **Single-card forms worked out but not written.** [1] The one-off triggers
-  and instructions they would use go in the tables of `card/one_off.rs` and
-  `card/procedures.rs`. Cards:
-  Quicksilver Fountain ("that player puts a flood counter on target non-Island
-  land they control of their choice": the active player choosing the target of
-  another's trigger, then "is an Island for as long as it has a flood
-  counter" replacing its types, where only `is Island in addition` exists).
 - **Triggers on keyword actions and events that have no trigger.** [5] Each card
   needs a trigger event the engine does not raise; the action is named after
   each card. Cards: Grudge Keeper
@@ -323,27 +316,19 @@ what to build next.
 
 ## Replacement and prevention
 
-- **Draws replaced by an effect.** [5] Another player's and any player's
+- **Draws replaced by an effect.** [4] Another player's and any player's
   draws, a one-shot "the next time" and "that player" (the one who would draw)
   are in, and a permission for each player to play the cards they exiled
-  (`play exiled each player ...`). Left: a draw caused by a cycling ability as
-  an event (Unpredictable Cyclone: the draw has to know that the ability being
-  resolved is a cycling ability of a card its controller cycled; then exile
-  from the top until a card that shares a card type with the cycled card, by
-  that card as it last was, `CastExiledFree`, and the rest to the bottom in a
-  random order); "the first time you would draw each turn" beside the
-  draw-step exception (Reed Richards); a cost of cards with different names
-  (Ormos). Cards: Ormos, Archive Keeper; Alms Collector; Reed Richards,
-  Smartest Man; River Song; Unpredictable Cyclone.
-- **Prevention with a variable amount or a branch on the source.** [6] An
-  amount of damage prevented that comes from a count (age counters), "prevent
+  (`play exiled each player ...`). Left: "the first time you would draw each
+  turn" beside the draw-step exception (Reed Richards); a cost of cards with
+  different names (Ormos). Cards: Ormos, Archive Keeper; Alms Collector; Reed Richards,
+  Smartest Man; River Song.
+- **Prevention with a variable amount or a branch on the source.** [5] An
+  amount of damage prevented that comes from a count, "prevent
   half" or "all but 1" of the damage, and a branch on what the source is.
   Cards: Comeuppance;
   Shadowbane; Silhouette; Scars of the Veteran;
-  Captain's Maneuver; Cover of Winter (age
-  counters).
-- **Prevention shields on groups and new targets.** [2] One-shot shields for
-  players. Cards: Cover of Winter.
+  Captain's Maneuver.
 - **A prevention with a follow-up that reads the prevented damage or its
   source.** [2] The follow-up block of a prevention now reads the damage's
   source (`controller of the source`, `if source is red, ...`) and a
@@ -395,19 +380,24 @@ what to build next.
 - **Statics and grants for cards in graveyards.** [1] Abilities granted to
   cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard" (a type added in your graveyard only exists:
-  `only in your graveyard`). Cards: Spellweaver Volute (enchant card in a
-  graveyard: `attached_to` and the Aura check of `sba.rs` know permanents and
-  players only).
+  `only in your graveyard`). Cards: Spellweaver Volute (enchant
+  card in a graveyard: `attached_to` and the Aura check of `sba.rs` know
+  permanents and players only. The Aura needs an "enchant instant card in a
+  graveyard" target spec, that check to accept a host in a graveyard while it
+  is an instant card there, and the host remembered as it last was for a
+  Volute that has left. The trigger's copy is made in the graveyard, as
+  `cast_hand_copy_for_less` makes one in a hand; exiling the card and
+  attaching to another wait until the copy has been cast).
 - **Conditions on attachments.** [1] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped` and
   `if count 2 each Aura attached to this`, "if this creature is enchanted by
   two or more Auras", exist now). Cards: Timber Paladin.
-- **Statics and protection keyed to a chosen name, type or player.** [1]
+- **Statics and protection keyed to a chosen name, type or player.**
   Includes lands with the chosen name losing all land types and abilities.
   "Are the chosen type" in every zone exists (`set chosen type, same off
   battlefield`). A player's protection from the chosen card name or card type
   exists (`PlayerStaticKind::ProtectionFromChosen`), and a permanent's from
-  the chosen color, parity or card type. Cards: Booby Trap.
+  the chosen color, parity or card type. Cards: none named.
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [1] *(wording)* Cards: Life // Death.
 - **"For as long as" durations tied to a counter, an attachment or another
@@ -462,13 +452,6 @@ what to build next.
 - **Conditions on things that left or entered a zone this turn, by type.** [3]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; The Lady of Otaria.
-- **Counters and granted abilities on exiled cards.** [1] A trigger an
-  exiled card has gained is in (`DelayedUntil::WhileSourceExiled`). Cards:
-  Uvilda, Dean of Perfection // Nassari, Dean of Expression
-  (Nassari's two lines are in the language; Uvilda's needs an ability kept
-  with an exiled card as suspend is, `make_suspended`, but with refine
-  counters: removing one at its owner's upkeep, and with the last a permission
-  to cast the card for {4} less, which a `CastRider` has no field for).
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [2] *(wording)* Cards: Wild Research; Gamble.
 - **A card from a dig or search put onto the battlefield tapped and
@@ -533,12 +516,6 @@ what to build next.
   Puppeteer.
 - **"Can't be blocked" by the monarch's creatures.** [1] A block restriction
   keyed on which player is the monarch. Cards: Azure Fleet Admiral.
-- **"Can't be blocked except by three or more creatures" with a counter
-  replacement.** [1] The block rule is in. Left: "if a spell or ability you
-  control would counter a spell, instead exile that spell and you may play that
-  card without paying its mana cost", a replacement of countering in
-  `effects/stack.rs` (the choice to play is made as the ability or spell
-  resolves). Cards: Guile.
 - **"Assigns combat damage equal to its toughness".** Cards: none named.
 - **"If a Rat is attacking".** A condition that some creature of a kind is
   attacking. Cards: none named.
@@ -678,9 +655,9 @@ what to build next.
   Myriad; riot; annihilator; "bands with other". (`has extort` is granted only by a card that has extort itself.)
   Cards: Legion Loyalty; Cybermen Squadron; Corporeal Projection; Firbolg
   Flutist; Duke Ulder Ravengard; Hideous Taskmaster; Adventurers' Guildhouse.
-- **Suspend and time counters given by an effect.** [5] An effect that exiles
+- **Suspend and time counters given by an effect.** [3] An effect that exiles
   a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Doom's Time Platform; Alaundo
-  the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression.
+  the Seer; Ertai's Meddling (delay counters).
 - **Keywords printed in quotes.** [4] *(wording)* Myriad and annihilator, when
   granted or in an `except` block, print as quoted abilities. Cards: Muddle,
   the Ever-Changing; Auton Soldier; Aragorn, Hornburg Hero; Flayer of
@@ -741,10 +718,7 @@ what to build next.
   4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Library of Lat-Nam; Fatal
   Lore. Shrouded Lore's `Effect::OpponentChoosesGraveyardRepeat` is a one-off
   for its loop.
-- **A chosen opponent and card name with a draw trigger.** [1] "Choose an
-  opponent and a card name" as it enters; the chosen player reveals each card
-  they draw, with a trigger on that player drawing the named card. Cards:
-  Booby Trap.
+
 ## Counts, conditions and one-off effects
 
 - **Counts of this turn's tallies.** [8] An amount counted over what has
@@ -779,8 +753,11 @@ what to build next.
 - **An ability of a spell activated while it is on the stack.** [1] Cards:
   Lightning Storm (not tried: the activated abilities offered in
   `engine/casting.rs` are those of permanents and of cards in hand, graveyard
-  and exile; the ability also adds charge counters to a spell and lets its
-  controller choose a new target).
+  and exile, so a scan of the stack is needed, behind a pool flag, for the
+  player with priority, whoever controls the spell. `add_counters` in
+  `engine/objects.rs` refuses anything off the battlefield. The new target is
+  `choose_new_targets` in `effects/retarget.rs`, asked of the
+  ability's controller, and the damage counts the spell's own counters).
 
 ## Wording families and the rest
 

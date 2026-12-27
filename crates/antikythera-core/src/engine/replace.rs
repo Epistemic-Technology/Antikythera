@@ -2270,6 +2270,14 @@ impl GameState {
                     && (self.affects(what, *target, source, controller, lock)
                         || self.source_is(what, *src, source, controller, lock))
             }
+            (Replaces::DrawByCycling, Proposed::Draw { player }) => {
+                *player == controller
+                    && self
+                        .resolving_cycled_card(*player)
+                        .is_some_and(|(card, types)| {
+                            card != source && !types.contains(crate::card::CardType::Land)
+                        })
+            }
             (Replaces::GainLifeByOwn, Proposed::GainLife { player, .. }) => {
                 self.effect_controller == Some(*player)
             }

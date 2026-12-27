@@ -230,6 +230,14 @@ impl GameState {
                 let keen = |id| self.characteristics(id).is_some_and(|c| c.is_keen());
                 (mine.filter(|a| keen(a.id)).count() >= 2).then_some((None, Some(you)))
             }
+            (T::ChosenPlayerDrawsName, Event::Draw { player, card }) => {
+                let chosen = self.object_or_lki(source)?.chosen;
+                (chosen.player() == Some(*player) && self.has_chosen_name(*card, chosen))
+                    .then_some((Some(*card), Some(*player)))
+            }
+            (T::AllLandsIslands, Event::StepBegin { step: Step::End }) => self
+                .all_lands_islands()
+                .then_some((None, Some(self.active_player))),
             (T::AttacksWithOneOther, Event::Attack { attacker, .. }) => {
                 if *attacker != source {
                     return None;
@@ -248,6 +256,15 @@ impl GameState {
             }
             _ => None,
         }
+    }
+
+    /// "all lands on the battlefield are Islands" (Quicksilver Fountain).
+    pub(super) fn all_lands_islands(&self) -> bool {
+        self.battlefield.iter().all(|id| {
+            self.characteristics(*id).is_none_or(|c| {
+                !c.is_land() || c.has_subtype(crate::card::Subtype::basic(crate::mana::Color::Blue))
+            })
+        })
     }
 
     /// The card exiled with `source` that has a name of `spell`'s (Spellweaver

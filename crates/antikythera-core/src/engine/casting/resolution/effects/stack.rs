@@ -29,7 +29,13 @@ impl GameState {
                     .filter(|o| o.zone == Zone::Stack)
                     .and_then(|o| o.ability)
                     .map(|a| a.source);
-                self.counter_spell(id, dest, ctx.controller);
+                // Exiled instead (Guile): not countered this way.
+                if self.counter_spell(id, dest, ctx.controller) {
+                    if let Some(log) = self.this_way.as_mut() {
+                        log.uncountered.push(id);
+                    }
+                    continue;
+                }
                 // "for each spell and ability countered this way"
                 // (Glen Elendra's Answer): it left the stack.
                 let gone = self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack);
@@ -425,29 +431,63 @@ impl GameState {
         }
     }
 
+    /// "If a spell or ability you control would counter a spell, instead
+    /// exile that spell and you may play that card without paying its mana
+    /// cost." (Guile, the static `guile` of `p`): played as this resolution
+    /// ends, or not at all (its rulings). A copy of a spell ceases to exist.
+    #[cold]
+    fn exile_instead_of_countering(&mut self, id: ObjId, guile: ObjId, p: PlayerId) {
+        if self.objects[id].cast.copy() {
+            self.remove_countered(id);
+            return;
+        }
+        let card = self.move_object(id, Zone::Exile, true);
+        if !self.is_in(card, Zone::Exile) {
+            return;
+        }
+        let mut ctx = EffectCtx {
+            created: Some(card),
+            ..EffectCtx::new(guile, p)
+        };
+        self.cast_free_effect(
+            &mut ctx,
+            &crate::card::Effect::CastFree {
+                what: Some(Recipient::CreatedObject),
+                filter: None,
+                max_mv: None,
+                exile: false,
+                play: true,
+                more: crate::card::CastFreeMore::default(),
+            },
+        );
+    }
+
+    /// Counter `id` for an effect `chooser` controls. Whether it was exiled
+    /// instead (Guile), so never countered.
+    #[allow(clippy::too_many_lines)] // one arm per place it goes
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
         dest: crate::card::CounteredTo,
         chooser: PlayerId,
-    ) {
+    ) -> bool {
         use crate::card::CounteredTo;
         let Some(o) = self.objects.get(id) else {
-            return;
+            return false;
         };
         if o.zone != Zone::Stack {
-            return;
+            return false;
         }
         // "Spells and abilities can't be countered." (Spider-Punk).
         if self.rule_in_force(crate::card::RuleKind::NothingCountered) {
-            return;
+            return false;
         }
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
             let def = o.def;
             self.emit(Event::Countered { spell: id, def });
             self.remove_countered(id);
-            return;
+            return false;
         }
         let def = o.def;
         let controller = o.controller;
@@ -478,7 +518,13 @@ impl GameState {
                     // resolving spell's colors.
                     || self.countered_by_banned_colors(controller)))
         {
-            return;
+            return false;
+        }
+        if self.pool.one_off_statics
+            && let Some(guile) = self.countering_exiles(chooser)
+        {
+            self.exile_instead_of_countering(id, guile, chooser);
+            return true;
         }
         let flashback = self.flashback_exiles(id, o);
         // "Whenever a spell you've cast is countered": gaining control of a
@@ -494,7 +540,7 @@ impl GameState {
         // last existed (CR 608.2h).
         if self.objects[id].cast.copy() {
             self.remove_countered(id);
-            return;
+            return false;
         }
         match dest {
             CounteredTo::Exile if !flashback => {
@@ -535,6 +581,7 @@ impl GameState {
             }
             _ => self.leave_stack(id),
         }
+        false
     }
 
     /// CR 115.7a: `chooser` changes the single target of `obj` on the

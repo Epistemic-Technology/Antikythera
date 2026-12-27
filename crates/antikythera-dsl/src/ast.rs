@@ -5598,6 +5598,9 @@ pub enum Replaces {
     /// spell or ability would cause its controller to gain life, ..."
     /// (Rain of Gore).
     GainLifeByOwn,
+    /// `you draw by cycling another nonland card`: "a cycling ability of
+    /// another nonland card would cause you to draw a card".
+    DrawByCycling,
     /// `an opponent loses life during your turn`: "If an opponent would
     /// lose life during your turn, ..." (`your_turn` sets the ability's
     /// condition).

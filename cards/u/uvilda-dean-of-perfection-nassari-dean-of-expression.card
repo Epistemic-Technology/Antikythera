@@ -1,0 +1,15 @@
+card "Uvilda, Dean of Perfection // Nassari, Dean of Expression" {
+  oracle_id 63c4915f-5ad9-468f-95c5-d44f1b71631e
+  layout modal_dfc
+  cost {2}{U}
+  type Legendary Creature — Djinn Wizard
+  pt 2/2
+  activated {T}: procedure refine from hand
+  face "Nassari, Dean of Expression" {
+    cost {3}{R}{R}
+    type Legendary Creature — Efreet Shaman
+    pt 4/4
+    triggered at beginning of your upkeep: procedure exile opponents' tops to cast
+    triggered whenever you cast spell from exile: put 1 +1/+1 counter on this
+  }
+}

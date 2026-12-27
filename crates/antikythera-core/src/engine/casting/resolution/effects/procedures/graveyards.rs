@@ -377,6 +377,74 @@ impl GameState {
                     .collect();
                 self.rest_to_bottom(rest);
             }
+            P::CastLikeCycled => self.cast_like_cycled(ctx),
+            P::RefineFromHand => {
+                let hand = self.player(me).hand.to_vec();
+                if let Some(card) = self.pick_one(me, &hand, true, |c| instant_or_sorcery(c.types))
+                {
+                    let card = self.move_object(card, Zone::Exile, true);
+                    if self.is_in(card, Zone::Exile) {
+                        self.objects[card].add_counters(CounterKind::Refine, 3);
+                        self.refining = true;
+                    }
+                }
+            }
+            P::CastOpponentsTops => {
+                let tops: Vec<ObjId> = self
+                    .in_turn_order()
+                    .into_iter()
+                    .filter(|p| *p != me)
+                    .filter_map(|p| self.player(p).library.last().copied())
+                    .collect();
+                let together = self.begin_together(tops.len());
+                let mut exiled = Vec::new();
+                for c in tops {
+                    exiled.push(self.move_object(c, Zone::Exile, true));
+                }
+                self.end_together(together);
+                for c in self.still_in(&exiled, Zone::Exile) {
+                    let rider = CastRider {
+                        spend: SpendAs::AnyColor,
+                        ..CastRider::default()
+                    };
+                    self.may_cast_until_end_of_turn(ctx, c, None, rider);
+                }
+            }
+            P::RefineTurn => {
+                if self.is_in(ctx.source, Zone::Exile) {
+                    self.remove_exiled_counters(ctx.source, CounterKind::Refine, 1);
+                }
+            }
+            P::RefinedCast => {
+                if self.is_in(ctx.source, Zone::Exile) {
+                    self.cast_refined(ctx.source, me);
+                }
+            }
+            P::FloodThatLand => {
+                let Some(land) = named.iter().find_map(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                }) else {
+                    return;
+                };
+                self.flood_land(ctx, land);
+            }
+            P::DrainFloods => {
+                if self.all_lands_islands() {
+                    let lands: Vec<ObjId> = self
+                        .battlefield
+                        .iter()
+                        .copied()
+                        .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_land()))
+                        .collect();
+                    for land in lands {
+                        let n = self.objects[land].counters(CounterKind::Flood);
+                        if n > 0 {
+                            self.remove_counters(land, CounterKind::Flood, n);
+                        }
+                    }
+                }
+            }
             P::CastOneMilled => {
                 // Every player's (`ctx.milled` holds the last mill's).
                 let mut cards: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
@@ -554,6 +622,52 @@ impl GameState {
             .map(|o| self.card_types(o))
             .or_else(|| self.lki.get(&id).map(|l| l.characteristics.types))
             .unwrap_or_default()
+    }
+
+    /// Unpredictable Cyclone. A whole library without such a card is put
+    /// back in a random order, with no card drawn (its ruling).
+    fn cast_like_cycled(&mut self, ctx: &mut EffectCtx) {
+        let p = ctx.controller;
+        let Some((_, types)) = self.resolving_cycled_card(p) else {
+            return;
+        };
+        let mut rest = Vec::new();
+        while let Some(top) = self.player(p).library.last().copied() {
+            let like = self.card_chars(top).types.intersects(types);
+            self.own_event();
+            let new = self.move_object(top, Zone::Exile, false);
+            if self.is_in(top, Zone::Library) {
+                break;
+            }
+            if like && self.is_in(new, Zone::Exile) && self.offer_cast(ctx, p, new, false) {
+                self.if_uncast(new, crate::state::IfUncast::LibraryBottom);
+            } else {
+                rest.push(new);
+            }
+            if like {
+                break;
+            }
+        }
+        self.rest_to_bottom(rest);
+    }
+
+    /// Quicksilver Fountain. The land is an Island, and no other land type
+    /// (CR 305.7), while it has a flood counter, whatever becomes of the
+    /// Fountain (its ruling).
+    fn flood_land(&mut self, ctx: &EffectCtx, land: ObjId) {
+        if !self.is_in(land, Zone::Battlefield) {
+            return;
+        }
+        self.add_counters(land, CounterKind::Flood, 1);
+        if self.objects[land].counters(CounterKind::Flood) > 0 {
+            self.linked_durations += 1;
+            self.effect_on(
+                ctx,
+                land,
+                smallvec::smallvec![Modification::SetLandType(crate::mana::Color::Blue)],
+                crate::state::Duration::WhileCounter(land, CounterKind::Flood),
+            );
+        }
     }
 
     /// Exile `c` as a card exiled with `source` (CR 607.2a).

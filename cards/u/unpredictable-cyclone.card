@@ -1,0 +1,9 @@
+card "Unpredictable Cyclone" {
+  oracle_id 5b67a944-ab0b-4155-8bc0-becb1b38b3bb
+  cost {3}{R}{R}
+  type Enchantment
+  replace you draw by cycling another nonland card: effects {
+    procedure exile until like cycled then may cast
+  }
+  cycling {2}
+}

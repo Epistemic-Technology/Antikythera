@@ -1,0 +1,7 @@
+card "Quicksilver Fountain" {
+  oracle_id 0e7cf14a-6149-4ba9-b3f5-c5faf9f772bc
+  cost {3}
+  type Artifact
+  triggered at beginning of each player's upkeep: target non-Island land that player controls of their choice procedure is flooded into Island
+  triggered at beginning of each end step while all lands are Islands: procedure drain the floods
+}
