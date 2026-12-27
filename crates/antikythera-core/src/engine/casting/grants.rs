@@ -4,7 +4,7 @@
 //! {2}{R}.") or an activated ability ("Each Sliver card in each player's
 //! hand has slivercycling {3}."), offered beside the cards' own.
 
-use super::{CostBasis, Sources, Spend};
+use super::{CostBasis, LazySources, Sources, Spend};
 use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, CardGrant, CardType, Cost,
     GrantedWay, GraveRider, ObjFilter, PaidFor, SacCost, TypeSet,
@@ -1900,13 +1900,14 @@ impl GameState {
     /// The options to activate an ability of a spell on the stack ("Any
     /// player may activate this ability but only if Lightning Storm is on
     /// the stack."), whoever controls the spell.
+    /// `sources` is worked out only once there is one.
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn stack_ability_options(
         &self,
         p: PlayerId,
         sorcery_timing: bool,
-        sources: &Sources,
+        sources: &LazySources<'_>,
         options: &mut Vec<Choice>,
     ) {
         for id in self.stack.iter().copied() {
