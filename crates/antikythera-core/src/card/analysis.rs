@@ -206,6 +206,11 @@ impl Effect {
             // "exile one of them": a batch's. The one that
             // adds mana is a loyalty ability's, never a mana ability (CR
             // 605.1a).
+            // Only a mark.
+            Effect::Procedure {
+                what: crate::card::Procedure::BackupMark,
+                ..
+            } => F::NONE,
             Effect::Procedure { what, who } => {
                 F::ENTERS_UNKNOWN
                     | F::NAMES_GRANTER.when(*who == g)
@@ -1913,7 +1918,7 @@ impl CardPool {
                                 | GrantedWay::Retrace
                                 | GrantedWay::JumpStart
                                 | GrantedWay::BeamMeUp)
-                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.exile_others > 0))
+                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.sacrifice || r.exile_others > 0))
                     // "You may cast that card by discarding a card": the
                     // discard beside its own costs, once they are chosen
                     // (The Infamous Cruelclaw).
@@ -2011,6 +2016,7 @@ pool_caps! {
     exact_losses,
     stops_delayed,
     investigating,
+    player_counters,
     draw_effects,
     attack_costs,
     attack_options,
@@ -2073,6 +2079,7 @@ impl CardPool {
         };
         let exact_losses = one_off(crate::card::OneOffTrigger::OpponentLosesOne);
         let investigating = one_off(crate::card::OneOffTrigger::InvestigatesFirst);
+        let player_counters = one_off(crate::card::OneOffTrigger::PutsCountersAnywhere);
         let stops_delayed = def.oracle_text.contains(" before that step");
         let search_bans = def.abilities.iter().any(|a| {
             matches!(
@@ -2246,6 +2253,7 @@ impl CardPool {
             exact_losses,
             stops_delayed,
             investigating,
+            player_counters,
             draw_effects,
             attack_costs,
             attack_options,

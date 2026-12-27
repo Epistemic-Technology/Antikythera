@@ -100,6 +100,7 @@ impl GameState {
             | P::StudyTop
             | P::CountersPerStudied
             | P::StudyTopX => self.last_procedure(ctx, what, it),
+            P::BackupMark => {}
             // Those of `linked.rs`.
             P::AttachItToToken
             | P::SpellGainsRiot

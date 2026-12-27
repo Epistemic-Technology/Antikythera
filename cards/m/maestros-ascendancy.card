@@ -1,0 +1,6 @@
+card "Maestros Ascendancy" {
+  oracle_id d1438681-241b-4d53-9470-4d04a7797ea8
+  cost {U}{B}{R}
+  type Enchantment
+  static instant or sorcery card in your graveyard: has cast by sacrifice creature once exile instead
+}

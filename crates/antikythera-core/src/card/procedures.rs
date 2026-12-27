@@ -48,6 +48,9 @@ procedures! {
     /// The second part of training, for "whenever this creature trains";
     /// prints nothing of its own.
     NoteTrained: "note trained" => "";
+    /// Marks a backup ability (CR 702.165a) as one, for "the target of a
+    /// backup ability"; does and prints nothing.
+    BackupMark: "note backup" => "";
     /// Savior of Ollenbock: whatever this permanent exiled, as many as it
     /// has trained for.
     ExiledOntoBattlefield: "put the exiled cards onto battlefield" => "put the exiled cards onto the battlefield under their owners' control";

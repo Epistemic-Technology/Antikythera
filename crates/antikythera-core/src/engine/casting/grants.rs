@@ -919,6 +919,13 @@ impl GameState {
                             _ => None,
                         };
                         self.additional_payable(p, &r.cost(), id)
+                            && (!r.sacrifice
+                                || self.payable_beside(
+                                    p,
+                                    &r.cost(),
+                                    own.unwrap_or(&def.additional),
+                                    id,
+                                ))
                             && self.discards_together(p, id, &r, own.unwrap_or(&def.additional))
                     })
         });
@@ -993,6 +1000,59 @@ impl GameState {
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .any(|c| self.additional_payable(p, c, id) && self.discards_together(p, id, r, c))
+    }
+
+    /// Whether `p` could pay what the permission `r` adds to the cost of
+    /// the graveyard card `id`, cast as `def` (CR 601.2h): the creature it
+    /// sacrifices is another than the spell's own additional cost takes.
+    fn rider_payable(
+        &self,
+        p: PlayerId,
+        r: &GraveRider,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let cost = r.cost();
+        self.additional_payable(p, &cost, id)
+            && (!r.sacrifice
+                || std::iter::once(&def.additional)
+                    .chain(def.additional_or.as_deref())
+                    .any(|c| self.payable_beside(p, &cost, c, id))
+                    && {
+                        // A creature sacrificed for the mana isn't there to
+                        // give up (an Eldrazi Spawn).
+                        let basis = self.offer_basis(p, id, def, AltCast::None);
+                        let req = self.cost_of(&basis, changers);
+                        let own = self.basis_sources(&basis, sources);
+                        self.chosen_cost_leaves_mana(
+                            p,
+                            &cost,
+                            id,
+                            own.as_ref().unwrap_or(sources),
+                            &req,
+                            None,
+                            def.additional.life,
+                        )
+                    })
+    }
+
+    /// Of `picks` for `spell`'s own cost, those that leave a creature for
+    /// the permission it is cast by to sacrifice (`GraveRider::sacrifice`).
+    pub(in crate::engine) fn keep_rider_sacrifice(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        picks: &mut Vec<ObjId>,
+    ) {
+        if let Some((_, r)) = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, r)| *s == spell && r.sacrifice)
+        {
+            self.keep_spare(p, &r.cost(), spell, picks);
+        }
     }
 
     /// Whether `spell`'s caster has cards enough for `own`, a cost of the
@@ -1210,7 +1270,7 @@ impl GameState {
                 && def.layout != crate::card::Layout::Split
                 && !def.keywords.contains(crate::card::Keyword::Aftermath)
                 && let Some(r) = self.grave_permission(p, id)
-                && self.additional_payable(p, &r.cost(), id)
+                && self.rider_payable(p, r, id, def, sources, changers)
                 && self.granted_castable(
                     p,
                     &self.offer_basis(p, id, def, AltCast::None),
@@ -1361,7 +1421,7 @@ impl GameState {
             if open
                 && def.layout != crate::card::Layout::Split
                 && let Some(r) = self.grave_permission(p, id)
-                && self.additional_payable(p, &r.cost(), id)
+                && self.rider_payable(p, r, id, def, sources, changers)
                 && self.granted_castable(
                     p,
                     &self.offer_basis(p, id, def, AltCast::None),
@@ -1393,7 +1453,7 @@ impl GameState {
                         continue;
                     }
                     if let Some(r) = self.grave_permission_as(p, id, Some(*f))
-                        && self.additional_payable(p, &r.cost(), id)
+                        && self.rider_payable(p, r, id, face, sources, changers)
                         && self.castable(p, face, id, sorcery_timing, sources, changers)
                     {
                         options.push(Choice::CastFace {

@@ -321,7 +321,10 @@ impl GameState {
                     | crate::card::ThatPlayer::Targets
                     | crate::card::ThatPlayer::Chosen,
                 ) => true,
-                Some(crate::card::ThatPlayer::Triggering) => {
+                Some(
+                    crate::card::ThatPlayer::Triggering
+                    | crate::card::ThatPlayer::TriggeringOrProtects,
+                ) => {
                     matches!(s, TargetSpec::UpTo(_))
                         || self
                             .legal_targets(p, *s, source)

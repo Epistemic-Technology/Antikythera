@@ -456,6 +456,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         | Event::EffectEnded { .. }
         | Event::Replaced { .. }
         | Event::Targeted { .. }
+        | Event::PlayerCountersAdded { .. }
         | Event::PlayerTargeted { .. } => {
             return None;
         }

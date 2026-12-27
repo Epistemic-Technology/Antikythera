@@ -337,6 +337,10 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         Keyword::UntapsDuringOthers,
     ),
     (
+        &["untaps", "by", "removing", "plus", "counter"],
+        Keyword::UntapsForCounter,
+    ),
+    (
         &[
             "may", "assign", "combat", "damage", "as", "though", "it", "weren't", "blocked",
         ],
@@ -3007,6 +3011,9 @@ impl P {
         if self.eat_word("by") {
             if self.eat_word("forage") {
                 r.forage = true;
+            } else if self.eat_words(&["sacrifice", "creature"]) {
+                // Maestros Ascendancy.
+                r.sacrifice = true;
             } else if self.eat_word("exile") {
                 // `by exile 3 other cards` (Kotis, Sibsig Champion).
                 r.exile_others = self.number()?;
@@ -35361,6 +35368,16 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     }
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Triggering);
                     self.pos += 3;
+                    // "target planeswalker that player controls or battle
+                    // that player protects" (Rampaging Raptor).
+                    if f.types == [CardType::Planeswalker]
+                        && self.eat_words(&["or", "battle", "that", "player", "protects"])
+                    {
+                        f.that_player =
+                            Some(antikythera_core::card::ThatPlayer::TriggeringOrProtects);
+                        f.types.clear();
+                        f.any_types = vec![CardType::Planeswalker, CardType::Battle];
+                    }
                 }
                 // `chosen player controls`: "that player controls", the
                 // player the source chose as it entered (Canker
@@ -44007,6 +44024,19 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 self.pos += 3;
                 let while_here = self.eat_words(&["as", "long", "as", "on", "battlefield"]);
                 self.expect_word("of")?;
+                // "has the loyalty abilities of Kasmina".
+                if loyalty && !while_here && self.eat_word("this") {
+                    return Ok(Mod::ActivatedOf {
+                        from: CountExpr::Permanents(Filter {
+                            relation: Relation::This,
+                            ..Filter::default()
+                        }),
+                        word: GroupWord::The,
+                        while_here,
+                        once: false,
+                        kind: Some(ActivatedKind::Loyalty),
+                    });
+                }
                 if self.eat_words(&["the", "exiled", "card"]) {
                     return Ok(Mod::ActivatedOf {
                         from: CountExpr::ExiledWith(None),
