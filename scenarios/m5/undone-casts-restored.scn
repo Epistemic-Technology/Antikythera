@@ -1,0 +1,226 @@
+# CR 733: an illegal action is reversed; the game is what it was before it began.
+#
+# Enigma Drake's power is the number of instant and sorcery cards in its controller's graveyard: Smite the Monstrous
+# ("power 4 or greater") cast from the graveyard finds it a 3/4. Cosmogoyf counts the cards its owner has in exile.
+
+# "No abilities trigger and no effects apply as a result of an undone action."
+scenario "733.1 an undone flashback cast is no card leaving the graveyard: Quintorius doesn't trigger" {
+  battlefield A: "Enigma Drake", 6 "Plains", 2 "Island", "Quintorius, Field Historian"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Smite the Monstrous", 3 "Opt"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Smite the Monstrous"
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Smite the Monstrous"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "733.1 an undone cast from the graveyard: Syr Konrad sees no card leave it or come back" {
+  battlefield A: "Mortivore", "Syr Konrad, the Grim", "Stalactite Stalker", 2 "Island", "Underworld Breach"
+  graveyard A: "Orysa, Tide Choreographer", 4 "Craw Wurm"
+  turn 1 A: cast "Orysa, Tide Choreographer" from graveyard escaped
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Orysa, Tide Choreographer"
+  assert life B 20
+}
+
+scenario "733.1 an undone cast from the graveyard isn't descending" {
+  battlefield A: "Mortivore", "Colossapede", "Stalactite Stalker", 2 "Island", "Underworld Breach"
+  graveyard A: "Orysa, Tide Choreographer", 3 "Craw Wurm"
+  turn 1 A: cast "Orysa, Tide Choreographer" from graveyard escaped
+  run_to turn 2 upkeep
+  assert counters "Stalactite Stalker" +1/+1 0
+}
+
+scenario "733.1 an undone flashback cast under Rest in Peace: the card is back in the graveyard" {
+  battlefield A: "Enigma Drake", 6 "Plains", 2 "Island", "Rest in Peace"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Smite the Monstrous", 3 "Opt"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Smite the Monstrous"
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Smite the Monstrous"
+}
+
+# CR 733.2: "The player may redo the reversed action in a legal way".
+scenario "733.2 a card given flashback keeps it when the cast is undone" {
+  battlefield A: "Enigma Drake", 6 "Plains", 2 "Island", "Mountain"
+  hand A: "Snapcaster Mage", "Shock"
+  graveyard A: "Smite the Monstrous", 3 "Opt"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Smite the Monstrous"
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting auto
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting "Enigma Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Enigma Drake"
+  assert exile A contains "Smite the Monstrous"
+}
+
+# Once during each of your turns, Kess lets you cast an instant or sorcery card from your graveyard: not used by a cast
+# that was reversed. Shock is the Drake's fourth card as Smite the Monstrous is cast again.
+scenario "733.1 an undone cast doesn't use up a once-a-turn permission" {
+  battlefield A: "Enigma Drake", "Kess, Dissident Mage", 4 "Plains", "Mountain"
+  hand A: "Shock"
+  graveyard A: "Smite the Monstrous", 3 "Opt"
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting auto
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from graveyard targeting "Enigma Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Enigma Drake"
+  assert exile A contains "Smite the Monstrous"
+}
+
+scenario "733.2 the Adventure undone, the creature cast instead" {
+  battlefield A: "Sylvan Yeti", 4 "Plains"
+  hand A: "Giant Killer", 3 "Forest"
+  turn 1 A: cast "Chop Down" targeting auto
+  turn 1 A: cast "Giant Killer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Giant Killer"
+  assert tapped_count "Plains" 1
+}
+
+scenario "733.1 an undone cast of a card exiled by Act on Impulse" {
+  battlefield A: "Cosmogoyf", 5 "Plains", 3 "Mountain", "Relic of Progenitus"
+  hand A: "Act on Impulse"
+  exile A: "Opt"
+  library A: "Smite the Monstrous", 2 "Forest", 5 "Plains"
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: check pt "Cosmogoyf" 4 5
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  turn 1 A: check exile A contains "Smite the Monstrous"
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" from exile targeting "Cosmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cosmogoyf"
+}
+
+scenario "733.1 an undone cast of a foretold card" {
+  battlefield A: "Cosmogoyf", 4 "Plains", "Dream Devourer", "Relic of Progenitus"
+  hand A: "Smite the Monstrous"
+  exile A: 3 "Opt"
+  turn 1 A: foretell "Smite the Monstrous"
+  turn 3 A: cast "Smite the Monstrous" targeting auto
+  run_to turn 3 begin_combat
+  assert hand A lacks "Smite the Monstrous"
+  assert exile A contains "Smite the Monstrous"
+  assert face_down "Smite the Monstrous"
+}
+
+scenario "733.1 a suspended card whose free cast is undone stays in exile" {
+  battlefield A: "Cosmogoyf", 4 "Plains", "Jhoira of the Ghitu"
+  hand A: "Smite the Monstrous"
+  exile A: 3 "Opt"
+  turn 1 A: activate "Jhoira of the Ghitu"
+  run_to turn 9 draw
+  assert hand A lacks "Smite the Monstrous"
+  assert exile A contains "Smite the Monstrous"
+}
+
+scenario "733.1 a rebounding card whose free cast is undone stays in exile" {
+  battlefield A: "Cosmogoyf", 4 "Plains", "Narset Transcendent"
+  battlefield B: "Craw Wurm"
+  hand A: "Smite the Monstrous"
+  exile A: 3 "Opt"
+  turn 1 A: activate "Narset Transcendent" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Smite the Monstrous"
+  run_to turn 3 draw
+  assert hand A lacks "Smite the Monstrous"
+  assert exile A contains "Smite the Monstrous"
+}
+
+scenario "733.1 an undone cast of an opponent's card exiled with Gonti" {
+  battlefield A: 4 "Swamp", 4 "Plains"
+  battlefield B: "Cosmogoyf"
+  hand A: "Gonti, Lord of Luxury"
+  exile B: 3 "Opt"
+  library B: "Smite the Monstrous", 9 "Forest"
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Smite the Monstrous"
+  turn 1 A: wait
+  turn 1 A: cast "Smite the Monstrous" targeting auto
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 0
+  assert exile B contains "Smite the Monstrous"
+}
+
+# CR 702.85a: the card is cast while the other exiled cards are still in exile; "then put all cards exiled this way that
+# weren't cast on the bottom of your library in a random order".
+scenario "733.1 a cascade card whose cast is undone goes to the bottom of the library" {
+  battlefield A: "Cosmogoyf", 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  exile A: 3 "Opt"
+  library A: "Reprisal", 5 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile A count 3
+  assert library A count 6
+}
+
+scenario "702.85a the other cascaded cards are still in exile as the card is cast" {
+  battlefield A: "Cosmogoyf", 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: 4 "Forest", "Reprisal", 5 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 A: wait
+  turn 1 A: cast "Reprisal" targeting "Cosmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Reprisal"
+  # The four Forests are on the bottom as Reprisal resolves: its target is illegal by then.
+  assert battlefield A contains "Cosmogoyf"
+}
+
+scenario "702.85a a cascade card that can't be cast after all goes to the bottom" {
+  battlefield A: "Cosmogoyf", 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: 3 "Forest", "Reprisal", 5 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert library A contains "Reprisal"
+  assert library A count 9
+}
+
+# CR 701.57a: the same for discover: Reprisal finds a 4/5, the four Forests still in exile.
+scenario "701.57a the other cards discover exiled are still in exile as the card is cast" {
+  battlefield A: "Cosmogoyf", 4 "Mountain"
+  hand A: "Geological Appraiser"
+  library A: 4 "Forest", "Reprisal", 5 "Plains"
+  turn 1 A: cast "Geological Appraiser"
+  turn 1 A: wait
+  turn 1 A: cast "Reprisal" targeting "Cosmogoyf"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Reprisal"
+  # The four Forests are on the bottom as Reprisal resolves: its target is illegal by then.
+  assert battlefield A contains "Cosmogoyf"
+  assert exile A count 0
+  assert library A count 9
+}
+
+# Kicked, Rushing River needs "another target nonland permanent" and there is only one. The kicked cast is reversed with no
+# land sacrificed, and the card is cast again without the kicker.
+scenario "733.2 a kicked spell undone, then cast unkicked" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Rushing River"
+  turn 1 A: cast "Rushing River" kicked targeting auto
+  turn 1 A: cast "Rushing River" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A count 4
+}

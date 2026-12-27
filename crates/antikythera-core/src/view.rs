@@ -622,6 +622,7 @@ impl GameState {
         use rand::SeedableRng as _;
         use rand::seq::SliceRandom as _;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(seed);
+        self.determinize_before(viewer, seed);
         for i in 0..self.num_players() {
             let p = PlayerId(u8::try_from(i).unwrap_or(0));
             let library = self.players[i].library.clone();

@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 107 |
+| 2. Wrong in a specific interaction | 105 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
@@ -107,14 +107,6 @@ touch the most played cards come first.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
-- **A rewound cast keeps its use spent.** A spell cast under a once-a-turn
-  permission, or one to play one of several cards, and rewound for want of a
-  legal target or a payable cost goes back to where it was with the use still
-  spent. One cast from outside the game (The Holodeck) goes to the hand. Both
-  should be restored (CR 733.1).
-- **A one-shot cast permission is removed as the cast begins, before
-  payment.** Tarrian's Journal // The Tomb of Aclazotz: the permission is used
-  up when the cast starts rather than when it is completed.
 - **A linked permission's riders attach to the linked card, not the
   permission.** The finality rider (Intrepid Paleontologist) and "mana of any
   type can be spent" apply to any cast of the card from exile while its

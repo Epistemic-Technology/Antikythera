@@ -74,7 +74,7 @@ A step with a new choice belongs in this chain, so that the order can be read in
 `finish_cast` does the rest without giving anyone priority:
 
 1. `cast_requirements` (`casting/costs.rs`) fixes the total cost, now that the spell is on the stack and everything is chosen.
-2. If it can't be paid, `undo_cast` takes the cast back.
+2. If it can't be paid, `undo_cast` takes the cast back: the state is what it was before (`engine/undo.rs`), and the last choice that led there isn't offered again until something changes.
 3. It asks how to pay Phyrexian mana, or whether to spend mana that makes the spell uncounterable. After each answer it starts again from the top.
 4. Delve and permanents tapped as a cost come first, then mana, including convoke and improvise (`pay_from`), then other costs (`pay_other_costs`). A permanent tapped or chosen for one cost can't also make mana.
 5. It records the cast, emits `Event::Cast`, queues triggers such as storm and cascade, and gives the caster priority.
@@ -91,8 +91,8 @@ An activated ability goes on the stack as an object of `ObjKind::Ability`. It ch
 
 - **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one. `cost_of` adds up the parts in `casting/costs.rs`; a new cost change is a part there, read by `cost_of`.
 - **Offered means it can be finished.** An action in a priority decision has some way through its announcement and payment; a cast undone (CR 726) after being offered is a defect, and so is a legal action left out. `Engine::legality_disagreements` looks for both ([the legality check](../development/testing.md#the-legality-check)).
-- **Nothing is paid until everything is chosen.** Up to payment, undoing a cast only has to put the card back.
-- **`undo_cast` clears every per-spell record.** X, divisions, bargains, splices and others are kept in lists on `GameState` keyed by the spell. A new one must be cleared there.
+- **Nothing is paid until everything is chosen.** Up to payment, undoing a cast has nothing to pay back.
+- **`undo_cast` restores the state before the cast.** The state is copied as the action begins, and the copy put back. A card cast from the hand for its mana cost, and an ability that uses nothing up, are taken back in place instead, since a copy for every action slows a game by 15%: a new per-spell record (like X, divisions, bargains, splices) must be cleared in `forget_choices_for`.
 - **The permission is decided once.** `begin_way` records what it allowed and what it adds to the cost. Later steps read that record, since by then the card is a new object in another zone.
 
 ## Resolution (CR 608)

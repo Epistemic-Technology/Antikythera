@@ -488,6 +488,10 @@ pub struct ExileCasts {
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
     pub then_graveyard: Vec<ObjId>,
+    /// Exiled cards put on the bottom of their owner's library in a random
+    /// order once nothing is pending: they are still in exile as a card
+    /// found among them is cast (cascade, CR 702.85a; discover, CR 701.57a).
+    pub then_bottom: Vec<ObjId>,
     /// Pending cards to be cast transformed, with the face they are cast
     /// as (CR 712.11a: a defeated Siege).
     pub transformed: Vec<(ObjId, CardRef)>,
@@ -3599,13 +3603,13 @@ pub struct GameState {
     /// resolve, with a delayed trigger about the exiled card
     /// (`Effect::ExileOnResolve`, CR 608.2n).
     pub exile_then_on_resolve: Vec<ExileThenOnResolve>,
-    /// A cast just undone (CR 726) and the state version then: it is not
-    /// offered again until something changes, so an agent can't loop on it.
-    pub undone_cast: Option<(ObjId, u64)>,
+    /// What reversing the cast or activation under way takes, and those
+    /// just reversed (CR 733.1).
+    pub undo: crate::engine::undo::Undo,
     /// The spell whose cast began last, the card it was and the zone it was
-    /// in, for a cast undone (CR 733.1).
+    /// in, for the log of a cast undone.
     pub cast_origin: Option<(ObjId, ObjId, Zone)>,
-    /// How many casts and activations have been undone (CR 726) this game.
+    /// How many casts and activations have been undone (CR 733.1) this game.
     /// Nothing in the game reads it: the legality check (`engine/legality.rs`)
     /// compares it before and after an action.
     pub undone_actions: u32,

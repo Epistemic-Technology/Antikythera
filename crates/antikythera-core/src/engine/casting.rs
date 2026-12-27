@@ -185,7 +185,6 @@ impl GameState {
             // the hand at most priorities, skip the call.
             if self.timing_ok(p, def, *id, sorcery_timing)
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
-                && self.undone_cast != Some((*id, self.version))
             {
                 options.push(Choice::Cast(*id));
             }
@@ -4379,12 +4378,7 @@ impl GameState {
                 exiled.push(h);
             }
         }
-        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
-        for id in exiled {
-            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
-                self.move_object(id, Zone::Library, false);
-            }
-        }
+        self.rest_to_bottom(exiled);
     }
 
     /// `Effect::ChooseFor` (CR 608.2d): for each player in turn order from

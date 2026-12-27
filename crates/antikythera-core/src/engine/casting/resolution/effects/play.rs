@@ -1290,9 +1290,26 @@ impl GameState {
                 exiled.push(h);
             }
         }
-        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
-        for id in exiled {
-            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+        self.rest_to_bottom(exiled);
+    }
+
+    /// "Put the rest on the bottom of your library in a random order", once
+    /// what the effect offered to cast has been cast or not (CR 702.85a):
+    /// until then the cards stay in exile.
+    pub(in crate::engine::casting) fn rest_to_bottom(&mut self, rest: Vec<ObjId>) {
+        if let Some(e) = self.exile_casts.as_mut().filter(|e| !e.pending.is_empty()) {
+            e.then_bottom.extend(rest);
+        } else {
+            self.exiled_to_bottom(rest);
+        }
+    }
+
+    /// The exiled cards among `cards` go to the bottom of their owner's
+    /// library in a random order.
+    pub(in crate::engine) fn exiled_to_bottom(&mut self, mut cards: Vec<ObjId>) {
+        rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
+        for id in cards {
+            if self.is_in(id, Zone::Exile) {
                 self.move_object(id, Zone::Library, false);
             }
         }

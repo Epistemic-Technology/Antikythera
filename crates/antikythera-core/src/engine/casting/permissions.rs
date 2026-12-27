@@ -307,15 +307,8 @@ impl GameState {
         if options.is_empty() {
             return;
         }
-        // A cast from a zone other than the hand just undone isn't offered
-        // again until something changes (from the hand, `priority_options`
-        // sees to it).
-        if let Some((card, version)) = self.undone_cast
-            && version == self.version
-            && self.objects.get(card).is_some_and(|o| o.zone != Zone::Hand)
-        {
-            options.retain(|c| self.spell_cast_by(c).is_none_or(|(id, _)| id != card));
-        }
+        // What was just begun and reversed as illegal (CR 733.1).
+        options.retain(|c| !self.just_reversed(c));
         let pro = self.prohibitions(p);
         if pro.any() {
             options.retain(|c| !self.prohibited(p, &pro, c));
@@ -632,7 +625,7 @@ impl GameState {
             // whether it can be paid is the offer's test alone.
             || !self.additional_payable(p, &def.additional, id)
             || !self.timing_ok(p, def, id, sorcery_timing)
-            || self.undone_cast == Some((id, self.version))
+            || self.cast_just_reversed(id)
             || self.choice_prohibited(p, &Choice::Cast(id))
     }
 

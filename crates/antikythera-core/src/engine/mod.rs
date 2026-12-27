@@ -20,6 +20,7 @@ mod sba;
 mod seats;
 mod text;
 mod triggers;
+pub(crate) mod undo;
 
 pub(crate) use replace::Key as ReplacementKey;
 pub(crate) use triggers::is_ward_ability;
@@ -1074,7 +1075,7 @@ impl GameState {
             lasting: None,
             linked_durations: 0,
             combat_durations: 0,
-            undone_cast: None,
+            undo: undo::Undo::default(),
             cast_origin: None,
             undone_actions: 0,
             top_hidden: None,
@@ -1248,7 +1249,7 @@ impl GameState {
 
     /// Advance until a decision is needed or the game ends.
     #[allow(clippy::too_many_lines)] // one arm per `Flow` variant
-    fn run(&mut self) -> StepResult {
+    fn run_on(&mut self) -> StepResult {
         loop {
             // A decision was needed in the middle of an event: stop here;
             // the `Engine` rolls back and asks (see `Engine::advance`).
@@ -1441,16 +1442,13 @@ impl GameState {
                 }
                 Flow::BeginStep => self.begin_step(),
                 Flow::Priority => {
+                    self.action_done();
                     // Spells cast while an effect resolved ("you may cast
                     // it without paying its mana cost") are cast now,
                     // before anything else happens.
                     if let Some((p, card, alt)) =
                         self.exile_casts.as_mut().and_then(|e| e.pending.pop())
                     {
-                        let uncast = |s: &mut Self| {
-                            s.take_own_way(card);
-                            s.put_uncast(card, card);
-                        };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
                         // library looked at (Planetarium of Wan Shi Tong), or
@@ -1488,9 +1486,10 @@ impl GameState {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
                                 }
-                                uncast(self);
+                                self.not_cast(card);
                                 continue;
                             }
+                            self.note_offered_cast(card);
                             // CR 400.11a: a card cast from outside the game
                             // leaves the sideboard.
                             if self.objects[card].zone == Zone::Command {
@@ -1534,7 +1533,7 @@ impl GameState {
                                 self.cast_beside(spell, crate::card::GraveRider::a_discard());
                             }
                         } else {
-                            uncast(self);
+                            self.not_cast(card);
                         }
                         // The effect's rider went with the cast
                         // (`begin_way` kept it for the payment).
@@ -1547,6 +1546,13 @@ impl GameState {
                     }
                     if let Some(e) = self.exile_casts.as_mut() {
                         e.if_uncast.clear();
+                    }
+                    if let Some(e) = self.exile_casts.as_mut()
+                        && !e.then_bottom.is_empty()
+                    {
+                        let rest = std::mem::take(&mut e.then_bottom);
+                        self.exiled_to_bottom(rest);
+                        continue;
                     }
                     if let Some(e) = self.exile_casts.as_mut()
                         && !e.then_graveyard.is_empty()
@@ -3345,6 +3351,7 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
     fn apply_choice(&mut self, player: PlayerId, choice: Choice) {
+        self.note_action(&choice);
         // A land played, a spell cast or an ability activated was offered:
         // no "can't" rule forbids it.
         debug_assert!(
@@ -5773,9 +5780,7 @@ impl GameState {
 
     /// CR 722.3c: the copy of a prepared permanent's prepare spell is
     /// made in exile and cast from there; the permanent stops being
-    /// prepared as it is cast (CR 601.2i). The copy remembers the
-    /// permanent in `attached_to` (unused on the stack) in case the cast
-    /// is rewound.
+    /// prepared as it is cast (CR 601.2i).
     fn cast_prepared(&mut self, player: PlayerId, perm: ObjId) {
         let Some(face) = self.prepare_spell(perm) else {
             return;
@@ -5788,133 +5793,58 @@ impl GameState {
             player,
             cast_way::CastWay::new(copy, crate::state::AltCast::None),
         );
+        // What makes it a "prepared spell" (Codie, Ravenous Codex).
         self.objects[spell].attached_to = Some(perm);
     }
 
-    /// CR 726: a spell or ability that turns out to have no legal target
-    /// as it is put on the stack is rewound; nothing has been paid yet.
+    /// A spell or ability that turns out, once begun, to have no legal
+    /// target or payment is reversed (CR 733.1); a triggered ability is
+    /// removed from the stack (CR 603.3d).
     fn undo_cast(&mut self, spell: ObjId, is_ability: bool) {
-        if !is_ability {
-            self.top_hidden = None;
-        }
-        let o = &self.objects[spell];
-        let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
-        // Counted for the legality check: a spell or an activated ability,
-        // not a triggered ability removed for want of a target.
-        if o.ability.as_ref().is_none_or(|a| {
-            matches!(
-                self.pool.ability(a.ability),
-                crate::card::AbilityDef::Activated(_)
-            )
-        }) {
-            self.undone_actions += 1;
-        }
-        if is_ability {
-            // A Saga whose last chapter ability is removed for want of
-            // a target is sacrificed (CR 714.4): the state-based check
-            // must look again.
-            self.sba_touch();
-            self.emit(Event::TriggerRemoved {
-                source: source.unwrap_or(spell),
-                def,
-            });
-            self.remove_from_game(spell);
-        } else if o.cast.copy() {
-            // A copy cast from exile (CR 722.3c, 702.99a) goes back to
-            // being an uncast copy: none remains; a prepared permanent is
-            // prepared again.
-            if let Some(perm) = self.objects[spell].attached_to
-                && self
-                    .objects
-                    .get(perm)
-                    .is_some_and(|p| p.zone == Zone::Battlefield)
-            {
-                self.objects[perm].marks |= crate::state::OBJ_PREPARED;
-            }
-            self.x_values.retain(|(id, _)| *id != spell);
-            self.remove_from_game(spell);
-        } else {
-            // Back to where it was cast from (CR 733.1); from outside the
-            // game, to the hand (KNOWN-ISSUES).
-            let back = match o.cast.cast_from() {
-                _ if o.cast.flashback() => Zone::Graveyard,
-                Some(z @ (Zone::Graveyard | Zone::Library)) => z,
-                Some(Zone::Exile)
-                    if self
-                        .cast_origin
-                        .is_none_or(|(s, _, z)| s != spell || z == Zone::Exile) =>
-                {
-                    Zone::Exile
-                }
-                _ => Zone::Hand,
-            };
-            self.x_values.retain(|(id, _)| *id != spell);
-            self.divisions.retain(|(id, _)| *id != spell);
-            self.bargains.retain(|(id, _)| *id != spell);
-            self.casualties.retain(|(id, _)| *id != spell);
-            self.harmonized.retain(|(id, ..)| *id != spell);
-            self.offered.retain(|id| *id != spell);
-            self.conspire_taps.retain(|(id, _)| *id != spell);
-            self.hand_exile_picks.retain(|(id, _)| *id != spell);
-            self.phyrexian_life.retain(|(id, _)| *id != spell);
-            self.uncounterable_answers.retain(|(id, _)| *id != spell);
-            self.splices.retain(|s| s.spell != spell);
-            // It was never cast, so nothing exiles it (CR 733.1).
-            self.grave_cast_spells.retain(|(id, _)| *id != spell);
-            self.objects[spell].cast.set_flashback(false);
-            // (Only the top card of a library is cast from it.)
-            let card = self.move_object(spell, back, back == Zone::Library);
-            // What let it be cast from exile lets it be cast again.
-            if back == Zone::Exile
-                && let Some((s, was, _)) = self.cast_origin
-                && s == spell
-            {
-                if let Some(e) = &mut self.exile_casts {
-                    for pe in e.playable.iter_mut().filter(|pe| pe.card == was) {
-                        pe.card = card;
-                    }
-                }
-                for l in self.linked_exiles.iter_mut().filter(|l| l.card == was) {
-                    l.card = card;
-                }
-            }
-            let offered = self
-                .cast_origin
-                .filter(|(s, ..)| *s == spell)
-                .is_some_and(|(_, was, _)| self.put_uncast(was, card));
-            self.give_priority(controller);
-            if !offered {
-                self.undone_cast = Some((card, self.version));
-            }
+        if self.reverse_action(spell) {
             return;
         }
+        debug_assert!(is_ability, "a cast begun without a way to undo it");
+        let o = &self.objects[spell];
+        let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
+        // A Saga whose last chapter ability is removed for want of a target
+        // is sacrificed (CR 714.4): the state-based check must look again.
+        self.sba_touch();
+        self.emit(Event::TriggerRemoved {
+            source: source.unwrap_or(spell),
+            def,
+        });
+        self.remove_from_game(spell);
         self.give_priority(controller);
     }
 
-    /// The card an effect offered as `was`, now `card`, hasn't been cast:
-    /// it goes where the effect puts a card not cast
-    /// (`ExileCasts::if_uncast`). Whether the effect says where.
-    fn put_uncast(&mut self, was: ObjId, card: ObjId) -> bool {
+    /// `card`, which an effect offered, hasn't been cast: it goes where the
+    /// effect puts a card not cast (`ExileCasts::if_uncast`), if it says.
+    fn put_uncast(&mut self, card: ObjId) {
         use crate::state::IfUncast;
         let Some(e) = self.exile_casts.as_mut() else {
-            return false;
+            return;
         };
         // "Then that player puts the rest into their graveyard." (Talent of
         // the Telepath), once nothing is pending.
-        if let Some(c) = e.then_graveyard.iter_mut().find(|c| **c == was) {
-            *c = card;
-            return true;
+        if e.then_graveyard.contains(&card) {
+            return;
         }
-        let Some(i) = e.if_uncast.iter().position(|(c, _)| *c == was) else {
-            return false;
+        let Some(i) = e.if_uncast.iter().position(|(c, _)| *c == card) else {
+            return;
         };
         let to = e.if_uncast.swap_remove(i).1;
+        // With the rest of the exiled cards, in a random order (cascade).
+        if to == IfUncast::LibraryBottom && !e.then_bottom.is_empty() {
+            e.then_bottom.push(card);
+            return;
+        }
         let Some(o) = self
             .objects
             .get_mut(card)
             .filter(|o| matches!(o.zone, Zone::Exile | Zone::Library))
         else {
-            return true;
+            return;
         };
         match to {
             IfUncast::Hand => {
@@ -5940,7 +5870,6 @@ impl GameState {
             }
             IfUncast::Madness => self.decline_madness(card),
         }
-        true
     }
 
     /// CR 702.35a: a card discarded into exile with madness and not cast

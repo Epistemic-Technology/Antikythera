@@ -368,14 +368,11 @@ impl GameState {
                         break;
                     }
                 }
-                let mut rest: Vec<ObjId> = self
+                let rest: Vec<ObjId> = self
                     .exiled_with(ctx.source)
                     .filter(|c| !cast.contains(c))
                     .collect();
-                rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
-                for c in rest {
-                    self.move_object(c, Zone::Library, false);
-                }
+                self.rest_to_bottom(rest);
             }
             P::CastOneMilled => {
                 // Every player's (`ctx.milled` holds the last mill's).
