@@ -4493,7 +4493,11 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z && !(*or_hand && *z == Zone::Hand)) || (*not_battlefield && *z == Zone::Battlefield) {
+                // The other cards of a melded or merged permanent, held out
+                // of every zone while it was there, are put there from the
+                // battlefield (CR 712.21, 730.3).
+                let z = if *z == Zone::PhasedOut { Zone::Battlefield } else { *z };
+                if from.is_some_and(|f| f != z && !(*or_hand && z == Zone::Hand)) || (*not_battlefield && z == Zone::Battlefield) {
                     return None;
                 }
                 // CR 603.6c: "from anywhere" is no leaves-the-battlefield

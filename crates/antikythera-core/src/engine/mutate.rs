@@ -365,7 +365,45 @@ impl GameState {
             .unwrap_or_default()
     }
 
+    /// Each object in `ts` that was the top of a permanent of several cards,
+    /// with the others (`merged_siblings`).
+    pub(super) fn merged_parts(
+        &self,
+        targets: &[Target],
+        ts: impl Iterator<Item = Target>,
+    ) -> Vec<(ObjId, SmallVec<[ObjId; 3]>)> {
+        if self.merged_left.is_empty() {
+            return Vec::new();
+        }
+        ts.filter_map(|t| match t {
+            Target::Object(id) => Some((id, self.merged_siblings(targets, id))),
+            Target::Player(_) => None,
+        })
+        .filter(|(_, siblings)| !siblings.is_empty())
+        .collect()
+    }
+
+    /// `top` and its `siblings` (`merged_siblings`), found where the
+    /// permanent they were had gone, have been exiled from there: an effect
+    /// that finds the one it was then finds the others in exile too (CR
+    /// 712.21c). The object `top` became, if it is in exile.
+    #[cold]
+    pub(super) fn exiled_merged_cards(&mut self, top: ObjId, siblings: &[ObjId]) -> Option<ObjId> {
+        let there = |id: &ObjId| {
+            self.current_object(*id)
+                .filter(|new| self.is_in(*new, Zone::Exile))
+        };
+        let new = there(&top)?;
+        let others: SmallVec<[ObjId; 3]> = siblings.iter().filter_map(there).collect();
+        if !others.is_empty() {
+            self.merged_left.retain(|(t, _)| *t != top && *t != new);
+            self.merged_left.push((new, others));
+        }
+        Some(new)
+    }
+
     /// `ts` with the siblings of each object in it (`merged_siblings`).
+    /// One that `ts` names itself ("exile all graveyards") isn't repeated.
     pub(super) fn with_merged_siblings(
         &self,
         targets: &[Target],
@@ -375,13 +413,14 @@ impl GameState {
             return ts;
         }
         let mut out: SmallVec<[Target; 2]> = SmallVec::new();
-        for t in ts {
+        for &t in &ts {
             out.push(t);
             if let Target::Object(id) = t {
                 out.extend(
                     self.merged_siblings(targets, id)
                         .into_iter()
-                        .map(Target::Object),
+                        .map(Target::Object)
+                        .filter(|s| !ts.contains(s)),
                 );
             }
         }
