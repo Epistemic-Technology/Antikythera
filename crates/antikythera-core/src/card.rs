@@ -19921,6 +19921,10 @@ pub struct CardPool {
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
+    /// Whether an ability is a static "has all activated abilities of ..."
+    /// (`Modification::AddActivatedOf`): without one, no permanent has an
+    /// ability by another's.
+    pub lends_activated: bool,
     /// Which per-object histories the game keeps for the cards in the
     /// pool (`CardPool::HISTORY_COUNTERS`, `HISTORY_DAMAGE`).
     history: u16,
@@ -20242,6 +20246,7 @@ impl CardPool {
             owner: Vec::new(),
             keeps_batch: Vec::new(),
             granter_abilities: false,
+            lends_activated: false,
             history: 0,
             equip_discounts: false,
             activation_target_costs: false,
@@ -20744,6 +20749,12 @@ impl CardPool {
         self.static_layers.push(facts.static_layers);
         self.enters.push(facts.enters);
         self.granter_abilities |= facts.names_granter;
+        self.lends_activated |= matches!(&a, AbilityDef::Static(s) if s.parts.iter().any(|m| {
+            matches!(
+                m,
+                Modification::AddActivatedOf(_) | Modification::AddActivatedKindOf(..)
+            )
+        }));
         self.names_granter.push(facts.names_granter);
         self.keeps_batch.push(facts.keeps_batch);
         self.links_exile.push(false);

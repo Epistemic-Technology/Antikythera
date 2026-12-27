@@ -218,17 +218,16 @@ impl GameState {
                     self.deal_damage(ctx.source, t, 3, false);
                 }
             }
-            // The creature with the ability is the one it was unattached
-            // from, as it is or as it last existed (CR 113.7a).
+            // As it was when the cost was paid (CR 602.2b).
             P::TakesUnlessNinja => {
                 let (Some(gear), Some(Target::Object(hit))) = (it, ctx.targets.first().copied())
                 else {
                     return;
                 };
-                let ninja = self.pool.subtype_lookup("Ninja").is_some_and(|n| {
-                    self.characteristics_or_lki(ctx.source)
-                        .is_some_and(|c| c.has_subtype(n))
-                });
+                let ninja = self
+                    .this_way
+                    .as_ref()
+                    .is_some_and(|l| l.unattached_from_ninja);
                 let taker = self
                     .objects
                     .get(hit)

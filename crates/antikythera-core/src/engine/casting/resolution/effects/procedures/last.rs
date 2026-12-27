@@ -77,6 +77,19 @@ impl GameState {
             P::GainsActivatedOf => {
                 if let (Some(id), Some(of)) = (self.source_permanent(ctx), it) {
                     let gained = self.activated_abilities_of(of);
+                    // "Unattach Leonin Bola": the Bola it has it from (CR
+                    // 201.5a).
+                    for a in &gained {
+                        if self.pool.ability_names_granter(*a) {
+                            for granter in self.granters_of(of, *a, None) {
+                                self.lent_granters.push(crate::state::LentGranter {
+                                    by: id,
+                                    ability: *a,
+                                    granter,
+                                });
+                            }
+                        }
+                    }
                     let parts: SmallVec<[Modification; 2]> =
                         gained.into_iter().map(Modification::AddAbility).collect();
                     if !parts.is_empty() {

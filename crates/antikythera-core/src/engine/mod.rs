@@ -871,6 +871,7 @@ impl GameState {
             stack_revealed: Vec::new(),
             pending_granters: Vec::new(),
             granters: Vec::new(),
+            lent_granters: Vec::new(),
             ninjutsu: Vec::new(),
             harmonized: Vec::new(),
             offered: Vec::new(),
@@ -6979,6 +6980,7 @@ impl GameState {
             self.walkers_activated.clear();
             self.activated_once.clear();
             self.borrowed_uses.retain(|u| u.ever);
+            self.lent_granters.clear();
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
             self.done_this_turn.clear();

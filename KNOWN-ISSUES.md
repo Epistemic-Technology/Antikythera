@@ -654,11 +654,6 @@ touch the most played cards come first.
     Slith's "when you do" triggers once under it, where its ruling says once
     for each counter (Red Hulk has the same form).
   - Ochre Jelly's token doesn't split when it dies (ruling: five, two, one).
-  - Abilities that name their granter (Leonin Bola, Hankyu), taken from an
-    equipped creature by Quicksilver Elemental or Scheming Fence, are never
-    offered.
-  - Shuriken's "unless it was unattached from a Ninja" is judged as the
-    ability resolves, not as the cost was paid.
   - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps
     the X it triggered with when the doubling resolves first.
 

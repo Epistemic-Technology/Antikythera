@@ -8077,6 +8077,11 @@ impl GameState {
                         if granter_cost && ab.cost.chosen == crate::card::ChosenCost::Tap {
                             g.retain(|g| !self.objects[*g].tapped);
                         }
+                        // One gained from another creature may have been
+                        // unattached since.
+                        if granter_cost && ab.cost.chosen == crate::card::ChosenCost::Unattach {
+                            g.retain(|g| self.objects[*g].attached_to.is_some());
+                        }
                         if g.is_empty() {
                             continue;
                         }
@@ -8219,10 +8224,13 @@ impl GameState {
         }
     }
 
-    /// The Auras and Equipment attached to `obj` that grant it ability `a`
+    /// The Auras and Equipment that grant `obj` ability `a`
     /// (`Recipient::Granter`), those controlled by `controller` if given:
-    /// each grant is its own ability (CR 113.2c). Only for abilities that
-    /// name their granter, so the battlefield scan is rare.
+    /// each grant is its own ability (CR 113.2c). They are attached to
+    /// `obj`, or to what it has the ability from ("has all activated
+    /// abilities of ...": the name still means the granter, CR 201.5a).
+    /// Only for abilities that name their granter, so the battlefield scan
+    /// is rare.
     #[cold]
     #[inline(never)]
     pub(super) fn granters_of(
@@ -8231,21 +8239,47 @@ impl GameState {
         a: crate::card::AbilityId,
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 2]> {
-        self.battlefield
-            .iter()
-            .copied()
-            .filter(|g| {
-                let o = &self.objects[*g];
-                o.attached_to == Some(obj)
-                    && controller.is_none_or(|p| o.controller == p)
-                    && self.characteristics(*g).is_some_and(|c| {
+        let mut out = SmallVec::new();
+        // The objects looked at: those lending the ability join as found.
+        let mut hosts: SmallVec<[ObjId; 4]> = smallvec::smallvec![obj];
+        let mut next = 0;
+        while let Some(&host) = hosts.get(next) {
+            next += 1;
+            for gear in self.battlefield.iter().copied() {
+                if self.objects[gear].attached_to == Some(host)
+                    && self.characteristics(gear).is_some_and(|c| {
                         c.abilities.iter().any(|s| {
                             matches!(self.pool.ability(*s), AbilityDef::Static(st)
                                 if st.parts.contains(&Modification::AddAbility(a)))
                         })
                     })
-            })
-            .collect()
+                    && !out.contains(&gear)
+                {
+                    out.push(gear);
+                }
+            }
+            // Gained until end of turn (Quicksilver Elemental).
+            for lent in &self.lent_granters {
+                if lent.by == host
+                    && lent.ability == a
+                    && !out.contains(&lent.granter)
+                    && self.is_in(lent.granter, Zone::Battlefield)
+                {
+                    out.push(lent.granter);
+                }
+            }
+            if self.pool.lends_activated {
+                for lender in self.lenders_of(host, a) {
+                    if !hosts.contains(&lender) {
+                        hosts.push(lender);
+                    }
+                }
+            }
+        }
+        if let Some(player) = controller {
+            out.retain(|g| self.objects[*g].controller == player);
+        }
+        out
     }
 
     /// Whether permanent `id` has an activated mana ability: printed
@@ -8286,6 +8320,24 @@ impl GameState {
                 .collect(),
             _ => SmallVec::new(),
         }
+    }
+
+    /// The Equipment granting the ability `obj` is about to be unattached
+    /// for its cost: whether from a Ninja (`GrantedBy::from_ninja`).
+    #[cold]
+    #[inline(never)]
+    fn note_unattached_from(&mut self, obj: ObjId) {
+        let Some(i) = self.granters.iter().position(|g| g.ability == obj) else {
+            return;
+        };
+        let host = self
+            .objects
+            .get(self.granters[i].granter)
+            .and_then(|g| g.attached_to);
+        self.granters[i].from_ninja = self.pool.subtype_lookup("Ninja").is_some_and(|n| {
+            host.and_then(|h| self.characteristics(h))
+                .is_some_and(|c| c.has_subtype(n))
+        });
     }
 
     /// CR 602.2a: announce an activated ability; it goes on the stack and
@@ -8405,7 +8457,11 @@ impl GameState {
         if let Some(g) = sacrifice
             && self.pool.ability_names_granter(ability)
         {
-            self.granters.push((obj, g));
+            self.granters.push(crate::state::GrantedBy {
+                ability: obj,
+                granter: g,
+                from_ninja: false,
+            });
         }
         // CR 602.2b, 601.2b: X in the activation cost is announced before
         // targets are chosen: a mana ability's too (Wizard's Rockets, a
@@ -9925,6 +9981,13 @@ impl GameState {
         } else {
             0
         };
+        // "unless it was unattached from a Ninja" (Shuriken): judged as the
+        // cost is paid (CR 602.2b), of the creature that wore it.
+        if ab.cost.sacrifice == Some(SacCost::Granter)
+            && ab.cost.chosen == crate::card::ChosenCost::Unattach
+        {
+            self.note_unattached_from(obj);
+        }
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -10260,9 +10323,11 @@ impl GameState {
             log.paid = log.moved.len();
         }
         if !self.granters.is_empty()
-            && let Some(i) = self.granters.iter().position(|(o, _)| *o == obj)
+            && let Some(i) = self.granters.iter().position(|g| g.ability == obj)
         {
-            log.granter = Some(self.granters.swap_remove(i).1);
+            let by = self.granters.swap_remove(i);
+            log.granter = Some(by.granter);
+            log.unattached_from_ninja = by.from_ninja;
         }
         // An activation that recorded its mana (`ActivationSpent`).
         if !self.spent_mana.is_empty()
@@ -12710,6 +12775,13 @@ impl GameState {
         {
             let d = d.clone();
             self.divisions.push((copy, d));
+        }
+        // The granter it names (`Recipient::Granter`).
+        if let Some(&by) = self.granters.iter().find(|g| g.ability == of) {
+            self.granters.push(crate::state::GrantedBy {
+                ability: copy,
+                ..by
+            });
         }
         if !self.paid_costs.is_empty()
             && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)

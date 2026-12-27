@@ -3013,7 +3013,11 @@ impl GameState {
     /// (`Modification::AddActivatedOf`).
     #[cold]
     #[inline(never)]
-    fn lenders_of(&self, id: ObjId, ability: AbilityId) -> SmallVec<[ObjId; 2]> {
+    pub(in crate::engine) fn lenders_of(
+        &self,
+        id: ObjId,
+        ability: AbilityId,
+    ) -> SmallVec<[ObjId; 2]> {
         use crate::card::{CountExpr, Modification};
         let mut out = SmallVec::new();
         for source in self.battlefield.iter().copied() {
