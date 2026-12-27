@@ -1593,7 +1593,11 @@ impl CardPool {
             ))
             // "As long as enchanted creature is attacking alone" (Security
             // Bypass).
-            || matches!(&sa.condition, Some(StaticCondition::AttachedIs(f)) if f.status.attacking_alone))
+            || matches!(&sa.condition, Some(StaticCondition::AttachedIs(f)) if f.status.attacking_alone)
+            // "As long as two or more creatures are blocking it" (Rampaging
+            // Cyclops).
+            || matches!(&sa.condition, Some(StaticCondition::OnBattlefield { filter, .. })
+                if filter.combat_with.is_some()))
         });
         let hand_reader = |a: &AbilityDef| {
             matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(

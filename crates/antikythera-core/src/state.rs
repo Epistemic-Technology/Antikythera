@@ -11880,6 +11880,7 @@ impl GameState {
                     self.characteristics(**id).is_some_and(|c| {
                         filter.matches(**id, o.controller, &c, Some(source), Some(whose))
                     }) && self.status_ok(filter, **id)
+                        && self.combat_with_ok(filter.combat_with, Some(source), **id)
                         // "if you control three or more permanents you
                         // don't own" (Agent of Treachery).
                         && (!filter.status.not_own || o.owner != whose)
