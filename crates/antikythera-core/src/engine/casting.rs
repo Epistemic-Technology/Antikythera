@@ -8369,15 +8369,7 @@ impl GameState {
         // storage land's X counters: CR 107.3, 605.3b).
         let has_x = matches!(
             self.pool.ability(ability),
-            AbilityDef::Activated(a) if ((a.cost.mana.has_x()
-                || a.cost.remove_x
-                || a.cost.sacrifice_any > 0
-                || a.cost.loyalty_x
-                || a.cost.energy_x
-                || a.cost.discard_x
-                || a.cost.behold.as_ref().is_some_and(|b| b.x)
-                || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
-                && !a.is_mana_ability())
+            AbilityDef::Activated(a) if (a.cost.asks_x() && !a.is_mana_ability())
                 || ((a.cost.mana.has_x() || a.cost.remove_x || a.cost.sacrifice_any > 0)
                     && a.is_mana_ability())
         );

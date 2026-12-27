@@ -657,6 +657,20 @@ pub fn beam_me_up_cost() -> Cost {
 }
 
 impl Cost {
+    /// Whether a number is chosen for it as the ability is activated (CR
+    /// 601.2b, 602.2b): X, or how many to sacrifice.
+    #[must_use]
+    pub fn asks_x(&self) -> bool {
+        self.mana.has_x()
+            || self.remove_x
+            || self.sacrifice_any > 0
+            || self.loyalty_x
+            || self.energy_x
+            || self.discard_x
+            || self.behold.as_ref().is_some_and(|b| b.x)
+            || self.exile_cards.as_ref().is_some_and(|g| g.x)
+    }
+
     /// Whether it takes a card of a stated quality from the payer's hand,
     /// a hidden zone (CR 118.8c): "reveal a creature card from your hand",
     /// "discard a land card".

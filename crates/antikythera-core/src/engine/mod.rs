@@ -5799,8 +5799,15 @@ impl GameState {
         if self.reverse_action(spell) {
             return;
         }
-        debug_assert!(is_ability, "a cast begun without a way to undo it");
         let o = &self.objects[spell];
+        debug_assert!(
+            is_ability
+                && !o.ability.is_some_and(|a| matches!(
+                    self.pool.ability(a.ability),
+                    crate::card::AbilityDef::Activated(_)
+                )),
+            "an action begun without a way to undo it"
+        );
         let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
         // A Saga whose last chapter ability is removed for want of a target
         // is sacrificed (CR 714.4): the state-based check must look again.
