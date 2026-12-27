@@ -1,0 +1,57 @@
+# CR 113.7a, 608.2h: the colors chosen for a permanent that has left, as it last existed.
+
+scenario "Tablet of the Guilds: destroyed in response, its colors are remembered" {
+  # CR 113.7a, 608.2h.
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Tablet of the Guilds", "Savannah Lions"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of the Guilds"
+  turn 1 A: choose white
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Savannah Lions"
+  turn 1 B: cast "Naturalize" targeting "Tablet of the Guilds" in response to "Savannah Lions"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Tablet of the Guilds"
+  assert life A 21
+}
+
+# "-2/-0 as long as two or more creatures are blocking it": only creatures blocking it count.
+
+scenario "Rampaging Cyclops: with one of two blockers gone it has its full power" {
+  # Ruling: "effect immediately stops reducing its power"
+  battlefield A: "Rampaging Cyclops", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Cyclops"
+  turn 1 B: block "Rampaging Cyclops" with "Grizzly Bears"
+  turn 1 B: block "Rampaging Cyclops" with "Hill Giant"
+  turn 1 declare_blockers A: check power "Rampaging Cyclops" 2
+  turn 1 declare_blockers A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check power "Rampaging Cyclops" 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Rampaging Cyclops" 3
+}
+
+scenario "Rampaging Cyclops: attacking beside creatures blocked by others, it isn't reduced" {
+  battlefield A: "Rampaging Cyclops", "Grizzly Bears"
+  battlefield B: "Wall of Stone", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Cyclops", "Grizzly Bears"
+  turn 1 B: block "Rampaging Cyclops" with "Wall of Stone"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 4
+}
+
+scenario "Rampaging Cyclops: out of combat beside another creature it is a 4/4" {
+  battlefield A: "Rampaging Cyclops", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Rampaging Cyclops" 4 4
+}

@@ -1831,6 +1831,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .counter
                             .is_none_or(|q| state.objects[**id].counters_match(q))
                         && is_token_ok(state, filter, **id)
+                        // "As long as two or more creatures are blocking it"
+                        // (Rampaging Cyclops).
+                        && state.combat_with_ok(filter.combat_with, Some(source), **id)
                         && condition_attach_ok(work, chars, filter, **id, you)
                 })
                 .count()

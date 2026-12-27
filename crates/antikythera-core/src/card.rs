@@ -7585,7 +7585,9 @@ pub enum Recipient {
     /// that targets only a single artifact or creature you control, create
     /// a token that's a copy of that artifact or creature" (Vesuvan
     /// Duplimancy). Its original target even if the spell's target changes
-    /// or the spell leaves the stack.
+    /// or the spell leaves the stack. After "Whenever equipped creature
+    /// blocks or becomes blocked by a creature", the equipped creature of
+    /// that pair (Dead-Iron Sledge's "both creatures").
     TriggerSpellTarget,
     /// What the source (an Aura or Equipment) is attached to ("enchanted
     /// creature", "equipped creature").

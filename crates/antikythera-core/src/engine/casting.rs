@@ -2655,7 +2655,8 @@ impl GameState {
                     .map_or(0, |c| c.colors.iter().count())
             }),
             CountExpr::ThatSpellChosenColors => {
-                let chosen = match self.objects.get(ctx.source).map(|o| o.chosen) {
+                // As the source last existed, once it has left (CR 608.2h).
+                let chosen = match self.object_or_lki(ctx.source).map(|o| o.chosen) {
                     Some(Chosen::Colors(s)) => s,
                     Some(Chosen::Color(c)) => crate::mana::ColorSet::of([c]),
                     _ => crate::mana::ColorSet::default(),

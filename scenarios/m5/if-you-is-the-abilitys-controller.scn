@@ -1,0 +1,55 @@
+# CR 603.4, 109.5, 113.8: an intervening "if" is checked again as the ability resolves, and "you" in it is the ability's
+# controller, whoever controls the source by then.
+
+scenario "Archfiend's Vessel: taken in response, its first controller still gets the Demon" {
+  battlefield A: "Swamp"
+  battlefield B: 4 "Island"
+  graveyard A: "Archfiend's Vessel"
+  hand A: "Reanimate"
+  hand B: "Dominate"
+  turn 1 A: cast "Reanimate" targeting "Archfiend's Vessel"
+  turn 1 B: cast "Dominate" x 1 targeting "Archfiend's Vessel" in response to trigger "Archfiend's Vessel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Archfiend's Vessel"
+  assert battlefield A contains 1 "Demon"
+  assert battlefield B lacks "Demon"
+}
+
+scenario "Scholar of Stars: taken in response, the first controller's artifact still counts" {
+  battlefield A: 4 "Island", "Ornithopter"
+  battlefield B: 7 "Island"
+  hand A: "Scholar of Stars"
+  hand B: "Dominate"
+  turn 1 A: cast "Scholar of Stars"
+  turn 1 B: cast "Dominate" x 4 targeting "Scholar of Stars" in response to trigger "Scholar of Stars"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Scholar of Stars"
+  assert hand A count 1
+}
+
+scenario "Scholar of Stars: A's artifact gone, B's doesn't make the condition true" {
+  battlefield A: 4 "Island", "Ornithopter"
+  battlefield B: 7 "Island", 2 "Mountain", "Memnite"
+  hand A: "Scholar of Stars"
+  hand B: "Dominate", "Shatter"
+  turn 1 A: cast "Scholar of Stars"
+  turn 1 B: cast "Shatter" targeting "Ornithopter" in response to trigger "Scholar of Stars"
+  turn 1 B: cast "Dominate" x 4 targeting "Scholar of Stars" in response to trigger "Scholar of Stars"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Scholar of Stars"
+  assert hand A count 0
+}
+
+# "If you cast it": A did, though B controls the Appraiser as the ability resolves.
+scenario "Geological Appraiser: taken in response, its caster still discovers" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 7 "Island"
+  library A: "Memnite", 5 "Plains"
+  hand A: "Geological Appraiser"
+  hand B: "Dominate"
+  turn 1 A: cast "Geological Appraiser"
+  turn 1 B: cast "Dominate" x 4 targeting "Geological Appraiser" in response to trigger "Geological Appraiser"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Geological Appraiser"
+  assert battlefield A contains "Memnite"
+}

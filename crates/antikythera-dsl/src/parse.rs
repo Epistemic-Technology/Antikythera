@@ -14786,6 +14786,7 @@ impl P {
             return true;
         }
         if self.at_words(&["those", "targeted", "creatures"])
+            || self.at_words(&["that", "equipped", "creature"])
             || self.at_words(&["the", "chosen", "creatures"])
             || self.at_words(&["the", "chosen", "creature"])
         {
@@ -32557,6 +32558,9 @@ impl P {
         }
         if self.in_trigger && self.eat_words(&["that", "targeted", "artifact", "or", "creature"]) {
             return Ok(Recipient::TriggerSpellTarget);
+        }
+        if self.in_trigger && self.eat_words(&["that", "equipped", "creature"]) {
+            return Ok(Recipient::TriggerEquipped);
         }
         // "Destroy the rest.": what the last choice didn't choose.
         if self.eat_words(&["the", "rest"]) {
