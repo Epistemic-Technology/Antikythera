@@ -78,10 +78,8 @@ Opus-only wave; its lists, notes and scripts are in
 
 ## Where the last wave left off (2026-12-27)
 
-Main has Modern at 99.7% (71 cards open, all one-offs in
-`docs/coverage-backlog.md`; 28 of them on lists `h7.tsv` and `h8.tsv`
-under `~/.local/state/coverage-wave/wave-2026-12-26/groups/` were not
-tried), Legacy at 91.7%, and every fix list of that wave's audits
+Main has Modern at 99.8% (50 cards open, each with a build note in
+`docs/coverage-backlog.md`), Legacy at 91.8%, and every fix list of that wave's audits
 assigned and landed. New faults need new audits. What that wave taught:
 
 - With two cargo slots, thirty build agents wait hours for a build.
@@ -110,6 +108,11 @@ assigned and landed. New faults need new audits. What that wave taught:
   finds a third to a half already fixed, and costs about 0.2 points of
   the weekly meter. Tell every agent to keep work off hot paths: two
   batches landed 1 to 3% slower each.
+- Judge the 1% speed rule on instruction counts (`perf stat -e
+  instructions:u`, load subtracted), not wall-clock: two builds of the
+  same logic differ by up to 3% in time from code layout alone. A
+  profiling agent won back more than the batches lost; run one after
+  every large fix batch.
 
 ## Running it
 

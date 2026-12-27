@@ -6,8 +6,8 @@ run agents through Python, or let language models play through the Model
 Context Protocol (MCP).
 
 <!-- generated: summary -->
-- **29,763 cards available** in the engine.
-- **144,934 rules-test scenarios** pass, including tests converted from
+- **29,784 cards available** in the engine.
+- **145,013 rules-test scenarios** pass, including tests converted from
   [XMage](https://github.com/magefree/mage).
 <!-- end generated -->
 - **About 3,800 games per second per core** with random agents on simple
@@ -40,12 +40,12 @@ Share of cards legal in each format that are available in the engine:
 |---|---:|---:|
 | Standard | 5,460 of 5,460 | 100% |
 | Pauper | 10,854 of 10,987 | 98.8% |
-| Pioneer | 15,337 of 15,378 | 99.7% |
-| Modern | 22,939 of 23,010 | 99.7% |
-| Historic | 15,476 of 16,359 | 94.6% |
-| Timeless | 15,551 of 16,443 | 94.6% |
-| Legacy | 29,732 of 32,425 | 91.7% |
-| Vintage | 29,762 of 32,495 | 91.6% |
+| Pioneer | 15,350 of 15,378 | 99.8% |
+| Modern | 22,960 of 23,010 | 99.8% |
+| Historic | 15,489 of 16,359 | 94.7% |
+| Timeless | 15,564 of 16,443 | 94.7% |
+| Legacy | 29,753 of 32,425 | 91.8% |
+| Vintage | 29,783 of 32,495 | 91.7% |
 <!-- end generated -->
 
 Alchemy's digital-only mechanics, Un-sets, and Conspiracy's draft
@@ -60,8 +60,8 @@ been there to test another card.
 <!-- generated: evidence -->
 | Best evidence in a passing scenario | Cards | |
 |---|---:|---:|
-| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 24,911 | 87.7% |
-| On the battlefield only | 3,395 | 12.0% |
+| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 24,926 | 87.7% |
+| On the battlefield only | 3,401 | 12.0% |
 | Named only | 60 | 0.2% |
 | Not in any scenario | 40 | 0.1% |
 <!-- end generated -->
@@ -95,28 +95,28 @@ been there to test another card.
 | Wilds of Eldraine | WOE | 2023-09 | 281 of 281 | 100% |
 | March of the Machine: The Aftermath | MAT | 2023-05 | 47 of 50 | 94.0% |
 | March of the Machine | MOM | 2023-04 | 294 of 296 | 99.3% |
-| Phyrexia: All Will Be One | ONE | 2023-02 | 268 of 271 | 98.9% |
+| Phyrexia: All Will Be One | ONE | 2023-02 | 269 of 271 | 99.3% |
 | The Brothers' War | BRO | 2022-11 | 280 of 280 | 100% |
-| Dominaria United | DMU | 2022-09 | 270 of 271 | 99.6% |
-| Streets of New Capenna | SNC | 2022-04 | 263 of 266 | 98.9% |
-| Kamigawa: Neon Dynasty | NEO | 2022-02 | 285 of 287 | 99.3% |
-| Innistrad: Crimson Vow | VOW | 2021-11 | 271 of 272 | 99.6% |
+| Dominaria United | DMU | 2022-09 | 271 of 271 | 100% |
+| Streets of New Capenna | SNC | 2022-04 | 265 of 266 | 99.6% |
+| Kamigawa: Neon Dynasty | NEO | 2022-02 | 286 of 287 | 99.7% |
+| Innistrad: Crimson Vow | VOW | 2021-11 | 272 of 272 | 100% |
 | Innistrad: Midnight Hunt | MID | 2021-09 | 270 of 272 | 99.3% |
 | Adventures in the Forgotten Realms | AFR | 2021-07 | 264 of 266 | 99.2% |
-| Strixhaven: School of Mages | STX | 2021-04 | 275 of 280 | 98.2% |
-| Kaldheim | KHM | 2021-02 | 301 of 305 | 98.7% |
-| Zendikar Rising | ZNR | 2020-09 | 269 of 270 | 99.6% |
+| Strixhaven: School of Mages | STX | 2021-04 | 277 of 280 | 98.9% |
+| Kaldheim | KHM | 2021-02 | 302 of 305 | 99.0% |
+| Zendikar Rising | ZNR | 2020-09 | 270 of 270 | 100% |
 | Core Set 2021 | M21 | 2020-07 | 285 of 285 | 100% |
 | Ikoria: Lair of Behemoths | IKO | 2020-04 | 262 of 265 | 98.9% |
 | Theros Beyond Death | THB | 2020-01 | 271 of 273 | 99.3% |
 | Throne of Eldraine | ELD | 2019-10 | 285 of 285 | 100% |
 | Core Set 2020 | M20 | 2019-07 | 329 of 329 | 100% |
-| War of the Spark | WAR | 2019-05 | 263 of 265 | 99.2% |
+| War of the Spark | WAR | 2019-05 | 264 of 265 | 99.6% |
 | Ravnica Allegiance | RNA | 2019-01 | 267 of 268 | 99.6% |
 | Guilds of Ravnica | GRN | 2018-10 | 268 of 268 | 100% |
 | Core Set 2019 | M19 | 2018-07 | 298 of 299 | 99.7% |
 | Dominaria | DOM | 2018-04 | 265 of 265 | 100% |
-| Rivals of Ixalan | RIX | 2018-01 | 204 of 205 | 99.5% |
+| Rivals of Ixalan | RIX | 2018-01 | 205 of 205 | 100% |
 | Ixalan | XLN | 2017-09 | 274 of 274 | 100% |
 | Hour of Devastation | HOU | 2017-07 | 199 of 199 | 100% |
 | Amonkhet | AKH | 2017-04 | 271 of 272 | 99.6% |
@@ -130,7 +130,7 @@ been there to test another card.
 | Dragons of Tarkir | DTK | 2015-03 | 254 of 254 | 100% |
 | Fate Reforged | FRF | 2015-01 | 180 of 180 | 100% |
 | Khans of Tarkir | KTK | 2014-09 | 254 of 254 | 100% |
-| Magic 2015 | M15 | 2014-07 | 268 of 269 | 99.6% |
+| Magic 2015 | M15 | 2014-07 | 269 of 269 | 100% |
 | Journey into Nyx | JOU | 2014-05 | 165 of 165 | 100% |
 | Born of the Gods | BNG | 2014-02 | 165 of 165 | 100% |
 | Theros | THS | 2013-09 | 234 of 234 | 100% |
@@ -139,7 +139,7 @@ been there to test another card.
 | Gatecrash | GTC | 2013-02 | 249 of 249 | 100% |
 | Return to Ravnica | RTR | 2012-10 | 254 of 254 | 100% |
 | Magic 2013 | M13 | 2012-07 | 234 of 234 | 100% |
-| Avacyn Restored | AVR | 2012-05 | 233 of 234 | 99.6% |
+| Avacyn Restored | AVR | 2012-05 | 234 of 234 | 100% |
 | Dark Ascension | DKA | 2012-02 | 158 of 158 | 100% |
 | Innistrad | ISD | 2011-09 | 254 of 254 | 100% |
 | Magic 2012 | M12 | 2011-07 | 234 of 234 | 100% |
@@ -159,10 +159,10 @@ been there to test another card.
 | Morningtide | MOR | 2008-02 | 150 of 150 | 100% |
 | Lorwyn | LRW | 2007-10 | 285 of 286 | 99.7% |
 | Tenth Edition | 10E | 2007-07 | 368 of 368 | 100% |
-| Future Sight | FUT | 2007-05 | 177 of 180 | 98.3% |
-| Planar Chaos | PLC | 2007-02 | 164 of 165 | 99.4% |
+| Future Sight | FUT | 2007-05 | 178 of 180 | 98.9% |
+| Planar Chaos | PLC | 2007-02 | 165 of 165 | 100% |
 | Time Spiral | TSP | 2006-10 | 284 of 286 | 99.3% |
-| Time Spiral Timeshifted | TSB | 2006-10 | 119 of 121 | 98.3% |
+| Time Spiral Timeshifted | TSB | 2006-10 | 120 of 121 | 99.2% |
 | Coldsnap | CSP | 2006-07 | 152 of 155 | 98.1% |
 | Dissension | DIS | 2006-05 | 180 of 180 | 100% |
 | Guildpact | GPT | 2006-02 | 165 of 165 | 100% |
@@ -173,7 +173,7 @@ been there to test another card.
 | Champions of Kamigawa | CHK | 2004-10 | 290 of 291 | 99.7% |
 | Fifth Dawn | 5DN | 2004-06 | 165 of 165 | 100% |
 | Darksteel | DST | 2004-02 | 163 of 165 | 98.8% |
-| Mirrodin | MRD | 2003-10 | 286 of 291 | 98.3% |
+| Mirrodin | MRD | 2003-10 | 287 of 291 | 98.6% |
 | Eighth Edition | 8ED | 2003-07 | 342 of 342 | 100% |
 | Scourge | SCG | 2003-05 | 124 of 143 | 86.7% |
 | Legions | LGN | 2003-02 | 135 of 145 | 93.1% |
@@ -189,7 +189,7 @@ been there to test another card.
 | Nemesis | NEM | 2000-02 | 132 of 143 | 92.3% |
 | Mercadian Masques | MMQ | 1999-10 | 300 of 335 | 89.6% |
 | Urza's Destiny | UDS | 1999-06 | 133 of 143 | 93.0% |
-| Classic Sixth Edition | 6ED | 1999-04 | 314 of 335 | 93.7% |
+| Classic Sixth Edition | 6ED | 1999-04 | 315 of 335 | 94.0% |
 | Urza's Legacy | ULG | 1999-02 | 133 of 143 | 93.0% |
 | Urza's Saga | USG | 1998-10 | 293 of 335 | 87.5% |
 | Exodus | EXO | 1998-06 | 117 of 143 | 81.8% |
@@ -198,7 +198,7 @@ been there to test another card.
 | Weatherlight | WTH | 1997-06 | 146 of 167 | 87.4% |
 | Fifth Edition | 5ED | 1997-03 | 386 of 434 | 88.9% |
 | Visions | VIS | 1997-02 | 134 of 167 | 80.2% |
-| Mirage | MIR | 1996-10 | 269 of 335 | 80.3% |
+| Mirage | MIR | 1996-10 | 270 of 335 | 80.6% |
 | Alliances | ALL | 1996-06 | 95 of 144 | 66.0% |
 | Homelands | HML | 1995-10 | 101 of 115 | 87.8% |
 | Ice Age | ICE | 1995-06 | 293 of 373 | 78.6% |
