@@ -1797,11 +1797,13 @@ impl GameState {
             && !choice_lost
             && let Some(
                 kind @ (crate::card::ChoiceKind::OtherCreatureYouControl
+                | crate::card::ChoiceKind::CreatureToCopy
                 | crate::card::ChoiceKind::NonlandPermanent),
             ) = self.pool.get(def).enters_choice()
         {
             // Scheming Fence's: anyone's, or none.
             let any = kind == crate::card::ChoiceKind::NonlandPermanent;
+            let copies = kind == crate::card::ChoiceKind::CreatureToCopy;
             let mut options: Vec<crate::decision::Choice> = self
                 .battlefield
                 .iter()
@@ -1812,8 +1814,12 @@ impl GameState {
                         && if any {
                             c.is_some_and(|c| !c.is_land())
                         } else {
-                            self.objects[*o].controller == controller
-                                && c.is_some_and(|c| c.is_creature())
+                            // Only one there already (CR 614.12).
+                            (if copies {
+                                !self.entered_together(*o)
+                            } else {
+                                self.objects[*o].controller == controller
+                            }) && c.is_some_and(|c| c.is_creature())
                         }
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
@@ -1831,6 +1837,11 @@ impl GameState {
                     options.get(k)
                 {
                     self.chosen_links.push((new, *o));
+                    // Its values now, whatever becomes of it.
+                    if copies {
+                        let values = self.copiable(*o);
+                        self.locked_copies.push((new, values));
+                    }
                     // "The chosen creature gets +3/+3" reads the link.
                     self.cbump();
                 }
@@ -3847,6 +3858,53 @@ impl GameState {
                 o.zone == Zone::Battlefield && (!attached || o.attached_to == Some(t.obj))
             })
         })
+    }
+
+    /// "Enchanted creature is a copy of the chosen creature."
+    /// (Metamorphic Alteration): what each such Aura is attached to by now
+    /// has the values locked in as it entered (CR 707.2), until the Aura is
+    /// no longer attached to it (`expire_linked_copies`). Whether any
+    /// changed.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn apply_locked_copies(&mut self) -> bool {
+        let there = |st: &Self, id: ObjId| {
+            st.objects
+                .get(id)
+                .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
+        };
+        let mut locked = std::mem::take(&mut self.locked_copies);
+        locked.retain(|(aura, _)| there(self, *aura));
+        let mut any = false;
+        for (aura, values) in &locked {
+            let Some(host) = self.objects[*aura].attached_to else {
+                continue;
+            };
+            if self.objects[*aura].zone != Zone::Battlefield
+                || !self
+                    .objects
+                    .get(host)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                || self
+                    .temp_copies
+                    .iter()
+                    .any(|t| t.obj == host && t.linked == Some((*aura, true)))
+            {
+                continue;
+            }
+            let before = self.before_copy(host);
+            let def = self.undesignated_def(values.def, Some(host));
+            self.mark_copy(host);
+            self.set_copy_def(host, def, values.except, values.sized);
+            self.mark_back_copy(host);
+            self.objects[host].chosen = crate::state::Chosen::None;
+            self.renew_abilities(host);
+            self.emit(Event::BecameCopy { obj: host, of: def });
+            self.temp_copy(host, before, None, Some((*aura, true)), false);
+            any = true;
+        }
+        self.locked_copies = locked;
+        any
     }
 
     /// End the copy effects `ends` picks; whether any did.

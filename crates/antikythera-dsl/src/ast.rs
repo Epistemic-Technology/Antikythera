@@ -3006,6 +3006,10 @@ pub enum ChoiceKind {
     /// `other creature you control`: "another creature you control", for
     /// `the chosen creature`.
     OtherCreatureYouControl,
+    /// `as this enters choose creature for attached to copy`: "As this Aura
+    /// enters, choose a creature." and "Enchanted creature is a copy of the
+    /// chosen creature." (Metamorphic Alteration).
+    CreatureToCopy,
     /// `may nonland permanent`: "you may choose a nonland permanent", for
     /// `the chosen permanent` (Scheming Fence).
     NonlandPermanent,
@@ -5831,6 +5835,9 @@ pub enum Trigger {
     DiesOrExiled(TriggerObj, bool),
     /// `when this is put into exile from battlefield` (Urza's Sylex).
     ExiledFromBattlefield(TriggerObj),
+    /// `when this is put into exile`: the same, printed without "from the
+    /// battlefield" (Elemental Expressionist).
+    ThisPutIntoExile(TriggerObj),
     /// `at beginning of every upkeep`: "At the beginning of each upkeep"
     /// (each player's, worded without "player's", as werewolves are).
     EveryStep(Step),
@@ -8279,6 +8286,14 @@ pub enum Effect {
     ExileOnLeave {
         what: Recipient,
         granted: bool,
+    },
+    /// `leaving exiles and target 1 gains ability { ... }`: "it gains \"If
+    /// this creature would leave the battlefield, exile it instead of
+    /// putting it anywhere else\" and \"...\"" until end of turn (Elemental
+    /// Expressionist).
+    LeavingExilesAnd {
+        to: Recipient,
+        ability: Box<Ability>,
     },
     /// `detain target creature an opponent controls` (CR 701.35); `detain
     /// spelled target nonland permanent`: "Choose target nonland

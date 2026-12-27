@@ -1328,7 +1328,13 @@ impl GameState {
         ctx: &EffectCtx,
         what: Recipient,
         granted: bool,
+        turn: bool,
     ) {
+        let duration = if turn {
+            crate::state::Duration::UntilEndOfTurn
+        } else {
+            crate::state::Duration::Permanent
+        };
         for t in self.recipients(ctx, what) {
             if let Some(id) = on_battlefield(self, t) {
                 // "It gains ...": an ability, lost with the others.
@@ -1338,7 +1344,7 @@ impl GameState {
                         ctx,
                         id,
                         smallvec::smallvec![crate::card::Modification::AddKeywords(ks)],
-                        crate::state::Duration::Permanent,
+                        duration,
                     );
                     continue;
                 }

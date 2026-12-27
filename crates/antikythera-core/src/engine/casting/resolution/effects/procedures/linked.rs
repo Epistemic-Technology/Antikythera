@@ -2,13 +2,13 @@
 //! and those that leave an effect for the rest of the turn (`TurnRare`).
 
 use crate::card::{
-    AbilityDef, CardType, CopyAmong, ExileFace, Num, PlayerStaticKind, Procedure, Recipient,
-    Subtype,
+    AbilityDef, Affects, CardType, CopyAmong, ExileFace, Num, ObjFilter, PlayerStaticKind,
+    Procedure, Recipient, RedirectTo, Replacement, ReplacementAbility, Replaces, Subtype,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{GameState, ObjKind, Target, Zone};
+use crate::state::{Duration, GameState, ObjKind, ReplacementEffect, Target, Zone};
 
 impl GameState {
     /// The procedures of this module: `it` is the object `who` names.
@@ -23,6 +23,24 @@ impl GameState {
         let me = ctx.controller;
         match what {
             P::AttachItToToken => self.may_attach_to_token(ctx),
+            // Only a rider on mana, which `fire_mana_riders` applies.
+            P::SpellGainsRiot => {}
+            // An Equipment that can't be attached to the token enters all
+            // the same (Ratonhnhaké꞉ton's ruling); `attach` judges that.
+            P::ReturnOntoToken => {
+                let Some(card) = it.filter(|c| self.is_in(*c, Zone::Graveyard)) else {
+                    return;
+                };
+                let token = ctx.created;
+                let new = self.put_onto_battlefield(card, me);
+                if let Some(token) = token
+                    && self.is_in(new, Zone::Battlefield)
+                    && self.is_in(token, Zone::Battlefield)
+                {
+                    self.attach(new, token);
+                }
+            }
+            P::ChosenTakesDamage => self.redirect_to_chosen(ctx),
             P::AdaptsAnew => {
                 if let Some(id) = it {
                     self.rare.get_or_insert_default().readapts.push(id);
@@ -92,6 +110,55 @@ impl GameState {
             P::LearnReturn => self.learn_return(ctx),
             _ => unreachable!("not a procedure of this module"),
         }
+    }
+
+    /// "Choose a creature you control. Until your next turn, all damage that
+    /// would be dealt to creatures you control is dealt to that creature
+    /// instead." (Ascent of the Worthy; CR 614.9): whatever creatures its
+    /// controller has as the damage would be dealt. The chosen one takes it
+    /// under any player's control, while it is on the battlefield.
+    fn redirect_to_chosen(&mut self, ctx: &EffectCtx) {
+        let me = ctx.controller;
+        let mine: Vec<ObjId> = self.creatures_of(me).collect();
+        let Some(chosen) = self.pick_one(me, &mine, false, |_| true) else {
+            return;
+        };
+        let timestamp = self.tick();
+        let def = self.source_def(ctx);
+        self.replacements.push(ReplacementEffect {
+            next_batch: false,
+            used_in: None,
+            source: Some(ctx.source),
+            def,
+            controller: me,
+            timestamp,
+            duration: Duration::UntilYourNextTurn(me),
+            ability: ReplacementAbility {
+                replaces: Replaces::Damage {
+                    from: None,
+                    to: Affects::Objects(ObjFilter {
+                        types: crate::card::TypeSet::of([CardType::Creature]),
+                        controlled_by: Some(me),
+                        ..ObjFilter::default()
+                    }),
+                    combat: None,
+                },
+                replacement: Replacement::Redirect {
+                    to: RedirectTo::ChosenCreatureOrPlaneswalker,
+                    next: None,
+                },
+                then: Vec::new(),
+                condition: None,
+                joined: false,
+                may: false,
+            },
+            target: None,
+            remaining: 0,
+            chosen: None,
+            redirect: Some(Target::Object(chosen)),
+            then_targets: Vec::new(),
+        });
+        self.bump();
     }
 
     /// Ajani's Chosen: both must still be on the battlefield, and the Aura

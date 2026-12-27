@@ -1,0 +1,7 @@
+card "Ascent of the Worthy" {
+  oracle_id d748bad4-dd4c-4553-9fcc-e462260f6ff3
+  cost {1}{W}{B}
+  type Enchantment — Saga
+  triggered chapter 1, 2: procedure chosen creature takes all damage until your next turn
+  triggered chapter 3: return target creature card from your graveyard to battlefield with 1 flying counters; that target 1 is Angel Warrior in addition
+}

@@ -357,6 +357,11 @@ pub struct Cost {
     /// than the source (the engine picks the one with the most of them).
     #[serde(default)]
     pub remove_from_creature: bool,
+    /// "Remove a time counter from a permanent you control or suspended
+    /// card you own" (Rift Elemental): the `remove_counters` come off one
+    /// of those, the payer's choice.
+    #[serde(default)]
+    pub remove_time: bool,
     /// "Remove two +1/+1 counters from among artifacts you control",
     /// "removing six counters from among creatures you control" (CR
     /// 118.3): the `remove_counters` come off any permanents the payer
@@ -691,6 +696,7 @@ impl Cost {
             || self.exile_this
             || self.return_this
             || self.remove_from_creature
+            || self.remove_time
             || self.sac_also.is_some()
             || self.craft.is_some()
             || match &self.sacrifice {
@@ -765,6 +771,7 @@ impl Cost {
             blight_x: false,
             process: 0,
             remove_from_creature: false,
+            remove_time: false,
             remove_among: None,
             sacrifice_any: 0,
             remove_x: false,
@@ -801,6 +808,7 @@ impl Cost {
             // "Remove a +1/+1 counter from a creature you control": which
             // creature is asked as the cost is paid.
             || (self.remove_from_creature && self.remove_among.is_none())
+            || self.remove_time
             // "Remove a counter from this creature": which kind is asked.
             || matches!(self.remove_counters, Some((CounterKind::Any, _)))
             // Craft's materials among permanents (`GameState::craft_picks`).

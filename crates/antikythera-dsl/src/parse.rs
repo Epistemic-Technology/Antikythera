@@ -1847,6 +1847,10 @@ impl P {
         if !of_choice && self.eat_words(&["other", "creature", "you", "control"]) {
             return Ok(ChoiceKind::OtherCreatureYouControl);
         }
+        // `creature for attached to copy` (Metamorphic Alteration).
+        if !of_choice && self.eat_words(&["creature", "for", "attached", "to", "copy"]) {
+            return Ok(ChoiceKind::CreatureToCopy);
+        }
         // `creature you control attach` (Grifter's Blade): an Equipment
         // enters attached to the creature chosen.
         if !of_choice && self.eat_words(&["creature", "you", "control", "attach"]) {
@@ -27497,6 +27501,12 @@ impl P {
             }
             "leaving" => {
                 self.expect_word("exiles")?;
+                if self.eat_word("and") {
+                    let to = self.recipient()?;
+                    self.expect_words(&["gains", "ability"])?;
+                    let ability = Box::new(self.nested_ability()?);
+                    return Ok(Effect::LeavingExilesAnd { to, ability });
+                }
                 let what = self.recipient()?;
                 Ok(Effect::ExileOnLeave {
                     what,
@@ -41026,6 +41036,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 self.pos += 5;
                 Ok(Trigger::ExiledFromBattlefield(obj))
             }
+            // "When this creature is put into exile" (Elemental
+            // Expressionist).
+            "is" if obj == TriggerObj::This && self.at_words(&["put", "into", "exile"]) => {
+                self.pos += 3;
+                Ok(Trigger::ThisPutIntoExile(obj))
+            }
             "is" => {
                 self.expect_words(&["put", "into", "a", "graveyard"])?;
                 if obj == TriggerObj::This && self.eat_words(&["from", "anywhere"]) {
@@ -41804,6 +41820,32 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         cost.remove_counters = Some((CounterKind::Any, 1));
                         cost.remove_among = Some(self.filter()?);
                         cost.remove_from_one = true;
+                        cost.order.push(CostItem::RemoveCounters);
+                    }
+                    // `remove 1 time counter from permanent you control or
+                    // suspended card you own` (Rift Elemental).
+                    "remove"
+                        if matches!(self.peek_at(1), Some(Tok::Num(1)))
+                            && [
+                                "time",
+                                "counter",
+                                "from",
+                                "permanent",
+                                "you",
+                                "control",
+                                "or",
+                                "suspended",
+                                "card",
+                                "you",
+                                "own",
+                            ]
+                            .iter()
+                            .enumerate()
+                            .all(|(i, w)| self.word_at(i + 2).as_deref() == Some(*w)) =>
+                    {
+                        self.pos += 13;
+                        cost.remove_counters = Some((CounterKind::Time, 1));
+                        cost.remove_time = true;
                         cost.order.push(CostItem::RemoveCounters);
                     }
                     // `remove 1 +1/+1 counter from creature you control`.
@@ -44403,6 +44445,7 @@ fn no_trigger_player(t: &Trigger) -> bool {
                 | Trigger::Dies(TriggerObj::This)
                 | Trigger::DiesOrExiled(TriggerObj::This, _)
                 | Trigger::ExiledFromBattlefield(TriggerObj::This)
+                | Trigger::ThisPutIntoExile(TriggerObj::This)
                 | Trigger::Leaves(TriggerObj::This)
                 | Trigger::TurnedFaceUp(TriggerObj::This)
                 | Trigger::CastThis { .. }

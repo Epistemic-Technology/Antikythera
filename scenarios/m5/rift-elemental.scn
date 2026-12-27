@@ -1,0 +1,34 @@
+# Rift Elemental: the counter is a cost (CR 118.3), from a permanent its
+# controller controls or a suspended card they own (CR 702.62b).
+
+scenario "Rift Elemental: a time counter from a permanent you control" {
+  battlefield A: "Rift Elemental", 2 "Mountain", "Grizzly Bears" with 2 time
+  turn 1 A: activate "Rift Elemental"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" time 1
+  assert pt "Rift Elemental" 3 1
+}
+
+scenario "Rift Elemental: the last counter from a suspended card casts it first" {
+  # Ruling: the suspend ability goes on the stack on top of this one.
+  battlefield A: "Rift Elemental", 5 "Mountain", "Grizzly Bears" with 1 time
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: activate "Rift Elemental"
+  turn 1 A: choose "Rift Bolt"
+  turn 1 A: cast "Rift Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Rift Bolt"
+  assert counters "Grizzly Bears" time 1
+}
+
+scenario "Rift Elemental: not without a time counter of yours" {
+  battlefield A: "Rift Elemental", 2 "Mountain", "Hill Giant" with 1 +1/+1
+  battlefield B: "Grizzly Bears" with 2 time
+  exile A: "Rift Bolt"
+  illegal turn 1 A: activate "Rift Elemental"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" time 2
+  assert pt "Rift Elemental" 1 1
+}

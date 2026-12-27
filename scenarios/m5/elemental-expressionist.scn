@@ -1,0 +1,73 @@
+# Elemental Expressionist, from its text and rulings.
+
+scenario "Elemental Expressionist: the creature dying is exiled and makes an Elemental" {
+  battlefield A: "Elemental Expressionist", "Grizzly Bears", "Mountain", 3 "Swamp"
+  hand A: "Shock", "Murder"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Elemental Expressionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: trigger "Elemental Expressionist" targeting "Elemental Expressionist"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert battlefield A contains 1 "Elemental"
+  assert pt "Elemental" 4 4
+  assert is "Elemental" blue
+  assert is "Elemental" red
+}
+
+# Ruling: each instance of the second ability triggers separately.
+scenario "Elemental Expressionist: twice on one creature makes two Elementals" {
+  battlefield A: "Elemental Expressionist", "Grizzly Bears", "Mountain", 3 "Swamp"
+  hand A: "Shock", "Murder"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Elemental Expressionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: trigger "Elemental Expressionist" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Elemental"
+}
+
+# "would leave the battlefield": to the hand too.
+scenario "Elemental Expressionist: a bounced creature is exiled instead" {
+  battlefield A: "Elemental Expressionist", "Grizzly Bears", "Island"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: trigger "Elemental Expressionist" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 0
+  assert battlefield A contains 1 "Elemental"
+}
+
+# Ruling: "It will trigger if the creature is put into exile for any reason",
+# and a token is exiled before it ceases to exist.
+scenario "Elemental Expressionist: a token, exiled by an opponent" {
+  battlefield A: "Elemental Expressionist", 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Dragon Fodder"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Dragon Fodder"
+  turn 1 A: trigger "Elemental Expressionist" targeting "Elemental Expressionist"
+  turn 1 B: wait
+  turn 1 B: wait
+  turn 1 B: cast "Swords to Plowshares" targeting "Elemental Expressionist"
+  run_to turn 1 end
+  assert exile A contains "Elemental Expressionist"
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "Elemental Expressionist: both abilities end with the turn" {
+  battlefield A: "Elemental Expressionist", "Grizzly Bears", "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Shock"
+  hand B: "Murder"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Elemental Expressionist" targeting "Grizzly Bears"
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Elemental"
+}

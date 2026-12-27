@@ -1160,6 +1160,7 @@ impl GameState {
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
+            locked_copies: Vec::new(),
             paradigms: Vec::new(),
             epics: Vec::new(),
             epic_made: Vec::new(),

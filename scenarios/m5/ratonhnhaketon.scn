@@ -1,0 +1,54 @@
+# Ratonhnhaké꞉ton, from its text and rulings.
+
+scenario "Ratonhnhaké꞉ton: hexproof and unblockable until it deals damage" {
+  battlefield A: "Ratonhnhaké꞉ton"
+  battlefield B: "Grizzly Bears", "Swamp", 2 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Ratonhnhaké꞉ton"
+  illegal turn 1 B: block "Ratonhnhaké꞉ton" with "Grizzly Bears"
+  illegal turn 1 B: cast "Murder" targeting "Ratonhnhaké꞉ton"
+  turn 2 B: cast "Murder" targeting "Ratonhnhaké꞉ton"
+  run_to turn 2 end
+  assert life B 17
+  assert battlefield A contains 1 "Assassin"
+  assert has "Assassin" menace
+  assert graveyard A contains "Ratonhnhaké꞉ton"
+}
+
+scenario "Ratonhnhaké꞉ton: the Equipment returns attached to the token" {
+  battlefield A: "Ratonhnhaké꞉ton", "Grizzly Bears"
+  graveyard A: "Bonesplitter"
+  turn 1 A: attack "Ratonhnhaké꞉ton"
+  turn 1 A: trigger "Ratonhnhaké꞉ton" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Assassin"
+  assert pt "Assassin" 3 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Ruling: an Equipment that can't legally be attached to the token enters
+# unattached. Konda's Banner: "can be attached only to a legendary creature".
+scenario "Ratonhnhaké꞉ton: an Equipment that can't be attached enters by itself" {
+  battlefield A: "Ratonhnhaké꞉ton"
+  graveyard A: "Konda's Banner"
+  turn 1 A: attack "Ratonhnhaké꞉ton"
+  turn 1 A: trigger "Ratonhnhaké꞉ton" targeting "Konda's Banner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Konda's Banner"
+  assert pt "Assassin" 1 1
+}
+
+# "That token" is gone (CR 608.2h): the Equipment still returns.
+scenario "Ratonhnhaké꞉ton: the token killed in response" {
+  battlefield A: "Ratonhnhaké꞉ton"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  graveyard A: "Bonesplitter"
+  turn 1 A: attack "Ratonhnhaké꞉ton"
+  turn 1 A: trigger "Ratonhnhaké꞉ton" targeting "Bonesplitter"
+  turn 1 combat_damage B: wait
+  turn 1 combat_damage B: cast "Shock" targeting "Assassin"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Assassin"
+  assert battlefield A contains "Bonesplitter"
+}

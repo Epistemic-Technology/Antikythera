@@ -287,6 +287,9 @@ pub struct Cost {
     /// `remove 1 +1/+1 counter from creature you control`: the
     /// `remove_counters` from a creature the payer controls.
     pub remove_from_creature: bool,
+    /// `remove 1 time counter from permanent you control or suspended card
+    /// you own` (Rift Elemental).
+    pub remove_time: bool,
     /// `remove 2 +1/+1 counters from among artifact you control`,
     /// `remove 6 counters from among creature you control`: the
     /// `remove_counters` from among the payer's matching permanents.

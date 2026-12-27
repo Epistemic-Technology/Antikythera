@@ -4316,6 +4316,11 @@ impl Fmt {
                 let g = if *granted { " granted" } else { "" };
                 format!("leaving exiles {}{g}", self.recipient(*what, t))
             }
+            Effect::LeavingExilesAnd { to, ability } => format!(
+                "leaving exiles and {} gains ability {{ {} }}",
+                self.recipient(*to, t),
+                nested(ability, &self.groups)
+            ),
             Effect::TurnFaceUp { what } => format!("turn face up {}", self.recipient(*what, t)),
             Effect::TurnFaceUpChosen { filter: f } => {
                 format!("turn face up 1 {} chosen", filter(f))
@@ -11701,6 +11706,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::Dies(TriggerObj::This)
             | Trigger::DiesOrExiled(TriggerObj::This, _)
             | Trigger::ExiledFromBattlefield(TriggerObj::This)
+            | Trigger::ThisPutIntoExile(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::LosesControl(TriggerObj::This)
             | Trigger::ChosenLeaves
@@ -12343,6 +12349,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::EachPlayersEndStep => "at beginning of each player's end step".to_string(),
         Trigger::EachPlayersCombat => "at beginning of each player's combat".to_string(),
+        Trigger::ThisPutIntoExile(o) => {
+            format!("whenever {} is put into exile", trigger_obj(o))
+        }
         Trigger::ExiledFromBattlefield(o) => {
             format!(
                 "whenever {} is put into exile from battlefield",
@@ -13576,6 +13585,8 @@ fn cost_text(c: &Cost) -> String {
                 if let Some((k, n)) = c.remove_counters {
                     let from = if c.remove_from_creature {
                         "creature you control"
+                    } else if c.remove_time {
+                        "permanent you control or suspended card you own"
                     } else {
                         "this"
                     };
@@ -18566,6 +18577,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
+        ChoiceKind::CreatureToCopy => "creature for attached to copy".to_string(),
         ChoiceKind::NonlandPermanent => "may nonland permanent".to_string(),
         ChoiceKind::CreatureYouControlAttach => "creature you control attach".to_string(),
     }
