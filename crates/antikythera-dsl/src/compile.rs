@@ -18131,7 +18131,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         }),
         // CR 702.39a: "Whenever this creature attacks, you may have target
         // creature defending player controls untap and block this creature
-        // this turn if able."
+        // this combat if able."
         Mechanic::Provoke => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -18144,16 +18144,19 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 defending: true,
                 ..Filter::default()
             })],
-            effects: one(E::YouMay(vec![Sentence::new(vec![
-                E::Untap {
-                    to: vec![Recipient::Target(0)],
-                    you: false,
-                },
-                E::BlocksIfAble {
-                    blocker: Recipient::Target(0),
-                    attacker: Recipient::Source,
-                },
-            ])])),
+            effects: one(E::YouMay(vec![Sentence {
+                lasting: Some(antikythera_core::card::Lasting::EndOfCombat),
+                ..Sentence::new(vec![
+                    E::Untap {
+                        to: vec![Recipient::Target(0)],
+                        you: false,
+                    },
+                    E::BlocksIfAble {
+                        blocker: Recipient::Target(0),
+                        attacker: Recipient::Source,
+                    },
+                ])
+            }])),
         },
         // CR 702.189a: "Whenever this creature attacks, add N {R}. Until
         // end of combat, you don't lose this mana as steps and phases end."

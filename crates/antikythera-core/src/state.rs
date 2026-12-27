@@ -3038,8 +3038,9 @@ pub struct GameState {
     pub mana_spent_this_turn: [u16; 4],
     pub mana_spent_before_cast: [u16; 4],
     /// "Target creature blocks this creature this turn if able": (blocker,
-    /// attacker) requirements for this turn (CR 509.1c).
-    pub block_demands: Vec<(ObjId, ObjId)>,
+    /// attacker) requirements for this turn, or only this combat if `true`
+    /// ("this combat if able", provoke; CR 509.1c).
+    pub block_demands: Vec<(ObjId, ObjId, bool)>,
     /// "Target creature can't block this creature this turn": (blocker,
     /// attacker) restrictions for this turn (CR 509.1b).
     pub block_bans: Vec<(ObjId, ObjId)>,

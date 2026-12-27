@@ -134,10 +134,12 @@ impl GameState {
             .into_iter()
             .filter_map(|t| on_battlefield(self, t))
             .collect();
+        // "blocks it this combat if able": not in a later combat phase.
+        let combat = self.lasting == Some(crate::card::Lasting::EndOfCombat);
         for t in self.recipients(ctx, blocker) {
             if let Some(b) = on_battlefield(self, t) {
                 for a in &attackers {
-                    self.block_demands.push((b, *a));
+                    self.block_demands.push((b, *a, combat));
                 }
             }
         }

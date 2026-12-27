@@ -6105,6 +6105,17 @@ impl GameState {
         }
     }
 
+    /// "assigns no combat damage this combat", "blocks it this combat if
+    /// able": over with the combat phase.
+    fn end_this_combat(&mut self) {
+        if !self.no_combat_damage.is_empty() {
+            self.no_combat_damage.retain(|(_, combat)| !combat);
+        }
+        if !self.block_demands.is_empty() {
+            self.block_demands.retain(|(_, _, combat)| !combat);
+        }
+    }
+
     /// CR 500.5a, 511.2: effects that last "until end of combat" expire as
     /// the combat phase ends.
     #[cold]
@@ -6948,10 +6959,7 @@ impl GameState {
             self.uncounterable_spells.clear();
         }
         if self.step == Step::EndOfCombat {
-            // "assigns no combat damage this combat" ends.
-            if !self.no_combat_damage.is_empty() {
-                self.no_combat_damage.retain(|(_, combat)| !combat);
-            }
+            self.end_this_combat();
             if self.combat.take().is_some() {
                 // Filters on attacking and blocking creatures see the change.
                 self.combat_bump();
