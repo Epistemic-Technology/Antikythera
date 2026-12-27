@@ -1,0 +1,7 @@
+token "Keimi" {
+  name "Keimi"
+  type Legendary Creature — Frog
+  pt 3/3
+  color black green
+  triggered whenever you cast enchantment spell: each opponent loses 1 life and you gains 1 life
+}

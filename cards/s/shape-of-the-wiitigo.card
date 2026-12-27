@@ -1,0 +1,8 @@
+card "Shape of the Wiitigo" {
+  oracle_id 16950554-0e39-4705-aab4-7a8734771844
+  cost {3}{G}{G}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: put 6 +1/+1 counters on enchanted creature
+  triggered at beginning of your upkeep: procedure counter if it fought else one off
+}

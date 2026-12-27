@@ -280,6 +280,18 @@ pub enum TargetSpec {
         grave: u16,
         exile: u16,
     },
+    /// "target nonland permanent controlled by a player who was dealt combat
+    /// damage by three or more Pirates this turn" (Admiral Beckett Brass;
+    /// `GameState::pirate_hits_this_turn`).
+    NonlandOfPirated,
+    /// "target player, planeswalker, or Sliver creature" (Cautery Sliver).
+    PlayerPlaneswalkerOrSliver,
+    /// "another target permanent or opponent" (Etched Slith): a permanent
+    /// other than the source, or an opponent.
+    OtherPermanentOrOpponent,
+    /// "target spell, nonland permanent, or card in a graveyard" (Endless
+    /// Detour).
+    SpellNonlandOrGraveyard,
 }
 
 /// `TargetSpec::OnStack::quals`: "target activated or triggered ability
@@ -325,6 +337,11 @@ pub struct ManyTargets {
     /// mana values add up to at most this (CR 601.2c).
     #[serde(default)]
     pub total_mv: Option<Num>,
+    /// "with total power 10 or less" (Nethroi, Apex of Death): the powers
+    /// of the chosen cards where they are add up to at most this, judged
+    /// again as the ability resolves (`targets_legal`).
+    #[serde(default)]
+    pub total_power: Option<Num>,
     /// "with different names" (CR 201.2): no two chosen objects share a
     /// name.
     #[serde(default)]

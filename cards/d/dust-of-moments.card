@@ -1,0 +1,9 @@
+card "Dust of Moments" {
+  oracle_id 41ccd197-aaec-45cb-9e8f-919c0fb54bb0
+  cost {2}{W}
+  type Instant
+  choose one {
+    mode: procedure two time counters off everything
+    mode: procedure two time counters on everything timed
+  }
+}
