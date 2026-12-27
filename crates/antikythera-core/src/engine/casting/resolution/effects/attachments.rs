@@ -107,6 +107,7 @@ impl GameState {
                     }
                 }
             }
+            P::AuraSwap => self.aura_swap(me, ctx.source),
             P::TokensEnchanted => {
                 let mut pairs: Vec<(ObjId, ObjId)> = Vec::new();
                 for token in self.those_tokens(ctx) {
@@ -487,6 +488,33 @@ impl GameState {
         }
         self.enchant_as_entered(new, Some(Target::Object(host)));
         Some(new)
+    }
+
+    /// Aura swap (CR 702.65a-b): `p` may exchange the Aura `aura` with an
+    /// Aura card in their hand, which enters attached to what it enchanted.
+    /// Nothing happens unless both halves can: the Aura still attached to
+    /// something the card can enchant, and `p` its owner (CR 701.12).
+    fn aura_swap(&mut self, p: PlayerId, aura: ObjId) {
+        if !self.is_in(aura, Zone::Battlefield) || self.objects[aura].owner != p {
+            return;
+        }
+        let Some(host) = self.objects[aura].attached_to else {
+            return;
+        };
+        let cards: Vec<ObjId> = self
+            .player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|c| self.aura_could_enchant(*c, host, p))
+            .collect();
+        let Some(card) = self.pick_or_stop(p, &cards, Choice::Decline) else {
+            return;
+        };
+        let together = self.begin_together(2);
+        self.put_attached(card, p, host);
+        self.move_object(aura, Zone::Hand, false);
+        self.end_together(together);
     }
 
     /// `put_attached`, all at once.

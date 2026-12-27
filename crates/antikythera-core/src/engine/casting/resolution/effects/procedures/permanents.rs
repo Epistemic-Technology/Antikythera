@@ -615,6 +615,7 @@ impl GameState {
                 }
             }
             P::ExileTwoCastOne => self.exile_two_cast_one(me),
+            P::EnterAttackingAnyone => self.enter_attacking_anyone(ctx),
             _ => unreachable!("not a procedure of this module"),
         }
     }

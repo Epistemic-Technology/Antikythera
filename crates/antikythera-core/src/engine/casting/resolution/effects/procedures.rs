@@ -206,6 +206,7 @@ impl GameState {
             | P::ReturnAurasToCreatures
             | P::TokensEquipped
             | P::TokensEnchanted
+            | P::AuraSwap
             | P::EachAttachmentMoves
             | P::TakeWhatWasAttached
             | P::AttachToSameType
@@ -279,6 +280,7 @@ impl GameState {
             | P::ExchangeWithSpell
             | P::LoseForUnowned
             | P::ExileTwoPlayNextTurn
+            | P::EnterAttackingAnyone
             | P::DeathtouchCounterOnToken
             | P::ExileAndCopySpirit => self.permanents_procedure(ctx, what, it, them),
             // Graveyards, exile and casting from them (`graveyards.rs`).
@@ -301,6 +303,7 @@ impl GameState {
             | P::TwoFromTheirSeven
             | P::ExileOneFromEach
             | P::CastExiledAnyColor
+            | P::NamesakesPlayOne
             | P::PoolSpell
             | P::StormSpell
             | P::CastOneMilled

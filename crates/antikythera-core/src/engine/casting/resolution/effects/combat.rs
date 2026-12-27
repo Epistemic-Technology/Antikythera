@@ -524,6 +524,38 @@ impl GameState {
         }
     }
 
+    /// "Put this card from your hand onto the battlefield tapped and
+    /// attacking" (Zareth San): not ninjutsu, so the player or planeswalker
+    /// it attacks is chosen as it enters (CR 508.4), what the returned
+    /// creature attacked offered first.
+    pub(super) fn enter_attacking_anyone(&mut self, ctx: &mut EffectCtx) {
+        let at = self
+            .stack
+            .last()
+            .and_then(|ability| self.ninjutsu.iter().position(|(s, _)| s == ability))
+            .map(|i| self.ninjutsu.remove(i).1);
+        if !self.is_in(ctx.source, Zone::Hand) {
+            return;
+        }
+        let at = at.or_else(|| {
+            let other = self.players_in_game().find(|q| *q != ctx.controller);
+            other.map(Target::Player)
+        });
+        let Some(at) = at else { return };
+        let at = self.choose_entering_defender(ctx.controller, at);
+        let new = self.put_onto_battlefield_with(
+            ctx.source,
+            ctx.controller,
+            crate::engine::replace::Enter {
+                tapped: true,
+                counters: None,
+                attacking_at: Some(at),
+                ..crate::engine::replace::Enter::default()
+            },
+        );
+        ctx.created = Some(new);
+    }
+
     /// `Effect::EnterAttacking`.
     pub(in crate::engine::casting) fn enter_attacking_effect(&mut self, ctx: &mut EffectCtx) {
         // CR 702.49c: what the creature returned for this activation was

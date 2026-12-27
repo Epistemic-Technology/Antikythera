@@ -2010,7 +2010,7 @@ impl GameState {
         }
         // `{S}` (CR 107.4h): which of the mana snow sources make.
         let mut snow: SmallVec<[ObjId; 8]> = SmallVec::new();
-        if req.snow > 0 {
+        if req.asks_snow() {
             for (id, _) in &base {
                 if !snow.contains(id) && self.is_snow(*id) {
                     snow.push(*id);
@@ -2018,13 +2018,13 @@ impl GameState {
             }
         }
         for a in &mut abilities {
-            let own = req.snow > 0 && self.is_snow(a.id);
+            let own = req.asks_snow() && self.is_snow(a.id);
             let from = a.own;
             for (i, r) in a.out.iter_mut().enumerate() {
                 r.snow = if i < from {
                     own
                 } else {
-                    r.snow && req.snow > 0
+                    r.snow && req.asks_snow()
                 };
             }
         }

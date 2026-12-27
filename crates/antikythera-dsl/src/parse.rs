@@ -6472,6 +6472,7 @@ impl P {
                     flash: self.eat_word("flash"),
                     any_type: self.eat_words(&["any", "type"]),
                     any_color: self.eat_words(&["any", "color"]),
+                    snow_as_any: self.eat_words(&["snow", "as", "any", "color"]),
                     finality: self.eat_word("finality"),
                     life: self.eat_words(&["pay", "life"]),
                     remove: 0,
@@ -6577,6 +6578,11 @@ impl P {
                 Ok(Ability::TwoPlayer(
                     crate::ast::TwoPlayerLine::ChosenPlayerLosesYouWin,
                 ))
+            }
+            "protection" if self.at_words(&["protection", "doesn't", "remove", "Auras"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::AurasStay)
             }
             "protection" if self.at_words(&["protection", "doesn't", "remove", "this"]) => {
                 self.pos += 4;
@@ -6810,6 +6816,11 @@ impl P {
                 self.pos += 2;
                 self.end_stmt()?;
                 Ok(Ability::ExhaustAgain)
+            }
+            "this" if self.at_words(&["this", "mana", "costs", "life"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::ManaForLife)
             }
             "hand" if self.word_at(1).as_deref() == Some("size") => {
                 self.pos += 2;
@@ -7490,10 +7501,11 @@ impl P {
             }
             "ward" | "echo" | "unearth" | "buyback" | "outlast" | "morph" | "megamorph"
             | "disguise" | "evoke" | "madness" | "mayhem" | "foretell" | "plot" | "sneak"
-            | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
-            | "eternalize" | "offspring" | "bestow" | "splice" | "strive" | "overload"
-            | "surge" | "freerunning" | "spectacle" | "replicate" | "encore" | "multikicker"
-            | "transmute" | "transfigure" | "disturb" | "reconfigure" | "mutate"
+            | "return-rogue" | "aura-swap" | "harmonize" | "entwine" | "ninjutsu" | "scavenge"
+            | "dash" | "warp" | "embalm" | "eternalize" | "offspring" | "bestow" | "splice"
+            | "strive" | "overload" | "surge" | "freerunning" | "spectacle" | "replicate"
+            | "encore" | "multikicker" | "transmute" | "transfigure" | "disturb"
+            | "reconfigure" | "mutate"
                 if matches!(self.peek_at(1), Some(Tok::Sym(_))) =>
             {
                 self.pos += 1;
@@ -7579,6 +7591,8 @@ impl P {
                     "megamorph" => Mechanic::Megamorph(c),
                     "disguise" => Mechanic::Disguise(c),
                     "ninjutsu" => Mechanic::Ninjutsu(c),
+                    "return-rogue" => Mechanic::ReturnRogue(c),
+                    "aura-swap" => Mechanic::AuraSwap(c),
                     "scavenge" => Mechanic::Scavenge(c),
                     "dash" => Mechanic::Dash(c),
                     "warp" => Mechanic::Warp(c),
@@ -23936,7 +23950,10 @@ impl P {
                 None
             }
         };
-        if self.at_words(&["spend", "any"]) {
+        if self.eat_words(&["spend", "colorless", "as", "any", "color"]) {
+            rider.spend = SpendAs::ColorlessAsAny;
+            rider.wording = SpendWording::AsThough;
+        } else if self.at_words(&["spend", "any"]) {
             self.pos += 1;
             let Some(k) = kind(self) else {
                 return self.unexpected("`any type` or `any color`");

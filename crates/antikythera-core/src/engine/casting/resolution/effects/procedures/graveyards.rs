@@ -326,6 +326,7 @@ impl GameState {
                     self.may_cast_until_end_of_turn(ctx, c, None, rider);
                 }
             }
+            P::NamesakesPlayOne => self.namesakes_play_one(ctx),
             P::PoolSpell => {
                 let (Some(p), Some(spell)) = (them, ctx.trigger_obj) else {
                     return;
@@ -662,5 +663,58 @@ impl GameState {
             faces: PlayableExile::FACES_ALL,
             rider,
         });
+    }
+
+    /// Kotose, the Silent Spider, after "exile target card ...": its
+    /// namesakes are searched for and exiled, and one of all the cards
+    /// exiled may be played while its controller controls Kotose.
+    fn namesakes_play_one(&mut self, ctx: &mut EffectCtx) {
+        let Some(Target::Object(card)) = ctx.targets.first().copied() else {
+            return;
+        };
+        let owner = self
+            .objects
+            .get(card)
+            .or_else(|| self.lki.get(&card).map(|l| &l.object))
+            .map(|o| o.owner);
+        let Some(owner) = owner else { return };
+        let before = self.player(owner).exile.clone();
+        self.exile_same_name_effect(
+            ctx,
+            &Effect::ExileSameName {
+                what: Recipient::Target(0),
+                any: true,
+                draw: false,
+                hand_graveyard: false,
+                hand: false,
+                player: None,
+                library: false,
+                card: false,
+            },
+        );
+        let until = PlayUntil::WhileYouControlSource;
+        if self.permission_over(ctx, until) {
+            return;
+        }
+        let mut cards: Vec<ObjId> = self.current_object(card).into_iter().collect();
+        for c in &self.player(owner).exile {
+            if !before.contains(c) && !cards.contains(c) {
+                cards.push(*c);
+            }
+        }
+        cards.retain(|c| self.is_in(*c, Zone::Exile));
+        let Some(first) = cards.first().copied() else {
+            return;
+        };
+        for c in cards {
+            self.may_play(ctx, c, until, false, false);
+            if let Some(e) = &mut self.exile_casts {
+                e.riders = true;
+                if let Some(pe) = e.playable.last_mut().filter(|pe| pe.card == c) {
+                    pe.one_of = Some(first);
+                    pe.rider.spend = SpendAs::AnyColor;
+                }
+            }
+        }
     }
 }

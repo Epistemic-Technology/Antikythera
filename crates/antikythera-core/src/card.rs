@@ -4192,6 +4192,10 @@ pub enum Modification {
     /// (`Chosen::CardType`) picks the granted protection, one per card
     /// type in `CardType` order.
     ProtectionFromChosenType([AbilityId; 9]),
+    /// "have protection from creatures of the chosen type" (Riders of
+    /// Gavony, layer 6): this protection from creatures, of the source's
+    /// chosen creature type (`Chosen::Subtype`) only.
+    ProtectionFromChosenCreatures(AbilityId),
     /// "This creature has protection from each of the exiled card's card
     /// types." (Mirror Golem, layer 6, CR 702.16, 607.2a): one granted
     /// protection per card type, in `CardType` order, for each card type
@@ -4384,6 +4388,7 @@ impl Modification {
             | Modification::ProtectionFromChosenParity(_)
             | Modification::ProtectionFromOtherNumbers(_)
             | Modification::ProtectionFromChosenType(_)
+            | Modification::ProtectionFromChosenCreatures(_)
             | Modification::ProtectionFromExiledTypes(_)
             | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
@@ -6073,6 +6078,12 @@ pub enum SpendAs {
     /// may spend other mana only as though it were colorless mana."
     /// (Celestial Dawn): white alone pays for colored symbols.
     WhiteOnly,
+    /// "you may spend colorless mana as though it were mana of any color"
+    /// (Abstruse Appropriation).
+    ColorlessAsAny,
+    /// "you may spend mana from snow sources as though it were mana of any
+    /// color" (Draugr Necromancer).
+    SnowAsAny,
 }
 
 impl SpendAs {
@@ -6084,18 +6095,20 @@ impl SpendAs {
             (Self::AnyColor, _) | (_, Self::AnyColor) => Self::AnyColor,
             (Self::WhiteOnly, _) | (_, Self::WhiteOnly) => Self::WhiteOnly,
             (Self::BlueAsAny, _) | (_, Self::BlueAsAny) => Self::BlueAsAny,
-            (Self::Normal, Self::Normal) => Self::Normal,
+            (Self::Normal, a) | (a, _) => a,
         }
     }
 
     /// The card language's words and the Oracle text's for "mana as though
-    /// it were mana of ..." of the two that name any mana.
+    /// it were mana of ...".
     #[must_use]
     pub const fn words(self) -> &'static str {
         match self {
             Self::AnyType => "any type",
             Self::BlueAsAny => "blue as any color",
             Self::WhiteOnly => "only white as any color",
+            Self::ColorlessAsAny => "colorless as any color",
+            Self::SnowAsAny => "snow as any color",
             Self::Normal | Self::AnyColor => "any color",
         }
     }
@@ -6108,6 +6121,8 @@ impl SpendAs {
             Self::AnyType => req.spend_as_any(true),
             Self::BlueAsAny => req.spend_too(crate::mana::Color::Blue),
             Self::WhiteOnly => req.spend_only(crate::mana::Color::White),
+            Self::ColorlessAsAny => req.colored_with = crate::mana::ColoredWith::Colorless,
+            Self::SnowAsAny => req.colored_with = crate::mana::ColoredWith::Snow,
         }
     }
 }
@@ -17128,6 +17143,10 @@ pub enum ActivatedKeyword {
     /// then is an attacker unblocked); the creature returned is chosen as
     /// the ability's `sacrifice`.
     Ninjutsu,
+    /// "[Cost], Return an unblocked attacking Rogue you control to its
+    /// owner's hand:" (Zareth San, the Trickster): as `Ninjutsu`, which it
+    /// isn't.
+    ReturnRogue,
 }
 
 impl ActivatedKeyword {
@@ -17138,7 +17157,16 @@ impl ActivatedKeyword {
             ActivatedKeyword::Exhaust => "Exhaust",
             ActivatedKeyword::PowerUp => "Power-up",
             ActivatedKeyword::Ninjutsu => "Ninjutsu",
+            ActivatedKeyword::ReturnRogue => "",
         }
+    }
+
+    /// Whether its cost returns an unblocked attacker.
+    pub fn returns_attacker(self) -> bool {
+        matches!(
+            self,
+            ActivatedKeyword::Ninjutsu | ActivatedKeyword::ReturnRogue
+        )
     }
 
     /// Whether the ability may be activated only once for the object's
@@ -17831,6 +17859,10 @@ pub enum AbilityDef {
     /// haven't been activated." (Elvish Refueler; CR 702.177a): the
     /// controller's exhaust abilities, once a turn.
     ExhaustAgain,
+    /// "Mana abilities of this land cost an additional 1 life to activate."
+    /// (Thran Portal): "{T}, Pay 1 life: Add {W}" and so on for the colors,
+    /// what its basic land types' mana abilities (CR 305.6) become.
+    ManaForLife([AbilityId; 5]),
     /// "This token can't be sacrificed." (Zurgo, Thunder's Decree; CR
     /// 701.21): the permanent can't be sacrificed, chosen for a sacrifice
     /// cost, or chosen by an edict (`GameState::can_be_sacrificed`).
@@ -18036,6 +18068,7 @@ impl AbilityDef {
             | AbilityDef::PowerUpAgain
             | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
+            | AbilityDef::ManaForLife(_)
             | AbilityDef::CantBeSacrificed
             | AbilityDef::CantAttackOwner
             | AbilityDef::ExtraVote { .. }
@@ -18092,6 +18125,7 @@ impl AbilityDef {
             | AbilityDef::PowerUpAgain
             | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
+            | AbilityDef::ManaForLife(_)
             | AbilityDef::CantBeSacrificed
             | AbilityDef::CantAttackOwner
             | AbilityDef::ExtraVote { .. }
@@ -18778,6 +18812,10 @@ pub struct CardDef {
     /// doesn't make it fall off (CR 702.16n; the state-based check of CR
     /// 704.5m leaves out that protection, and no other, for this Aura).
     pub aura_stays: bool,
+    /// "This effect doesn't remove Auras." (Spectra Ward; CR 702.16n): the
+    /// protection its static ability gives removes no Aura.
+    #[serde(default)]
+    pub auras_stay: bool,
     /// Strive (CR 207.2c): "This spell costs {2}{W} more to cast for each
     /// target beyond the first." Added as the total cost is determined
     /// (CR 601.2f), after the targets.
@@ -20022,6 +20060,8 @@ pub struct CardPool {
     /// Whether some card lets exhaust abilities be activated again
     /// (`AbilityDef::ExhaustAgain`).
     pub exhaust_again: bool,
+    /// Whether some card has `AbilityDef::ManaForLife`.
+    pub mana_for_life: bool,
     /// Whether some card has, or gives permanents, an activated ability
     /// that players other than its controller may activate (CR 602.1b): a
     /// permanent that has it from another is then offered to them too.
@@ -20232,6 +20272,7 @@ impl CardPool {
             cast_snapshots: Vec::new(),
             powerup_again: false,
             exhaust_again: false,
+            mana_for_life: false,
             foreign_activated: false,
             entered_counts: false,
             prowess: AbilityId(0),
@@ -22204,6 +22245,7 @@ impl Builder {
             offspring: None,
             bargain: false,
             aura_stays: false,
+            auras_stay: false,
             strive: None,
             target_cost: None,
             target_cost_colors: crate::mana::ColorSet::default(),
@@ -23014,6 +23056,12 @@ impl Builder {
     #[must_use]
     pub fn strive(mut self, cost: ManaCost) -> Self {
         self.0.strive = Some(Box::new(cost));
+        self
+    }
+
+    #[must_use]
+    pub fn auras_stay(mut self) -> Self {
+        self.0.auras_stay = true;
         self
     }
 

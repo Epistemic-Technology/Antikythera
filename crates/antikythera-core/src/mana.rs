@@ -435,6 +435,18 @@ pub fn hybrid_index(a: Color, b: Color) -> usize {
         .expect("two distinct colors")
 }
 
+/// What mana besides its own color's an effect lets pay a colored symbol
+/// (CR 609.4b).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+pub enum ColoredWith {
+    #[default]
+    Own,
+    /// Colorless mana.
+    Colorless,
+    /// Mana from a snow source, as `{S}` is paid.
+    Snow,
+}
+
 /// What a cost needs once `X` is chosen. Hybrid and Phyrexian symbols are
 /// counted apart; `expansions` lists the plain requirements they can be
 /// paid as.
@@ -503,6 +515,9 @@ pub struct ManaRequirement {
     /// mana", Reaper King's ruling). Set by `reduce_generic`, applied by
     /// `expansions`.
     pub less_two: u8,
+    /// What else pays the colored symbols (`SpendAs`). Applied by
+    /// `expansions`, each symbol paid with its own color or this.
+    pub colored_with: ColoredWith,
 }
 
 /// Most expansions a requirement offers; beyond it the rest are dropped
@@ -749,9 +764,17 @@ impl ManaRequirement {
             .min(symbols)
     }
 
+    /// Whether some way to pay it may take mana from snow sources as such
+    /// (`{S}`).
+    #[inline]
+    pub fn asks_snow(&self) -> bool {
+        self.snow > 0 || self.colored_with == ColoredWith::Snow
+    }
+
     /// No hybrid, Phyrexian, or snow symbols.
     pub fn is_plain(&self) -> bool {
-        self.hybrid == [0; 10]
+        self.colored_with == ColoredWith::Own
+            && self.hybrid == [0; 10]
             && self.two_hybrid == [0; 5]
             && self.phyrexian == [0; 5]
             && self.hybrid_phyrexian == [0; 10]
@@ -881,6 +904,7 @@ impl ManaRequirement {
         base.less_any = [0; 5];
         base.less_two = 0;
         base.life_off = [0; 5];
+        base.colored_with = ColoredWith::Own;
         let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
         out.push((base, 0));
         let branch = |out: &mut SmallVec<[(ManaRequirement, u32); 8]>, ways: &[Way]| {
@@ -1000,6 +1024,42 @@ impl ManaRequirement {
         if less {
             out.sort_by_key(|(r, life)| (*life, r.total()));
         }
+        if self.colored_with != ColoredWith::Own {
+            return self.colored_otherwise(&out);
+        }
+        out
+    }
+}
+
+impl ManaRequirement {
+    /// `ways` with each colored symbol paid with its own color or with what
+    /// `colored_with` says, as few of the latter as can be first.
+    #[cold]
+    fn colored_otherwise(
+        &self,
+        ways: &[(ManaRequirement, u32)],
+    ) -> SmallVec<[(ManaRequirement, u32); 8]> {
+        let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
+        for way in ways {
+            let from = out.len();
+            out.push(*way);
+            for c in 0..5 {
+                for i in from..out.len() {
+                    let (mut r, life) = out[i];
+                    while r.colored[c] > 0 {
+                        r.colored[c] -= 1;
+                        if self.colored_with == ColoredWith::Snow {
+                            r.snow += 1;
+                        } else {
+                            r.colorless += 1;
+                        }
+                        out.push((r, life));
+                    }
+                }
+            }
+        }
+        // The least life first, then the least snow and colorless mana.
+        out.sort_by_key(|(r, life)| (*life, r.snow, r.colorless));
         out
     }
 }

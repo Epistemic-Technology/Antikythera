@@ -1,0 +1,8 @@
+card "Arcanum Wings" {
+  oracle_id b8cc7a78-a627-4e56-b1fc-0b2bd844ef68
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has flying
+  aura-swap {2}{U}
+}

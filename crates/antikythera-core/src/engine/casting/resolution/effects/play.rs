@@ -1040,7 +1040,7 @@ impl GameState {
     /// CR 611.2b: "for as long as you control this creature" that is over
     /// before the effect would begin never starts, even if control of it
     /// comes back.
-    fn permission_over(&self, ctx: &EffectCtx, until: crate::card::PlayUntil) -> bool {
+    pub(super) fn permission_over(&self, ctx: &EffectCtx, until: crate::card::PlayUntil) -> bool {
         until == crate::card::PlayUntil::WhileYouControlSource
             && (self.source_broke_since(ctx, |how| how == crate::state::SourceBroke::Lost)
                 || !self

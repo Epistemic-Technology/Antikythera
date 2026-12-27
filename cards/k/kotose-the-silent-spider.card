@@ -1,0 +1,7 @@
+card "Kotose, the Silent Spider" {
+  oracle_id bfef4daa-b950-46ce-8c08-11f9983741cf
+  cost {3}{U}{B}
+  type Legendary Creature — Human Ninja
+  pt 4/4
+  triggered when this enters: exile target nonbasic card from an opponent's graveyard; procedure exile namesakes play one
+}

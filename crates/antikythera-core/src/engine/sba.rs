@@ -368,11 +368,7 @@ impl GameState {
                     && !o.attached_to.is_some_and(|t| {
                         !creature && self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)
-                            && !(if def.aura_stays {
-                                self.protected_attachment_by_others(id, t)
-                            } else {
-                                self.protected_attachment(id, t)
-                            })
+                            && !self.protected_attachment_by_others(id, t)
                     })
                     // "Enchant player" (CR 303.4, 702.5): attached to a
                     // player still in the game.

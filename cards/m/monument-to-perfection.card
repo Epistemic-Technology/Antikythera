@@ -1,0 +1,7 @@
+card "Monument to Perfection" {
+  oracle_id df4bb104-d939-434f-8a1c-e89beda27c90
+  cost {2}
+  type Artifact
+  activated {3}, {T}: search basic land or Sphere land or Locus land card reveal to hand
+  activated {3}, if you control 9 differently named basic land or Sphere land or Locus land: this becomes 9/9 Phyrexian Construct artifact creature indefinitely, loses all abilities, and gains indestructible and this gains toxic 9 indefinitely
+}

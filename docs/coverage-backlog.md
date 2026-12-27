@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 436
+- A card that waits on two features is listed under each. About 427
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,8 +30,8 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 21 | 51 |
-| Mana and payment | 10 | 14 |
+| Casting and costs | 20 | 50 |
+| Mana and payment | 8 | 10 |
 | Targets and filters | 19 | 35 |
 | Triggered abilities | 24 | 51 |
 | Replacement and prevention | 14 | 26 |
@@ -39,13 +39,13 @@ what to build next.
 | Copying | 10 | 12 |
 | Zones, digs and searches | 14 | 15 |
 | Combat | 15 | 25 |
-| Counters and tokens | 12 | 26 |
+| Counters and tokens | 12 | 25 |
 | Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 21 | 56 |
+| Keyword mechanics | 18 | 51 |
 | Choices and randomness | 7 | 25 |
-| Counts, conditions and one-off effects | 8 | 19 |
+| Counts, conditions and one-off effects | 8 | 18 |
 | Wording families and the rest | 17 | 52 |
 
 ## The features with the most cards waiting
@@ -56,8 +56,8 @@ what to build next.
 4. Keywords granted to cards in a graveyard or hand (9; keyword mechanics)
 5. A chosen or secretly chosen player (9; choices and randomness)
 6. Experience counters on players (8; counters and tokens)
-7. Keywords that `has`, `gains` and a granting static don't take (8; keyword mechanics)
-8. Counts of this turn's tallies (8; counts, conditions and one-off effects)
+7. Counts of this turn's tallies (8; counts, conditions and one-off effects)
+8. Keywords that `has`, `gains` and a granting static don't take (7; keyword mechanics)
 9. Cost changes by a count, a target or a property the cost modifier can't take (7; casting and costs)
 10. Comparisons with every other player (7; players, life and multiplayer)
 11. Random choices (7; choices and randomness)
@@ -170,8 +170,6 @@ what to build next.
   creature in addition to paying its other costs" on a once-each-turn
   graveyard permission: `GraveRider` has life and forage only. Cards: Maestros
   Ascendancy.
-- **A ninjutsu-like activation from the hand.** [1] Cards: Zareth San, the
-  Trickster.
 - **A mana value cap on a once-each-turn graveyard permission.** [1] "Once
   during each of your turns, you may cast an artifact or Human spell from your
   graveyard with mana value less than or equal to the number of quest
@@ -182,8 +180,6 @@ what to build next.
 
 ## Mana and payment
 
-- **Spend-as-though variants.** [3] Further forms of spending mana as though
-  it were another type or color. Cards: Abstruse Appropriation; Draugr Necromancer; Kotose, the Silent Spider.
 - **Mana spending restrictions of unsupported kinds.** [2] A restriction on
   what produced mana may be spent on, in a form the restriction lacks. Cards:
   Adarkar Unicorn (spent only on cumulative upkeep); Study Hall (the commander
@@ -199,17 +195,27 @@ what to build next.
   Prospecting (a count of Desert mana).
 - **Mana that grants an ability to the spell it is spent on.** [1] "If that
   mana is spent on a creature spell, it gains haste" with no duration, or "it
-  gains riot". Cards: Domri, Chaos Bringer.
-- **An extra life cost on this land's mana abilities.** [1] "Mana abilities
-  of this land cost an additional 1 life to activate" applies to the
-  intrinsic ability of the chosen basic land type (`as this enters choose
-  land type` exists, Multiversal Passage); needs a cost addition on the
-  permanent's own mana abilities that payment (`ability_mana.rs`) also
-  pays. Cards: Thran Portal.
+  gains riot". Cards: Domri, Chaos Bringer. The mana is plain but for a rider
+  (`RestrictedMana::rider`, a `ManaRider`), which today puts a trigger on the
+  stack; riot has to be on the spell before it resolves, with no trigger. Give
+  `ManaRider` a second kind that `fire_mana_riders` (`payment.rs`) applies at
+  once, marking the spell (a list in the boxed `GameState::rare`), and have
+  the riot replacement in `replace.rs` ("Nontoken creatures you control have
+  riot") find the entering spell there, once for each mana spent. The other
+  two abilities are in the language.
 - **A granted mana ability of the creature's own colors, with restrictions.**
-  [1] Cards: Tazri, Stalwart Survivor.
+  [1] Cards: Tazri, Stalwart Survivor. Three parts: a grant of "{T}: Add one
+  mana of any of this creature's colors" whose colors are read from the
+  creature as it is activated (`mana_made_into` and `effect_kinds` in
+  `ability_mana.rs` too); "Activate only if this creature has another activated
+  ability", judged over the abilities it has now, this ability aside, and
+  including ones that work from other zones (its ruling: cycling counts); and
+  mana spent only on abilities of creatures on the battlefield. Then "creature
+  cards with activated abilities that aren't mana abilities from among the
+  milled cards" (`StatusQuals::has_nonmana_activated` exists).
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
-- **A mana ability resolving as a trigger.** [1] Cards: Tyvar the Bellicose.
+- **A mana ability resolving as a trigger.** [1] See the trigger's entry under
+  Triggered abilities. Cards: Tyvar the Bellicose.
 
 ## Targets and filters
 
@@ -387,7 +393,14 @@ what to build next.
   Geneticist.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
   mana ability of this creature resolves", using the amount of mana produced.
-  Cards: Tyvar the Bellicose.
+  Cards: Tyvar the Bellicose. No event carries the amount: `TappedForMana` has
+  only the object, comes only for {T} abilities, and mostly only while
+  `mana_trigger_sources` is above 0. A new event with the object and the amount
+  (after replacements, without what triggered mana abilities add) is needed at
+  the four places a mana ability resolves: the plain sources and the restricted
+  units in `pay_from_barred`'s helpers, the planned activations
+  there, all in `payment.rs`, and `finish_activation` in
+  `casting.rs`. Emit it only while a pool flag says some card has the trigger.
 - **"Whenever you give a gift".** A permanent's gift is given by its own
   enters trigger, so there is no event to trigger on. Cards: none named.
 - **"Whenever you discover" and "discover again for the same value".** Cards:
@@ -609,8 +622,12 @@ what to build next.
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; The Lady of Otaria.
 - **Counters and granted abilities on exiled cards.** [2] Cards: Cosima, God
-  of the Voyage // The Omenkeel (a granted land-drop trigger with voyage
-  counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression
+  of the Voyage // The Omenkeel (a trigger the exiled card has only when its
+  own upkeep ability exiled it, so it needs a list of such cards in the boxed
+  `GameState::rare` that `triggers.rs` reads as a land enters, and voyage
+  counters; X is read from the card in exile before it returns, and nothing
+  happens if it has left exile, even to come back; the Omenkeel's lines are
+  untried); Uvilda, Dean of Perfection // Nassari, Dean of Expression
   (Nassari's two lines are in the language; Uvilda's needs an ability kept
   with an exiled card as suspend is, `make_suspended`, but with refine
   counters: removing one at its owner's upkeep, and with the last a permission
@@ -727,10 +744,9 @@ what to build next.
   Rikku, Resourceful Guardian; Black Panther, Wakandan King; Resourceful
   Defense; Captain Marvel, Apex Avenger ("the same number and kind"); Storm of
   Forms (a count of kinds among permanents).
-- **Counters on exiled cards and a target's counters as last known.** [2]
+- **Counters on exiled cards and a target's counters as last known.** [1]
   Counters put on a card in exile and counted or checked there later, and
-  reading the counters a target had when it left. Cards: Draugr Necromancer;
-  The Animus.
+  reading the counters a target had when it left. Cards: The Animus.
 - **Cards with rad counters.** [4] The counters and their trigger are done;
   these need another form. Cards: The Master, Transcendent; Mariposa Military
   Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
@@ -872,12 +888,10 @@ what to build next.
   hand or graveyard. Cards: The Grim Captain's Locker; The Master of Keys;
   Desdemona, Freedom's Edge; Sliver Gravemother; Wire Surgeons; Graywater's
   Fixer; Filigree Racer; Backdraft Hellkite; Aminatou, Veil Piercer.
-- **Keywords that `has`, `gains` and a granting static don't take.** [8]
-  Myriad; riot; annihilator; "bands with other"; "toxic 9" in a becomes
-  effect. (`has extort` is granted only by a card that has extort itself.)
+- **Keywords that `has`, `gains` and a granting static don't take.** [7]
+  Myriad; riot; annihilator; "bands with other". (`has extort` is granted only by a card that has extort itself.)
   Cards: Legion Loyalty; Cybermen Squadron; Corporeal Projection; Firbolg
-  Flutist; Duke Ulder Ravengard; Hideous Taskmaster; Adventurers' Guildhouse;
-  Monument to Perfection (toxic 9 in a becomes).
+  Flutist; Duke Ulder Ravengard; Hideous Taskmaster; Adventurers' Guildhouse.
 - **Suspend and time counters given by an effect.** [5] An effect that exiles
   a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Doom's Time Platform; Alaundo
   the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
@@ -888,17 +902,6 @@ what to build next.
   Loyalties.
 - **Villainous choice.** [4] Cards: Genesis of the Daleks; Damocles Base,
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **Protection or hexproof from new qualities.** [2] "Protection from each
-  color"; a chosen type; "this effect doesn't remove Auras" on a protection
-  grant; hexproof from colors granted to the player and
-  their permanents; protection from spells and permanents cast this turn.
-  Cards: Spectra Ward ("from each color", "doesn't remove Auras": the rulings
-  let protection from another source still remove Spectra Ward, and protection
-  is kept as keyword bits with no source, so `protection doesn't remove this`
-  can't be widened to every Aura without that); Riders of Gavony (a chosen
-  type: `ProtectionFromChosenType` registers one ability for each of nine
-  types, and there are hundreds of creature types, so it needs a per-object
-  chosen-subtype protection slot in `Characteristics`).
 - **"Suspended card" in choices, costs and groups.** [1] Cards: Rift Elemental.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
@@ -919,10 +922,14 @@ what to build next.
   Sage.
 - **Time travel.** [1] The time-travel keyword action. Cards: Wibbly-wobbly,
   Timey-wimey.
-- **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
-- **Backup targeting.** [1] Cards: Mirror-Shield Hoplite.
-- **A ninjutsu-like activation.** [1] Cards: Zareth San, the Trickster.
+- **Backup targeting.** [1] Cards: Mirror-Shield Hoplite. `whenever ...
+  becomes the target of` takes "a spell or ability", not one kind of ability:
+  `TriggerSpec::BecomesTarget` needs a "backup ability" qualifier (nothing on
+  the compiled trigger says it is backup's, so mark it when the compiler makes
+  it), then "copy that ability. You may choose new targets for the copy" with
+  `copy_ability_object`, whose copy must keep the original's source (its
+  ruling: a copy aimed at the creature with backup gives it no abilities).
 - **Ward costs beyond mana, life, a discard, or one sacrifice.** Collect
   evidence, poison, life equal to power, another sacrifice, an alternative
   ("or pay {2}"), mana plus life. Cards: none named.
@@ -987,9 +994,8 @@ what to build next.
   Moment; Thought Sponge; Blaster Hulk; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn if
   able").
-- **Conditions the language lacks, one per card.** [2] Also named without a
-  card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
-  ("nine or more lands with different names"); Equinox (an "if it ..." check on the
+- **Conditions the language lacks, one per card.** [1] Also named without a
+  card: a condition on X ("if X is 10 or more"). Cards: Equinox (an "if it ..." check on the
   spell to be countered).
 - **Counts and amounts the language lacks, one per card.** [2] Each card needs
   a count or variable amount of its own. Also named without a card: "the number

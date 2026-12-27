@@ -15748,7 +15748,11 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 Some(antikythera_core::card::ActivatedKeyword::Exhaust) => "exhaust",
                 Some(antikythera_core::card::ActivatedKeyword::PowerUp) => "power-up",
                 // Only a `ninjutsu` line's compiled form has this.
-                Some(antikythera_core::card::ActivatedKeyword::Ninjutsu) | None => "activated",
+                Some(
+                    antikythera_core::card::ActivatedKeyword::Ninjutsu
+                    | antikythera_core::card::ActivatedKeyword::ReturnRogue,
+                )
+                | None => "activated",
             };
             body(
                 out,
@@ -16932,6 +16936,8 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     format!("disguise {c} less {}", num(*n))
                 }
                 crate::ast::Mechanic::Ninjutsu(c) => format!("ninjutsu {c}"),
+                crate::ast::Mechanic::ReturnRogue(c) => format!("return-rogue {c}"),
+                crate::ast::Mechanic::AuraSwap(c) => format!("aura-swap {c}"),
                 crate::ast::Mechanic::Reconfigure(c) => format!("reconfigure {c}"),
                 crate::ast::Mechanic::Cleave(..) => unreachable!("a body of its own"),
                 crate::ast::Mechanic::Scavenge(c) => format!("scavenge {c}"),
@@ -17231,6 +17237,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 "{indent}{word} abilities targeting this cost {{{n}}} less"
             );
         }
+        Ability::AurasStay => {
+            let _ = writeln!(out, "{indent}protection doesn't remove Auras");
+        }
         Ability::AuraStays => {
             let _ = writeln!(out, "{indent}protection doesn't remove this");
         }
@@ -17500,6 +17509,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             if more.any_color {
                 s.push_str(" any color");
             }
+            if more.snow_as_any {
+                s.push_str(" snow as any color");
+            }
             if more.finality {
                 s.push_str(" finality");
             }
@@ -17629,6 +17641,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         }
         Ability::YouCantSacrifice(f) => {
             let _ = writeln!(out, "{indent}you can't sacrifice {}", filter(f));
+        }
+        Ability::ManaForLife => {
+            let _ = writeln!(out, "{indent}this mana costs life");
         }
         Ability::ExhaustAgain => {
             let _ = writeln!(out, "{indent}exhaust again");
@@ -18045,7 +18060,8 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     antikythera_core::card::ActivatedKeyword::Boast => "boast abilities",
                     antikythera_core::card::ActivatedKeyword::Exhaust => "exhaust abilities",
                     antikythera_core::card::ActivatedKeyword::PowerUp => "power-up abilities",
-                    antikythera_core::card::ActivatedKeyword::Ninjutsu => "ninjutsu abilities",
+                    antikythera_core::card::ActivatedKeyword::Ninjutsu
+                    | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu abilities",
                 },
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
@@ -18768,7 +18784,8 @@ pub fn activated_keyword_word(k: antikythera_core::card::ActivatedKeyword) -> &'
         antikythera_core::card::ActivatedKeyword::Boast => "boast",
         antikythera_core::card::ActivatedKeyword::Exhaust => "exhaust",
         antikythera_core::card::ActivatedKeyword::PowerUp => "power-up",
-        antikythera_core::card::ActivatedKeyword::Ninjutsu => "ninjutsu",
+        antikythera_core::card::ActivatedKeyword::Ninjutsu
+        | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu",
     }
 }
 

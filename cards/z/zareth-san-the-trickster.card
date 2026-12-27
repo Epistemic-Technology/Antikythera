@@ -1,0 +1,9 @@
+card "Zareth San, the Trickster" {
+  oracle_id a316b0ce-1f63-4a8e-9a6e-bfbe03ca4e9e
+  cost {3}{U}{B}
+  type Legendary Creature — Merfolk Rogue
+  pt 4/4
+  keywords flash
+  return-rogue {2}{U}{B}
+  triggered whenever this deals combat damage to a player: you may put target permanent card from that player's graveyard onto battlefield under your control
+}

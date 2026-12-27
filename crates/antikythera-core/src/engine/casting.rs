@@ -9860,7 +9860,7 @@ impl GameState {
         self.note_artifact_ability(controller, sa.source);
         // CR 702.49a, c: return the unblocked attacker; the Ninja will
         // attack what it was attacking.
-        if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
+        if ab.keyword.is_some_and(ActivatedKeyword::returns_attacker)
             && let Some(s) = sacrifice
         {
             // CR 702.49a-b: and reveal the card.
