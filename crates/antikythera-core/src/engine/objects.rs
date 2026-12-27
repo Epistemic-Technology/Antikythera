@@ -2071,21 +2071,6 @@ impl GameState {
         if to == Zone::Battlefield {
             self.entered_this_turn.push((controller, new));
             self.log_event(TurnEvent::Entered, controller, 1);
-            if characteristics_is_land {
-                // Landfall: "you had a land enter the battlefield under
-                // your control this turn".
-                self.log_event(TurnEvent::LandEntered, controller, 1);
-            }
-            if characteristics_is_artifact {
-                self.log_event(TurnEvent::ArtifactEntered, controller, 1);
-            }
-            if characteristics.is_creature() {
-                self.log_event(TurnEvent::CreatureEntered, controller, 1);
-                self.creatures_entered.push((controller, new));
-            }
-            if !characteristics_is_land {
-                self.log_event(TurnEvent::NonlandEntered, controller, 1);
-            }
             let flags = self.flags_of(&self.objects[new]);
             self.count_sources(flags, self.legend_of(&self.objects[new]), true);
             self.note_legend_shift(new);
@@ -2274,14 +2259,32 @@ impl GameState {
         {
             self.untrigger_from_anywhere(id);
         }
+        // What it is on the battlefield, not what it was where it came from:
+        // a creature spell enters as a land, too, under Ashaya, Soul of the
+        // Wild (its ruling).
         if to == Zone::Battlefield
-            && self.pool.entered_counts
             && let Some(c) = self.characteristics(new)
         {
-            self.entered_as.push((controller, new, c));
-            // "This creature can't be blocked if you had another Wizard
-            // enter ..." reads the list.
-            self.cbump();
+            if c.is_land() {
+                // Landfall: "you had a land enter the battlefield under
+                // your control this turn".
+                self.log_event(TurnEvent::LandEntered, controller, 1);
+            } else {
+                self.log_event(TurnEvent::NonlandEntered, controller, 1);
+            }
+            if c.types.contains(crate::card::CardType::Artifact) {
+                self.log_event(TurnEvent::ArtifactEntered, controller, 1);
+            }
+            if c.is_creature() {
+                self.log_event(TurnEvent::CreatureEntered, controller, 1);
+                self.creatures_entered.push((controller, new));
+            }
+            if self.pool.entered_counts {
+                self.entered_as.push((controller, new, c));
+                // "This creature can't be blocked if you had another Wizard
+                // enter ..." reads the list.
+                self.cbump();
+            }
         }
         // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
         // CR 506.3a): attacking the opponent, planeswalker, or battle its

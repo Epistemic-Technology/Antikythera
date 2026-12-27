@@ -1,0 +1,49 @@
+# Faults found by XMage's tests of cards added on 27 December.
+
+# A permanent counts as what it is as it enters, not as what its card was
+# in the zone it came from. Ashaya: "Nontoken creatures you control are
+# Forest lands in addition to their other types", and its ruling: "they'll
+# enter the battlefield as lands (in addition to their other types)".
+scenario "a creature that enters as a land under Ashaya turns landfall on" {
+  battlefield A: "Ashaya, Soul of the Wild", 2 "Forest", "Hill Giant"
+  hand A: "Llanowar Elves", "Groundswell"
+  turn 1 precombat_main A: cast "Llanowar Elves"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Groundswell" targeting "Hill Giant"
+  run_through turn 1 precombat_main
+  assert pt "Hill Giant" 7 7
+}
+
+scenario "without Ashaya the creature is no land" {
+  battlefield A: 2 "Forest", "Hill Giant"
+  hand A: "Llanowar Elves", "Groundswell"
+  turn 1 precombat_main A: cast "Llanowar Elves"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Groundswell" targeting "Hill Giant"
+  run_through turn 1 precombat_main
+  assert pt "Hill Giant" 5 5
+}
+
+# CR 701.40a: a manifested card enters as a 2/2 creature with no other
+# characteristics, so a manifested land is a nonland permanent entering.
+scenario "a manifested land is a nonland permanent and turns celebration on" {
+  battlefield A: 4 "Plains"
+  library A: "Plains"
+  hand A: "Soul Summons", "Armory Mice"
+  turn 1 precombat_main A: cast "Soul Summons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Armory Mice"
+  run_through turn 1 precombat_main
+  assert pt "Armory Mice" 3 3
+}
+
+scenario "a manifested land doesn't turn landfall on" {
+  battlefield A: 2 "Plains", "Forest", "Hill Giant"
+  library A: "Plains"
+  hand A: "Soul Summons", "Groundswell"
+  turn 1 precombat_main A: cast "Soul Summons"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Groundswell" targeting "Hill Giant"
+  run_through turn 1 precombat_main
+  assert pt "Hill Giant" 5 5
+}

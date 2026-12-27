@@ -4616,12 +4616,7 @@ impl GameState {
         let own = c.other
             && match c.kind {
                 crate::card::TurnEvent::CreatureEntered => {
-                    self.objects.get(source).is_some_and(|o| {
-                        o.zone == Zone::Battlefield
-                            && o.controller == p
-                            && o.timestamp >= self.turn_started_at
-                            && self.base_characteristics(o).is_creature()
-                    })
+                    self.creatures_entered.contains(&(p, source))
                 }
                 crate::card::TurnEvent::Cast => self.own_cast(p, source, |_, _| true),
                 _ => false,
