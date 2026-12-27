@@ -5,5 +5,5 @@ card "Chandra, Bold Pyromancer" {
   loyalty 5
   loyalty +1: add {R}{R}; deal 2 damage to target player
   loyalty -3: deal 3 damage to target creature or planeswalker
-  loyalty -7: deal 10 damage to target player and each andlist creature or planeswalker they control
+  loyalty -7: deal 10 damage to target player and each andlist creature or planeswalker they 1 control
 }

@@ -8516,8 +8516,8 @@ pub enum Effect {
         night: Option<bool>,
     },
     /// `each player may scry 1`, `each opponent may scry 1`: each in turn
-    /// order scries their own library. `may` is wording: declining to scry
-    /// leaves the library as scrying and keeping every card on top does.
+    /// order scries their own library. With `may`, each chooses first
+    /// whether to scry at all.
     ScryEach {
         who: Recipient,
         count: Num,

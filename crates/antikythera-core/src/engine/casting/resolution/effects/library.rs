@@ -380,7 +380,9 @@ impl GameState {
                 Target::Object(_) => None,
             })
             .collect();
-        if libraries.is_empty() {
+        // A copy of a spell that shuffles itself in with its targets has
+        // ceased to exist (CR 707.10a): the targets still go.
+        if libraries.is_empty() && by != Recipient::SourceOwner {
             return;
         }
         let ts = self.recipients(ctx, what);
@@ -442,11 +444,18 @@ impl GameState {
         if place == LibraryPlace::Shuffle
             && each.is_empty()
             && what == Recipient::Source
-            && let Some(p) = self.owner_or_was(ctx.source)
+            && let Some(p) = self.owner_as_known(ctx.source)
         {
             gone.push(p);
         }
         let mut any = false;
+        // Shuffled once each when every card is there (CR 701.24).
+        let shuffle = place == LibraryPlace::Shuffle;
+        // CR 701.24c: even if the object has gone elsewhere.
+        let mut libraries: SmallVec<[PlayerId; 2]> = SmallVec::new();
+        if shuffle && what == Recipient::Source {
+            libraries.extend(self.owner_as_known(ctx.source));
+        }
         // "All creatures leave the battlefield simultaneously." (Hallowed
         // Burial's ruling; CR 603.10a).
         let together = self.begin_together(each.len());
@@ -454,6 +463,12 @@ impl GameState {
             let Target::Object(id) = t else {
                 continue;
             };
+            if shuffle
+                && let Some(owner) = self.owner_as_known(id)
+                && !libraries.contains(&owner)
+            {
+                libraries.push(owner);
+            }
             // "Put target exiled card with warp on the bottom of its
             // owner's library": a target card in exile.
             // "When God-Eternal Oketra dies or is put into exile from
@@ -468,7 +483,7 @@ impl GameState {
                                 && self.current_object_from_battlefield(ctx.source) == Some(id))))
             }) {
                 if place == LibraryPlace::Shuffle
-                    && let Some(p) = self.owner_or_was(id)
+                    && let Some(p) = self.owner_as_known(id)
                     && !gone.contains(&p)
                 {
                     gone.push(p);
@@ -501,11 +516,17 @@ impl GameState {
             } else {
                 place
             };
+            let place = if shuffle { LibraryPlace::Top } else { place };
             self.put_in_library(id, place);
             any = true;
         }
         self.end_together(together);
         for p in gone {
+            if !libraries.contains(&p) {
+                libraries.push(p);
+            }
+        }
+        for p in libraries {
             self.shuffle_library(p);
         }
         // "You may put it on the bottom of its owner's library. If you do,
@@ -515,8 +536,8 @@ impl GameState {
         }
     }
 
-    /// The owner of `id`, or of the object it was.
-    fn owner_or_was(&self, id: ObjId) -> Option<PlayerId> {
+    /// The owner of `id`, as it last existed if it has left its zone.
+    fn owner_as_known(&self, id: ObjId) -> Option<PlayerId> {
         self.objects
             .get(id)
             .or_else(|| self.lki.get(&id).map(|l| &l.object))
