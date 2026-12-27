@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 108 |
+| 2. Wrong in a specific interaction | 109 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
 | 6. Card-language traps | 158 |
-| 7. Tools and performance | 61 |
+| 7. Tools and performance | 62 |
 
 ## 1. Wrong in ordinary play
 
@@ -509,6 +509,10 @@ touch the most played cards come first.
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
+- **Invasion of Alara puts the other exiled cards away before the chosen
+  card is cast.** Cascade and discover now keep them in exile until the cast
+  is done; `exile_two_cast_one` does not. Read in the code, not tested
+  against the card's wording.
 - **A copy of a merged permanent loses what it copied from under the top
   card.** A token copy of a merged permanent that is then mutated onto, or a
   merged permanent that became such a copy and is turned face down and up,
@@ -1588,6 +1592,14 @@ wrong. What the runner can't express is here too, not in the backlog.
 
 ### Confirmed
 
+- **The fix batches of 2026-12-26 and 27 slowed the engine by 1 to 3%.**
+  `scripts/bench-suite.sh` on release builds: the mana-payment merge against
+  the main before it had mono-red, layers and MCTS 2 to 3% slower; the eight
+  fix branches after it (undone casts restored from a state copy, links per
+  permanent, merged-permanent components, cast riders) are 1 to 3% slower on
+  ten of thirteen workloads (replacement, the Standard pairings and the
+  random decks 0.97). Neither was profiled. Above the 1% rule; landed for
+  the correctness fixes.
 - **The scenario runner can't decline a cast of a card exiled during the same
   resolution** (cascade and other "exile until" effects using
   `offer_exile_cast_by`): it looks the card up in the state before the
