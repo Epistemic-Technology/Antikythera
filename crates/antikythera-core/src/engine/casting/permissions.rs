@@ -827,7 +827,7 @@ impl GameState {
                 &mut ways,
                 |face| by(face, flash),
             );
-            ways.retain(|c| !options.contains(c) && !(life && matches!(c, Choice::CastAlt(_))));
+            ways.retain(|c| !(options.contains(c) || life && matches!(c, Choice::CastAlt(_))));
             options.append(&mut ways);
         }
     }
