@@ -14914,6 +14914,11 @@ impl GameState {
                                 | crate::card::STACK_FROM_PERMANENT)
                             != 0
                     {
+                        // CR 113.8, 725.2, 728.1: a designation's or rad
+                        // counters' ability has no source to be anything.
+                        if self.desig.inherent.contains(&Some(sa.source)) {
+                            return false;
+                        }
                         return self.characteristics_or_lki(sa.source).is_some_and(|c| {
                             (quals & crate::card::STACK_FROM_COLORLESS == 0
                                 || c.colors.count() == 0)
