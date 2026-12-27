@@ -102,6 +102,11 @@ impl GameState {
                         .filter(|l| {
                             l.object.zone == Zone::Battlefield
                                 || (l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card)
+                                // "Whenever a creature card is put into an
+                                // opponent's graveyard" (Lazav, Dimir
+                                // Mastermind): the card, exiled in response,
+                                // as it last existed there.
+                                || (l.object.zone == Zone::Graveyard && triggering == Some(*t))
                         })
                         .map(|l| (l.object.def, l.object.except, l.object.sized)),
                     Target::Player(_) => None,

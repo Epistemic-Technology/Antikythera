@@ -107,3 +107,37 @@ scenario "712.12 Brilliant Ultimatum: the land face is played from the pile" {
   run_to turn 1 end
   assert battlefield A contains 1 "Kazandu Valley"
 }
+
+# Ruling: "If that card is no longer in the graveyard when Lazav's ability
+# resolves, use the characteristics of that card as it last existed in the
+# graveyard" (CR 608.2h).
+scenario "608.2h Lazav, Dimir Mastermind: the card exiled in response is still copied" {
+  battlefield A: "Lazav, Dimir Mastermind", 3 "Swamp"
+  battlefield B: "Craw Wurm", "Tormod's Crypt"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Craw Wurm"
+  turn 1 A: accept "Lazav, Dimir Mastermind"
+  turn 1 precombat_main B: activate "Tormod's Crypt" targeting player B in response to "Lazav, Dimir Mastermind"
+  run_to turn 1 end
+  assert exile B contains "Craw Wurm"
+  assert pt "Lazav, Dimir Mastermind" 6 4
+  assert has "Lazav, Dimir Mastermind" hexproof
+}
+
+# The card is copied, not the permanent it was: a Clone that died as a Craw
+# Wurm is a 0/0 Clone card in the graveyard.
+scenario "707.2 Lazav, Dimir Mastermind: a dead Clone exiled in response is a Clone card" {
+  battlefield A: "Lazav, Dimir Mastermind", "Craw Wurm", 3 "Swamp"
+  battlefield B: "Tormod's Crypt", 4 "Island"
+  hand A: "Diabolic Edict"
+  hand B: "Clone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Craw Wurm"
+  turn 3 A: cast "Diabolic Edict" targeting player B
+  turn 3 A: accept "Lazav, Dimir Mastermind"
+  turn 3 precombat_main B: activate "Tormod's Crypt" targeting player B in response to "Lazav, Dimir Mastermind"
+  run_to turn 3 end
+  assert exile B contains "Clone"
+  assert graveyard A contains "Lazav, Dimir Mastermind"
+}
