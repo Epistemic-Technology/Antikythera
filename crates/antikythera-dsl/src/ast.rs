@@ -10939,6 +10939,10 @@ pub enum Effect {
         /// the graveyard). Wording only: the permission is for the card
         /// where it is.
         from_graveyard: bool,
+        /// `first`, after `this turn`: "Until end of turn, you may cast
+        /// target instant or sorcery card from your graveyard without
+        /// paying its mana cost." (Sins of the Past; wording only).
+        first: bool,
         /// `free`, after the duration: "without paying its mana cost"
         /// (Quintorius, Loremaster).
         free: bool,

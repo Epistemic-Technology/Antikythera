@@ -23784,9 +23784,12 @@ impl P {
             } else {
                 self.play_until()?
             };
+            let first =
+                until == antikythera_core::card::PlayUntil::ThisTurn && self.eat_word("first");
             let free = cast && self.eat_word("free");
             let rider = self.cast_rider()?;
             return Ok(Effect::MayPlayTarget {
+                first,
                 from_graveyard,
                 what,
                 until,

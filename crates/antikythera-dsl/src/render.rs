@@ -16475,6 +16475,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             owner,
             remains,
             from_graveyard,
+            first,
             free,
             rider,
         } => {
@@ -16542,6 +16543,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 o
             };
+            // "Until end of turn, you may cast target instant or sorcery card
+            // from your graveyard without paying its mana cost."
+            if *first {
+                return Clause::imperative(format!("until end of turn, you may {verb} {o}{tail}"));
+            }
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
         Effect::RevealUntil {

@@ -10651,6 +10651,7 @@ followed by `then` or, in a delayed trigger, by `at beginning of ...`.
 | Form | Meaning |
 |---|---|
 | `with mana value less than X` | "with mana value less than X" (Scrap Welder, March of Burgeoning Life). |
+| `may cast target ... card from your graveyard this turn first free` | "Until end of turn, you may cast target instant or sorcery card from your graveyard without paying its mana cost." (Sins of the Past): `first` puts the duration first, wording only; `free` as for exiled cards. |
 | `may cast target ... card from your graveyard this turn costs {8} more unless own creature` | "If that spell doesn't target a creature you control, it costs {8} more to cast this way." (Mavinda): judged on the targets chosen. |
 | `may play target ... card from your graveyard this turn enters tapped` | "If you do, it enters tapped." (Kaldring), a land or a spell. |
 | `may cast that card Rogue turns` | "During any turn you attacked with a Rogue, you may cast that card" (Robber of the Rich), for as long as it stays exiled. |

@@ -3933,8 +3933,8 @@ impl Runner {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
                         if let Some(c) = self
-                            .face_in_graveyard(whose, name)
-                            .or_else(|| self.offered_graveyard_face(d, name))
+                            .offered_graveyard_face(d, name)
+                            .or_else(|| self.face_in_graveyard(whose, name))
                         {
                             c
                         } else {
@@ -3953,6 +3953,12 @@ impl Runner {
                                 && d.options.contains(&Choice::CastEscaped(id))
                             {
                                 Choice::CastEscaped(id)
+                            } else if !d.options.contains(&Choice::Cast(id))
+                                && d.options.contains(&Choice::CastFree(id))
+                            {
+                                // "without paying its mana cost" (Sins of
+                                // the Past).
+                                Choice::CastFree(id)
                             } else if self.lenient_targets
                                 && !d.options.contains(&Choice::Cast(id))
                                 && let Some(other) = self.only_graveyard_cast(d)
@@ -5888,11 +5894,16 @@ impl Runner {
             def.faces
                 .iter()
                 .position(|f| st.pool.get(*f).name == name)
-                .map(|i| Choice::CastFace {
-                    card: *id,
-                    face: u8::try_from(i).unwrap_or(0),
+                .and_then(|i| {
+                    let (card, face) = (*id, u8::try_from(i).unwrap_or(0));
+                    // Or free (Sins of the Past).
+                    [
+                        Choice::CastFace { card, face },
+                        Choice::CastFaceFree { card, face },
+                    ]
+                    .into_iter()
+                    .find(|c| d.options.contains(c))
                 })
-                .filter(|c| d.options.contains(c))
         })
     }
 
