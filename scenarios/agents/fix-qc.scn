@@ -1,0 +1,109 @@
+# Tokens, counters under doubling, and triggers: faults of the audit of
+# 27 December.
+
+# Altaïr's tokens are created by an effect, so Doubling Season applies (CR
+# 614.1a); the memory counter goes on a card in exile, where it doesn't.
+scenario "Altaïr: Doubling Season doubles tokens and the memory counter not" {
+  # Doubling Season's counters part is for permanents; one card in exile, two tokens.
+  battlefield A: "Altaïr Ibn-La'Ahad", "Doubling Season"
+  graveyard A: "Royal Assassin"
+  turn 1 A: attack "Altaïr Ibn-La'Ahad"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Royal Assassin"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A lacks "Royal Assassin"
+  assert counters "Royal Assassin" memory 1
+}
+
+# Ruling: "In a case where you put more than one +1/+1 counter on Etched Slith
+# ... the reflexive ability will trigger once for each +1/+1 counter you put
+# on it this way." (CR 603.12a)
+scenario "Etched Slith: two counters, the second ability twice" {
+  # Ruling: with Doubling Season the reflexive ability triggers once for
+  # each +1/+1 counter put on it this way.
+  battlefield A: "Etched Slith", "Doubling Season"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Etched Slith" at player B
+  turn 1 A: trigger "Etched Slith" targeting "Jace Beleren"
+  turn 1 A: trigger "Etched Slith" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Etched Slith" +1/+1 2
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# CR 603.12a: the same form, each trigger counting both counters as it
+# resolves.
+scenario "Red Hulk: two counters, two reflexive triggers" {
+  battlefield A: "Red Hulk", "Doubling Season", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Red Hulk"
+  turn 1 A: trigger "Red Hulk" targeting player B
+  turn 1 A: trigger "Red Hulk" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Red Hulk" +1/+1 2
+  assert life B 16
+}
+
+# "Put two +1/+1 counters on target creature. When you do": one event, one
+# trigger.
+scenario "Dimension X Pizzasaur: two counters put, one reflexive trigger" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Memnite", "Ornithopter"
+  hand A: "Dimension X Pizzasaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dimension X Pizzasaur"
+  turn 1 A: trigger "Dimension X Pizzasaur" targeting "Grizzly Bears"
+  turn 1 A: trigger "Dimension X Pizzasaur" targeting "Memnite"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert battlefield B lacks "Memnite"
+  assert battlefield B contains "Ornithopter"
+}
+
+# Ruling: "if Ochre Jelly had five +1/+1 counters on it when it dies, the
+# token you create will enter the battlefield with two +1/+1 counters on it.
+# When that token dies, the next one you create will enter with one".
+scenario "Ochre Jelly: five, two, one, none" {
+  battlefield A: "Ochre Jelly" with 5 +1/+1, 9 "Swamp"
+  hand A: 3 "Murder"
+  turn 1 A: cast "Murder" targeting "Ochre Jelly"
+  turn 3 A: cast "Murder" targeting "Ochre Jelly"
+  turn 5 A: cast "Murder" targeting "Ochre Jelly"
+  run_to turn 2 upkeep
+  assert pt "Ochre Jelly" 2 2
+  run_to turn 4 upkeep
+  assert pt "Ochre Jelly" 1 1
+  assert has "Ochre Jelly" trample
+  run_to turn 6 upkeep
+  assert battlefield A lacks "Ochre Jelly"
+}
+
+# Ruling: "If a permanent has an ability that triggers when it's cast and that
+# references the value of X, you choose whether to double the value of X
+# before or after that ability resolves."
+scenario "Unbound Flourishing: Hydroid Krasis's cast trigger after the doubling" {
+  battlefield A: "Unbound Flourishing", 2 "Forest", 2 "Island"
+  hand A: "Hydroid Krasis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hydroid Krasis" x 2
+  turn 1 A: trigger "Hydroid Krasis"
+  run_to turn 1 end
+  assert life A 22
+  assert hand A count 2
+  assert counters "Hydroid Krasis" +1/+1 4
+}
+
+# X 1 finds no Grizzly Bears; doubled first, X 2 looks at two cards and does.
+scenario "Unbound Flourishing: Genesis Hydra's cast trigger after the doubling" {
+  battlefield A: "Unbound Flourishing", 3 "Forest"
+  hand A: "Genesis Hydra"
+  library A: "Island", "Grizzly Bears", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Hydra" x 1
+  turn 1 A: trigger "Genesis Hydra"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Genesis Hydra" +1/+1 2
+}

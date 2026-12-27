@@ -201,6 +201,7 @@ impl GameState {
                 .collect()
         });
         let mut any = false;
+        let mut each_put = 0;
         for (i, t) in self.recipients(ctx, to).into_iter().enumerate() {
             let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
             if let Some(id) = on_battlefield(self, t) {
@@ -208,11 +209,13 @@ impl GameState {
                 self.add_counters(id, kind, n);
                 // Not onto one that "can't have counters put on it"
                 // (Solemnity).
-                let put = self
+                let more = self
                     .objects
                     .get(id)
-                    .is_some_and(|o| o.counters(kind) > before);
+                    .map_or(0, |o| o.counters(kind).saturating_sub(before));
+                let put = more > 0;
                 any |= put;
+                each_put += more;
                 // "each creature that had a +1/+1 counter put on it
                 // this way" (Fangs of Kalonia).
                 if put
@@ -233,6 +236,10 @@ impl GameState {
         // counters put on it (CR 608.2c).
         if !any {
             ctx.nothing_done();
+        }
+        // "Put a counter on it. When you do": once for each (CR 603.12a).
+        if count == Num::N(1) {
+            ctx.each_put = each_put;
         }
     }
 

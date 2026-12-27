@@ -216,11 +216,10 @@ impl GameState {
                     })
                     .collect();
                 for c in cards {
-                    let t = self.create_token_copy(c, me, None, true);
-                    if self.is_in(t, Zone::Battlefield) {
-                        ctx.created_tokens.push(t);
-                    }
+                    self.token_copies(ctx, c, me, None, true);
                 }
+                ctx.created_tokens
+                    .retain(|t| self.is_in(*t, Zone::Battlefield));
                 self.created_attack_effect(ctx, &crate::card::Effect::CreatedAttack);
             }
             P::CountersOnKin => {

@@ -178,7 +178,7 @@ impl GameState {
             // Equipment enters, attached if it can be.
             self.rare.get_or_insert_default().token_host = Some(host);
             let before = ctx.created_tokens.len();
-            self.token_copies(ctx, a, ctx.controller, None);
+            self.token_copies(ctx, a, ctx.controller, None, false);
             if let Some(r) = self.rare.as_mut() {
                 r.token_host = None;
             }

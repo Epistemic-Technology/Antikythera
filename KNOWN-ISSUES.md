@@ -647,15 +647,10 @@ touch the most played cards come first.
   the Jailer entered (Snapcaster Mage's flashback) stay, where the later
   timestamp should remove them (CR 613.7).
   `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
-- **Faults the audit of 27 December found in the newest cards, not yet
-  fixed.** Each has a failing scenario in the audit's `faults-Q*.scn` files
-  (kept outside the repository until the fix lands).
-  - Altaïr Ibn-La'Ahad's tokens aren't doubled by Doubling Season; Etched
-    Slith's "when you do" triggers once under it, where its ruling says once
-    for each counter (Red Hulk has the same form).
-  - Ochre Jelly's token doesn't split when it dies (ruling: five, two, one).
-  - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps
-    the X it triggered with when the doubling resolves first.
+- **Quicksilver Elemental and a granter that has left.** If Hankyu leaves the
+  battlefield after the Elemental gained its "{T}: Put an aim counter on
+  Hankyu", the ability isn't offered; activating it would be legal and would
+  only tap the Elemental.
 
 ## 3. The engine chooses for the player
 
