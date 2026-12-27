@@ -1128,9 +1128,10 @@ impl DefFlags {
         );
         flags.set(
             DefFlags::MODIFIES_ENTERING,
-            abilities.iter().any(
-                |a| matches!(a, AbilityDef::Replacement(r) if matches!(r.replaces, Replaces::Enters)),
-            ),
+            abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Replacement(r)
+                    if matches!(r.replaces, Replaces::Enters) || r.replaces.counters_on_this())
+            }),
         );
         flags.set(
             DefFlags::ACTIVATED,

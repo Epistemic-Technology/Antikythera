@@ -2210,7 +2210,7 @@ impl GameState {
                 let sc = &self.objects[*s];
                 self.characteristics(*s)
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
-                    && self.status_ok(f, *s)
+                    && self.status_ok_from(f, *s, source)
                     && sacrificed.is_none_or(|why| self.may_sacrifice_for(*s, why))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.

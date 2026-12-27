@@ -88,7 +88,7 @@ scenario "Old Man Willow: sacrificing a token shrinks an opponent's creature" {
   battlefield A: "Old Man Willow", "Food", 3 "Forest"
   battlefield B: "Grizzly Bears"
   turn 1 A: attack "Old Man Willow"
-  turn 1 declare_attackers A: choose "Food"
+  turn 1 declare_attackers A: accept "Old Man Willow"
   turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Grizzly Bears"
   run_to turn 1 postcombat_main
   assert battlefield A lacks "Food"

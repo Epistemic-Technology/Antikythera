@@ -18880,16 +18880,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "Tap all creatures target player controls. Those creatures
             // don't untap during that player's next untap step." (Sleep).
-            if *to == Recipient::Those(crate::ast::Those::Creatures)
-                && !*steps
-                && ctx.card.groups.iter().any(|g| {
-                    g.all
-                        && matches!(
-                            g.that_player,
-                            Some(antikythera_core::card::ThatPlayer::Target(_))
-                        )
-                })
-            {
+            if crate::ast::that_players_untap(ctx.card, *to, *steps).is_some() {
                 let s = ctx.subj(*to);
                 return Clause::with_subject(
                     *to,
