@@ -7,6 +7,7 @@ use crate::card::{
     TargetSpec, UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
+use crate::engine::casting::payment::Held;
 use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
@@ -442,8 +443,7 @@ impl GameState {
             ctx.controller = if have_you { you } else { p };
             let possible = effects.iter().all(|e| match e {
                 Effect::Pay { mana, life, .. } => {
-                    (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                        && self.can_pay(p, &mana.requirements(0))
+                    self.can_pay_beside(p, &mana.requirements(0), *life)
                 }
                 e => self.can_do(ctx, e),
             });
@@ -561,11 +561,7 @@ impl GameState {
                     life,
                     life_count: None,
                     ..
-                } => {
-                    (*life == 0
-                        || self.payable_life(actor) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                        && self.can_pay(actor, &mana.requirements(0))
-                }
+                } => self.can_pay_beside(actor, &mana.requirements(0), *life),
                 e => self.can_do(ctx, e),
             });
             // The effect's own controller is asked too, declining
@@ -728,12 +724,8 @@ impl GameState {
             0
         };
         let req = mana.requirements(x);
-        let life_ok = life == 0 || self.payable_life(p) >= i32::try_from(life).unwrap_or(i32::MAX);
-        if life_ok && self.can_pay(p, &req) {
-            self.pay(p, &req);
-            if life > 0 {
-                self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
-            }
+        if self.can_pay_beside(p, &req, life) {
+            self.pay_beside(p, &req, life);
         } else {
             ctx.did = false;
         }
@@ -964,9 +956,7 @@ impl GameState {
                 if life_ok {
                     options.push(Choice::Mode(1));
                 }
-            } else if (*life == 0 || life_ok)
-                && self.can_pay(p, &req)
-                && self.can_discard(p, *discard as usize)
+            } else if self.can_pay_beside(p, &req, *life) && self.can_discard(p, *discard as usize)
             {
                 options.push(Choice::Accept);
             }
@@ -998,10 +988,7 @@ impl GameState {
                 Some(Choice::Mode(0)) => self.pay(p, &req),
                 Some(Choice::Mode(_)) => self.pay_life(p, life_n),
                 Some(Choice::Accept) => {
-                    self.pay(p, &req);
-                    if *life > 0 {
-                        self.pay_life(p, life_n);
-                    }
+                    self.pay_beside(p, &req, *life);
                     // CR 701.9: the payer chooses what to discard,
                     // or it is chosen at random (CR 701.9b).
                     if *discard > 0 && *discard_random {
@@ -1056,15 +1043,12 @@ impl GameState {
         effects: &[Effect],
     ) {
         let def = self.source_def(ctx);
-        let life_n = i32::try_from(life).unwrap_or(i32::MAX);
         let players = self.players_among(ctx, payer);
         self.begin_asking();
         let mut discards: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
         let mut declined = false;
         for p in players {
-            let able = (life == 0 || self.payable_life(p) >= life_n)
-                && self.can_pay(p, req)
-                && self.can_discard(p, discard as usize);
+            let able = self.can_pay_beside(p, req, life) && self.can_discard(p, discard as usize);
             let paid = able
                 && self.choose_mid(
                     p,
@@ -1072,10 +1056,7 @@ impl GameState {
                     vec![Choice::Accept, Choice::Decline],
                 ) == 0;
             if paid {
-                self.pay(p, req);
-                if life > 0 {
-                    self.pay_life(p, life_n);
-                }
+                self.pay_beside(p, req, life);
                 discards.extend(self.discard_picks(p, discard).into_iter().map(|c| (p, c)));
             }
             declined |= !paid;
@@ -1607,7 +1588,22 @@ impl GameState {
                         && !a.cost.taps_chosen()
                         && self.sacrifice_barred(p))
                     && !(a.cost.discard > 0 && self.discard_barred(p))
-                    && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
+                    && {
+                        // The mana with the rest of it kept (CR 118.3).
+                        let sources = sources_of(self, a);
+                        let pays = |held: &Held| {
+                            let barred = held.barred(None);
+                            self.payable_barred(p, &sources, &ps.mana_pool, &req, ps.life, barred)
+                        };
+                        let held = Held {
+                            life,
+                            ..Held::default()
+                        };
+                        pays(&held)
+                            && self
+                                .rest_held(p, &a.cost, src, 0, (None, None), &held, &pays)
+                                .is_some()
+                    }
             })
             .map(|(i, _)| i)
             .collect();
@@ -1643,7 +1639,20 @@ impl GameState {
         let energy = energy_of(self, a);
         let sources = sources_of(self, a);
         let req = req_of(self, a);
-        self.pay_from(p, &req, &sources, None);
+        let held = Held {
+            life,
+            ..Held::default()
+        };
+        let held = {
+            let ps = self.player(p);
+            let pays = |held: &Held| {
+                let barred = held.barred(None);
+                self.payable_barred(p, &sources, &ps.mana_pool, &req, ps.life, barred)
+            };
+            self.rest_held(p, c, src, 0, (None, None), &held, &pays)
+                .unwrap_or(held)
+        };
+        self.pay_from_barred(p, &req, &sources, held.barred(None));
         // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
         if c.waterbend {
             self.note_bend(p, crate::card::KeywordAction::Waterbend);

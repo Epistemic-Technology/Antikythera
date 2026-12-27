@@ -98,11 +98,15 @@ impl GameState {
 
     /// The life `spell`, being cast, costs besides its targets
     /// (`targets_life`) and its Phyrexian symbols (CR 601.2f).
+    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+        self.life_owed_at(spell, self.x_of(spell))
+    }
+
+    /// `life_owed` with X as `x`.
     #[cold]
     #[inline(never)]
-    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+    pub(in crate::engine) fn life_owed_at(&self, spell: ObjId, x: u32) -> u32 {
         let o = &self.objects[spell];
-        let x = self.x_of(spell);
         let of = |c: &Cost| c.life + if c.life_x { x } else { 0 };
         let mut life = match o.alt {
             AltCast::PayLife => self.mana_value(o),
@@ -125,19 +129,6 @@ impl GameState {
             life += of(&r.cost());
         }
         life
-    }
-
-    /// The life `spell`'s caster has left for the Phyrexian symbols of its
-    /// cost `req`, once the rest of the total cost is paid (CR 601.2f,
-    /// 119.4).
-    #[inline]
-    pub(in crate::engine) fn life_for_symbols(&self, spell: ObjId, req: &ManaRequirement) -> i32 {
-        let life = self.player(self.objects[spell].controller).life;
-        if req.phyrexian_count() == 0 {
-            return life;
-        }
-        let owed = self.life_owed(spell) + self.targets_life(spell, None);
-        life.saturating_sub(i32::try_from(owed).unwrap_or(i32::MAX))
     }
 
     /// Whether what a cost change of the card `id` counts may change as the
@@ -1947,20 +1938,24 @@ impl GameState {
         sacrifice: Option<ObjId>,
     ) -> ManaRequirement {
         let obj = &self.objects[spell];
-        let mut req = self.spell_requirements(spell, self.x_of(spell));
-        let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some()) else {
-            return req;
-        };
-        // CR 702.48c: offering's cost is reduced by the sacrificed
-        // permanent's mana cost; CR 702.119a: emerge's by the sacrificed
+        // CR 702.119a: emerge's cost is reduced by the sacrificed
         // creature's mana value (generic mana only, CR 601.2f).
-        if self.offered.contains(&spell) {
-            self.reduce_for_offering(&mut req, c);
-        } else if self.pool.get(obj.def).emerge && obj.alt == AltCast::AltCost
-            || obj.alt == AltCast::Granted && self.granted_emerge(spell)
-        {
-            self.reduce_for_emerge(&mut req, c);
-        }
-        req
+        // CR 702.48c: offering's by its mana cost.
+        let given = sacrifice.filter(|c| {
+            (self.offered.contains(&spell)
+                || self.pool.get(obj.def).emerge && obj.alt == AltCast::AltCost
+                || obj.alt == AltCast::Granted && self.granted_emerge(spell))
+                && self.characteristics(*c).is_some()
+        });
+        let basis = CostBasis {
+            given,
+            ..self.spell_basis(
+                spell,
+                self.x_of(spell),
+                obj.cast.other_cost(),
+                obj.cast.mode(),
+            )
+        };
+        self.cost_of(&basis, &self.cost_changers())
     }
 }

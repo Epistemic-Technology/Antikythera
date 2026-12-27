@@ -683,7 +683,7 @@ impl ManaRequirement {
     }
 
     /// How many hybrid symbols `life_off` can pay for at most.
-    fn life_off_count(&self) -> u32 {
+    pub(crate) fn life_off_count(&self) -> u32 {
         if self.life_off == [0; 5] {
             return 0;
         }

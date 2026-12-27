@@ -25,7 +25,7 @@ mod characteristics;
 mod choices;
 mod combat;
 mod control;
-mod copy;
+pub(in crate::engine) mod copy;
 mod counters;
 mod damage;
 mod destroy;

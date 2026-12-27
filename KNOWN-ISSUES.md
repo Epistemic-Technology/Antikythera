@@ -685,6 +685,18 @@ hand first.
   605.3a). So Colossal Rattlewurm can't be cast with flash while the player's
   last Desert is sacrificed for its mana, which its ruling allows: once the
   Desert is gone, so is the flash.
+- **Delve doesn't pay for X where only one color of mana may be spent on it.**
+  Consume Spirit's "Spend only black mana on X" makes X that many black
+  symbols (`add_chosen_costs`), so a card exiled for delve (Teval, Arbiter of
+  Virtue), which spends no mana, can't pay part of it (CR 107.4b, 702.66a). A
+  fix needs an X apart from the cost's symbols, payable by that color's mana
+  or by what spends none. Convoke with a creature of another color is the
+  same case. Skipped scenario in `scenarios/m5/delve-parts.scn`.
+- **Treasures aren't weighed for a discount by permanents sacrificed.**
+  Rottenmouth Viper and Torgaar, Famine Incarnate are offered counting only
+  permanents that don't sacrifice themselves for mana: with six Treasures the
+  Viper isn't offered, though five could be sacrificed and the sixth make its
+  {B} (`cost_of`). Mana creatures are counted.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A

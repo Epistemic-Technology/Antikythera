@@ -657,6 +657,35 @@ pub fn beam_me_up_cost() -> Cost {
 }
 
 impl Cost {
+    /// Whether it takes a card of a stated quality from the payer's hand,
+    /// a hidden zone (CR 118.8c): "reveal a creature card from your hand",
+    /// "discard a land card".
+    #[must_use]
+    pub fn asks_hidden_quality(&self) -> bool {
+        self.discard > 0 && self.discard_filter.is_some() || self.behold.is_some()
+    }
+
+    /// Whether it takes something that could pay its mana instead
+    /// (`GameState::ability_held`): life, a permanent or card given up, a
+    /// counter. Not a plain {T}.
+    #[must_use]
+    pub fn takes_beside_mana(&self) -> bool {
+        self.life > 0
+            || self.life_x
+            || self.discard > 0
+            || self.discard_x
+            || self.exile_this
+            || self.return_this
+            || self.remove_from_creature
+            || self.sac_also.is_some()
+            || self.craft.is_some()
+            || match &self.sacrifice {
+                Some(SacCost::This) => true,
+                Some(SacCost::Filter(_)) => self.gives_up_chosen(),
+                _ => false,
+            }
+    }
+
     /// Whether paying it moves a card to or from a library, so that no
     /// ability with it is a mana ability (CR 605.1a).
     pub fn moves_library_card(&self) -> bool {

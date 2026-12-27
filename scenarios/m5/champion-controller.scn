@@ -1,0 +1,47 @@
+# CR 702.72a, 702.72c, 603.3a: champion once the permanent is another player's,
+# or has lost its abilities.
+
+scenario "702.72a champion: stolen in response, a player can't sacrifice what they don't control" {
+  # CR 701.21a: "A player can't sacrifice ... a permanent they don't control."
+  battlefield A: 4 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Changeling Berserker"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 B: cast "Act of Aggression" targeting "Changeling Berserker" in response to trigger "Changeling Berserker"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Changeling Berserker"
+  assert graveyard A lacks "Changeling Berserker"
+}
+
+scenario "702.72c championed: stolen in response, Mistbind Clique's trigger is its new controller's" {
+  # CR 603.3a: controlled by the player who controlled the source as it triggered.
+  battlefield A: 4 "Island", "Zephyr Sprite", "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Mistbind Clique"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 B: cast "Act of Aggression" targeting "Mistbind Clique" in response to trigger "Mistbind Clique"
+  turn 1 A: choose "Zephyr Sprite"
+  turn 1 B: trigger "Mistbind Clique" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Zephyr Sprite"
+  assert tapped "Forest"
+}
+
+scenario "702.72c championed: a Mistbind Clique without abilities doesn't trigger" {
+  battlefield A: 4 "Island", "Zephyr Sprite", "Plains"
+  battlefield B: 2 "Island", 2 "Forest"
+  hand A: "Mistbind Clique"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 B: cast "Turn to Frog" targeting "Mistbind Clique" in response to trigger "Mistbind Clique"
+  turn 1 A: choose "Zephyr Sprite"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Zephyr Sprite"
+  assert untapped_count "Forest" 2
+  assert untapped "Plains"
+}

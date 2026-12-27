@@ -44,7 +44,7 @@ pub(super) struct Run {
     kinds: Kinds,
     n: u32,
     /// Made by a snow source (CR 107.4h). Told apart only while a cost with
-    /// `{S}` is planned (`ability_plan_tapping`).
+    /// `{S}` is planned (`ability_plan`).
     snow: bool,
 }
 /// The mana one activation adds, in runs: an ability may add any amount
@@ -52,6 +52,9 @@ pub(super) struct Run {
 /// of Strength), so its mana is counted, not listed.
 type Outs = SmallVec<[Run; 4]>;
 const ANY_COLOR: Kinds = 0b1_1111;
+/// Pays generic mana and no symbol: a card exiled for delve, a permanent
+/// tapped for improvise (`GameState::helper_sources`).
+const GENERIC_ONLY: Kinds = 1 << 6;
 
 /// Most activations of one ability the planner considers.
 const MAX_TIMES: u8 = 3;
@@ -91,7 +94,8 @@ fn kinds_of(m: Mana) -> Kinds {
         Mana::Colored(c) => 1 << (c as u8),
         Mana::Colorless => COLORLESS,
         Mana::Any => ANY_COLOR,
-        Mana::Chosen => 0,
+        // What pays generic mana only (delve, improvise): no kind of mana.
+        Mana::Chosen => GENERIC_ONLY,
     }
 }
 
@@ -345,7 +349,7 @@ impl GameState {
                 if c.abilities.iter().take(i).any(|x| x == a) {
                     continue;
                 }
-                if barred.leaving.contains(&id) && leaves_as_cost(ab) {
+                if leaves_as_cost(ab) && self.to_leave(id, barred) {
                     continue;
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
@@ -360,7 +364,8 @@ impl GameState {
         // card being paid for (`exclude`).
         if self.hand_mana_cards > 0 {
             for &id in &self.player(p).hand {
-                if Some(id) == exclude {
+                // Nor one kept to be discarded for the cost (CR 118.3).
+                if Some(id) == exclude || self.to_leave(id, barred) {
                     continue;
                 }
                 let def = self.pool.get(self.objects[id].def);
@@ -453,7 +458,7 @@ impl GameState {
             }
             seen.push(*id);
             let sac = self.sacrifices_for_mana(*id);
-            if sac && barred.leaving.contains(id) {
+            if sac && self.to_leave(*id, barred) {
                 continue;
             }
             let own = sources
@@ -1916,33 +1921,19 @@ impl GameState {
         life: i32,
         barred: Barred<'_>,
     ) -> Option<AbilityPlan> {
-        self.ability_plan_tapping(p, sources, pool, req, life, barred, &[])
-    }
-
-    /// `ability_plan` once the permanents `gone` are tapped for a cost
-    /// (CR 601.2h: "tap four untapped artifacts, creatures, and/or
-    /// lands"): their {T} mana abilities can't pay the rest.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn ability_plan_tapping(
-        &self,
-        p: PlayerId,
-        sources: &[(ObjId, Mana)],
-        pool: &ManaPool,
-        req: &ManaRequirement,
-        life: i32,
-        barred: Barred<'_>,
-        gone: &[ObjId],
-    ) -> Option<AbilityPlan> {
         let mut abilities = self.ability_mana(p, barred);
-        if !gone.is_empty() {
-            abilities.retain(|a| !((a.tap || a.sac) && gone.contains(&a.id)));
+        // Those tapped for the rest of the cost (CR 601.2h: "tap four
+        // untapped artifacts, creatures, and/or lands") don't tap for mana.
+        let taps = self.taps_for_cost(barred);
+        if taps {
+            abilities.retain(|a| !((a.tap || a.sac) && self.to_tap(a.id, barred)));
         }
         if abilities.is_empty() {
             return None;
         }
         let mut base = self.mana_sources(p);
-        if !gone.is_empty() {
-            base.retain(|(id, _)| !gone.contains(id));
+        if taps {
+            base.retain(|(id, _)| !self.to_tap(*id, barred));
         }
         // `{S}` (CR 107.4h): which of the mana snow sources make.
         let mut snow: SmallVec<[ObjId; 8]> = SmallVec::new();
@@ -2088,7 +2079,7 @@ fn plan_with_abilities(
         + req.snow
         + req.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
         + req.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
-    let need = need.saturating_sub(req.symbols_less());
+    let need = need.saturating_sub(req.symbols_less() + req.life_off_count());
     let gain: usize = kinds
         .iter()
         .map(|k| {

@@ -9,6 +9,10 @@ use crate::ids::ObjId;
 use crate::state::{AltCast, GameState, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
+/// The amount of a gravestorm trigger, whose count is taken only as it
+/// resolves.
+pub(in crate::engine) const GRAVESTORM: u32 = u32::MAX;
+
 impl GameState {
     /// `Effect::BecomeCopy`.
     #[allow(clippy::too_many_lines)]
@@ -156,7 +160,18 @@ impl GameState {
     /// `Effect::CopySpell`.
     pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &EffectCtx) {
         // Storm's and replicate's one trigger makes every copy.
-        for _ in 0..ctx.trigger_amount.max(1) {
+        let n = if ctx.trigger_amount == GRAVESTORM {
+            // CR 702.69a: "for each permanent that was put into a graveyard
+            // from the battlefield this turn", counted as the trigger
+            // resolves (CR 608.2h), as it last existed, whoever controlled
+            // it. (Storm's count is of spells cast before the spell.)
+            self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
+                .iter()
+                .fold(0u32, |a, n| a.saturating_add(*n))
+        } else {
+            ctx.trigger_amount.max(1)
+        };
+        for _ in 0..n {
             self.copy_spell(ctx);
         }
     }

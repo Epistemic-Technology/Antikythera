@@ -1716,24 +1716,13 @@ impl GameState {
                     // declining only before the first.
                     let def = self.pool.get(obj.def);
                     let options = match def.buyback_sacrifice.as_deref() {
-                        Some(f) => {
-                            let chosen: Vec<ObjId> = self
-                                .bargains
-                                .iter()
-                                .filter(|(s, _)| *s == spell)
-                                .map(|(_, p)| *p)
-                                .collect();
-                            self.sacrifice_candidates(
-                                player,
-                                f,
-                                spell,
-                                Some(crate::card::PaidFor::CastOrActivate),
-                            )
-                            .into_iter()
-                            .filter(|c| !chosen.contains(c))
-                            .map(Choice::Sacrifice)
-                            .chain(chosen.is_empty().then_some(Choice::Decline))
-                            .collect()
+                        Some(_) => {
+                            let chosen = self.bargains.iter().any(|(s, _)| *s == spell);
+                            self.buyback_options(spell)
+                                .into_iter()
+                                .map(Choice::Sacrifice)
+                                .chain((!chosen).then_some(Choice::Decline))
+                                .collect()
                         }
                         None => vec![Choice::Accept, Choice::Decline],
                     };
@@ -1799,7 +1788,7 @@ impl GameState {
                     };
                     let player = obj.controller;
                     let mut options: Vec<Choice> = self
-                        .bargain_candidates(player)
+                        .bargain_options(spell)
                         .into_iter()
                         .map(Choice::Sacrifice)
                         .collect();
@@ -1954,7 +1943,12 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingConspire { spell, picking, .. } => {
+                Flow::ChoosingConspire {
+                    spell,
+                    picking,
+                    left,
+                    ..
+                } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
@@ -1962,7 +1956,7 @@ impl GameState {
                     // CR 702.78a: whether to pay it, then the two
                     // creatures to tap.
                     let options = if picking {
-                        self.conspirators(spell)
+                        self.conspire_spared(spell, self.conspirators(spell), usize::from(left))
                             .into_iter()
                             .map(|c| Choice::Target(Target::Object(c)))
                             .collect()
@@ -2286,6 +2280,7 @@ impl GameState {
                                 // for Deadly Dispute.
                                 if c.len() > 1 && c.iter().any(|s| self.leaves_for_mana(*s)) {
                                     let req = self.cast_requirements(spell, None);
+                                    let life = self.life_owed(spell).saturating_sub(add.life);
                                     let sources = self.spell_sources(spell);
                                     let ok: Vec<ObjId> = c
                                         .iter()
@@ -2298,6 +2293,7 @@ impl GameState {
                                                 &sources,
                                                 &req,
                                                 Some(*s),
+                                                life,
                                             )
                                         })
                                         .collect();
@@ -2340,6 +2336,17 @@ impl GameState {
                                 self.escape_picks(spell, &mut cands);
                             }
                             self.keep_retrace_discard(caster, spell, &mut cands);
+                            // Not one the mana needs exiled from the hand
+                            // (the only Simian Spirit Guide).
+                            if cands.iter().any(|c| self.exiled_for_mana(*c)) {
+                                let req = self.cast_requirements(spell, sacrifice);
+                                let sources = self.spell_sources(spell);
+                                let x = self.x_of(spell);
+                                cands.retain(|c| {
+                                    let chosen = (sacrifice, Some(*c));
+                                    self.spell_rest_payable(spell, x, chosen, &sources, &req)
+                                });
+                            }
                             let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
@@ -2737,29 +2744,19 @@ impl GameState {
                             .iter()
                             .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
                     {
-                        let owed = i32::try_from(self.life_owed(spell)).unwrap_or(i32::MAX);
-                        let life = self.payable_cost_life(caster).saturating_sub(owed);
-                        // (An emerge cost isn't known before its sacrifice.)
+                        let owed = self.life_owed(spell);
+                        let life = u32::try_from(self.payable_cost_life(caster)).unwrap_or(0);
+                        // (An emerge cost isn't known before its sacrifice,
+                        // so the mana is judged only where it can be paid.)
                         let req = self.cast_requirements(spell, None);
-                        let symbols = req.phyrexian_count() > 0 && !self.pool.get(def).emerge;
                         let sources = self.spell_sources(spell);
+                        let pays =
+                            |life| self.payable_tapping(caster, &sources, &req, &[], owed + life);
+                        let judged = pays(self.targets_life(spell, None));
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             let need = self.targets_life(spell, Some(*t));
-                            if need == 0 {
-                                return true;
-                            }
-                            let left = life.saturating_sub(i32::try_from(need).unwrap_or(i32::MAX));
-                            left >= 0
-                                && (!symbols
-                                    || self.payable(
-                                        caster,
-                                        &sources,
-                                        &self.player(caster).mana_pool,
-                                        &req,
-                                        left,
-                                        None,
-                                    ))
+                            need == 0 || owed + need <= life && (!judged || pays(need))
                         });
                     }
                     // An ability whose cost depends on its first target
@@ -4463,7 +4460,7 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.open_requirements(spell, 0);
-        self.payable_tapping(p, &sources, &req, None, &[])
+        self.payable_tapping(p, &sources, &req, &[], 0)
     }
 
     fn linked_cost_options(&self, spell: ObjId) -> Vec<Choice> {
@@ -4520,7 +4517,7 @@ impl GameState {
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
         let o = &self.objects[spell];
-        if self.pool.get(o.def).bargain && !self.bargain_candidates(o.controller).is_empty() {
+        if self.pool.get(o.def).bargain && !self.bargain_options(spell).is_empty() {
             Flow::ChoosingBargain { spell }
         } else {
             self.after_bargain(spell)
@@ -4548,7 +4545,7 @@ impl GameState {
         let def = self.pool.get(o.def);
         let n = def.teamwork;
         if n > 0
-            && self.teamwork_tappers(o.controller, n).is_some()
+            && self.teamwork_payable(spell, n)
             && (def.kicked_drops.is_none()
                 || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell)))
         {
@@ -4590,7 +4587,7 @@ impl GameState {
         let mut basis = self.open_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
         basis.cast = cast;
         let req = self.cost_of(&basis, &self.cost_changers());
-        self.payable_tapping(o.controller, &sources, &req, None, &[])
+        self.payable_tapping(o.controller, &sources, &req, &[], self.spell_life(spell))
     }
 
     fn after_optional_cost(&self, spell: ObjId) -> Flow {
@@ -4603,8 +4600,16 @@ impl GameState {
     /// creatures to tap; then the creatures for the instances taken,
     /// `left` in all, as many pairs as there are creatures for.
     fn conspire_flow(&self, spell: ObjId, asked: u8, left: u8) -> Flow {
-        let n = self.conspirators(spell).len();
-        if asked < self.spell_conspire(spell) && n >= 2 {
+        let tappers = self.conspirators(spell);
+        let n = tappers.len();
+        if asked < self.spell_conspire(spell)
+            && n >= 2
+            // Creatures the mana needs can't be tapped for it.
+            && (!self
+                .conspire_spared(spell, tappers, usize::from(left) + 2)
+                .is_empty()
+                || n < usize::from(left) + 2)
+        {
             return Flow::ChoosingConspire {
                 spell,
                 asked,

@@ -2343,7 +2343,15 @@ impl GameState {
             let own = self.basis_sources(&basis, sources);
             let srcs = own.as_ref().unwrap_or(sources);
             if req.total() > 0
-                && !self.chosen_cost_leaves_mana(p, &alt.whole_cost(), id, srcs, &req, None)
+                && !self.chosen_cost_leaves_mana(
+                    p,
+                    &alt.whole_cost(),
+                    id,
+                    srcs,
+                    &req,
+                    None,
+                    def.additional.life,
+                )
             {
                 return false;
             }
@@ -2421,7 +2429,7 @@ impl GameState {
             !self.sneak_returns(p, own, id).is_empty()
                 && (def.additional_or.is_none() || {
                     let req = self.cost_of(&CostBasis { other, ..basis }, &changers);
-                    self.cost_option_payable(p, own, id, sources, req, false)
+                    self.cost_option_payable(p, own, id, sources, req, 0)
                 })
         };
         if !beside(false, &def.additional)
@@ -2653,7 +2661,10 @@ impl GameState {
             // A card foretold by a grant keeps its foretell cost (Dream
             // Devourer).
             AltCast::Foretell => {
-                def.foretell.is_some() || self.objects[card].alt == AltCast::Foretold
+                def.foretell.is_some()
+                    // A mana cost it lacks, reduced, is still none (CR
+                    // 118.6a).
+                    || self.objects[card].alt == AltCast::Foretold && !def.no_mana_cost
             }
             // "by paying an amount of {E} equal to its mana value" (CR
             // 107.14: no more energy than the player has).

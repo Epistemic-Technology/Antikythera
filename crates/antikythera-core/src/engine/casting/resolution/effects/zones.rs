@@ -727,17 +727,25 @@ impl GameState {
                 self.link_exile(me, new, false);
                 // "When a Faerie is championed with this creature,
                 // ..." (Mistbind Clique).
-                let def = self.objects[me].def;
-                let pool = std::sync::Arc::clone(&self.pool);
-                for a in &pool.get(def).ability_ids {
-                    if let AbilityDef::Triggered(t) = pool.ability(*a)
+                // An ability of the permanent as it is now, controlled by
+                // whoever controls it now (CR 603.3a): not `p`, if it was
+                // stolen in response, nor one it has lost.
+                let (def, by) = (self.objects[me].def, self.objects[me].controller);
+                let abilities = self
+                    .characteristics(me)
+                    .map(|c| c.abilities.clone())
+                    .unwrap_or_default();
+                for a in &abilities {
+                    if let AbilityDef::Triggered(t) = self.pool.ability(*a)
                         && t.trigger == crate::card::TriggerSpec::Championed
                     {
-                        self.queue_builtin(p, *a, me, def);
+                        self.queue_builtin(by, *a, me, def);
                     }
                 }
             }
-        } else if here {
+        } else if here && self.objects[me].controller == p {
+            // CR 701.21a: a permanent another player controls now can't be
+            // sacrificed.
             self.sacrifice(me);
         }
     }
