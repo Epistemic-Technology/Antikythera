@@ -1,0 +1,30 @@
+# "This ability can't cause the total number of +1/+0 counters on this creature
+# to be greater than four.": the total, whatever multiplies the counters (CR
+# 101.2 before 614; no ruling).
+
+# Two counters are there and four would be put: two are.
+scenario "Clockwork Swarm: with Doubling Season the total stays at four" {
+  battlefield A: "Clockwork Swarm" with 2 +1/+0, 2 "Plains", "Doubling Season"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: activate "Clockwork Swarm" x 2
+  run_to turn 3 draw
+  assert counters "Clockwork Swarm" +1/+0 4
+}
+
+# Below the cap, Doubling Season doubles.
+scenario "Clockwork Swarm: with Doubling Season one counter becomes two" {
+  battlefield A: "Clockwork Swarm" with 1 +1/+0, "Plains", "Doubling Season"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: activate "Clockwork Swarm" x 1
+  run_to turn 3 draw
+  assert counters "Clockwork Swarm" +1/+0 3
+}
+
+# Clockwork Beast stops at seven.
+scenario "Clockwork Beast: with Doubling Season the total stays at seven" {
+  battlefield A: "Clockwork Beast" with 5 +1/+0, 2 "Plains", "Doubling Season"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: activate "Clockwork Beast" x 2
+  run_to turn 3 draw
+  assert counters "Clockwork Beast" +1/+0 7
+}

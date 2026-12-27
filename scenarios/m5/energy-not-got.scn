@@ -1,0 +1,22 @@
+# CR 608.2c: "if you don't" when no energy could be got.
+
+scenario "Synth Eradicator: under Solemnity no energy is got, so the card can be played" {
+  battlefield A: "Synth Eradicator", "Mountain", "Solemnity"
+  library A: "Lightning Bolt"
+  turn 1 A: attack "Synth Eradicator"
+  turn 1 A: accept "Synth Eradicator"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert energy A 0
+  assert life B 14
+}
+
+scenario "Synth Eradicator: energy got, the card can't be played" {
+  battlefield A: "Synth Eradicator", "Mountain"
+  library A: "Lightning Bolt"
+  turn 1 A: attack "Synth Eradicator"
+  turn 1 A: accept "Synth Eradicator"
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert energy A 2
+}

@@ -1,0 +1,11 @@
+# Permanents phase in before it is determined what untaps (CR 502.1, 502.3).
+
+scenario "Zelyon Sword: phasing in tapped, it may stay tapped" {
+  battlefield A: "Zelyon Sword" tapped, 3 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Zelyon Sword"
+  turn 3 untap A: accept "Zelyon Sword"
+  run_to turn 3 precombat_main
+  assert tapped "Zelyon Sword"
+}

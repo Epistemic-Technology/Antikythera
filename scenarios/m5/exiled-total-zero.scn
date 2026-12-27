@@ -1,0 +1,29 @@
+# CR 107.3: X may be 0.
+
+scenario "Fabrication Foundry: X may be 0" {
+  # "total mana value X" with a token and a card worth 0 is X = 0: a card with mana value 0 is a legal target.
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Ornithopter"
+  graveyard A: "Darksteel Relic"
+  turn 1 A: activate "Fabrication Foundry" x 0 targeting "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Darksteel Relic"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "Fabrication Foundry: X = 0 chosen though another total could be made" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Ornithopter", "Mind Stone"
+  graveyard A: "Darksteel Relic"
+  turn 1 A: activate "Fabrication Foundry" x 0 targeting "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Darksteel Relic"
+  assert exile A contains "Ornithopter"
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Fabrication Foundry: with nothing to exile it can't be activated, even for X = 0" {
+  battlefield A: "Fabrication Foundry", 3 "Plains"
+  graveyard A: "Darksteel Relic"
+  turn 1 A: check cannot_activate "Fabrication Foundry" ability 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Darksteel Relic"
+}

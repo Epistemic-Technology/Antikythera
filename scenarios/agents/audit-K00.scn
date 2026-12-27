@@ -2245,7 +2245,8 @@ scenario "K00 Nakaya Shade: blinked in response" {
 scenario "K00 Planet Killer: a stolen one counts the damaged player's lands" {
   battlefield A: "Control Magic" on "Planet Killer", 3 "Island"
   battlefield B: "Planet Killer", 2 "Forest"
-  run_to turn 3 postcombat_main
+  # Control Magic has it from the start, so it attacks on turn 1.
+  run_to turn 1 postcombat_main
   assert life B 11
   assert counters "Planet Killer" +1/+1 2
 }

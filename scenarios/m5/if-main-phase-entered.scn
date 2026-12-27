@@ -1,0 +1,11 @@
+# CR 603.4: the "if" governs the whole ability.
+
+scenario "All-Out Assault: entering during combat gives neither phase nor untap" {
+  battlefield A: 3 "Plains", "Mountain", "Swamp", "Grizzly Bears", "Vedalken Orrery"
+  hand A: "All-Out Assault"
+  turn 1 begin_combat A: cast "All-Out Assault"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert tapped "Grizzly Bears"
+}

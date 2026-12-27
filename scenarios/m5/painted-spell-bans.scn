@@ -1,0 +1,64 @@
+# CR 105.3, 202.2f, 601.3e: a ban on casting by color sees the color Painter's Servant gives.
+
+# CR 202.2f, 105.3: Painter's Servant gives every spell the chosen color.
+scenario "202.2f Iona naming red: with Painter's Servant's red no spell can be cast by the opponent" {
+  battlefield A: 2 "Plains", 9 "Plains"
+  battlefield B: "Forest", "Forest"
+  hand A: "Painter's Servant", "Iona, Shield of Emeria"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Iona, Shield of Emeria"
+  turn 1 A: choose red
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "202.2f Llawan with Painter's Servant's blue: the opponent can't cast creature spells" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Painter's Servant", "Llawan, Cephalid Empress"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Llawan, Cephalid Empress"
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "202.2f Mana Maze with Painter's Servant: no second spell this turn, all share a color" {
+  battlefield A: 2 "Island", 2 "Forest", "Mountain", "Mana Maze"
+  hand A: "Painter's Servant", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose black
+  turn 1 A: wait
+  # the Servant itself was cast colorless
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "202.2f Iona naming red: with Painter's Servant's blue a green spell may be cast" {
+  battlefield A: 11 "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Painter's Servant", "Iona, Shield of Emeria"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Iona, Shield of Emeria"
+  turn 1 A: choose red
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

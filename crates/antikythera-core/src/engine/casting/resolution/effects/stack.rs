@@ -2,9 +2,7 @@
 //! (CR 701.6), changing targets (CR 115.7), and what a spell is given.
 
 use super::on_battlefield;
-use crate::card::{
-    AbilityDef, CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient, TargetSpec,
-};
+use crate::card::{AbilityDef, CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
@@ -293,8 +291,7 @@ impl GameState {
         };
         let (p, def) = (o.controller, self.pool.get(o.def));
         self.cost_changers().into_iter().any(|src| {
-            let s = &self.objects[src];
-            self.pool.get(s.def).ability_ids.iter().any(|a| {
+            self.own_abilities(src).iter().any(|a| {
                 matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| g.uncounterable)
                         && self.cost_change_applies(cc, p, def, id, src))
@@ -332,8 +329,9 @@ impl GameState {
     /// Brighthearth, CR 707.10): a trigger that copies a countered ability
     /// reads it as it last existed on the stack (`copy_spell_object_with`).
     /// Likewise a countered copy of a spell, for its name (Test of Talents,
-    /// CR 608.2h).
-    fn remember_countered(&mut self, id: ObjId) {
+    /// CR 608.2h), and one that has resolved, for its controller (Crag
+    /// Saurian).
+    pub(in crate::engine::casting) fn remember_countered(&mut self, id: ObjId) {
         if let Some(mut characteristics) = self.characteristics(id) {
             characteristics.keywords = characteristics
                 .keywords
@@ -544,7 +542,7 @@ impl GameState {
             (ObjKind::Ability, Some(sa)) => sa.source,
             _ => obj,
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = self.new_targets_of(obj);
         let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
             return;
         };
@@ -618,49 +616,24 @@ impl GameState {
         {
             return;
         }
-        let (controller, kind) = (o.controller, o.kind);
-        let source = match (kind, o.ability) {
-            (ObjKind::Ability, Some(sa)) => sa.source,
-            _ => obj,
+        // The others are judged with it (Spellskite's and Mizzium Meddler's
+        // rulings, CR 115.7e).
+        let targets = o.targets.clone();
+        let Some(change) = self.retarget(obj, all) else {
+            return;
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
-        // Nor a target whose "target" word already names `new` with
-        // another; a like word of its own may (CR 115.3).
-        let free_targets = self.free_targets_of(obj);
-        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
-        // A change of one target among several is judged with the others
-        // (Spellskite's and Mizzium Meddler's rulings).
-        let before = (!all && o.targets.len() > 1).then(|| {
-            self.targets_legal(
-                controller,
-                &specs,
-                &o.targets,
-                Some(source),
-                None,
-                None,
-                0,
-                &|i| self.target_part(obj, i),
-            )
-        });
-        let slots: Vec<usize> = (0..o.targets.len())
-            .filter(|i| !o.targets[*i].is_none())
-            .filter(|i| {
-                !o.targets
-                    .iter()
-                    .enumerate()
-                    .any(|(j, c)| *c == new && (j == *i || !(free(*i) && free(j))))
-            })
-            .filter(|i| {
-                crate::card::spec_for(&specs, *i).is_some_and(|spec| {
-                    self.legal_targets(controller, spec, Some(source))
-                        .contains(&new)
-                })
-            })
-            .filter(|i| {
-                before.as_ref().is_none_or(|before| {
-                    self.change_keeps_legal(obj, (controller, source), &specs, before, *i, new)
-                })
-            })
+        let changed = |i: usize| {
+            let mut trial = targets.to_vec();
+            for (j, target) in trial.iter_mut().enumerate() {
+                if j == i || (all && !target.is_none()) {
+                    *target = new;
+                }
+            }
+            trial
+        };
+        let slots: Vec<usize> = (0..targets.len())
+            .filter(|i| !targets[*i].is_none() && targets[*i] != new)
+            .filter(|i| change.allows(*i, new) && self.new_targets_ok(&change, &changed(*i)))
             .collect();
         if all {
             if slots.len() == o.targets.iter().filter(|t| !t.is_none()).count() && !slots.is_empty()
@@ -695,150 +668,5 @@ impl GameState {
         self.objects[obj].targets[i] = new;
         self.cbump();
         self.emit_targeted_objects(obj);
-    }
-
-    /// Whether target `i` of `obj` becoming `t` leaves it legal and makes
-    /// no other target illegal that was legal `before` (CR 115.7): two
-    /// creatures controlled by the same player (Incriminate). `whose`: the
-    /// controller and source it is judged for.
-    fn change_keeps_legal(
-        &self,
-        obj: ObjId,
-        whose: (PlayerId, ObjId),
-        specs: &[TargetSpec],
-        before: &[bool],
-        i: usize,
-        t: Target,
-    ) -> bool {
-        let mut trial = self.objects[obj].targets.clone();
-        trial[i] = t;
-        let after =
-            self.targets_legal(whose.0, specs, &trial, Some(whose.1), None, None, 0, &|i| {
-                self.target_part(obj, i)
-            });
-        after.get(i).copied().unwrap_or(true)
-            && before
-                .iter()
-                .zip(&after)
-                .enumerate()
-                .all(|(j, (b, a))| j == i || !*b || *a)
-    }
-
-    /// CR 707.10c: the copy's controller may change each of its targets to
-    /// another one legal for its spec (judged from `source`), or keep it.
-    /// CR 115.7d: `chooser` may choose new targets for `obj` on the stack:
-    /// each target may stay or become another legal for it (judged for its
-    /// controller and source; not `obj` itself, nor a target it already
-    /// has). New targets become targeted anew (CR 115.7).
-    #[cold]
-    #[inline(never)]
-    /// With `all` (CR 115.7a, "change the targets"), unless every target is
-    /// changed to another legal one, none is.
-    #[allow(clippy::too_many_lines)] // one pass over the targets, kept whole
-    pub(in crate::engine::casting) fn choose_new_targets(
-        &mut self,
-        obj: ObjId,
-        chooser: PlayerId,
-        all: bool,
-    ) {
-        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
-            return;
-        };
-        let (controller, kind) = (o.controller, o.kind);
-        let source = match (kind, o.ability) {
-            (ObjKind::Ability, Some(sa)) => sa.source,
-            _ => obj,
-        };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
-        // CR 115.3: two like "target" words may name one object here too.
-        let free_targets = self.free_targets_of(obj);
-        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
-        let before = all.then(|| self.objects[obj].targets.clone());
-        let mut changed = false;
-        let mut kept = false;
-        for i in 0..self.objects[obj].targets.len() {
-            let Some(spec) = crate::card::spec_for(&specs, i) else {
-                break;
-            };
-            let current = self.objects[obj].targets[i];
-            if current.is_none() {
-                continue;
-            }
-            // CR 115.7d: a new target must be legal and must not make an
-            // unchanged target illegal ("two target creatures controlled by
-            // different players"); with one target there is nothing else
-            // to judge.
-            let several = self.objects[obj].targets.len() > 1;
-            let before_legal = several.then(|| {
-                self.targets_legal(
-                    controller,
-                    &specs,
-                    &self.objects[obj].targets,
-                    Some(source),
-                    None,
-                    None,
-                    0,
-                    &|i| self.target_part(obj, i),
-                )
-            });
-            let mut options = vec![Choice::Target(current)];
-            options.extend(
-                self.legal_targets(controller, spec, Some(source))
-                    .into_iter()
-                    .filter(|t| {
-                        *t != current
-                            && *t != Target::Object(obj)
-                            && !self.objects[obj]
-                                .targets
-                                .iter()
-                                .enumerate()
-                                .any(|(j, c)| c == t && !(free(i) && free(j)))
-                    })
-                    .filter(|t| {
-                        let Some(before) = &before_legal else {
-                            return true;
-                        };
-                        self.change_keeps_legal(obj, (controller, source), &specs, before, i, *t)
-                    })
-                    .map(Choice::Target),
-            );
-            if options.len() < 2 {
-                kept = true;
-                if all {
-                    break;
-                }
-                continue;
-            }
-            let k = self.choose_mid(
-                chooser,
-                DecisionKind::CopyTarget {
-                    spell: obj,
-                    index: i,
-                },
-                options.clone(),
-            );
-            if let Some(Choice::Target(t)) = options.get(k)
-                && *t != current
-            {
-                self.objects[obj].targets[i] = *t;
-                changed = true;
-            } else {
-                kept = true;
-                if all {
-                    break;
-                }
-            }
-        }
-        // CR 115.7a: unless every target was changed, none is.
-        if let Some(before) = before
-            && kept
-        {
-            self.objects[obj].targets = before;
-            changed = false;
-        }
-        if changed {
-            self.cbump();
-            self.emit_targeted_objects(obj);
-        }
     }
 }

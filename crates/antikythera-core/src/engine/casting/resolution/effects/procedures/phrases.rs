@@ -237,7 +237,7 @@ impl GameState {
                 }
                 // CR 610.3b: gone already, nothing is exiled, though the
                 // hands are revealed all the same.
-                if self.is_in(ctx.source, Zone::Battlefield) {
+                if self.not_left(ctx.source) {
                     let mut chosen = Vec::new();
                     for p in ps {
                         let hand = self.player(p).hand.clone();
@@ -262,7 +262,8 @@ impl GameState {
             }
             P::BecomeExiledWithX => {
                 let cards: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_with_or_before(ctx.source)
+                    .into_iter()
                     .filter(|c| {
                         self.card_chars(*c).is_creature()
                             && self.mana_value(&self.objects[*c]) == ctx.x

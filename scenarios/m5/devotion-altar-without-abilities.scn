@@ -1,0 +1,13 @@
+# Devotion is worked out before any loss of abilities (CR 700.5a).
+
+# CR 700.5a: devotion is worked out before any effect of a later layer, and
+# the Altar's ruling: "If Altar of the Pantheon loses its abilities, you'll
+# still get a bonus to your devotion."
+scenario "700.5a an Altar without abilities still counts for a one-time devotion count" {
+  battlefield A: "Altar of the Pantheon", "Tamiyo's Compleation" on "Altar of the Pantheon", 5 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

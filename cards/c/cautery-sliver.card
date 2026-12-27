@@ -1,0 +1,8 @@
+card "Cautery Sliver" {
+  oracle_id 93a9423c-2b1b-41ce-80f4-157140c684ad
+  cost {R}{W}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated {1}, sacrifice this: this permanent deals 1 damage to any target }
+  static all Sliver: has ability { activated {1}, sacrifice this: prevent next 1 damage to target player, planeswalker, or Sliver creature this turn }
+}

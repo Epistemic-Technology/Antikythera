@@ -11,6 +11,7 @@ mod permanents;
 mod phrases;
 mod piles;
 mod seats;
+mod tail;
 
 use crate::card::{
     CardType, ChoiceKind, CounterKind, Modification, Procedure, PtValue, Recipient, Subtype,
@@ -110,6 +111,21 @@ impl GameState {
             | P::AttackerBoosted
             | P::CopiesAtOthers
             | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
+            // One card each (`tail.rs`).
+            P::ExposeOpponents
+            | P::OpponentReturnsTwo
+            | P::TwoTimeCountersOff
+            | P::TwoTimeCountersOn
+            | P::MayRemoveCounter
+            | P::TapThoseItBlocked
+            | P::UntapThoseCreatures
+            | P::SacrificeForTopCard
+            | P::CombatAfterMain
+            | P::CounterIfFought
+            | P::PassesAlong
+            | P::LegendsProtected
+            | P::ReturnExiledNosferatu
+            | P::BlocksAnother => self.tail_procedure(ctx, what, &named),
             // Attack and block history (`procedures/combat.rs`).
             P::TapIdle
             | P::ActivePlayerAttacks
@@ -340,11 +356,7 @@ impl GameState {
                 // The intervening "if" (CR 603.4): with none left, nothing.
                 if let Some(p) = them {
                     let n = self.player(p).rad;
-                    let nonland = self
-                        .mill_seen(p, n as usize)
-                        .iter()
-                        .filter(|c| !c.is_land())
-                        .count();
+                    let nonland = self.mill_seen(p, n).iter().filter(|c| !c.is_land()).count();
                     let nonland = u32::try_from(nonland).unwrap_or(u32::MAX);
                     if nonland > 0 {
                         self.lose_life(p, nonland);
@@ -770,7 +782,8 @@ impl GameState {
                     return;
                 };
                 let (p, name) = (l.object.controller, l.characteristics.name);
-                if self.asks_may(p, ctx) {
+                // One who can't search can't choose to, and doesn't shuffle.
+                if self.search_cap(p, p) > 0 && self.asks_may(p, ctx) {
                     let found = if name == crate::card::NameId::NONE {
                         self.note_search(p, p);
                         Vec::new()
@@ -1379,8 +1392,12 @@ impl GameState {
                 // still ends at its size.
                 for _ in 0..=self.player(p).library.len() {
                     let gone = self.mill_seen(p, 2);
-                    let [a, b] = gone[..] else { break };
-                    if !a.colors.intersects(b.colors) {
+                    // More than two with Bruvac: any two of them.
+                    let shared = gone
+                        .iter()
+                        .enumerate()
+                        .any(|(i, a)| gone[..i].iter().any(|b| a.colors.intersects(b.colors)));
+                    if !shared {
                         break;
                     }
                 }
@@ -1538,7 +1555,7 @@ impl GameState {
                             .is_none_or(|c| !c.is_creature() || c.power < power)
                 });
                 if greatest && self.asks_may(p, ctx) {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::OtherSpellsUncounterable => {
@@ -1629,7 +1646,7 @@ impl GameState {
             }
             P::OpponentsExileFromHand => {
                 // CR 610.3b: gone already, nothing is exiled.
-                if self.is_in(ctx.source, Zone::Battlefield) {
+                if self.not_left(ctx.source) {
                     let mut chosen = Vec::new();
                     for p in self.in_turn_order() {
                         if p != me {
@@ -1662,7 +1679,7 @@ impl GameState {
                 }
                 self.enter_all(lands, false);
                 for p in without {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::BottomCardEnters => {
@@ -2103,6 +2120,11 @@ impl GameState {
         creature: bool,
         tapped: bool,
     ) {
+        // "For each of those permanents, you may search your library ...":
+        // one who can't search can't choose to, and doesn't shuffle.
+        if lib == me && self.search_cap(me, me) == 0 {
+            return;
+        }
         self.note_search(me, lib);
         let names: Vec<crate::card::NameId> = like
             .iter()
@@ -2140,6 +2162,8 @@ impl GameState {
             self.reveal_into_hand(vec![c]);
             return;
         }
+        // "If you search your library this way, shuffle."
+        let searches = self.search_cap(me, me) > 0;
         self.note_search(me, me);
         let mut cands = self.searchable(me, me);
         cands.retain(|c| ok(self, *c));
@@ -2147,7 +2171,9 @@ impl GameState {
         cands.extend(grave);
         let found = self.pick_one(me, &cands, true, |_| true);
         self.reveal_into_hand(found.into_iter().collect());
-        self.shuffle_library(me);
+        if searches {
+            self.shuffle_library(me);
+        }
     }
 
     /// Sword of Hearth and Home: both enter at the same time; an exiled
@@ -2846,6 +2872,7 @@ impl GameState {
             return;
         }
         let together = self.begin_together(cards.len());
+        self.entering.extend(cards.iter().map(|(c, _)| *c));
         for (c, p) in cards {
             if self
                 .objects
@@ -2906,10 +2933,14 @@ impl GameState {
     }
 
     /// `searcher` searches `lib`'s library (CR 701.23): the turn's record,
-    /// and the event when it is their own.
-    pub(super) fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
-        self.log_event(crate::card::TurnEvent::Searched, searcher, 1);
+    /// and the event when it is their own. A player who can't search has
+    /// done nothing.
+    pub(in crate::engine::casting) fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
+        if self.search_cap(searcher, lib) == 0 {
+            return;
+        }
         if searcher == lib {
+            self.log_event(crate::card::TurnEvent::Searched, searcher, 1);
             self.emit(Event::Searched { player: searcher });
         }
         let bit = 1u8 << searcher.index().min(7);
@@ -2921,7 +2952,7 @@ impl GameState {
     /// The cards of `lib`'s library that `searcher` may find, one of each
     /// definition first come (copies are alike).
     pub(super) fn searchable(&self, searcher: PlayerId, lib: PlayerId) -> Vec<ObjId> {
-        self.top_of(lib, self.search_limit(searcher))
+        self.top_of(lib, self.search_cap(searcher, lib))
     }
 
     /// Up to `most` cards that are `ok` found in `lib`'s library.
@@ -2967,14 +2998,16 @@ impl GameState {
         Some((l.characteristics, self.mana_value(&l.object)))
     }
 
-    /// `p` mills `n`: the cards milled, as they were in the library.
-    fn mill_seen(&mut self, p: PlayerId, n: usize) -> Vec<Characteristics> {
+    /// `p` mills `n`, or as many as that becomes (Bruvac the
+    /// Grandiloquent): the cards milled, as they were in the library.
+    fn mill_seen(&mut self, p: PlayerId, n: u32) -> Vec<Characteristics> {
+        let n = self.mill_count(p, n);
         let top: Vec<(ObjId, Characteristics)> = self
-            .top_of(p, n)
+            .top_of(p, n as usize)
             .into_iter()
             .map(|c| (c, self.card_chars(c)))
             .collect();
-        self.mill(p, u32::try_from(n).unwrap_or(u32::MAX));
+        self.mill_exactly(p, n);
         top.into_iter()
             .filter(|(c, _)| !self.is_in(*c, Zone::Library))
             .map(|(_, k)| k)

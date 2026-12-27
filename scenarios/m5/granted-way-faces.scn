@@ -1,0 +1,106 @@
+# A granted way to play or cast a card offers every face the card could be
+# played as: a modal double-faced card's land or spell face (CR 712.11b,
+# 712.12), an Adventure (CR 715.3).
+
+scenario "702.75a the hidden modal double-faced card may be played as its land face" {
+  # CR 712.12: "play the exiled card" lets its player choose the land face, as the turn's land play.
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge"
+  library A: "Kazandu Mammoth", 10 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Kazandu Mammoth"
+  turn 3 A: activate "Mosswort Bridge"
+  answer A: "Kazandu Valley"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kazandu Valley"
+}
+
+scenario "702.81a, 715.3 Six: an adventurer card may be retraced as its Adventure" {
+  # "You may cast this card from your graveyard": its caster may choose the Adventure.
+  battlefield A: 2 "Mountain", "Six"
+  graveyard A: "Bonecrusher Giant"
+  hand A: "Forest"
+  turn 1 A: cast "Stomp" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+  assert graveyard A contains "Forest"
+}
+
+scenario "702.81a, 712.11 Six: a modal double-faced card retraced as its back face" {
+  # the same for a modal double-faced card.
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Six"
+  graveyard A: "Esika, God of the Tree"
+  hand A: "Forest"
+  turn 1 A: check can_cast "The Prismatic Bridge"
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.75a the hidden modal double-faced card may be cast as its front instead" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge"
+  library A: "Kazandu Mammoth", 10 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Kazandu Mammoth"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kazandu Mammoth"
+}
+
+scenario "702.75a with the land play used, only the front is left" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge", "Mountain"
+  library A: "Kazandu Mammoth", 10 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Kazandu Mammoth"
+  turn 3 A: play "Mountain"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Kazandu Mammoth"
+}
+
+scenario "712.12 Horde of Notions plays an Elemental card from the graveyard as its land face" {
+  battlefield A: "Horde of Notions", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  graveyard A: "Tangled Florahedron"
+  turn 1 A: activate "Horde of Notions" targeting "Tangled Florahedron"
+  answer A: "Tangled Vale"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tangled Vale"
+}
+
+scenario "702.81a, 715.3 Deeproot Historian: a Merfolk adventurer card retraced as its Adventure" {
+  battlefield A: "Island", "Deeproot Historian"
+  graveyard A: "Merfolk Secretkeeper"
+  hand A: "Forest"
+  turn 1 A: cast "Venture Deeper" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert exile A contains "Merfolk Secretkeeper"
+  assert graveyard A contains "Forest"
+}
+
+scenario "702.81a no land card to discard, no Adventure by retrace" {
+  battlefield A: "Island", "Deeproot Historian"
+  graveyard A: "Merfolk Secretkeeper"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Venture Deeper" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Merfolk Secretkeeper"
+}
+
+scenario "702.138a, 715.3 Underworld Breach: an adventurer card escapes as its Adventure" {
+  # Its escape cost is that spell's mana cost and three other cards.
+  battlefield A: "Island", "Underworld Breach"
+  graveyard A: "Merfolk Secretkeeper", 3 "Plains"
+  turn 1 A: cast "Venture Deeper" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert exile A contains "Merfolk Secretkeeper"
+  assert graveyard A count 0
+}

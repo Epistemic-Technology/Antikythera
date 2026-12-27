@@ -53,6 +53,11 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     }
     // The dungeon cards (CR 309), after the tokens their rooms make.
     antikythera_core::dungeons::add_dungeons(&mut pool);
+    // CR 205.3e: a player may choose any creature type there is, on a card
+    // of the pool or not.
+    crate::subtypes::all().for_each(|s| {
+        pool.subtype(s);
+    });
     Ok(pool)
 }
 
@@ -251,6 +256,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -284,7 +290,7 @@ pub fn add_card(
         faces.push(f);
     }
     // The token a keyword makes of the card (embalm, eternalize,
-    // offspring): its own definition, under a key, named like the card.
+    // encore): its own definition, under a key, named like the card.
     // A second `except` block (`except alt`, Ember Island Production): a
     // definition holding it, named `<card> (except alt)`, whose
     // exceptions `with exceptions alt` applies.
@@ -336,6 +342,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -386,6 +393,7 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                attacks_opponent: false,
                 other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
@@ -436,6 +444,7 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        attacks_opponent: false,
         other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
@@ -499,10 +508,13 @@ pub fn add_card(
         // CR 709.5: a Room's locked and unlocked states.
         pool.add_room_doors(r);
         // A double-faced card's back face turns back into the front (a
-        // modal one's too, CR 712.3).
+        // modal one's too, CR 712.3); a flipped half is that card in any
+        // other zone (CR 710.4).
         if matches!(
             card.layout,
-            antikythera_core::card::Layout::Transform | antikythera_core::card::Layout::ModalDfc
+            antikythera_core::card::Layout::Transform
+                | antikythera_core::card::Layout::ModalDfc
+                | antikythera_core::card::Layout::Flip
         ) {
             pool.set_faces(faces[0], card.layout, vec![r]);
         }
@@ -557,6 +569,7 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -723,7 +736,7 @@ struct Compiler<'a> {
     rampage: Option<u8>,
     /// Battle cry's group ("each other attacking creature"), in `groups`.
     battle_cry: Option<u16>,
-    /// The token embalm, eternalize, or offspring creates, compiled
+    /// The token embalm or eternalize creates, compiled
     /// before the card (`derived_token`).
     token: Option<CardRef>,
     /// The condition a spell's `AsCast` condition judges as it is cast.
@@ -731,6 +744,10 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling the effects of a `whenever ... attacks an opponent`
+    /// trigger: what enters "tapped and attacking that opponent" has that
+    /// player to attack (CR 508.4).
+    attacks_opponent: bool,
     /// Compiling what an Aura or Equipment says of "other" creatures: other
     /// than the one it is attached to (`ObjFilter::not_attached`).
     other_host: bool,
@@ -1462,15 +1479,8 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
-                    let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
-                    if types.is_empty() {
-                        return self.err("prowl on a card without creature types");
-                    }
-                    self.pool.note_prowl(&types);
-                    let cond = self
-                        .pool
-                        .intern_condition(StaticCondition::ProwlDamage(types));
+                    self.pool.note_prowl();
+                    let cond = self.pool.intern_condition(StaticCondition::ProwlDamage);
                     b = b.prowl(c.clone(), cond);
                 }
                 Ability::Mechanic(Mechanic::Miracle(c)) => {
@@ -1488,9 +1498,6 @@ impl Compiler<'_> {
                     b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
-                    if card.alt_cost.is_some() {
-                        return self.err("offering and an alternative cost of the card's own");
-                    }
                     b = b.offering(self.filter(f).who(Who::You));
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
@@ -2273,9 +2280,7 @@ impl Compiler<'_> {
             if let Some((n, false)) = top {
                 let creature = self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
-                    mods: vec![Mod::AddTypes(vec![
-                        antikythera_core::card::CardType::Creature,
-                    ])],
+                    mods: self.station_creature(),
                     condition: Some(StaticCond::SourceCounters {
                         kind: antikythera_core::card::CounterKind::Charge,
                         n,
@@ -2433,7 +2438,10 @@ impl Compiler<'_> {
                             .copied()
                             .filter(|t| *t != antikythera_core::card::CardType::Creature),
                     ))],
-                    condition: Some(attached),
+                    // CR 702.151b: "until it becomes unattached",
+                    // whatever the permanent it is attached to is, or is
+                    // only by a later effect of this layer (Mutavault).
+                    condition: Some(StaticCondition::AttachedIs(ObjFilter::default())),
                 }));
                 b = b.reconfigure();
                 continue;
@@ -3777,9 +3785,11 @@ impl Compiler<'_> {
     /// An ability the source has only while `c` holds ("Max speed —
     /// ...", "2+ | ..."): a static ability's or cost change's condition,
     /// an activated ability's activation condition, a triggered
-    /// ability's condition as it triggers. A triggered ability checks it
-    /// again on resolution; neither speed nor charge counters normally
-    /// fall in between.
+    /// ability's condition as it triggers. It is no intervening "if" (CR
+    /// 603.4): once on the stack, the ability no longer depends on its source
+    /// having it (CR 113.7a). One with an "if" of its own checks both again
+    /// on resolution, for want of a condition that keeps them apart; only
+    /// Class levels have any, and those aren't lost.
     fn while_holds(
         &mut self,
         mut a: AbilityDef,
@@ -3796,7 +3806,7 @@ impl Compiler<'_> {
             AbilityDef::Activated(aa) => aa.conditions.push(c),
             AbilityDef::Triggered(ta) if ta.condition.is_none() => {
                 let i = self.pool.intern_condition(c);
-                ta.condition = Some(antikythera_core::card::Condition::Static(i));
+                ta.condition = Some(antikythera_core::card::Condition::While(i));
             }
             // A trigger with an "if" of its own: both.
             AbilityDef::Triggered(ta)
@@ -5467,6 +5477,7 @@ impl Compiler<'_> {
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
+            A::ItsAttacks => C::ItsAttacks,
             A::MakerCounters(kind, _) => C::MakerCounters(*kind),
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
@@ -5725,6 +5736,11 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // one arm per target form
     fn target(&mut self, t: &Target) -> TargetSpec {
         match t {
+            Target::Spec(TargetSpec::NonlandOfPirated) => {
+                self.pool
+                    .note_history(antikythera_core::card::CardPool::HISTORY_PIRATE_HITS);
+                TargetSpec::NonlandOfPirated
+            }
             Target::Spec(s) => *s,
             Target::Filter(f) => {
                 let f = self.filter(f);
@@ -5808,6 +5824,7 @@ impl Compiler<'_> {
                 min,
                 max,
                 total,
+                by_power,
                 different,
                 each_type,
                 each_color,
@@ -5850,7 +5867,8 @@ impl Compiler<'_> {
                     } else {
                         max.map(bound)
                     },
-                    total_mv: *total,
+                    total_mv: total.filter(|_| !by_power),
+                    total_power: total.filter(|_| *by_power),
                     different_names: *different,
                     each_card_type: *each_type,
                     each_color: *each_color,
@@ -5910,6 +5928,15 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            other_of_enchanted: false,
+            their_graveyard: ts.iter().any(|t| {
+                matches!(t, Target::Many { .. })
+                    && matches!(t.base(), Target::GraveyardCard { filter, .. }
+                    if matches!(
+                        filter.that_player,
+                        Some(antikythera_core::card::ThatPlayer::Target(_))
+                    ))
+            }),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -5918,6 +5945,8 @@ impl Compiler<'_> {
             delayed_about: None,
             delayed_controller: None,
             ups: 0,
+            only_target: ts.len() == 1,
+            dealt: None,
             nonland: ts
                 .iter()
                 .enumerate()
@@ -6376,6 +6405,12 @@ impl Compiler<'_> {
             Recipient::Target(i) | Recipient::ThatTarget(i) if Some(i) == many => {
                 CoreRecipient::Targets(u8::try_from(ti(i)).unwrap_or(u8::MAX), u8::MAX)
             }
+            Recipient::Target(_) | Recipient::ThatTarget(_) if tmap.dealt.is_some() => {
+                match tmap.dealt {
+                    Some(Dealt::Permanents(f)) => CoreRecipient::DamagedWhere(f),
+                    _ => CoreRecipient::PlayersDamagedThisWay,
+                }
+            }
             Recipient::Target(i)
             | Recipient::YouAndTarget(i)
             | Recipient::SourceAndTarget(i)
@@ -6445,6 +6480,9 @@ impl Compiler<'_> {
             }
             Recipient::PreventedSourceController { .. } => CoreRecipient::DamageSourceController,
             Recipient::TriggeringObject if tmap.put_creature => CoreRecipient::CreatedObject,
+            Recipient::TriggeringObject if tmap.other_of_enchanted => {
+                CoreRecipient::TriggeringOther
+            }
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
             | Recipient::TheTriggeringObject => CoreRecipient::TriggeringObject,
@@ -7435,13 +7473,14 @@ impl Compiler<'_> {
                 };
                 let mut to = to.clone();
                 to.sort_by_key(|t| !attached_to_host(t));
-                for t in &to {
-                    out.push(if *no_regen {
+                let all = to.iter().map(|t| {
+                    if *no_regen {
                         CoreEffect::DestroyNoRegen { to: r(*t) }
                     } else {
                         CoreEffect::Destroy { to: r(*t) }
-                    });
-                }
+                    }
+                });
+                push_together(out, all.collect());
             }
             Effect::GainLife { amount, who } => {
                 self.they_control_for_target(*amount, *who)?;
@@ -7483,15 +7522,19 @@ impl Compiler<'_> {
                 attached: *attached,
             }),
             Effect::LoseGame { who } => out.push(CoreEffect::LoseGame { who: r(*who) }),
-            // "You and target opponent each draw a card": you, then the
-            // target.
+            // "You and target opponent each draw a card": the active
+            // player first (CR 121.2c).
             Effect::DrawCards {
                 count,
                 who: Some(Recipient::YouAndTarget(a)),
             } => {
-                for who in [CoreRecipient::You, r(Recipient::Target(*a))] {
-                    out.push(CoreEffect::DrawCards { count: *count, who });
-                }
+                let CoreRecipient::Target(i) = r(Recipient::Target(*a)) else {
+                    return self.err("`you and target ... each draw` takes a single target");
+                };
+                out.push(CoreEffect::DrawCards {
+                    count: *count,
+                    who: CoreRecipient::YouAndTarget(i),
+                });
             }
             Effect::DrawCards { count, who } => out.push(CoreEffect::DrawCards {
                 count: *count,
@@ -7519,9 +7562,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::TriggerAgainWhileTapped { to: r(*to) });
             }
             Effect::ReturnToHand { what, .. } => {
-                for w in what {
-                    out.push(CoreEffect::ReturnToHand { what: r(*w) });
-                }
+                let all = what
+                    .iter()
+                    .map(|w| CoreEffect::ReturnToHand { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::ReturnToBattlefield {
                 what,
@@ -7541,7 +7585,7 @@ impl Compiler<'_> {
                 owners,
                 front_up,
                 first: _,
-                enters_attacking: _,
+                enters_attacking,
                 no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
@@ -7613,7 +7657,10 @@ impl Compiler<'_> {
                         if_creature: *if_creature,
                         transformed: *transformed,
                     });
-                    if *attacking {
+                    // "It enters tapped and attacking that player."
+                    if *enters_attacking {
+                        out.push(CoreEffect::EnteredAttackOpponent);
+                    } else if *attacking {
                         out.push(CoreEffect::EnteredAttack);
                     }
                 }
@@ -7652,9 +7699,8 @@ impl Compiler<'_> {
                 });
             }
             Effect::Exile { what } => {
-                for w in what {
-                    out.push(CoreEffect::Exile { what: r(*w) });
-                }
+                let all = what.iter().map(|w| CoreEffect::Exile { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::GraveyardToBattlefield {
                 filter,
@@ -7831,8 +7877,24 @@ impl Compiler<'_> {
                 }
             }
             Effect::Airbend { what } => {
-                for w in what {
-                    out.push(CoreEffect::Airbend { what: r(*w) });
+                // "Airbend up to two target creatures" is one instruction
+                // to airbend (CR 701.65b).
+                let what: Vec<CoreRecipient> = what.iter().map(|w| r(*w)).collect();
+                let first = match what.first() {
+                    Some(CoreRecipient::Target(n)) => u8::try_from(*n).ok(),
+                    _ => None,
+                };
+                let run = what
+                    .iter()
+                    .enumerate()
+                    .all(|(i, w)| *w == CoreRecipient::Target(usize::from(first.unwrap_or(0)) + i));
+                if let Some(first) = first.filter(|_| run && what.len() > 1) {
+                    let n = u8::try_from(what.len()).unwrap_or(u8::MAX);
+                    out.push(CoreEffect::Airbend {
+                        what: CoreRecipient::Targets(first, n),
+                    });
+                } else {
+                    out.extend(what.into_iter().map(|what| CoreEffect::Airbend { what }));
                 }
             }
             Effect::ExileUntilHost { what, host } => out.push(CoreEffect::ExileUntilHost {
@@ -8726,6 +8788,12 @@ impl Compiler<'_> {
                 place: *place,
                 by: match wording {
                     crate::ast::LibraryWording::By(who) => Some(r(*who)),
+                    // "in any order": yours to choose.
+                    _ if self.tmap.their_graveyard
+                        && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
                     _ => None,
                 },
             }),
@@ -9266,6 +9334,7 @@ impl Compiler<'_> {
                     who: r(*who),
                     filter,
                     optional: *may,
+                    choose_only: *words == crate::ast::HandWords::BySearch,
                     exile: exile.is_some(),
                     until: *until,
                     top: *top,
@@ -9449,6 +9518,7 @@ impl Compiler<'_> {
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
                         up_to: false,
+                        exactly: m.exactly,
                     })
                 });
                 let filter = self.filter(filter);
@@ -9585,6 +9655,18 @@ impl Compiler<'_> {
                 return self.err(
                     "`they enter tapped and attacking` follows a sentence creating tokens, after `if <condition>,`",
                 );
+            }
+            // "Draw a card for each Island you control, then discard that many
+            // cards." (Last Stand): the number drawn, whatever an earlier
+            // sentence counted.
+            Effect::Discard {
+                count: Num::ThatMuch,
+                who,
+            } if let Some(CoreEffect::DrawCards { count, who: drew }) = out.last()
+                && *drew == who.map_or(CoreRecipient::You, r) =>
+            {
+                let (count, who) = (*count, *drew);
+                out.push(CoreEffect::Discard { count, who });
             }
             Effect::Discard { count, who } => out.push(CoreEffect::Discard {
                 count: *count,
@@ -12357,10 +12439,16 @@ impl Compiler<'_> {
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
             Effect::ThreePilesRandomSacrifice => out.push(CoreEffect::ThreePilesRandomSacrifice),
             Effect::RollAgain => out.push(CoreEffect::RollAgain),
-            Effect::Procedure { what, who } => out.push(CoreEffect::Procedure {
-                what: *what,
-                who: r(*who),
-            }),
+            Effect::Procedure { what, who } => {
+                use antikythera_core::card::{CardPool, Procedure};
+                if *what == Procedure::CounterIfFought {
+                    self.pool.note_history(CardPool::HISTORY_FOUGHT);
+                }
+                out.push(CoreEffect::Procedure {
+                    what: *what,
+                    who: r(*who),
+                });
+            }
             Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
                 count: *count,
                 life: *life,
@@ -12669,6 +12757,18 @@ impl Compiler<'_> {
                 }
                 let rule = matches!(def, AbilityDef::BlockRule(_)) && !self.eot_first;
                 let id = self.pool.register_ability(def);
+                // "Tatsunari and target Frog you control can't be blocked
+                // this turn except by ...".
+                let to = if let Recipient::SourceAndTarget(a) = to {
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: CoreRecipient::Source,
+                        rule,
+                    });
+                    &Recipient::Target(*a)
+                } else {
+                    to
+                };
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
                     to: r(*to),
@@ -12756,7 +12856,13 @@ impl Compiler<'_> {
                         attach: attach.map(r),
                     });
                     if *attacking {
-                        out.push(CoreEffect::EnteredAttack);
+                        // "Whenever Kaalia attacks an opponent, ...
+                        // attacking that opponent".
+                        out.push(if self.attacks_opponent {
+                            CoreEffect::EnteredAttackOpponent
+                        } else {
+                            CoreEffect::EnteredAttack
+                        });
                     }
                     // "blocking that creature" (Aetherplasm).
                     if *blocking {
@@ -12776,8 +12882,24 @@ impl Compiler<'_> {
                 out.push(CoreEffect::EnteredAttack);
             }
             Effect::IfThisWay(c, inner) => {
-                let then = self.sentences(inner)?;
                 let cond = self.this_way_cond(c);
+                // "If a Werewolf is dealt damage this way, destroy it.": what
+                // was dealt the damage, which a redirection may have made
+                // something else than the target.
+                let outer = self.tmap.dealt;
+                if self.tmap.only_target && !cond.negated && !cond.by_you {
+                    self.tmap.dealt = match cond.verb {
+                        antikythera_core::card::ThisWay::DamagedPlayer => Some(Dealt::Players),
+                        antikythera_core::card::ThisWay::Damaged => {
+                            let f = cond.filter.as_deref().cloned().unwrap_or_default();
+                            Some(Dealt::Permanents(self.pool.intern_filter(f)))
+                        }
+                        _ => outer,
+                    };
+                }
+                let then = self.sentences(inner);
+                self.tmap.dealt = outer;
+                let then = then?;
                 out.push(CoreEffect::IfThisWay { cond, then });
             }
             Effect::IfExcessDamage(inner, _) => {
@@ -12963,6 +13085,14 @@ impl Compiler<'_> {
             // ("another nontoken historic permanent", Arbaaz Mir).
             TriggerObj::ThisOr(f) => {
                 let mut g = self.filter(f);
+                // "Whenever this creature or another creature with the same
+                // name deals combat damage" (Pirated Copy): as the source.
+                if std::mem::take(&mut g.status.same_name) {
+                    g.same = Some(Same {
+                        of: SameOf::Source,
+                        what: SameWhat::Name,
+                    });
+                }
                 let mut last = &mut g.or;
                 while let Some(alt) = last {
                     last = &mut alt.or;
@@ -14341,6 +14471,23 @@ impl Compiler<'_> {
         }))
     }
 
+    /// What a Spacecraft's highest striation makes it (CR 721.2b): a
+    /// creature with the printed base power and toughness, which apply in
+    /// layer 7b with the station ability's timestamp (CR 613.6), after an
+    /// older Humility's. Nothing without a power and toughness box.
+    fn station_creature(&self) -> Vec<Mod> {
+        let Some((power, toughness)) = self.card.pt else {
+            return Vec::new();
+        };
+        vec![
+            Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]),
+            Mod::SetPt {
+                power: antikythera_core::card::PtValue::Fixed(power),
+                toughness: antikythera_core::card::PtValue::Fixed(toughness),
+            },
+        ]
+    }
+
     /// A keyword's activated ability, compiled directly (ninjutsu from the
     /// hand; scavenge, embalm, eternalize from the graveyard as a sorcery).
     fn keyword_ability(
@@ -14435,6 +14582,13 @@ impl Compiler<'_> {
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.attacks_opponent = matches!(
+            a,
+            Ability::Triggered {
+                trigger: Trigger::AttacksOpponent(_),
+                ..
+            }
+        );
         // "If you won" reads the clash a "Whenever you clash" ability
         // triggered on (CR 701.23); nothing else has one.
         let effects = match a {
@@ -14904,7 +15058,7 @@ impl Compiler<'_> {
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
-                    Trigger::TargetedFirstTime | Trigger::AttacksWithPower { first: true, .. }
+                    Trigger::AttacksWithPower { first: true, .. }
                 ) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else {
@@ -15147,6 +15301,13 @@ impl Compiler<'_> {
                     self.tmap.they_target = !ts.is_empty()
                         && (enters_this(trigger)
                             || matches!(trigger, Trigger::When(t) if enters_this(t)));
+                    // (An Equipment prints "that creature".)
+                    self.tmap.other_of_enchanted = matches!(trigger, Trigger::DealsDamage {
+                        obj: TriggerObj::Filter(f),
+                        to: antikythera_core::card::DamageTo::Creature,
+                        ..
+                    } if f.enchanted)
+                        && !self.card.subtypes.iter().any(|s| s == "Equipment");
                     ts
                 },
                 effects: self.sentences(effects)?,
@@ -16301,9 +16462,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // offspring cost was paid, create a token that's a copy of
                 // it, except it's 1/1."
                 Mechanic::Offspring(_) => {
-                    let Some(token) = self.token else {
-                        return self.err("the token is missing");
-                    };
+                    let except = self.pool.offspring_except();
                     let cond = self.pool.intern_condition(StaticCondition::OffspringPaid);
                     AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
@@ -16313,12 +16472,15 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                         condition: Some(antikythera_core::card::Condition::Static(cond)),
                         targets: Vec::new(),
-                        effects: vec![CoreEffect::CreateToken {
-                            token,
+                        // What it is as the ability resolves, or last was:
+                        // it may have become a copy of something else.
+                        effects: vec![CoreEffect::CreateTokenCopy {
+                            of: CoreRecipient::Source,
+                            except: false,
                             count: Num::N(1),
-                            who: CoreRecipient::You,
                             tapped: false,
-                            attached: None,
+                            who: None,
+                            except_from: Some(except),
                         }],
                     })
                 }
@@ -16754,8 +16916,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // attacks that opponent this turn if able. They gain haste.
                 // Sacrifice them at the beginning of the next end step.
                 // Activate only as a sorcery." One token: the game has one
-                // opponent, and "attacks this turn if able" is attacking
-                // whatever it can.
+                // opponent, whom the token must attack, not a planeswalker of
+                // theirs.
                 Mechanic::Encore(cost) => {
                     let Some(token) = self.token else {
                         return self.err("the token is missing");
@@ -16793,10 +16955,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                                 tapped: false,
                                 attached: None,
                             },
-                            CoreEffect::Grant {
-                                keywords: KeywordSet::NONE
-                                    .with(antikythera_core::card::Keyword::MustAttack),
-                                to: CoreRecipient::CreatedTokens,
+                            CoreEffect::AttackDemand {
+                                who: antikythera_core::card::DemandWho::Creature(
+                                    CoreRecipient::CreatedTokens,
+                                ),
+                                aim: antikythera_core::card::DemandAim::Opponent,
+                                span: antikythera_core::card::DemandSpan::ThisTurn,
                             },
                             // "The tokens gain haste.", with no duration
                             // (CR 611.2a).
@@ -17063,6 +17227,23 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             Ability::MulliganExile => AbilityDef::MulliganExile,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
             Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
+            Ability::CantAttackOwner => AbilityDef::CantAttackOwner,
+            Ability::AttacksButNotOwner => self.ability(&Ability::Static {
+                filter: Filter {
+                    relation: Relation::This,
+                    ..Filter::default()
+                },
+                mods: vec![
+                    Mod::AddKeywords(vec![Keyword::MustAttack]),
+                    Mod::AddAbility(Box::new(Ability::CantBeSacrificed { token: false })),
+                    Mod::AddAbility(Box::new(Ability::CantAttackOwner)),
+                ],
+                condition: None,
+                cond_first: false,
+                cond_if: false,
+                instead: false,
+                otherwise: Vec::new(),
+            })?,
             // "You can't sacrifice Treasure tokens.": the permanents its
             // controller controls can't be sacrificed (CR 701.21a).
             Ability::YouCantSacrifice(f) => {
@@ -17137,10 +17318,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             }
             Ability::Solved(inner) => return self.ability(inner),
             Ability::StationLevel { n, keywords } => {
-                let mut mods = Vec::new();
-                if self.card.pt.is_some() {
-                    mods.push(Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]));
-                }
+                let mut mods = self.station_creature();
                 mods.push(Mod::AddKeywords(keywords.clone()));
                 return self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
@@ -18064,21 +18242,29 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.121a: "Whenever this creature attacks, it gets +1/+1
         // until end of turn for each opponent you attacked with a creature
         // this combat." With one opponent, +1/+1 if that player was
-        // attacked.
+        // attacked; it triggers whatever this creature attacked.
         Mechanic::Melee => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
-            condition: Some(crate::ast::TrigCond::Core(
-                antikythera_core::card::Condition::AttackedOpponent,
-            )),
+            condition: None,
             targets: Vec::new(),
-            effects: one(E::Pump {
-                power: 1,
-                toughness: 1,
-                to: Recipient::Source,
-            }),
+            effects: one(E::IfCondition(
+                // Attackers that have left combat still count (its ruling).
+                StaticCond::CountAtLeast(
+                    Box::new(crate::ast::CountExpr::Seat(
+                        antikythera_core::card::SeatCount::AttackedThisCombat,
+                    )),
+                    1,
+                ),
+                one(E::Pump {
+                    power: 1,
+                    toughness: 1,
+                    to: Recipient::Source,
+                }),
+                crate::ast::IfWording::Lead,
+            )),
         },
         // CR 702.163a: "When this Equipment enters, create a 2/2 red Rebel
         // creature token, then attach this Equipment to it."
@@ -18860,21 +19046,39 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     for a in &mut def.abilities {
         if let AbilityDef::Triggered(t) = a {
             for e in &mut t.effects {
-                if let CoreEffect::Exile { what } = *e {
-                    *e = CoreEffect::ExileLinked { what, until: false };
-                }
+                link_exile(e);
                 // "you may exile target nonland permanent ... and all other
                 // permanents with the same name as that permanent"
                 // (Detention Sphere): an optional exile is linked too.
                 if let CoreEffect::YouMay(inner) = e {
-                    for e in inner {
-                        if let CoreEffect::Exile { what } = *e {
-                            *e = CoreEffect::ExileLinked { what, until: false };
-                        }
-                    }
+                    inner.iter_mut().for_each(link_exile);
                 }
             }
         }
+    }
+}
+
+/// An `Exile`, or several at once, linked to its source (CR 607.2a).
+fn link_exile(e: &mut CoreEffect) {
+    match e {
+        CoreEffect::Exile { what } => {
+            *e = CoreEffect::ExileLinked {
+                what: *what,
+                until: false,
+            };
+        }
+        CoreEffect::Together(all) => all.iter_mut().for_each(link_exile),
+        _ => {}
+    }
+}
+
+/// Onto `out`, the parts of one instruction to destroy, exile or return
+/// several things: carried out as one (CR 608.2c).
+fn push_together(out: &mut Vec<CoreEffect>, mut all: Vec<CoreEffect>) {
+    if all.len() > 1 {
+        out.push(CoreEffect::Together(all));
+    } else {
+        out.append(&mut all);
     }
 }
 
@@ -18885,7 +19089,6 @@ fn derived_token(card: &Card) -> Option<Card> {
         Ability::Mechanic(
             Mechanic::Eternalize(_) | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _),
         ) => Some((Some(Color::Black), Some((4, 4)))),
-        Ability::Mechanic(Mechanic::Offspring(_)) => Some((None, Some((1, 1)))),
         _ => None,
     })?;
     let mut t = card.clone();
@@ -18903,9 +19106,8 @@ fn derived_token(card: &Card) -> Option<Card> {
     if pt.is_some() {
         t.pt = pt;
     }
-    // A token in a graveyard ceases to exist (CR 704.5d), and a token copy
-    // was never cast with offspring: the keyword that made it does nothing
-    // on it.
+    // A token in a graveyard ceases to exist (CR 704.5d): the keyword that
+    // made it does nothing on it.
     t.abilities.retain(|a| {
         !matches!(
             a,
@@ -18913,7 +19115,6 @@ fn derived_token(card: &Card) -> Option<Card> {
                 Mechanic::Embalm(_)
                     | Mechanic::Eternalize(_)
                     | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _)
-                    | Mechanic::Offspring(_)
                     | Mechanic::Encore(_)
             )
         )
@@ -19312,6 +19513,14 @@ fn historic(f: &Filter) -> Option<Filter> {
     Some(artifact)
 }
 
+/// What "it" or "they" is after "if ... is dealt damage this way".
+#[derive(Copy, Clone)]
+enum Dealt {
+    Players,
+    /// The permanents matching the pool filter.
+    Permanents(u16),
+}
+
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
@@ -19321,6 +19530,12 @@ struct TargetMap {
     /// to the end of the list, so it is compiled last and the targets
     /// after it move up one.
     group: Option<(usize, usize)>,
+    /// The ability has one target.
+    only_target: bool,
+    /// Inside "if ... is dealt damage this way" of an ability with one
+    /// target: "it" is what was dealt the damage (CR 608.2c), the target
+    /// unless the damage was redirected.
+    dealt: Option<Dealt>,
     /// Optional targets written right after the group and joined to it
     /// ("Any number of target enchanted creatures you control and up to
     /// one other target creature you control each deal damage ... to
@@ -19336,6 +19551,14 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// "Whenever enchanted creature deals damage to a creature, destroy the
+    /// other creature." (Venomous Fangs): the triggering object is never the
+    /// enchanted creature.
+    other_of_enchanted: bool,
+    /// A variable group of cards in a target player's graveyard, which are
+    /// put on top of their library "in any order" (Drafna's Restoration):
+    /// the spell's controller chooses it.
+    their_graveyard: bool,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,

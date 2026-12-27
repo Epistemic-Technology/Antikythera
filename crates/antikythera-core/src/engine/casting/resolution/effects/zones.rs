@@ -18,35 +18,40 @@ impl GameState {
     pub(in crate::engine::casting) fn return_to_hand_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
     ) {
-        if what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+        if whats == [Recipient::Source] && self.source_left_graveyard(ctx) {
             ctx.nothing_done();
             return;
         }
-        let ts = self.recipients(ctx, what);
-        let mut ts = self.with_merged_siblings(&ctx.targets, ts);
-        // "Return ... target card from your graveyard to your hand": not
-        // if this resolution has already put that card onto the
-        // battlefield, chosen for both targets (Badlands Revival; CR
-        // 115.3, 400.7).
-        if let Recipient::Target(i) = what
-            && let Some(Target::Object(was)) = ctx.targets.get(i)
-            && self
-                .lki
-                .get(was)
-                .is_some_and(|l| l.object.zone == Zone::Graveyard)
-        {
-            ts.retain(|t| {
-                !matches!(*t, Target::Object(id) if self
-                    .objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield))
-            });
+        // What each part names, before anything moves.
+        let mut all: SmallVec<[(Recipient, Target); 2]> = SmallVec::new();
+        for &what in whats {
+            let ts = self.recipients(ctx, what);
+            let mut ts = self.with_merged_siblings(&ctx.targets, ts);
+            // "Return ... target card from your graveyard to your hand": not
+            // if this resolution has already put that card onto the
+            // battlefield, chosen for both targets (Badlands Revival; CR
+            // 115.3, 400.7).
+            if let Recipient::Target(i) = what
+                && let Some(Target::Object(was)) = ctx.targets.get(i)
+                && self
+                    .lki
+                    .get(was)
+                    .is_some_and(|l| l.object.zone == Zone::Graveyard)
+            {
+                ts.retain(|t| {
+                    !matches!(*t, Target::Object(id) if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield))
+                });
+            }
+            all.extend(ts.into_iter().map(|t| (what, t)));
         }
-        let together = self.begin_together(ts.len());
+        let together = self.begin_together(all.len());
         let mut returned = 0u32;
-        for t in ts {
+        for (what, t) in all {
             let Target::Object(id) = t else {
                 continue;
             };
@@ -75,9 +80,13 @@ impl GameState {
                     // "When this creature dies or is put into exile
                     // from the battlefield, return it to its owner's
                     // hand." (Ashnod's Intervention): the source,
-                    // followed into exile by its own trigger.
+                    // followed into exile by its own trigger (CR 400.7e).
+                    // Another object's ("When enchanted creature dies,
+                    // return this card to its owner's hand", Angelic
+                    // Destiny) finds it only in the graveyard (CR 400.7f).
                     || (o.zone == Zone::Exile
                         && what == crate::card::Recipient::Source
+                        && ctx.trigger_obj == Some(ctx.source)
                         && self.lki.get(&ctx.source).is_some_and(|l| {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))
@@ -121,7 +130,13 @@ impl GameState {
                             .is_some_and(|l| l.searched_exile == Some(id)))
                     || (o.zone == Zone::Stack
                         && (id == ctx.source
-                            || matches!(what, crate::card::Recipient::Target(_)))
+                            || matches!(
+                                what,
+                                crate::card::Recipient::Target(_)
+                                    // "If you lose the flip, return that
+                                    // spell to its owner's hand." (Krark).
+                                    | crate::card::Recipient::TriggeringObject
+                            ))
                         && o.kind != ObjKind::Ability)
             });
             if in_zone {
@@ -148,7 +163,7 @@ impl GameState {
         // "Return all cards exiled with Asmodeus to their owner's
         // hand and you lose that much life.": outside a triggered
         // ability, "that much" is the number returned.
-        if matches!(what, crate::card::Recipient::ExiledWith(_))
+        if matches!(whats, [Recipient::ExiledWith(_)])
             && ctx.trigger_obj.is_none()
             && ctx.trigger_player.is_none()
             && ctx.trigger_amount == 0
@@ -320,6 +335,7 @@ impl GameState {
                 }
             }
         }
+        self.entering.extend(chosen.iter().map(|(id, _)| *id));
         for (id, p) in chosen {
             if self
                 .objects
@@ -390,13 +406,8 @@ impl GameState {
             let Target::Object(id) = t else {
                 continue;
             };
-            let def = self
-                .objects
-                .get(id)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&id).map(|l| l.object.def));
-            if let Some(def) = def {
-                let name = self.pool.def_name(def);
+            if self.objects.contains_key(id) || self.lki.contains_key(&id) {
+                let name = self.current_name(id);
                 if !names.contains(&name) {
                     names.push(name);
                 }
@@ -411,11 +422,8 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            let top_limit = self.search_limit_in(ctx.controller, p);
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller && top_limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let none: &[ObjId] = &[];
             let (graveyard, hand) = if library {
@@ -491,24 +499,18 @@ impl GameState {
             };
             // As it last existed (CR 608.2h): a countered spell or
             // an exiled permanent has moved since.
-            let Some((owner_ctl, def)) = self
+            let Some(owner_ctl) = self
                 .objects
                 .get(id)
-                .map(|o| (o.controller, o.def))
-                .or_else(|| {
-                    self.lki
-                        .get(&id)
-                        .map(|l| (l.object.controller, l.object.def))
-                })
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
             else {
                 continue;
             };
             // "with the same name as that card" (Deicide): the card it is
             // now.
-            let def = self
-                .current_object(id)
-                .filter(|_| *card)
-                .map_or(def, |c| self.objects[c].def);
+            let now = self.current_object(id).filter(|_| *card);
+            let name = self.current_name(now.unwrap_or(id));
             // Legion's End: the hand revealed, the library left;
             // Hour of Glory: the hand alone.
             if *hand_graveyard || *hand {
@@ -517,12 +519,8 @@ impl GameState {
             let top_limit = if *hand_graveyard || *hand {
                 0
             } else {
-                let limit = self.search_limit_in(ctx.controller, owner_ctl);
-                // "If an opponent searched their library this turn".
-                if owner_ctl == ctx.controller && limit > 0 {
-                    self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
-                }
-                limit
+                self.note_search(ctx.controller, owner_ctl);
+                self.search_cap(ctx.controller, owner_ctl)
             };
             let ps = self.player(owner_ctl);
             let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
@@ -531,7 +529,10 @@ impl GameState {
                 .chain(ps.hand.iter())
                 .chain(ps.library.iter().rev().take(top_limit))
                 .copied()
-                .filter(|c| self.pool.defs_share_name(self.objects[*c].def, def))
+                .filter(|c| {
+                    let own = self.pool.def_name(self.objects[*c].def);
+                    self.pool.shares_name(own, name)
+                })
                 .collect();
             // "any number of cards with the same name" (The End,
             // Pick the Brain): the searcher may find fewer (CR
@@ -579,11 +580,8 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            let top_limit = self.search_limit_in(ctx.controller, p);
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller && top_limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let mut cards: Vec<ObjId> = ps
                 .hand
@@ -788,11 +786,11 @@ impl GameState {
     pub(in crate::engine::casting) fn exile_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
     ) {
         // "Cast the copies if able .... Exile Spelltwine.": still on the
         // stack while they are cast, it is exiled after.
-        if what == Recipient::Source
+        if whats == [Recipient::Source]
             && self.stack.last() == Some(&ctx.source)
             && let Some(e) = self.exile_casts.as_mut()
             && !e.pending.is_empty()
@@ -800,17 +798,21 @@ impl GameState {
             e.then_exile = true;
             return;
         }
-        let ts = self.recipients(ctx, what);
+        // What each part names, before anything moves.
+        let mut all: SmallVec<[(Recipient, Target); 2]> = SmallVec::new();
+        for &what in whats {
+            all.extend(self.recipients(ctx, what).into_iter().map(|t| (what, t)));
+        }
         // "Whenever another creature you control dies, exile this, then
         // return her ..." (Liliana, Heretical Healer) with her gone: "if
         // you do" sees nothing done, and the return doesn't find her.
-        if what == Recipient::Source && ctx.source_left && ts.is_empty() {
+        if whats == [Recipient::Source] && ctx.source_left && all.is_empty() {
             ctx.nothing_done();
             return;
         }
         let mut any = false;
-        let together = self.begin_together(ts.len());
-        for t in ts {
+        let together = self.begin_together(all.len());
+        for (what, t) in all {
             // A permanent, or a card in a graveyard ("exile target
             // card from a graveyard").
             // "Exile Flood of Recollection.": the resolving spell
@@ -852,6 +854,22 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
+                continue;
+            }
+            // CR 406.7: a card already in exile ("whenever you sacrifice
+            // another creature, exile it" under Rest in Peace) doesn't
+            // change zones, but it has just been exiled, by this.
+            if id.is_none()
+                && what == Recipient::TriggeringObject
+                && let Target::Object(card) = t
+                && self.is_in(card, Zone::Exile)
+            {
+                self.linked_exiles.retain(|l| l.card != card);
+                if let Some(src) = self.linking {
+                    self.link_exile(src, card, false);
+                }
+                ctx.created = Some(card);
                 any = true;
                 continue;
             }
@@ -926,26 +944,24 @@ impl GameState {
     pub(in crate::engine::casting) fn exile_linked_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
         until: bool,
     ) {
-        // CR 610.3a: "until this leaves the battlefield" after it
+        // CR 610.3b: "until this leaves the battlefield" after it
         // already has: nothing is exiled.
-        if until
-            && !self
-                .objects
-                .get(ctx.source)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-        {
+        if until && !self.not_left(ctx.source) {
             return;
         }
         // CR 610.3: they are exiled at once. When the source is one of
         // them (Aligned Hedron Network as a 5/5 creature) it has left only
-        // once all are exiled, and all return then: what it exiles is kept
-        // aside as it moves (`return_exiled_until`).
-        let ts = self.recipients(ctx, what);
-        let mut aside: Vec<crate::state::LinkedExile> = Vec::new();
-        let together = self.begin_together(ts.len());
+        // once all are exiled, and all return then (`end_untils`), itself
+        // too when it is the only one.
+        let mut ts: SmallVec<[Target; 2]> = SmallVec::new();
+        for &what in whats {
+            ts.extend(self.recipients(ctx, what));
+        }
+        let itself = until && ts.contains(&Target::Object(ctx.source));
+        let together = self.begin_together(if itself { 2 } else { ts.len() });
         for t in ts {
             // A permanent, or (not "until") a card in a graveyard:
             // "Exile target creature card from your graveyard",
@@ -964,14 +980,7 @@ impl GameState {
                 _ => None,
             };
             if let Some(id) = on_battlefield(self, t).or(card) {
-                if until && id == ctx.source {
-                    aside = std::mem::take(&mut self.linked_exiles);
-                }
                 let new = self.move_object(id, Zone::Exile, true);
-                if !aside.is_empty() {
-                    aside.append(&mut self.linked_exiles);
-                    self.linked_exiles = std::mem::take(&mut aside);
-                }
                 ctx.created = Some(new);
                 if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                     self.link_exile(ctx.source, new, until);
@@ -982,9 +991,6 @@ impl GameState {
             }
         }
         self.end_together(together);
-        if until && !self.objects.contains_key(ctx.source) {
-            self.return_exiled_until(ctx.source);
-        }
     }
 
     /// `Effect::ReturnToBattlefield`.
@@ -1066,6 +1072,7 @@ impl GameState {
                     ctx.created
                         .filter(|c| self.current_object(ctx.source) == Some(*c))
                 })
+                .filter(|c| !self.missed_graveyard(ctx.source, *c))
                 .map(Target::Object)
                 .into_iter()
                 .collect()
@@ -1081,6 +1088,16 @@ impl GameState {
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
         let mut any = false;
+        for t in &found {
+            if let Target::Object(id) = t {
+                let now = if self.objects.contains_key(*id) {
+                    Some(*id)
+                } else {
+                    self.current_object(*id)
+                };
+                self.entering.extend(now);
+            }
+        }
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1140,6 +1157,9 @@ impl GameState {
                     }
                     _ => continue,
                 };
+                if d.layout == Layout::Flip {
+                    self.face_status_mut(id).flipped = true;
+                }
                 self.objects[id].def = back;
             }
             if !self.objects.contains_key(id) {
@@ -1186,27 +1206,13 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host
-                && self
-                    .objects
+            let player = host_player.filter(|_| {
+                self.objects
                     .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
-            if let Some(p) = host_player
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.pool.get(self.objects[new].def).enchant() == Some(TargetSpec::Player)
-            {
-                self.objects[new].targets.clear();
-                self.objects[new].targets.push(Target::Player(p));
-                self.cbump();
-            }
+                    .is_some_and(|o| self.pool.get(o.def).enchant() == Some(TargetSpec::Player))
+            });
+            let host = host.map(Target::Object);
+            self.enchant_as_entered(new, host.or(player.map(Target::Player)));
             ctx.created = Some(new);
             // One that can't enter stays where it is (CR 303.4g, 614.17),
             // and one another effect sends elsewhere isn't returned
@@ -1621,7 +1627,7 @@ impl GameState {
         // enchant; with none, it stays in the graveyard. Every
         // choice is made before any card moves (they enter at
         // once; Retether: not judged with the returning Auras).
-        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::new();
+        let mut puts: Vec<(ObjId, PlayerId, Option<Target>)> = Vec::new();
         for id in cards {
             // "under your control" from every graveyard.
             let owner = if *all_graveyards {
@@ -1634,6 +1640,7 @@ impl GameState {
             };
             puts.push((id, owner, host));
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(
@@ -1645,16 +1652,7 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
+            self.enchant_as_entered(new, host);
             ctx.created = Some(new);
             entered.push(new);
         }
@@ -1859,6 +1857,21 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// CR 400.7f: "When enchanted creature dies, return this card to the
+    /// battlefield" finds the Aura only in its owner's graveyard. Whether
+    /// `card`, what the Aura `source` became as the creature it was
+    /// attached to died, was sent to exile instead (Leyline of the Void).
+    fn missed_graveyard(&self, source: ObjId, card: ObjId) -> bool {
+        self.is_in(card, Zone::Exile)
+            && self.lki.get(&source).is_some_and(|l| {
+                l.object.zone == Zone::Battlefield
+                    && l.moved_to == Some(card)
+                    && l.object
+                        .attached_to
+                        .is_some_and(|h| self.died_this_turn.iter().any(|d| d.0 == h))
+            })
     }
 
     /// What `searcher` finds of `cands`, "all cards with that name" in a

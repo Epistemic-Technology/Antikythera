@@ -1,0 +1,107 @@
+# Timestamps (CR 613.7): those of granted abilities (613.7a), the new one a
+# permanent has as it turns face up (613.7f) or transforms (613.7g), and the
+# order of permanents one player has enter at once (613.7m).
+
+scenario "613.7a a Rune's grant on an Equipment is as old as the Rune: a later Humility takes the flying" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter", 4 "Plains"
+  hand A: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Hill Giant" flying
+  turn 1 A: cast "Humility"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Humility"
+  assert pt "Hill Giant" 3 1
+  assert has not "Hill Giant" flying
+}
+
+scenario "613.7a the same with a later Gravity Sphere" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter", 3 "Mountain"
+  hand A: "Gravity Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravity Sphere"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Gravity Sphere"
+  assert has not "Hill Giant" flying
+}
+
+scenario "613.7a a Rune put on after Humility gives the flying after it" {
+  battlefield A: "Humility", "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+}
+
+# CR 613.7g: Poppet Factory has a new timestamp as it transforms, later
+# than Levitation's, though the card was there first.
+scenario "613.7g Poppet Stitcher transforming is newer than an earlier Levitation" {
+  battlefield A: "Poppet Stitcher", "Levitation", 3 "Saproling"
+  start turn 1 A
+  turn 1 upkeep A: accept "Poppet Stitcher"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Poppet Factory"
+  assert pt all "Saproling" 3 3
+  assert has not oldest A "Saproling" flying
+}
+
+# Both set power and toughness: the Factory, transformed, is the newer.
+scenario "613.7g Poppet Stitcher transforming is newer than an earlier March of the World Ooze" {
+  battlefield A: "Poppet Stitcher", "March of the World Ooze", 3 "Saproling"
+  start turn 1 A
+  turn 1 upkeep A: accept "Poppet Stitcher"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Poppet Factory"
+  assert pt all "Saproling" 3 3
+}
+
+# CR 613.7f: Magus of the Moon, manifested before Harbinger of the Seas
+# came, has a later timestamp once turned face up.
+scenario "613.7f a manifested Magus of the Moon turned face up is newer than Harbinger of the Seas" {
+  battlefield A: 2 "Plains", 5 "Mountain", 3 "Island"
+  battlefield B: "Watery Grave"
+  hand A: "Soul Summons", "Harbinger of the Seas"
+  library A: "Magus of the Moon", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Harbinger of the Seas"
+  turn 1 A: wait
+  turn 1 A: check is "Watery Grave" island
+  turn 1 begin_combat A: unmorph "Magus of the Moon"
+  run_to turn 1 end
+  assert battlefield A contains "Magus of the Moon"
+  assert is "Watery Grave" mountain
+  assert is not "Watery Grave" island
+}
+
+scenario "613.7m one player's Magus and Harbinger entering together: that player chooses Harbinger as the newer" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas", "Magus of the Moon"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  turn 1 A: choose "Magus of the Moon"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" island
+}
+
+scenario "613.7m one player's Magus and Harbinger entering together: that player chooses Magus as the newer" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas", "Magus of the Moon"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  turn 1 A: choose "Harbinger of the Seas"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+}
+
+scenario "613.7m permanents whose order can't matter enter at once with nothing asked" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Magus of the Moon", "Hill Giant", "Glorious Anthem", "Grizzly Bears"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

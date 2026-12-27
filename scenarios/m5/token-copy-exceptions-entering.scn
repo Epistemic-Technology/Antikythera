@@ -1,0 +1,26 @@
+# CR 614.12, 707.9b: other permanents' replacement effects look at a token copy as it would exist on the
+# battlefield, with the types its exception adds.
+
+scenario "Saheeli copies a battle: the printed defense, one more for an artifact with Winding Constrictor" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Saheeli, Radiant Creator", "Winding Constrictor"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters oldest "Invasion of Dominaria" defense 1
+  assert counters newest "Invasion of Dominaria" defense 6
+  assert pt newest "Invasion of Dominaria" 5 5
+  assert life A 24
+}
+
+scenario "Blind Obedience taps a token copy that enters as an artifact creature" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Saheeli, Radiant Creator"
+  battlefield B: "Blind Obedience"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert tapped newest "Invasion of Dominaria"
+}

@@ -1,0 +1,18 @@
+# CR 702.45a: bushido X has as many points as X now.
+
+scenario "Takeno: Fumiko's bushido X is counted as it stands" {
+  # Fumiko the Lowblood: "Bushido X, where X is the number of attacking creatures."
+  battlefield A: "Takeno, Samurai General", "Fumiko the Lowblood", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  assert pt "Fumiko the Lowblood" 3 2
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert pt "Fumiko the Lowblood" 5 4
+}
+
+scenario "Takeno: a fixed bushido 1 gives +1/+1" {
+  battlefield A: "Takeno, Samurai General", "Devoted Retainer"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Devoted Retainer" 2 2
+}

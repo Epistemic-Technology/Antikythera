@@ -64,9 +64,7 @@ impl GameState {
         for id in lands {
             self.tap(id);
         }
-        self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
-        self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
-        self.restricted_pool.retain(|r| r.player != p);
+        self.lose_all_mana(p);
     }
 
     /// `Effect::Whole`.
@@ -93,10 +91,8 @@ impl GameState {
             WholeAct::LoseMana => {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 for p in players {
-                    self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
-                    self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
+                    self.lose_all_mana(p);
                 }
-                self.restricted_pool.clear();
             }
             WholeAct::TurnTax { block } => {
                 self.turn_combat_taxes.push((block, ctx.x));
@@ -514,6 +510,9 @@ impl GameState {
                 moves.extend(cards.into_iter().map(|id| (p, id)));
             }
         }
+        if battlefield {
+            self.entering.extend(moves.iter().map(|(_, id)| *id));
+        }
         for (p, id) in moves {
             if battlefield {
                 self.put_onto_battlefield(id, p);
@@ -643,10 +642,10 @@ impl GameState {
             .iter()
             .map(|(_, id)| self.mana_value(&self.objects[*id]))
             .min();
+        chosen.retain(|(_, id)| Some(self.mana_value(&self.objects[*id])) == lowest);
+        self.entering.extend(chosen.iter().map(|(_, id)| *id));
         for (p, id) in chosen {
-            if Some(self.mana_value(&self.objects[id])) == lowest {
-                self.put_onto_battlefield(id, p);
-            }
+            self.put_onto_battlefield(id, p);
         }
     }
 

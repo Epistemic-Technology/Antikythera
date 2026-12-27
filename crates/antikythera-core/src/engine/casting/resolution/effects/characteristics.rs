@@ -674,6 +674,28 @@ impl GameState {
                 Effect::Assimilated { to, borg } if put(*to) => {
                     parts.push(assimilated_parts(*borg));
                 }
+                // "Return it to the battlefield under your control. If it's
+                // a creature, it's a Zombie in addition ..." (Lim-Dûl the
+                // Necromancer): judged as it would enter.
+                Effect::IfTarget {
+                    n: crate::card::IF_TRIGGER_OBJ,
+                    filter,
+                    then,
+                    negated: false,
+                    ..
+                } if let [
+                    e @ Effect::Animate {
+                        to,
+                        indefinite: true,
+                        size: None,
+                        ..
+                    },
+                ] = then.as_slice()
+                    && put(*to)
+                    && self.would_enter_as(ctx, act, filter) =>
+                {
+                    parts.push(self.animate_parts(ctx, e));
+                }
                 // "Put a flying counter on it. It's a Spirit in addition to
                 // its other types."; "with [an ability]", its own effect.
                 Effect::AddCounters { .. } | Effect::Lasting { .. } => continue,
@@ -692,6 +714,33 @@ impl GameState {
             }));
         }
         said
+    }
+
+    /// Whether the card `act` returns under your control would enter as
+    /// something `filter` matches.
+    fn would_enter_as(
+        &mut self,
+        ctx: &EffectCtx,
+        act: &Effect,
+        filter: &crate::card::ObjFilter,
+    ) -> bool {
+        let Effect::ReturnToBattlefield {
+            what,
+            under_you: true,
+            ..
+        } = act
+        else {
+            return false;
+        };
+        let you = ctx.controller;
+        let Some(&Target::Object(id)) = self.recipients(ctx, *what).first() else {
+            return false;
+        };
+        if !self.objects.contains_key(id) {
+            return false;
+        }
+        let c = self.entering_characteristics(id, you);
+        filter.matches(id, you, &c, Some(ctx.source), Some(you))
     }
 
     /// After the instruction `begin_enters_as` was asked about: the later

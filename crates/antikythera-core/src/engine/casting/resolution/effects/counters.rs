@@ -349,7 +349,11 @@ impl GameState {
                 );
                 let k = max.min(99).saturating_sub(u32::try_from(pick).unwrap_or(0));
                 if k > 0 {
+                    // The ability can't bring the total above the cap,
+                    // whatever multiplies the counters (CR 101.2).
+                    let old = self.counter_cap.replace((id, kind, cap));
                     self.add_counters(id, kind, k);
+                    self.counter_cap = old;
                 }
             }
         }
@@ -690,20 +694,27 @@ impl GameState {
     /// `Effect::AddEnergy`.
     pub(in crate::engine::casting) fn add_energy_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         count: Num,
         who: Recipient,
     ) {
         let n = self.eval_num(count, ctx);
+        let mut any = false;
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t {
+                let had = self.player(p).energy;
                 // "Players can't get counters." (Solemnity).
                 // "If you would put one or more counters on a
                 // permanent or player, put twice that many ..."
                 // (Innkeeper's Talent) and the rest, in the
                 // player's order.
                 self.add_player_counters(p, PlayerCounter::Energy, n, Some(ctx.controller));
+                any |= self.player(p).energy > had;
             }
+        }
+        // "You may get {E}{E}. If you don't, ..." (Synth Eradicator).
+        if !any {
+            ctx.nothing_done();
         }
     }
 

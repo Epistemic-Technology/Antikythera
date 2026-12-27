@@ -1,0 +1,111 @@
+# "If a creature is dealt damage this way, it gets +5/+0": "it" and "they" are
+# whatever was dealt the damage, not the target (CR 608.2c, 614.9).
+
+scenario "Provoke the Trolls: aimed at a player, the damage redirected to a creature: that creature gets +5/+0" {
+  # "If a creature is dealt damage this way, it gets +5/+0"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Serra Angel", "Pariah" on "Serra Angel"
+  hand A: "Provoke the Trolls"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Provoke the Trolls" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Serra Angel" 3
+  assert pt "Serra Angel" 9 4
+}
+
+scenario "Silver Bolt: redirected to a Werewolf, that one is destroyed" {
+  battlefield A: "Silver Bolt", 3 "Plains"
+  battlefield B: "Indomitable Ancients", "Oracle's Attendants", "Amoeboid Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Silver Bolt" targeting "Indomitable Ancients"
+  turn 1 B: activate "Oracle's Attendants" targeting "Indomitable Ancients"
+  turn 1 B: choose "Silver Bolt"
+  turn 1 B: activate "Amoeboid Changeling" ability 1 targeting "Oracle's Attendants"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Oracle's Attendants"
+  assert battlefield B contains "Indomitable Ancients"
+}
+
+scenario "The Black Arrow: redirected to a Dragon, that one is destroyed" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Indomitable Ancients", "Oracle's Attendants", "Amoeboid Changeling"
+  hand A: "The Black Arrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Black Arrow"
+  turn 1 A: trigger "The Black Arrow" targeting "Indomitable Ancients"
+  turn 1 B: wait one
+  turn 1 B: activate "Oracle's Attendants" targeting "Indomitable Ancients"
+  turn 1 B: choose "The Black Arrow"
+  turn 1 B: activate "Amoeboid Changeling" ability 1 targeting "Oracle's Attendants"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Oracle's Attendants"
+  assert battlefield B contains "Indomitable Ancients"
+}
+
+scenario "Pathway Arrows: the damage redirected, the colorless creature actually dealt it is tapped" {
+  battlefield A: "Elvish Visionary", "Pathway Arrows" on "Elvish Visionary", 2 "Forest"
+  battlefield B: "Palisade Giant", "Grizzly Bears", "Thran Lens"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elvish Visionary" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Palisade Giant" 1
+  assert damage "Grizzly Bears" 0
+  # "If a colorless creature is dealt damage this way, tap it."
+  assert tapped "Palisade Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Sonic Shrieker: damage to a creature redirected to its controller, that player discards" {
+  # "If a player is dealt damage this way, they discard a card."
+  # Sivvi's Valor: "All damage that would be dealt to target creature this turn is dealt to you instead."
+  battlefield A: 2 "Mountain", 2 "Plains", "Swamp"
+  battlefield B: "Hill Giant", 3 "Plains"
+  hand A: "Sonic Shrieker"
+  hand B: "Sivvi's Valor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sonic Shrieker"
+  turn 1 A: trigger "Sonic Shrieker" targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: cast "Sivvi's Valor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 18
+  assert graveyard B contains "Shock"
+}
+
+scenario "Sonic Shrieker: damage to a creature redirected to another player, that one discards" {
+  # "If a player is dealt damage this way, they discard a card."
+  # Sivvi's Valor: "All damage that would be dealt to target creature this turn is dealt to you instead."
+  battlefield A: 2 "Mountain", 2 "Plains", "Swamp", "Hill Giant"
+  battlefield B: 3 "Plains"
+  hand A: "Sonic Shrieker", "Forest"
+  hand B: "Sivvi's Valor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sonic Shrieker"
+  turn 1 A: trigger "Sonic Shrieker" targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: cast "Sivvi's Valor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 18
+  assert graveyard B contains "Shock"
+  assert hand A contains "Forest"
+}
+
+scenario "Screaming Nemesis: damage to a creature redirected to its controller, that player can't gain life" {
+  # "it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game."
+  # Sivvi's Valor: "All damage that would be dealt to target creature this turn is dealt to you instead."
+  battlefield A: "Screaming Nemesis", "Mountain"
+  battlefield B: "Hill Giant", 4 "Plains"
+  hand A: "Shock"
+  hand B: "Sivvi's Valor", "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Screaming Nemesis"
+  turn 1 A: trigger "Screaming Nemesis" targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: cast "Sivvi's Valor" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 1 end
+  assert life B 18
+}

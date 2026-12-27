@@ -1,0 +1,45 @@
+# Prowl (CR 702.76a) compares the types the source of the combat damage had
+# then with the creature types the spell has now, not those printed on it.
+
+scenario "702.76a any of the spell's creature types: Arcane Adaptation makes the spell an Elf too" {
+  # "had any of this spell's creature types": the spell is a Goblin Rogue Elf.
+  battlefield A: 5 "Island", 4 "Swamp", "Llanowar Elves"
+  hand A: "Arcane Adaptation", "Stinkdrinker Bandit"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert battlefield A contains "Stinkdrinker Bandit"
+}
+
+scenario "702.76a Conspiracy cast after the damage: the spell is no Rogue any more" {
+  # the other way round: Slither Blade dealt its damage as a Rogue, the spell is only an Elf.
+  battlefield A: 7 "Swamp", "Slither Blade"
+  hand A: "Conspiracy", "Stinkdrinker Bandit"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Conspiracy"
+  turn 1 postcombat_main A: choose Elf
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "702.76a a changeling's damage has every type: prowl for a Goblin Rogue" {
+  battlefield A: 4 "Swamp", "Woodland Changeling"
+  hand A: "Stinkdrinker Bandit"
+  turn 1 A: attack "Woodland Changeling"
+  turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert battlefield A contains "Stinkdrinker Bandit"
+}
+
+scenario "702.76a a Bear's damage enables no prowl" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  hand A: "Stinkdrinker Bandit"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert life B 18
+}

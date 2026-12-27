@@ -17,17 +17,38 @@ impl GameState {
         count: Num,
         who: Recipient,
     ) {
+        self.draw_for(ctx, count, who);
+    }
+
+    /// The controller draws `count` cards: those drawn that are in their
+    /// hand, but none that replaced a draw (CR 121.6c).
+    pub(in crate::engine::casting) fn draw_in_hand(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+    ) -> Vec<ObjId> {
+        let mut drawn = self.draw_for(ctx, count, Recipient::You);
+        drawn.retain(|id| self.is_in(*id, Zone::Hand));
+        drawn
+    }
+
+    /// The `who` each draw `count` cards: the cards (`draw_n`).
+    fn draw_for(&mut self, ctx: &mut EffectCtx, count: Num, who: Recipient) -> Vec<ObjId> {
+        let mut cards = Vec::new();
         let each = who == crate::card::Recipient::EachPlayer;
         if each && let Some(l) = &mut self.this_way {
             l.each_draws = true;
         }
-        for t in self.recipients(ctx, who) {
+        // CR 121.2c: the active player's draws come first.
+        let mut players = self.recipients(ctx, who);
+        self.sort_in_turn_order(&mut players);
+        for t in players {
             if let Target::Player(p) = t {
                 self.set_acting(Some(p));
                 let n = self.eval_num(count, ctx);
                 ctx.drew = (!each).then_some((p, count, n));
                 let before = self.tallied(crate::card::TurnEvent::Drew, p);
-                self.draw_n(p, n);
+                cards.extend(self.draw_n(p, n));
                 let drawn = self.tallied(crate::card::TurnEvent::Drew, p) - before;
                 ctx.drew_short |= drawn < n;
             }
@@ -36,6 +57,7 @@ impl GameState {
         if each && let Some(l) = &mut self.this_way {
             l.each_draws = false;
         }
+        cards
     }
 
     /// `Effect::ExchangeHandGraveyard`.
@@ -337,8 +359,7 @@ impl GameState {
                     && self.objects.contains_key(h)
                 {
                     if aura {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                        self.enchant_as_entered(new, Some(Target::Object(h)));
                     } else {
                         self.attach(new, h);
                     }
@@ -446,21 +467,15 @@ impl GameState {
         discard: Num,
     ) {
         let p = ctx.controller;
-        let before = self.player(p).hand.clone();
         let n = self.eval_num(draw, ctx);
-        self.apply_effect(
-            ctx,
-            &Effect::DrawCards {
-                count: crate::card::Num::N(n),
-                who: Recipient::You,
-            },
-        );
+        // "them": not a card dredged, or drawn by what replaced a draw.
+        let drawn = self.draw_in_hand(ctx, Num::N(n));
         for _ in 0..self.eval_num(discard, ctx) {
             let options: Vec<Choice> = self
                 .player(p)
                 .hand
                 .iter()
-                .filter(|id| !before.contains(id))
+                .filter(|id| drawn.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -675,6 +690,7 @@ impl GameState {
         let Effect::DiscardChosen {
             who,
             filter,
+            choose_only,
             optional,
             exile,
             until,
@@ -696,13 +712,9 @@ impl GameState {
         } else {
             ctx.nothing_done();
         }
-        // CR 610.3a: "until this leaves the battlefield" after it
+        // CR 610.3b: "until this leaves the battlefield" after it
         // already has: nothing is exiled.
-        let gone = *until
-            && !self
-                .objects
-                .get(ctx.source)
-                .is_some_and(|o| o.zone == Zone::Battlefield);
+        let gone = *until && !self.not_left(ctx.source);
         // "a card of that color" (Addle): the color chosen as it
         // resolves.
         let filter = filter
@@ -805,7 +817,9 @@ impl GameState {
                 }
             }
             for card in chosen {
-                if *exile {
+                if *choose_only {
+                    ctx.created = Some(card);
+                } else if *exile {
                     let new = self.move_object(card, Zone::Exile, false);
                     // "Exile that card. ... you may cast that card":
                     // the card exiled.
@@ -906,6 +920,7 @@ impl GameState {
                 .hand
                 .iter()
                 .copied()
+                .filter(|id| !self.entering.contains(id))
                 .filter(|id| {
                     filter.as_ref().is_none_or(|f| {
                         let o = &self.objects[*id];
@@ -959,6 +974,7 @@ impl GameState {
         let p = ctx.controller;
         ctx.created = self
             .draw_n(p, 1)
+            .pop()
             .filter(|id| self.objects.get(*id).is_some_and(|o| o.zone == Zone::Hand));
         if let Some(id) = ctx.created {
             self.reveal_in_hand(id);
@@ -1055,11 +1071,8 @@ impl GameState {
         or: Recipient,
     ) {
         ctx.nothing_done();
-        // CR 610.3a: with the source gone, nothing is exiled.
-        let gone = !self
-            .objects
-            .get(ctx.source)
-            .is_some_and(|o| o.zone == Zone::Battlefield);
+        // CR 610.3b: with the source gone, nothing is exiled.
+        let gone = !self.not_left(ctx.source);
         let creatures: Vec<ObjId> = self
             .recipients(ctx, or)
             .into_iter()

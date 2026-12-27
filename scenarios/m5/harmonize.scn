@@ -151,3 +151,70 @@ scenario "harmonize: Synchronized Charge, counters and then vigilance and trampl
   assert has "Raging Goblin" vigilance
   assert has not "Hill Giant" trample
 }
+
+scenario "702.180a a card that has harmonize given another by Songcrafter Mage may be cast for either cost" {
+  # Unending Whisper: {U}, harmonize {5}{U}; the Mage's harmonize cost is its mana cost, {U}.
+  battlefield A: "Forest", 2 "Island", "Mountain"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Unending Whisper"
+  library A: 5 "Plains"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Unending Whisper"
+  turn 1 A: wait
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized
+  run_to turn 1 end
+  assert hand A contains "Plains"
+  assert exile A contains "Unending Whisper"
+}
+
+scenario "702.180a up to one untapped creature: a creature with power 0 may be tapped, though it takes nothing off" {
+  # "tapping up to one untapped creature you control": any creature, whatever its power.
+  battlefield A: 6 "Island", "Phyrexian Walker"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Phyrexian Walker"
+  run_to turn 1 end
+  assert tapped "Phyrexian Walker"
+  assert hand A count 1
+}
+
+scenario "702.180a granted harmonize and a kicker: the creature's power comes off the kicker's generic mana" {
+  battlefield A: "Forest", "Island", 2 "Mountain", "Serra Angel"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard harmonized tapping "Serra Angel" kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert tapped "Serra Angel"
+}
+
+scenario "702.180a, 709.3 a split card given harmonize is cast as one half" {
+  battlefield A: "Forest", 2 "Island", 2 "Mountain"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Fire // Ice"
+  turn 1 A: wait
+  turn 1 A: cast "Fire" from graveyard harmonized targeting player B dividing 2
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "702.180a its own harmonize cost, with another given to it" {
+  # Songcrafter Mage's costs {G}{U}{R}; {5}{U} less the Mage's power 3 is left.
+  battlefield A: "Forest", 3 "Island", 2 "Mountain"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Unending Whisper"
+  library A: 5 "Plains"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Unending Whisper"
+  turn 1 A: wait
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Songcrafter Mage"
+  run_to turn 1 end
+  assert tapped_count "Island" 3
+  assert tapped_count "Mountain" 2
+  assert exile A contains "Unending Whisper"
+}

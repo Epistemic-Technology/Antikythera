@@ -1,0 +1,30 @@
+# CR 118.3, 701.21a: "Sacrifice enchanted creature" takes only that one, and
+# only from its controller.
+
+scenario "Betrothed of Fire: on an opponent's creature, the last ability can't be activated by its controller" {
+  # Ruling: "You can't activate it because you can't pay the cost: you can't sacrifice a creature you don't control."
+  battlefield A: "Betrothed of Fire" on "Hill Giant", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Betrothed of Fire" ability 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Betrothed of Fire: the last ability can't sacrifice another creature" {
+  # "Sacrifice enchanted creature": only the creature it is attached to.
+  battlefield A: "Betrothed of Fire" on "Hill Giant", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Betrothed of Fire" ability 2 sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Betrothed of Fire: its own creature can be sacrificed" {
+  battlefield A: "Betrothed of Fire" on "Hill Giant", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Betrothed of Fire" ability 2 sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert pt "Grizzly Bears" 4 2
+}

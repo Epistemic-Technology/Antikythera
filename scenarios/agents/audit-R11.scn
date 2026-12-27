@@ -1,0 +1,2214 @@
+# Comprehensive Rules audit, batch R11: 702.28 to 702.36 (shadow, cycling, echo,
+# horsemanship, fading, kicker, flashback, madness, fear).
+
+scenario "R11 702.28c Shadow Rift on a creature with shadow: still blocked by one with shadow" {
+  # CR 702.28c: multiple instances of shadow are redundant
+  battlefield A: "Dauthi Slayer", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Thalakos Sentry"
+  hand A: "Shadow Rift"
+  turn 1 A: cast "Shadow Rift" targeting "Dauthi Slayer"
+  turn 1 A: attack "Dauthi Slayer"
+  turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.28b Reality Anchor first, then Shadow Rift: the later effect gives shadow back" {
+  # CR 613.7: timestamp order in layer 6; shadow was gained after it was lost
+  battlefield A: "Hill Giant", "Dauthi Slayer", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shadow Rift", "Reality Anchor"
+  turn 1 A: cast "Reality Anchor" targeting "Dauthi Slayer"
+  turn 1 A: wait
+  turn 1 A: cast "Shadow Rift" targeting "Dauthi Slayer"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Dauthi Slayer" shadow
+  assert life B 18
+}
+
+scenario "R11 702.28b a Clone of a creature with shadow has it, too" {
+  # CR 702.28b, 707.2: shadow is copied; the Clone blocks for nobody here
+  battlefield A: "Dauthi Marauder", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Grizzly Bears", "Dauthi Horror"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Dauthi Marauder"
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dauthi Marauder"
+  assert has newest A "Dauthi Marauder" shadow
+  assert life B 17
+}
+
+scenario "R11 702.28b menace and shadow: one creature with shadow is not enough" {
+  # CR 702.28b, 702.111b: both restrictions hold
+  battlefield A: "Goblin War Drums", "Dauthi Slayer"
+  battlefield B: "Thalakos Sentry", "Grizzly Bears"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.28b menace and shadow: one with and one without shadow can't block together" {
+  # CR 702.28b: every blocker needs shadow
+  battlefield A: "Goblin War Drums", "Dauthi Slayer"
+  battlefield B: "Thalakos Sentry", "Grizzly Bears"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  illegal turn 1 B: block "Dauthi Slayer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.28b menace and shadow: two creatures with shadow block" {
+  # CR 702.28b, 702.111b
+  battlefield A: "Goblin War Drums", "Dauthi Slayer"
+  battlefield B: "Thalakos Sentry", "Dauthi Horror"
+  turn 1 A: attack "Dauthi Slayer"
+  turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  turn 1 B: block "Dauthi Slayer" with "Dauthi Horror"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Dauthi Slayer"
+}
+
+scenario "R11 702.28b Lure on a creature with shadow pulls only creatures with shadow" {
+  # CR 509.1b-c: a creature that can't block it is not "able to block"; the Bears stay free
+  battlefield A: "Dauthi Slayer", "Hill Giant", "Lure" on "Dauthi Slayer"
+  battlefield B: "Thalakos Sentry", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Dauthi Slayer"
+  turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R11 702.28b Lure on a creature with shadow: the one able to block must" {
+  # CR 509.1c: the requirement; unscripted, the engine may not leave it unblocked
+  battlefield A: "Dauthi Slayer", "Lure" on "Dauthi Slayer"
+  battlefield B: "Thalakos Sentry"
+  turn 1 A: attack "Dauthi Slayer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Thalakos Sentry"
+}
+
+scenario "R11 702.28b a creature with shadow under Lure's call can't block one without" {
+  # CR 702.28b: a creature without shadow can't be blocked by creatures with shadow
+  battlefield A: "Prized Unicorn"
+  battlefield B: "Thalakos Sentry"
+  turn 1 A: attack "Prized Unicorn"
+  illegal turn 1 B: block "Prized Unicorn" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.28b shadow and horsemanship: a creature with only shadow can't block" {
+  # CR 509.1b: every evasion ability applies
+  battlefield A: "Dauthi Marauder", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Thalakos Sentry"
+  hand A: "Riding Red Hare"
+  turn 1 A: cast "Riding Red Hare" targeting "Dauthi Marauder"
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R11 702.28b shadow and horsemanship: a creature with only horsemanship can't block" {
+  # CR 509.1b: every evasion ability applies
+  battlefield A: "Dauthi Marauder", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Wu Light Cavalry"
+  hand A: "Riding Red Hare"
+  turn 1 A: cast "Riding Red Hare" targeting "Dauthi Marauder"
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Wu Light Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R11 702.28b shadow and horsemanship: a creature with both can block" {
+  # CR 509.1b
+  battlefield A: "Dauthi Marauder", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Dauthi Embrace", "Wu Light Cavalry", 2 "Swamp"
+  hand A: "Riding Red Hare"
+  turn 1 A: cast "Riding Red Hare" targeting "Dauthi Marauder"
+  turn 1 begin_combat B: activate "Dauthi Embrace" targeting "Wu Light Cavalry"
+  turn 1 A: attack "Dauthi Marauder"
+  turn 1 B: block "Dauthi Marauder" with "Wu Light Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.28b shadow and fear: a nonblack creature with shadow can't block" {
+  # CR 702.28b, 702.36b
+  battlefield A: "Soltari Foot Soldier", "Fear" on "Soltari Foot Soldier"
+  battlefield B: "Thalakos Sentry"
+  turn 1 A: attack "Soltari Foot Soldier"
+  illegal turn 1 B: block "Soltari Foot Soldier" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R11 702.28b shadow and fear: a black creature without shadow can't block" {
+  # CR 702.28b, 702.36b
+  battlefield A: "Soltari Foot Soldier", "Fear" on "Soltari Foot Soldier"
+  battlefield B: "Bog Imp"
+  turn 1 A: attack "Soltari Foot Soldier"
+  illegal turn 1 B: block "Soltari Foot Soldier" with "Bog Imp"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R11 702.28b shadow and fear: a black creature with shadow can block" {
+  # CR 702.28b, 702.36b
+  battlefield A: "Soltari Foot Soldier", "Fear" on "Soltari Foot Soldier"
+  battlefield B: "Dauthi Marauder"
+  turn 1 A: attack "Soltari Foot Soldier"
+  turn 1 B: block "Soltari Foot Soldier" with "Dauthi Marauder"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.28b Humility: no shadow, so anyone blocks" {
+  # CR 702.28b: an ability that is lost restricts nothing
+  battlefield A: "Humility", "Dauthi Slayer"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Dauthi Slayer"
+  turn 1 B: block "Dauthi Slayer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.28b Turn to Frog on the blocker with shadow: it can't block shadow any more" {
+  # CR 702.28b
+  battlefield A: "Dauthi Slayer", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Thalakos Sentry"
+  hand A: "Turn to Frog"
+  turn 1 begin_combat A: cast "Turn to Frog" targeting "Thalakos Sentry"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Thalakos Sentry"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.28b a Clone of a creature that gained shadow has none" {
+  # CR 707.2: an ability gained from a resolved spell is not copiable
+  battlefield A: "Hill Giant", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Clone", "Shadow Rift"
+  turn 1 A: cast "Shadow Rift" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has not newest A "Hill Giant" shadow
+  assert life B 17
+}
+
+scenario "R11 702.28b Provoke can't make a creature without shadow block one with it" {
+  # CR 509.1c: a requirement never overrides a restriction
+  battlefield A: "Dauthi Slayer", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Provoke"
+  turn 1 A: cast "Provoke" targeting "Grizzly Bears"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31c horsemanship twice is no better than once" {
+  # CR 702.31c: redundant
+  battlefield A: "Sun Quan, Lord of Wu", "Wu Light Cavalry"
+  battlefield B: "Shu Cavalry"
+  turn 1 A: attack "Wu Light Cavalry"
+  turn 1 B: block "Wu Light Cavalry" with "Shu Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.31b horsemanship and menace: one with, one without can't block together" {
+  # CR 702.31b, 702.111b
+  battlefield A: "Goblin War Drums", "Shu Cavalry"
+  battlefield B: "Wu Light Cavalry", "Grizzly Bears"
+  turn 1 A: attack "Shu Cavalry"
+  illegal turn 1 B: block "Shu Cavalry" with "Wu Light Cavalry"
+  illegal turn 1 B: block "Shu Cavalry" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31b horsemanship and menace: two with horsemanship block" {
+  # CR 702.31b, 702.111b
+  battlefield A: "Goblin War Drums", "Shu Cavalry"
+  battlefield B: "Wu Light Cavalry", "Barbarian General"
+  turn 1 A: attack "Shu Cavalry"
+  turn 1 B: block "Shu Cavalry" with "Wu Light Cavalry"
+  turn 1 B: block "Shu Cavalry" with "Barbarian General"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Shu Cavalry"
+}
+
+scenario "R11 702.31b horsemanship and flying: a flyer without horsemanship can't block" {
+  # CR 702.31b, 702.9b
+  battlefield A: "Wei Strike Force", "Flight" on "Wei Strike Force"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Wei Strike Force"
+  illegal turn 1 B: block "Wei Strike Force" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31b horsemanship and flying: horsemanship without flying can't block" {
+  # CR 702.31b, 702.9b
+  battlefield A: "Wei Strike Force", "Flight" on "Wei Strike Force"
+  battlefield B: "Barbarian General"
+  turn 1 A: attack "Wei Strike Force"
+  illegal turn 1 B: block "Wei Strike Force" with "Barbarian General"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31b horsemanship and flying: a creature with both can block" {
+  # CR 702.31b, 702.9b
+  battlefield A: "Wei Strike Force", "Flight" on "Wei Strike Force"
+  battlefield B: "Barbarian General", "Flight" on "Barbarian General"
+  turn 1 A: attack "Wei Strike Force"
+  turn 1 B: block "Wei Strike Force" with "Barbarian General"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.31b Humility: no horsemanship, anyone blocks" {
+  # CR 702.31b
+  battlefield A: "Humility", "Shu Cavalry"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Shu Cavalry"
+  turn 1 B: block "Shu Cavalry" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.31b a blocker that lost horsemanship can't block it" {
+  # CR 702.31b
+  battlefield A: "Shu Cavalry", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Wu Light Cavalry"
+  hand A: "Turn to Frog"
+  turn 1 begin_combat A: cast "Turn to Frog" targeting "Wu Light Cavalry"
+  turn 1 A: attack "Shu Cavalry"
+  illegal turn 1 B: block "Shu Cavalry" with "Wu Light Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31b Lure on a creature with horsemanship pulls only those able to block" {
+  # CR 509.1c
+  battlefield A: "Shu Cavalry", "Lure" on "Shu Cavalry", "Hill Giant"
+  battlefield B: "Wu Light Cavalry", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Shu Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Wu Light Cavalry"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R11 702.31b Lure on a plain creature: one with horsemanship must block" {
+  # CR 702.31b: "can block a creature with or without horsemanship", so it is able to block (unlike shadow)
+  battlefield A: "Prized Unicorn"
+  battlefield B: "Wu Light Cavalry"
+  turn 1 A: attack "Prized Unicorn"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.31b Sun Quan gone before blocks: his other creatures lose horsemanship" {
+  # CR 702.31b, 611.3a
+  battlefield A: "Sun Quan, Lord of Wu", "Hill Giant"
+  battlefield B: "Grizzly Bears", 4 "Swamp"
+  hand B: "Murder"
+  turn 1 declare_attackers B: cast "Murder" targeting "Sun Quan, Lord of Wu"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.31b Sun Quan gone after blocks: the creature stays unblocked" {
+  # CR 509.1h: unblocked status is fixed
+  battlefield A: "Sun Quan, Lord of Wu", "Hill Giant"
+  battlefield B: "Grizzly Bears", 4 "Swamp"
+  hand B: "Murder"
+  turn 1 declare_blockers B: cast "Murder" targeting "Sun Quan, Lord of Wu"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sun Quan, Lord of Wu"
+  assert life B 17
+}
+
+scenario "R11 702.31b Herald of Hoofbeats gives it to other Knights only" {
+  # CR 702.31b
+  battlefield A: "Herald of Hoofbeats", "White Knight"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "White Knight"
+  illegal turn 1 B: block "White Knight" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.31b Taoist Mystic with horsemanship can be blocked by nobody" {
+  # CR 702.31b and its own text shut out both kinds
+  battlefield A: "Taoist Mystic", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Wu Light Cavalry"
+  hand A: "Riding the Dilu Horse"
+  turn 1 A: cast "Riding the Dilu Horse" targeting "Taoist Mystic"
+  turn 1 A: attack "Taoist Mystic"
+  illegal turn 1 B: block "Taoist Mystic" with "Wu Light Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R11 702.36c Fear twice: an artifact creature still blocks" {
+  # CR 702.36c: redundant
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Ornithopter"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear: a multicolored creature that is partly black can block" {
+  # CR 702.36b: black and green is black
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Vampire Nighthawk", "Putrid Leech"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Putrid Leech"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear: a colorless nonartifact creature can't block" {
+  # CR 702.36b: neither black nor an artifact
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Eldrazi Devastator"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Eldrazi Devastator"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.36b fear: a creature made black can block" {
+  # CR 702.36b, 105.3
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Grizzly Bears", "Darkest Hour"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear: a black creature made blue can't block" {
+  # CR 702.36b: Turn to Frog leaves it blue only
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Bog Wraith"
+  hand A: "Turn to Frog"
+  turn 1 begin_combat A: cast "Turn to Frog" targeting "Bog Wraith"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Bog Wraith"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.36b fear: a creature made an artifact can block" {
+  # CR 702.36b
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Grizzly Bears", "Liquimetal Coating"
+  turn 1 begin_combat B: activate "Liquimetal Coating" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear: a devoid creature with black in its cost isn't black" {
+  # CR 702.36b, 702.114a
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Sludge Crawler"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Sludge Crawler"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.36b fear: an artifact token creature can block" {
+  # CR 702.36b
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Servo"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Servo"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear: a crewed Vehicle is an artifact creature" {
+  # CR 702.36b, 301.7
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Smuggler's Copter", "Grizzly Bears"
+  turn 1 begin_combat B: activate "Smuggler's Copter"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear and menace: a black and a green creature can't block together" {
+  # CR 702.36b: every blocker must be an artifact or black
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Goblin War Drums"
+  battlefield B: "Bog Wraith", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Bog Wraith"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.36b fear and menace: a black and an artifact creature can" {
+  # CR 702.36b: "artifact creatures and/or black creatures"
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Goblin War Drums"
+  battlefield B: "Bog Wraith", "Ornithopter"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Bog Wraith"
+  turn 1 B: block "Hill Giant" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear and flying: a black creature on the ground can't block" {
+  # CR 702.36b, 702.9b
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Flight" on "Hill Giant"
+  battlefield B: "Bog Wraith"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Bog Wraith"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.36b fear and flying: a green flyer can't block, a black one can" {
+  # CR 702.36b, 702.9b
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Flight" on "Hill Giant"
+  battlefield B: "Bog Imp", "Birds of Paradise"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Bog Imp"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear lost before blocks: anyone blocks" {
+  # CR 702.36b
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant"
+  battlefield B: "Grizzly Bears", 4 "Plains"
+  hand B: "Disenchant"
+  turn 1 declare_attackers B: cast "Disenchant" targeting "Fear"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R11 702.36b fear gained after blocks changes nothing" {
+  # CR 509.1h: once blocked it stays blocked
+  battlefield A: "Hill Giant", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shriek of Dread"
+  turn 1 declare_blockers A: cast "Shriek of Dread" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R11 702.36b fear: the blocker's color changed after blocks, it keeps blocking" {
+  # CR 509.1b is checked only as blockers are declared
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", 4 "Swamp", 4 "Island", 4 "Forest", 4 "Mountain", 4 "Plains"
+  battlefield B: "Bog Wraith"
+  hand A: "Turn to Frog"
+  turn 1 declare_blockers A: cast "Turn to Frog" targeting "Bog Wraith"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Bog Wraith"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Bog Wraith"
+}
+
+scenario "R11 702.36b fear and Lure: only black and artifact creatures are able to block" {
+  # CR 509.1c
+  battlefield A: "Hill Giant", "Fear" on "Hill Giant", "Lure" on "Hill Giant", "Craw Wurm"
+  battlefield B: "Ornithopter", "Grizzly Bears"
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "R11 702.36b fear doesn't stop its creature from blocking" {
+  # CR 702.36b restricts blocks of it, not by it
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", "Fear" on "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R11 702.29a cycling is no use on the battlefield" {
+  # CR 702.29a: it functions only while the card is in a player's hand
+  battlefield A: "Street Wraith"
+  hand A: "Forest"
+  turn 1 A: check cannot_activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R11 702.29a cycling with an empty library loses the game" {
+  # CR 702.29a, 704.5b: the ability draws a card
+  life A 10
+  library A:
+  hand A: "Street Wraith"
+  turn 1 A: activate "Street Wraith"
+  run_to end
+  assert winner B
+}
+
+scenario "R11 702.29a no cycling while a split second spell is on the stack" {
+  # CR 702.61a, 702.29a: cycling is an activated ability, not a mana ability
+  battlefield A: 3 "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Krosan Grip"
+  hand B: "Street Wraith"
+  turn 1 A: cast "Krosan Grip" targeting "Sol Ring"
+  illegal turn 1 B: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Sol Ring"
+  assert hand B contains "Street Wraith"
+}
+
+scenario "R11 702.29a cycling on an opponent's turn, in response to a discard spell" {
+  # CR 702.29a, 117.1b: the discard is a cost, so Mind Rot finds one card fewer (and the card drawn)
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Street Wraith"
+  library B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Street Wraith"
+  assert library B contains "Craw Wurm"
+}
+
+scenario "R11 702.29a a cycling draw is a draw: Notion Thief takes it" {
+  # CR 614.1, 702.29a: the ability's draw is replaced
+  battlefield A: 2 "Forest"
+  battlefield B: "Notion Thief"
+  hand A: "Barkhide Mauler"
+  library B: "Hill Giant", "Craw Wurm"
+  turn 1 A: activate "Barkhide Mauler"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B contains "Hill Giant"
+}
+
+scenario "R11 702.29b a creature with cycling has an ability on the battlefield" {
+  # CR 702.29b: the ability exists in all zones, so Muraganda Petroglyphs passes it over
+  battlefield A: "Muraganda Petroglyphs", "Barkhide Mauler", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Barkhide Mauler" 4 4
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R11 702.29b a creature with typecycling has an ability on the battlefield" {
+  # CR 702.29b, 702.29f
+  battlefield A: "Muraganda Petroglyphs", "Wirewood Guardian"
+  run_to turn 1 postcombat_main
+  assert pt "Wirewood Guardian" 6 6
+}
+
+scenario "R11 702.29b a creature that lost cycling has no abilities" {
+  # CR 702.29b: Turn to Frog takes the ability away; 1/1 plus 2/2
+  battlefield A: "Muraganda Petroglyphs", "Barkhide Mauler", 2 "Island"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Barkhide Mauler"
+  run_to turn 1 postcombat_main
+  assert pt "Barkhide Mauler" 3 3
+}
+
+scenario "R11 702.29c 'when you cycle this card' with the card exiled instead (Rest in Peace)" {
+  # CR 702.29c: it triggers from whatever zone the card winds up in
+  battlefield A: "Rest in Peace", 2 "Plains"
+  hand A: "Renewed Faith"
+  library A: "Hill Giant"
+  turn 1 A: activate "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert exile A contains "Renewed Faith"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R11 702.29c 'when you cycle this card' with the card in the library (Wheel of Sun and Moon)" {
+  # CR 702.29c: from the library, too; the library was empty, so the draw finds the card itself
+  battlefield A: 4 "Plains"
+  hand A: "Renewed Faith", "Wheel of Sun and Moon"
+  library A:
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Renewed Faith"
+  assert library A count 0
+}
+
+scenario "R11 702.29c the cycled card exiled from the graveyard in response to its trigger" {
+  # CR 113.7a: the ability exists apart from its source
+  battlefield A: 2 "Plains"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Renewed Faith"
+  library A: "Hill Giant"
+  turn 1 A: activate "Renewed Faith"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert exile A contains "Renewed Faith"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R11 702.29c discarded without cycling, 'when you cycle this card' doesn't trigger" {
+  # CR 702.29c: only a discard that pays a cycling cost
+  battlefield A: "Wild Mongrel"
+  hand A: "Renewed Faith"
+  turn 1 A: activate "Wild Mongrel" discarding "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Renewed Faith"
+}
+
+scenario "R11 702.29d 'cycle or discard' triggers once for a typecycled card" {
+  # CR 702.29d, 702.29f
+  battlefield A: "Faith of the Devoted", 6 "Forest"
+  hand A: "Generous Ent"
+  library A: "Forest", "Hill Giant"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+  assert hand A contains "Forest"
+}
+
+scenario "R11 702.29d 'cycle or discard' with the card exiled instead of put into the graveyard" {
+  # CR 702.29d, 701.9c: still cycled, still one trigger
+  battlefield A: "Faith of the Devoted", "Rest in Peace", 6 "Forest"
+  hand A: "Barkhide Mauler"
+  turn 1 A: activate "Barkhide Mauler"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Barkhide Mauler"
+}
+
+scenario "R11 702.29d a cycled card counts once for Hollow One" {
+  # CR 702.29d: cycled or discarded this turn; one card, {2} less, so {3} is still to pay
+  battlefield A: 4 "Forest"
+  hand A: "Barkhide Mauler", "Hollow One"
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hollow One"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hollow One"
+}
+
+scenario "R11 702.29d a cycled card counts once for Hollow One: {3} is enough" {
+  # CR 702.29d
+  battlefield A: 5 "Forest"
+  hand A: "Barkhide Mauler", "Hollow One"
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: wait
+  turn 1 A: cast "Hollow One"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hollow One"
+}
+
+scenario "R11 702.29e two typecycling abilities: the first finds only a Forest" {
+  # CR 702.29e: each is an ability of its own
+  battlefield A: 2 "Swamp"
+  hand A: "Pale Recluse"
+  library A: "Plains", "Hill Giant", "Forest"
+  turn 1 A: activate "Pale Recluse" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert library A contains "Plains"
+}
+
+scenario "R11 702.29e two typecycling abilities: the second finds only a Plains" {
+  # CR 702.29e
+  battlefield A: 2 "Swamp"
+  hand A: "Pale Recluse"
+  library A: "Forest", "Hill Giant", "Plains"
+  turn 1 A: activate "Pale Recluse" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Plains"
+  assert library A contains "Forest"
+}
+
+scenario "R11 702.29e landcycling with nothing to find still shuffles" {
+  # CR 702.29e, 701.23b: "Then shuffle your library"
+  battlefield A: 6 "Forest"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Generous Ent"
+  library A: "Hill Giant", "Craw Wurm"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Cosi's Trickster" +1/+1 1
+  assert library A count 2
+}
+
+scenario "R11 702.29e landcycling under an opponent's Leonin Arbiter: activated, nothing found, shuffled" {
+  # CR 702.29e, 101.2: the search can't happen; the rest of the ability does
+  battlefield A: "Forest"
+  battlefield B: "Leonin Arbiter", "Cosi's Trickster"
+  hand A: "Generous Ent"
+  library A: "Forest", "Craw Wurm"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Generous Ent"
+  assert library A contains "Forest"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R11 702.29e landcycling with an opponent's Aven Mindcensor looks at four cards" {
+  # CR 702.29e: the search is replaced by one of the top four
+  battlefield A: "Forest"
+  battlefield B: "Aven Mindcensor"
+  hand A: "Generous Ent"
+  library A: 4 "Hill Giant", "Forest"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Forest"
+}
+
+scenario "R11 702.29e the card found by landcycling is revealed" {
+  # CR 702.29e: "reveal it"
+  battlefield A: "Mountain"
+  hand A: "Generous Ent"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert known B "Forest"
+}
+
+scenario "R11 702.29e landcycling is no draw: Narset, Parter of Veils doesn't stop it" {
+  # CR 702.29e: it puts the card into the hand
+  battlefield A: 6 "Forest"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Generous Ent", "Barkhide Mauler"
+  library A: "Hill Giant", "Craw Wurm", "Forest"
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: wait
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Forest"
+}
+
+scenario "R11 702.29e basic landcycling finds a snow-covered basic" {
+  # CR 702.29e, 205.4: basic is the supertype; a nonbasic Forest isn't found
+  battlefield A: 2 "Swamp"
+  hand A: "Fall to Earth"
+  library A: "Stomping Ground", "Hill Giant", "Snow-Covered Forest"
+  turn 1 A: activate "Fall to Earth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Snow-Covered Forest"
+  assert library A contains "Stomping Ground"
+}
+
+scenario "R11 702.29e artifact landcycling finds an artifact land only" {
+  # CR 702.29e: any combination of types; neither a plain land nor an artifact
+  battlefield A: 2 "Swamp"
+  hand A: "Sojourner's Companion"
+  library A: "Island", "Sol Ring", "Seat of the Synod"
+  turn 1 A: activate "Sojourner's Companion"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Seat of the Synod"
+  assert library A contains "Island"
+  assert library A contains "Sol Ring"
+}
+
+scenario "R11 702.29e a searched library is searched: Ob Nixilis, Unshackled sees typecycling" {
+  # CR 702.29e
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Ob Nixilis, Unshackled"
+  hand A: "Generous Ent"
+  library A: "Forest"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R11 702.29f Fluctuator makes typecycling cheaper" {
+  # CR 702.29f: typecycling abilities are cycling abilities
+  battlefield A: "Fluctuator"
+  hand A: "Wirewood Guardian"
+  library A: "Hill Giant", "Forest"
+  turn 1 A: activate "Wirewood Guardian"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+}
+
+scenario "R11 702.29f Suppression Field makes typecycling cost {2} more" {
+  # CR 702.29a, 702.29f: it is an activated ability
+  battlefield A: 2 "Forest"
+  battlefield B: "Suppression Field"
+  hand A: "Generous Ent"
+  turn 1 A: check cannot_activate "Generous Ent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Generous Ent"
+}
+
+scenario "R11 702.29f Vile Manifestation counts a card with typecycling" {
+  # CR 702.29f: "looks for a card with cycling"
+  battlefield A: "Vile Manifestation"
+  graveyard A: "Generous Ent", "Barkhide Mauler", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Vile Manifestation" 2 4
+}
+
+scenario "R11 702.29f Rings of Brighthearth copies typecycling: two lands" {
+  # CR 702.29f, 707.10
+  battlefield A: 4 "Swamp", "Rings of Brighthearth"
+  hand A: "Wirewood Guardian"
+  library A: "Forest", "Hill Giant", "Forest"
+  turn 1 A: activate "Wirewood Guardian"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert hand A contains 2 "Forest"
+}
+
+scenario "R11 702.29f Astral Slide triggers on typecycling, whoever does it" {
+  # CR 702.29f
+  battlefield A: "Astral Slide", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand B: "Generous Ent"
+  library B: "Forest", "Hill Giant"
+  turn 1 B: activate "Generous Ent"
+  turn 1 A: accept "Astral Slide"
+  turn 1 A: trigger "Astral Slide" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R11 702.29a Tectonic Reformation's granted cycling: a land drawn for it cycles in turn" {
+  # CR 702.29a: a granted cycling ability works like a printed one
+  battlefield A: "Tectonic Reformation", 2 "Mountain"
+  hand A: "Forest"
+  library A: "Island", "Hill Giant"
+  turn 1 A: activate "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Island"
+}
+
+scenario "R11 702.30a a new Clone of an echo creature owes the echo" {
+  # CR 702.30a, 707.2: it came under its controller's control this turn
+  battlefield A: "Albino Troll", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Albino Troll"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R11 702.30a an echo creature controlled since the game began owes nothing" {
+  # CR 702.30a: it didn't come under control since the last upkeep
+  battlefield A: "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Albino Troll"
+}
+
+scenario "R11 702.30a creatures long controlled that become copies of an echo creature owe nothing" {
+  # CR 702.30a: becoming a copy is not coming under control
+  battlefield A: "Albino Troll", "Grizzly Bears", 6 "Island"
+  hand A: "Infinite Reflection"
+  turn 1 A: cast "Infinite Reflection" targeting "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Albino Troll"
+}
+
+scenario "R11 702.30a a token copy owes the echo, too" {
+  # CR 702.30a
+  battlefield A: "Albino Troll", 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Albino Troll"
+}
+
+scenario "R11 702.30a the echo is due in the upkeep of an extra turn, and not after it" {
+  # CR 702.30a: "your upkeep", whichever turn it is; then it no longer came since the last one
+  battlefield A: 5 "Island", 4 "Forest"
+  hand A: "Albino Troll", "Time Warp"
+  turn 1 A: cast "Albino Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 upkeep A: accept "Albino Troll"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert tapped_count "Forest" 1
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert tapped_count "Forest" 0
+}
+
+scenario "R11 702.30a paid for, stolen for a turn and returned, the echo is owed again" {
+  # CR 702.30a: it came under A's control again (as Act of Treason ended) since A's last upkeep
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Albino Troll"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Albino Troll"
+  turn 3 upkeep A: accept "Albino Troll"
+  turn 4 B: cast "Act of Treason" targeting "Albino Troll"
+  turn 5 upkeep A: decline "Albino Troll"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Albino Troll"
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a phased out in response to the echo trigger, and back: owed no more" {
+  # CR 702.26d, 702.30a: phasing is no change of control; by the next upkeep it has long been controlled
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Albino Troll", "Reality Ripple"
+  turn 1 A: cast "Albino Troll"
+  turn 3 upkeep A: cast "Reality Ripple" targeting "Albino Troll"
+  turn 3 upkeep A: decline "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Albino Troll"
+  assert graveyard A lacks "Albino Troll"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert untapped_count "Forest" 2
+}
+
+scenario "R11 702.30a phased out before the upkeep, the echo waits for its return" {
+  # CR 702.26: phased in during the untap step, it triggers in the upkeep right after
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Albino Troll", "Reality Ripple"
+  turn 1 A: cast "Albino Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Albino Troll"
+  turn 3 upkeep A: decline "Albino Troll"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a without the ability as the upkeep begins, the echo is never owed" {
+  # CR 603.2, 702.30a: Humility leaves in that upkeep; by the next one the time is past
+  battlefield A: 2 "Forest", 2 "Plains", "Humility"
+  hand A: "Albino Troll", "Disenchant"
+  turn 1 A: cast "Albino Troll"
+  turn 3 upkeep A: cast "Disenchant" targeting "Humility"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert has not "Albino Troll" haste
+}
+
+scenario "R11 702.30a a creature returned from the graveyard owes its echo" {
+  # CR 702.30a: however it came
+  battlefield A: 4 "Swamp"
+  hand A: "Zombify"
+  graveyard A: "Albino Troll"
+  turn 1 A: cast "Zombify" targeting "Albino Troll"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a paying the echo is neither a spell nor an activation" {
+  # CR 702.30a: Suppression Field and Trinisphere add nothing
+  battlefield A: 2 "Forest"
+  battlefield B: "Suppression Field"
+  hand A: "Albino Troll"
+  turn 1 A: cast "Albino Troll"
+  turn 3 upkeep A: accept "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert tapped_count "Forest" 2
+}
+
+scenario "R11 702.30a two echoes at one upkeep, one paid" {
+  # CR 702.30a, 603.3b: each its own trigger
+  battlefield A: 5 "Forest"
+  hand A: "Albino Troll", "Cradle Guard"
+  turn 1 A: cast "Albino Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Cradle Guard"
+  turn 3 upkeep A: decline "Albino Troll"
+  turn 3 upkeep A: accept "Cradle Guard"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Albino Troll"
+  assert battlefield A contains "Cradle Guard"
+}
+
+scenario "R11 702.32a fading 2: sacrificed at the third upkeep, not the second" {
+  # CR 702.32a: the last counter comes off first; then "if you can't"
+  battlefield A: "Forest"
+  hand A: "Skyshroud Ridgeback"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  run_to turn 1 postcombat_main
+  assert counters "Skyshroud Ridgeback" fade 2
+  run_to turn 5 precombat_main
+  assert counters "Skyshroud Ridgeback" fade 0
+  run_to turn 7 precombat_main
+  assert graveyard A contains "Skyshroud Ridgeback"
+}
+
+scenario "R11 702.32a Vampire Hexmage takes every fade counter: gone at the next upkeep" {
+  # CR 702.32a: nothing left to remove
+  battlefield A: "Forest"
+  battlefield B: "Vampire Hexmage"
+  hand A: "Skyshroud Ridgeback"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  turn 1 begin_combat B: activate "Vampire Hexmage" targeting "Skyshroud Ridgeback"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Skyshroud Ridgeback"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Skyshroud Ridgeback"
+}
+
+scenario "R11 702.32a Doubling Season: twice as many fade counters" {
+  # CR 702.32a, 614.1c
+  battlefield A: "Forest", "Doubling Season"
+  hand A: "Skyshroud Ridgeback"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  run_to turn 1 postcombat_main
+  assert counters "Skyshroud Ridgeback" fade 4
+}
+
+scenario "R11 702.32a Solemnity: no fade counters, sacrificed at the first upkeep" {
+  # CR 702.32a: it can't remove one
+  battlefield A: "Forest", "Solemnity"
+  hand A: "Skyshroud Ridgeback"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  run_to turn 1 postcombat_main
+  assert counters "Skyshroud Ridgeback" fade 0
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Skyshroud Ridgeback"
+}
+
+scenario "R11 702.32a proliferate adds a fade counter" {
+  # CR 702.32a, 701.34a
+  battlefield A: 5 "Forest", "Contagion Clasp"
+  hand A: "Skyshroud Ridgeback"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  turn 1 A: wait
+  turn 1 A: activate "Contagion Clasp"
+  answer A: "Skyshroud Ridgeback"
+  run_to turn 1 postcombat_main
+  assert counters "Skyshroud Ridgeback" fade 3
+}
+
+scenario "R11 702.32a the upkeep trigger countered, no counter comes off" {
+  # CR 702.32a: the removal is the ability's effect
+  battlefield A: "Forest"
+  battlefield B: "Island"
+  hand A: "Skyshroud Ridgeback"
+  hand B: "Stifle"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  turn 3 upkeep B: cast "Stifle" targeting "Skyshroud Ridgeback"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Stifle"
+  assert counters "Skyshroud Ridgeback" fade 2
+}
+
+scenario "R11 702.32a stolen, it fades in its new controller's upkeep" {
+  # CR 702.32a: "your upkeep" is the controller's
+  battlefield A: "Forest"
+  battlefield B: 4 "Island"
+  hand A: "Skyshroud Ridgeback"
+  hand B: "Control Magic"
+  turn 1 A: cast "Skyshroud Ridgeback"
+  turn 2 B: cast "Control Magic" targeting "Skyshroud Ridgeback"
+  run_to turn 3 precombat_main
+  assert counters "Skyshroud Ridgeback" fade 2
+  run_to turn 4 precombat_main
+  assert counters "Skyshroud Ridgeback" fade 1
+  run_to turn 8 precombat_main
+  assert graveyard A contains "Skyshroud Ridgeback"
+}
+
+scenario "R11 702.32a the last counter spent in response to the trigger: sacrificed" {
+  # CR 702.32a: as the ability resolves there is none to remove
+  battlefield A: "Ancient Hydra" with 1 fade, "Mountain"
+  start turn 2 B
+  turn 3 upkeep A: activate "Ancient Hydra" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+  assert graveyard A contains "Ancient Hydra"
+}
+
+scenario "R11 702.32a blinked in response to the trigger, the new object keeps all its counters" {
+  # CR 400.7, 702.32a: the ability is about the old permanent
+  battlefield A: 2 "Island", "Plains"
+  hand A: "Cloudskate", "Cloudshift"
+  turn 1 A: cast "Cloudskate"
+  turn 3 upkeep A: cast "Cloudshift" targeting "Cloudskate"
+  run_to turn 3 precombat_main
+  assert counters "Cloudskate" fade 3
+}
+
+scenario "R11 702.32a two upkeeps in a turn (Paradox Haze): two counters" {
+  # CR 702.32a: at the beginning of each upkeep
+  battlefield A: "Cloudskate" with 4 fade, 3 "Island"
+  hand A: "Paradox Haze"
+  turn 1 A: cast "Paradox Haze" targeting player A
+  run_to turn 3 precombat_main
+  assert counters "Cloudskate" fade 1
+}
+
+scenario "R11 702.32a no upkeep (Eon Hub), no fading" {
+  # CR 702.32a
+  battlefield A: "Cloudskate" with 1 fade, "Eon Hub"
+  start turn 2 B
+  run_to turn 5 precombat_main
+  assert counters "Cloudskate" fade 1
+}
+
+scenario "R11 702.32a Humility stops the fading and the counters stay" {
+  # CR 702.32a: the triggered ability is lost with the rest
+  battlefield A: "Cloudskate" with 1 fade, "Humility"
+  start turn 2 B
+  run_to turn 5 precombat_main
+  assert counters "Cloudskate" fade 1
+  assert battlefield A contains "Cloudskate"
+}
+
+scenario "R11 702.32a stolen in response with no counter left: you can't sacrifice it" {
+  # CR 701.21a: a player can't sacrifice what they don't control
+  battlefield A: "Cloudskate"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 2 B
+  turn 3 upkeep B: cast "Act of Aggression" targeting "Cloudskate"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Cloudskate"
+}
+
+scenario "R11 702.32a Power Conduit may use a fade counter; Rusting Golem shrinks" {
+  # CR 702.32a: fade counters are ordinary counters
+  battlefield A: 4 "Forest", "Power Conduit", "Grizzly Bears"
+  hand A: "Rusting Golem"
+  turn 1 A: cast "Rusting Golem"
+  turn 1 A: wait
+  turn 1 A: activate "Power Conduit" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Rusting Golem" 4 4
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R11 702.32a a noncreature permanent with fading is sacrificed too" {
+  # CR 702.32a: "sacrifice the permanent"
+  battlefield A: "Rejuvenation Chamber"
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Rejuvenation Chamber"
+}
+
+scenario "R11 702.33a kicker is added before Trinisphere looks at the total" {
+  # CR 601.2f, 702.33a: {R} plus {R} is two mana, raised to three, not to four
+  battlefield A: 3 "Mountain", "Trinisphere", "Hill Giant"
+  hand A: "Goblin Bushwhacker"
+  turn 1 A: cast "Goblin Bushwhacker" kicked
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 4
+  assert has "Goblin Bushwhacker" haste
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R11 702.33a the kicker stays paid when the spell is countered" {
+  # CR 601.2h, 702.33a: an additional cost
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Bog Down"
+  hand B: "Counterspell", "Forest"
+  turn 1 A: cast "Bog Down" kicked targeting player B
+  turn 1 B: cast "Counterspell" targeting "Bog Down"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Swamp"
+  assert graveyard A contains 2 "Swamp"
+  assert hand B count 1
+}
+
+scenario "R11 702.33a a land tapped for the spell may be sacrificed for the kicker" {
+  # CR 601.2g-h: mana first, then costs in any order
+  battlefield A: 3 "Swamp"
+  hand A: "Bog Down"
+  hand B: 4 "Forest"
+  turn 1 A: cast "Bog Down" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert battlefield A contains 1 "Swamp"
+}
+
+scenario "R11 702.33a a Vampire that came this turn may be tapped for the kicker" {
+  # CR 302.6: only {T} in its own ability's cost needs a creature without summoning sickness
+  battlefield A: 9 "Swamp"
+  hand A: "Blood Tribute", "Vampire Nighthawk"
+  turn 1 A: cast "Vampire Nighthawk"
+  turn 1 A: wait
+  turn 1 A: cast "Blood Tribute" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert life A 30
+  assert tapped "Vampire Nighthawk"
+}
+
+scenario "R11 702.33a a kicker of 3 life can't be paid with 2 life" {
+  # CR 119.4
+  life A 2
+  battlefield A: 4 "Swamp"
+  hand A: "Phyrexian Scuta"
+  turn 1 A: cast "Phyrexian Scuta" kicked
+  run_to turn 1 postcombat_main
+  assert life A 2
+  assert pt "Phyrexian Scuta" 3 3
+}
+
+scenario "R11 702.33a a kicker paid with the last 3 life" {
+  # CR 119.4, 704.5a: it may be paid, and then the game is lost
+  life A 3
+  battlefield A: 4 "Swamp"
+  hand A: "Phyrexian Scuta"
+  turn 1 A: cast "Phyrexian Scuta" kicked
+  run_to end
+  assert winner B
+}
+
+scenario "R11 702.33a under Platinum Emperion a kicker of life can't be paid" {
+  # CR 119.8
+  battlefield A: 4 "Swamp", "Platinum Emperion"
+  hand A: "Phyrexian Scuta"
+  turn 1 A: cast "Phyrexian Scuta"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Phyrexian Scuta" +1/+1 0
+}
+
+scenario "R11 702.33a kicker on top of an alternative cost (Fist of Suns)" {
+  # CR 118.9d: additional costs apply to an alternative cost
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", 6 "Mountain", "Forest"
+  hand A: "Rite of Replication"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Rite of Replication" alternative kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Hill Giant"
+}
+
+scenario "R11 702.33b both kickers of a card may be paid" {
+  # CR 702.33b: "and/or" is two kicker abilities
+  battlefield A: 3 "Forest", "Mountain", "Plains"
+  battlefield B: "Sol Ring", "Grizzly Bears"
+  hand A: "Thornscape Battlemage"
+  turn 1 A: cast "Thornscape Battlemage" multikicked 3
+  target A: "Grizzly Bears"
+  target A: "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Sol Ring"
+}
+
+scenario "R11 702.33b a kicker can't be paid twice for two of the kind" {
+  # CR 702.33b: {R} once and {W} once at most; four Mountains can't kick it with red twice
+  battlefield A: 3 "Forest", 2 "Mountain"
+  battlefield B: "Sol Ring", "Grizzly Bears"
+  hand A: "Thornscape Battlemage"
+  turn 1 A: cast "Thornscape Battlemage" multikicked 1
+  turn 1 A: trigger "Thornscape Battlemage" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Sol Ring"
+  assert untapped_count "Mountain" 1
+}
+
+scenario "R11 702.33d a spell with multikicker cast without paying it isn't kicked" {
+  # CR 702.33d
+  battlefield A: "Hallar, the Firefletcher", 2 "Mountain"
+  hand A: "Skitter of Lizards"
+  turn 1 A: cast "Skitter of Lizards"
+  run_to turn 1 postcombat_main
+  assert counters "Hallar, the Firefletcher" +1/+1 0
+  assert life B 20
+}
+
+scenario "R11 702.33d a spell kicked twice is a kicked spell once" {
+  # CR 702.33d: one spell, one trigger
+  battlefield A: "Hallar, the Firefletcher", 5 "Mountain"
+  hand A: "Skitter of Lizards"
+  turn 1 A: cast "Skitter of Lizards" multikicked 2
+  run_to turn 1 begin_combat
+  assert counters "Hallar, the Firefletcher" +1/+1 1
+  assert life B 19
+  assert pt "Skitter of Lizards" 3 3
+}
+
+scenario "R11 702.33e a kicked Skizzik phased out over the end step is still kicked when it returns" {
+  # CR 702.26d: phasing makes no new object
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Skizzik", "Reality Ripple"
+  turn 1 A: cast "Skizzik" kicked
+  turn 1 postcombat_main A: cast "Reality Ripple" targeting "Skizzik"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Skizzik"
+}
+
+scenario "R11 702.33e a kicked Skizzik blinked is not kicked any more" {
+  # CR 400.7, 702.33d
+  battlefield A: 5 "Mountain", "Plains"
+  hand A: "Skizzik", "Cloudshift"
+  turn 1 A: cast "Skizzik" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Skizzik"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Skizzik"
+}
+
+scenario "R11 702.33e a kicked Skizzik stolen by another player is still kicked" {
+  # CR 702.33e: a change of control makes no new object
+  battlefield A: 5 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Skizzik"
+  hand B: "Control Magic"
+  turn 1 A: cast "Skizzik" kicked
+  turn 2 B: cast "Control Magic" targeting "Skizzik"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Skizzik"
+}
+
+scenario "R11 702.33e a kicked spell stolen with Aethersnatch: its counters come along" {
+  # CR 702.33d-e: kicked is a property of the spell
+  battlefield A: 5 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Kavu Titan"
+  hand B: "Aethersnatch"
+  turn 1 A: cast "Kavu Titan" kicked
+  turn 1 B: cast "Aethersnatch" targeting "Kavu Titan"
+  run_to turn 1 postcombat_main
+  assert pt B "Kavu Titan" 5 5
+  assert has "Kavu Titan" trample
+}
+
+scenario "R11 702.33g with one nonland permanent, Rushing River can't be kicked" {
+  # CR 702.33g, 601.2c: "another target" would be needed; unkicked it is cast as if without
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Rushing River"
+  turn 1 A: cast "Rushing River" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains 4 "Island"
+}
+
+scenario "R11 702.33g the kicked part's target must be another one" {
+  # CR 702.33g, 115.3
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Rushing River"
+  illegal turn 1 A: cast "Rushing River" kicked sacrificing "Island" targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R11 702.33g not kicked, the second target isn't chosen: only one creature is targeted" {
+  # CR 702.33g: Dismiss into Dream sees a single target
+  battlefield A: 4 "Island", "Dismiss into Dream"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Rushing River"
+  turn 1 A: cast "Rushing River" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R11 702.33g kicked, both targets are targeted" {
+  # CR 702.33g
+  battlefield A: 4 "Island", "Dismiss into Dream"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Rushing River"
+  turn 1 A: cast "Rushing River" kicked sacrificing "Island" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R11 702.34a a flashback spell put on the library by Memory Lapse is exiled" {
+  # CR 702.34a: "instead of putting it anywhere else any time it would leave the stack"
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Firebolt"
+  hand B: "Memory Lapse"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 B: cast "Memory Lapse" targeting "Firebolt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Firebolt"
+  assert life B 20
+}
+
+scenario "R11 702.34a flashback under Wheel of Sun and Moon: exiled, whichever effect comes first" {
+  # CR 616.1, 702.34a: bound for the library it still leaves the stack
+  battlefield A: 5 "Mountain", 2 "Plains"
+  hand A: "Wheel of Sun and Moon"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Firebolt"
+  assert library A lacks "Firebolt"
+}
+
+scenario "R11 702.34a Snapcaster Mage gone, the card still has flashback this turn" {
+  # CR 113.7a, 611.2: the effect doesn't depend on its source
+  battlefield A: 3 "Island", 2 "Mountain"
+  graveyard A: "Shock"
+  hand A: "Snapcaster Mage"
+  battlefield B: 2 "Swamp"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shock"
+  turn 1 begin_combat B: cast "Fatal Push" targeting "Snapcaster Mage"
+  turn 1 postcombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A contains "Snapcaster Mage"
+}
+
+scenario "R11 702.34a flashback given to a modal double-faced card doesn't let its land face be played" {
+  # CR 702.34a: "if the resulting spell is an instant or sorcery spell"; playing a land is no casting
+  battlefield A: 2 "Island", 2 "Mountain"
+  graveyard A: "Shatterskull Smashing"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shatterskull Smashing"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shatterskull Smashing"
+}
+
+scenario "R11 702.34a a flashback spell cast in a turn ended by Time Stop is exiled" {
+  # CR 724.1b, 702.34a
+  battlefield A: 5 "Mountain"
+  battlefield B: 6 "Island"
+  graveyard A: "Firebolt"
+  hand B: "Time Stop"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 B: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert exile A contains "Firebolt"
+  assert life B 20
+}
+
+scenario "R11 702.34a a flashback spell under another player's control is exiled, too" {
+  # CR 702.34a: "exile this card" whoever controls the spell
+  battlefield A: 4 "Forest"
+  battlefield B: 6 "Island"
+  graveyard A: "Call of the Herd"
+  hand B: "Aethersnatch"
+  turn 1 A: cast "Call of the Herd" from graveyard
+  turn 1 B: cast "Aethersnatch" targeting "Call of the Herd"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Elephant"
+  assert exile A contains "Call of the Herd"
+}
+
+scenario "R11 702.34a the flashback cost replaces the mana cost: the mana cost alone doesn't cast it" {
+  # CR 702.34a: with one Mountain Firebolt stays in the graveyard
+  battlefield A: "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: check cannot_cast "Firebolt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Firebolt"
+}
+
+scenario "R11 702.34a an opponent's card with flashback isn't yours to cast" {
+  # CR 702.34a: "from your graveyard"
+  battlefield A: 5 "Mountain"
+  graveyard B: "Firebolt"
+  turn 1 A: check cannot_cast "Firebolt"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Firebolt"
+}
+
+scenario "R11 702.34a exiled from the graveyard in response is impossible: the card is on the stack" {
+  # CR 601.2a: casting moves the card first, so Cremate finds nothing
+  battlefield A: 5 "Mountain"
+  battlefield B: "Swamp"
+  graveyard A: "Firebolt"
+  hand B: "Cremate"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  illegal turn 1 B: cast "Cremate" targeting "Firebolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand B contains "Cremate"
+}
+
+scenario "R11 702.34a flashback and the third spell under Rule of Law" {
+  # CR 702.34a: it is a cast like any other, so the second in a turn is refused
+  battlefield A: 6 "Mountain", "Rule of Law"
+  hand A: "Shock"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Firebolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R11 702.35a no madness cast while a split second spell is on the stack" {
+  # CR 702.61a-b, 702.35a: the trigger resolves above Krosan Grip, but nothing can be cast
+  battlefield A: 3 "Forest", 2 "Mountain", "Putrefaction"
+  battlefield B: "Sol Ring"
+  hand A: "Krosan Grip", "Fiery Temper"
+  turn 1 A: cast "Krosan Grip" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fiery Temper"
+  assert graveyard B contains "Sol Ring"
+}
+
+scenario "R11 702.35a the same without split second: the madness card is cast" {
+  # CR 702.35a
+  battlefield A: 2 "Forest", 2 "Mountain", "Putrefaction"
+  battlefield B: "Sol Ring"
+  hand A: "Naturalize", "Fiery Temper"
+  turn 1 A: cast "Naturalize" targeting "Sol Ring"
+  turn 1 A: wait one
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.35a the exiled card gone before the trigger resolves can't be cast" {
+  # CR 702.35a, 400.7: Pull from Eternity puts it into the graveyard, a new object
+  battlefield A: "Wild Mongrel", "Mountain"
+  battlefield B: "Plains"
+  hand A: "Fiery Temper"
+  hand B: "Pull from Eternity"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  turn 1 B: cast "Pull from Eternity" targeting "Fiery Temper" in response to trigger "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R11 702.35a not cast under Rest in Peace, the card stays in exile" {
+  # CR 702.35a: "put it into the graveyard" is replaced again
+  battlefield A: "Rest in Peace", "Wild Mongrel"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Fiery Temper"
+}
+
+scenario "R11 702.35a not cast under Wheel of Sun and Moon, the card goes to the bottom of the library" {
+  # CR 702.35a, 614.6
+  battlefield A: 2 "Plains", "Wild Mongrel"
+  hand A: "Fiery Temper", "Wheel of Sun and Moon"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert library A contains "Fiery Temper"
+  assert exile A count 0
+}
+
+scenario "R11 702.35a under Rule of Law a second spell can't be cast for madness" {
+  # CR 702.35a: "may cast it" gives no exception; into the graveyard
+  battlefield A: 3 "Mountain", "Rule of Law"
+  hand A: "Fiery Temper", "Tormenting Voice"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R11 702.35a under an opponent's Teferi, Time Raveler no madness cast off a stack" {
+  # CR 702.35a: the trigger is resolving, so it is no time a sorcery could be cast
+  battlefield A: "Wild Mongrel", "Mountain"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R11 702.35b Trinisphere: a madness cost of {0} becomes {3}" {
+  # CR 702.35b, 601.2f: an alternative cost like any other
+  battlefield A: "Wild Mongrel", 3 "Mountain", "Trinisphere"
+  hand A: "Basking Rootwalla"
+  turn 1 A: activate "Wild Mongrel" discarding "Basking Rootwalla"
+  turn 1 A: cast "Basking Rootwalla"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Basking Rootwalla"
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R11 702.35b Trinisphere: with two lands the {0} madness can't be paid" {
+  # CR 702.35b
+  battlefield A: "Wild Mongrel", 2 "Mountain", "Trinisphere"
+  hand A: "Basking Rootwalla"
+  turn 1 A: activate "Wild Mongrel" discarding "Basking Rootwalla"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Basking Rootwalla"
+}
+
+scenario "R11 702.35a the turn ended with the madness trigger on the stack: the card stays exiled" {
+  # CR 724.1b: the trigger is exiled, so nothing puts the card into the graveyard
+  battlefield A: "Wild Mongrel", 2 "Mountain", "Sundial of the Infinite"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert exile A contains "Fiery Temper"
+  assert life B 20
+}
+
+scenario "R11 702.35a Grafdigger's Cage doesn't mind a madness cast" {
+  # CR 702.35a: it is cast from exile, and a creature spell's permanent comes from the stack
+  battlefield A: "Wild Mongrel", "Grafdigger's Cage"
+  hand A: "Basking Rootwalla"
+  turn 1 A: activate "Wild Mongrel" discarding "Basking Rootwalla"
+  turn 1 A: cast "Basking Rootwalla"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Basking Rootwalla"
+}
+
+scenario "R11 702.35a a madness card milled is not discarded" {
+  # CR 702.35a: "if a player would discard this card"
+  battlefield A: 6 "Mountain"
+  battlefield B: "Island"
+  hand B: "Tome Scour"
+  library A: 5 "Fiery Temper", "Forest"
+  turn 2 B: cast "Tome Scour" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 5 "Fiery Temper"
+  assert life B 20
+}
+
+scenario "R11 702.35a a madness card discarded by its owner's opponent: the owner casts it" {
+  # CR 702.35a: "its owner may cast it", aimed at the player who forced the discard
+  battlefield A: 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Mind Rot"
+  hand B: "Fiery Temper", "Forest"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: wait one
+  turn 1 B: cast "Fiery Temper" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Fiery Temper"
+  assert graveyard B contains "Forest"
+}
+
+scenario "R11 702.35a discarded into exile, the card isn't put into the graveyard: Compost waits" {
+  # CR 702.35a: "exiles it instead of putting it into their graveyard"; not cast, it goes there then
+  battlefield A: "Compost", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Dark Withering", "Forest"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dark Withering"
+  assert hand A count 1
+}
+
+scenario "R11 702.35a a madness card cast: when it resolves it reaches the graveyard, and Compost draws then" {
+  # CR 702.35a, 608.2n
+  battlefield A: "Compost", 3 "Swamp", "Hill Giant"
+  battlefield B: "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Dark Withering", "Forest"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: wait one
+  turn 1 B: cast "Dark Withering" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "R11 702.29a the source of a granted cycling ability gone in response: the card is still drawn" {
+  # CR 113.7a, 702.29a: the ability is on the stack already
+  battlefield A: "Tectonic Reformation", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Forest"
+  hand B: "Disenchant"
+  library A: "Hill Giant"
+  turn 1 A: activate "Forest"
+  turn 1 B: cast "Disenchant" targeting "Tectonic Reformation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tectonic Reformation"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R11 702.29a a cycling draw may be replaced by dredge" {
+  # CR 702.52a: any draw
+  battlefield A: 2 "Forest"
+  hand A: "Barkhide Mauler"
+  graveyard A: "Greater Mossdog"
+  library A: 4 "Forest", "Hill Giant"
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Greater Mossdog"
+  assert graveyard A contains 3 "Forest"
+}
+
+scenario "R11 702.29a two cycling abilities activated one over the other resolve last in, first out" {
+  # CR 405.5
+  battlefield A: 4 "Forest"
+  hand A: "Barkhide Mauler", "Hollow One"
+  library A: "Hill Giant", "Craw Wurm", "Serra Angel"
+  turn 1 A: activate "Barkhide Mauler"
+  turn 1 A: activate "Hollow One"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+  assert hand A count 2
+}
+
+scenario "R11 702.29e a player may fail to find with typecycling" {
+  # CR 701.23b: a hidden zone searched for a stated quality; the library is shuffled all the same
+  battlefield A: "Forest"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Generous Ent"
+  library A: "Forest", "Hill Giant"
+  turn 1 A: activate "Generous Ent"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R11 702.29c Nimble Obstructionist cycled counters an opponent's typecycling" {
+  # CR 702.29c, 702.29f: the trigger targets an activated ability; the land isn't found
+  battlefield A: 3 "Island"
+  battlefield B: "Forest"
+  hand A: "Nimble Obstructionist"
+  hand B: "Generous Ent"
+  library B: "Forest", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Generous Ent"
+  turn 2 A: activate "Nimble Obstructionist"
+  run_to turn 2 postcombat_main
+  assert hand B count 0
+  assert graveyard B contains "Generous Ent"
+  assert hand A count 1
+}
+
+scenario "R11 702.30a stolen with the echo trigger on the stack: not sacrificed, and owed again once back" {
+  # CR 701.21a, 702.30a: A doesn't control it as the trigger resolves; it returns at cleanup, after A's last upkeep began
+  battlefield A: "Forest", "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Albino Troll"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Albino Troll"
+  turn 3 upkeep B: cast "Act of Aggression" targeting "Albino Troll"
+  turn 3 upkeep A: decline "Albino Troll"
+  turn 5 upkeep A: decline "Albino Troll"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Albino Troll"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Albino Troll"
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a given away, the new controller owes the echo" {
+  # CR 702.30a: "your upkeep", "your control"
+  battlefield A: 3 "Island", 2 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Albino Troll", "Donate"
+  turn 1 A: cast "Albino Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "Albino Troll"
+  turn 2 upkeep B: decline "Albino Troll"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a manifested before the last upkeep and turned face up later: nothing owed" {
+  # CR 702.30a, 708.8: turning face up is not coming under control
+  battlefield A: 2 "Plains", 2 "Forest"
+  hand A: "Soul Summons"
+  library A: "Albino Troll", "Hill Giant", "Craw Wurm", "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 3 A: unmorph "Albino Troll"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Albino Troll"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Albino Troll"
+  assert untapped_count "Forest" 2
+}
+
+scenario "R11 702.30a manifested and turned face up in the same turn: the echo is owed" {
+  # CR 702.30a: the permanent came under control this turn
+  battlefield A: 2 "Plains", 2 "Forest"
+  hand A: "Soul Summons"
+  library A: "Albino Troll", "Hill Giant", "Craw Wurm", "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Albino Troll"
+  turn 3 upkeep A: decline "Albino Troll"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Albino Troll"
+}
+
+scenario "R11 702.30a a Treasure may pay the echo" {
+  # CR 118.3: any mana
+  battlefield A: "Forest", 2 "Treasure"
+  hand A: "Mogg War Marshal"
+  turn 1 A: cast "Mogg War Marshal"
+  turn 3 upkeep A: accept "Mogg War Marshal"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Mogg War Marshal"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R11 702.32a a creature that becomes a copy of a fading creature has no counters: sacrificed" {
+  # CR 702.32a: the first ability works only as the permanent enters; at the upkeep there is nothing to remove
+  battlefield A: "Cloudskate" with 3 fade, "Grizzly Bears", 6 "Island"
+  hand A: "Infinite Reflection"
+  turn 1 A: cast "Infinite Reflection" targeting "Cloudskate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cloudskate"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Cloudskate"
+}
+
+scenario "R11 702.32a a token copy of a fading creature has its own full set of counters" {
+  # CR 702.32a, 707.2: counters aren't copied, the ability is
+  battlefield A: "Cloudskate" with 1 fade, 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Cloudskate"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Cloudskate" fade 3
+}
+
+scenario "R11 702.32a an opponent's Vorinclex halves the fade counters" {
+  # CR 702.32a, 614.1c: "enters with" puts counters
+  battlefield A: 2 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Cloudskate"
+  turn 1 A: cast "Cloudskate"
+  run_to turn 1 postcombat_main
+  assert counters "Cloudskate" fade 1
+}
+
+scenario "R11 702.32a Clockspinning adds a fade counter" {
+  # CR 702.32a
+  battlefield A: "Cloudskate" with 2 fade, "Island"
+  hand A: "Clockspinning"
+  turn 1 A: cast "Clockspinning" targeting "Cloudskate"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Cloudskate" fade 2
+}
+
+scenario "R11 702.33e a creature not kicked that enters as a copy of Desolation Giant spares the others" {
+  # CR 702.33e
+  battlefield A: "Desolation Giant", "Infinite Reflection" on "Desolation Giant", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Goblin Bushwhacker"
+  turn 1 A: cast "Goblin Bushwhacker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Desolation Giant"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R11 702.33a a kicker of a creature returned needs a creature" {
+  # CR 118.3: a cost that can't be paid can't be chosen
+  battlefield A: 2 "Island"
+  hand A: "Arctic Merfolk"
+  turn 1 A: cast "Arctic Merfolk" kicked
+  run_to turn 1 postcombat_main
+  assert counters "Arctic Merfolk" +1/+1 0
+  assert battlefield A contains "Arctic Merfolk"
+}
+
+scenario "R11 702.34a no flashback for life under Platinum Emperion" {
+  # CR 119.8, 601.2h: Deep Analysis's 3 life can't be paid
+  battlefield A: 5 "Island", "Platinum Emperion"
+  graveyard A: "Deep Analysis"
+  turn 1 A: check cannot_cast "Deep Analysis"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deep Analysis"
+}
+
+scenario "R11 702.34a no flashback by sacrificing a creature under Angel of Jubilation" {
+  # CR 702.34a, 101.2: "can't pay life or sacrifice creatures to cast spells"
+  battlefield A: "Angel of Jubilation", "Grizzly Bears"
+  graveyard A: "Cabal Therapy"
+  turn 1 A: check cannot_cast "Cabal Therapy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R11 702.34a Yasharn doesn't stop a flashback that sacrifices a Mountain" {
+  # CR 702.34a: only nonland permanents can't be sacrificed
+  battlefield A: "Yasharn, Implacable Earth", "Mountain"
+  graveyard A: "Lava Dart"
+  turn 1 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile A contains "Lava Dart"
+  assert graveyard A contains "Mountain"
+}
+
+scenario "R11 702.34a a split card given flashback can't be fused from the graveyard" {
+  # CR 702.102a: fuse works from the hand
+  battlefield A: "Mountain", 5 "Plains", 2 "Island"
+  battlefield B: "Sol Ring", "Glorious Anthem"
+  graveyard A: "Wear // Tear"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Wear // Tear"
+  turn 1 A: wait
+  turn 1 A: cast "Tear" from graveyard targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sol Ring"
+  assert graveyard B contains "Glorious Anthem"
+  assert exile A contains "Wear // Tear"
+}
+
+scenario "R11 702.34a a copy of a flashback spell leaves nothing in exile; the card goes there" {
+  # CR 707.10a, 702.34a: the copy is no card
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Firebolt"
+  hand B: "Twincast"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 B: cast "Twincast" targeting "Firebolt"
+  target B: player A
+  run_to turn 1 postcombat_main
+  assert exile A count 1
+  assert exile B count 0
+  assert graveyard A count 0
+}
+
+scenario "R11 702.35a a madness spell remanded goes to its owner's hand" {
+  # CR 702.35a: unlike flashback, nothing exiles it afterwards
+  battlefield A: "Wild Mongrel", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Fiery Temper"
+  hand B: "Remand"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  turn 1 B: wait one
+  turn 1 B: cast "Remand" targeting "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Fiery Temper"
+  assert life B 20
+}
+
+scenario "R11 702.35c Waste Not sees what kind of card went into exile" {
+  # CR 702.35a, 702.35c: it was discarded; the creature card makes a Zombie, the instant a draw
+  battlefield A: "Waste Not", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Arrogant Wurm", "Fiery Temper"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zombie"
+  assert hand A count 1
+}
+
+scenario "R11 702.35b Damping Sphere: the madness spell is the second one, {1} more" {
+  # CR 702.35b, 601.2f
+  battlefield A: 3 "Mountain", "Damping Sphere"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R11 702.35b Damping Sphere: with a fourth land the raised madness cost is paid" {
+  # CR 702.35b, 601.2f
+  battlefield A: 4 "Mountain", "Damping Sphere"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R11 702.28b Ghostly blockers: a shadow creature blocked, then the blocker loses shadow by Humility's arrival" {
+  # CR 509.1h: the block stands
+  battlefield A: "Dauthi Marauder"
+  battlefield B: "Thalakos Sentry", 2 "Island"
+  hand B: "Dress Down"
+  turn 1 A: attack "Dauthi Marauder"
+  turn 1 B: block "Dauthi Marauder" with "Thalakos Sentry"
+  turn 1 declare_blockers B: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Thalakos Sentry"
+}
+
+scenario "R11 702.29b a creature card with cycling is no card with no abilities in the graveyard" {
+  # CR 702.29b: the ability exists in all zones
+  battlefield A: 3 "Forest"
+  graveyard A: "Barkhide Mauler"
+  hand A: "Rise from the Wreck"
+  illegal turn 1 A: cast "Rise from the Wreck" targeting none, none, none, "Barkhide Mauler"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Barkhide Mauler"
+}
+
+scenario "R11 702.29b a creature card without any ability is one" {
+  # CR 702.29b
+  battlefield A: 3 "Forest"
+  graveyard A: "Barkhide Mauler", "Craw Wurm"
+  hand A: "Rise from the Wreck"
+  turn 1 A: cast "Rise from the Wreck" targeting "Barkhide Mauler", none, none, "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Barkhide Mauler"
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "R11 702.29b Fang-Druid Summoner doesn't find a creature card with cycling" {
+  # CR 702.29b
+  battlefield A: 4 "Forest"
+  hand A: "Fang-Druid Summoner"
+  library A: "Barkhide Mauler", "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Fang-Druid Summoner"
+  turn 1 A: accept "Fang-Druid Summoner"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Barkhide Mauler"
+  assert hand A count 1
+}
+
+scenario "R11 702.29b cycling granted in the hand isn't had on the battlefield" {
+  # CR 702.29a: Rhet-Tomb Mystic speaks of cards in hand; the Bears stay without abilities
+  battlefield A: "Rhet-Tomb Mystic", "Muraganda Petroglyphs", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Rhet-Tomb Mystic" 2 1
+}
+
+scenario "R11 702.29b cycling granted in the hand isn't had in the graveyard" {
+  # CR 702.29a: Vile Manifestation counts the Mauler only
+  battlefield A: "Rhet-Tomb Mystic", "Vile Manifestation"
+  graveyard A: "Grizzly Bears", "Barkhide Mauler"
+  run_to turn 1 postcombat_main
+  assert pt "Vile Manifestation" 1 4
+}
+
+scenario "R11 702.29b The Enigma Jewel is crafted with cards that have cycling" {
+  # CR 702.29b: nonlands with activated abilities, in the graveyard, too
+  battlefield A: "The Enigma Jewel", 9 "Island"
+  graveyard A: 4 "Barkhide Mauler"
+  turn 1 A: activate "The Enigma Jewel" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains 4 "Barkhide Mauler"
+  assert battlefield A contains "Locus of Enlightenment"
+}
+
+scenario "R11 702.29b The Enigma Jewel isn't crafted with a card without an activated ability" {
+  # CR 702.29b: three cards with cycling and a vanilla one don't do
+  battlefield A: "The Enigma Jewel", 9 "Island"
+  graveyard A: 3 "Barkhide Mauler", "Grizzly Bears"
+  turn 1 A: check cannot_activate "The Enigma Jewel" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Enigma Jewel"
+}
+
+scenario "R11 702.32a the fading trigger copied: two counters come off" {
+  # CR 702.32a, 707.10
+  battlefield A: "Cloudskate" with 4 fade, 2 "Island", "Strionic Resonator"
+  start turn 2 B
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Cloudskate"
+  run_to turn 3 precombat_main
+  assert counters "Cloudskate" fade 2
+}
+
+scenario "R11 702.32a the fading trigger copied with one counter left: sacrificed at once" {
+  # CR 702.32a: the second resolves with nothing to remove
+  battlefield A: "Cloudskate" with 1 fade, 2 "Island", "Strionic Resonator"
+  start turn 2 B
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Cloudskate"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Cloudskate"
+}
+
+scenario "R11 702.35a the madness trigger copied: the card is cast once" {
+  # CR 702.35a, 400.7: on the stack it is another object for the second
+  battlefield A: "Wild Mongrel", 6 "Mountain", "Strionic Resonator"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  turn 1 A: activate "Strionic Resonator" targeting "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R11 702.34a flashback with an additional cost of discarding: the discard is still owed" {
+  # CR 118.9d, 702.34a: Tormenting Voice given flashback by Snapcaster Mage
+  battlefield A: 2 "Island", 2 "Mountain"
+  graveyard A: "Tormenting Voice"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Tormenting Voice"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Tormenting Voice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tormenting Voice"
+}
+
+scenario "R11 702.33a a kicker can be paid on a card cast with flashback" {
+  # CR 702.33a, 702.34a: Snapcaster Mage's flashback is an alternative cost; {R} plus {4}
+  battlefield A: 2 "Island", 5 "Mountain"
+  graveyard A: "Burst Lightning"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Burst Lightning"
+}

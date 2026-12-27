@@ -1,0 +1,54 @@
+# "At the beginning of your next main phase, ... that spell's mana value": the
+# spell as it last existed on the stack (CR 608.2h), its X included (CR
+# 202.3e), a copy of a spell too.
+
+scenario "Scattering Stroke: X counts in the mana value, on an opponent's turn the mana comes in your next main phase" {
+  # CR 202.3e: X is the value chosen for it on the stack: Blaze for 4 is 5.
+  battlefield A: 4 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Scattering Stroke", "Artisan of Kozilek"
+  hand B: "Blaze"
+  library A: "Hill Giant", "Island", "Island"
+  library B: "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 4 targeting player A
+  turn 2 A: cast "Scattering Stroke" targeting "Blaze" in response to "Blaze"
+  turn 3 A: cast "Artisan of Kozilek"
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Artisan of Kozilek"
+}
+
+scenario "Plasm Capture: X counts in the countered spell's mana value" {
+  # CR 202.3e, 608.2h: Blaze for 4 was a spell with mana value 5; 4 lands and
+  # 5 mana cast the nine-mana Artisan.
+  battlefield A: 2 "Island", 2 "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Plasm Capture", "Artisan of Kozilek"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 4 targeting player A
+  turn 2 A: cast "Plasm Capture" targeting "Blaze" in response to "Blaze"
+  turn 3 A: cast "Artisan of Kozilek"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Artisan of Kozilek"
+}
+
+scenario "Scattering Stroke: a countered copy of a spell has a mana value too" {
+  # CR 707.10: the copy has the original's mana cost; it ceases to exist, so
+  # its last known information is used (CR 608.2h). 4 lands and 4 mana.
+  battlefield A: 4 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Scattering Stroke", "Meteor Golem"
+  hand B: "Concentrate", "Twincast"
+  library A: "Hill Giant", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Concentrate"
+  turn 2 B: cast "Twincast" targeting "Concentrate"
+  turn 2 A: wait one
+  turn 2 A: cast "Scattering Stroke" targeting newest "Concentrate"
+  turn 3 A: cast "Meteor Golem"
+  run_to turn 3 postcombat_main
+  assert hand B count 3
+  assert battlefield A contains "Meteor Golem"
+}

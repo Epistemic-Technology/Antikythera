@@ -1,0 +1,17 @@
+# Damage dealt at once is prevented as one event, and the life gained is one
+# gain (CR 119.3, 510.2).
+
+scenario "Awe Strike: a trampler's damage to two is one life gain" {
+  skip "known issue: Awe Strike gains life once for each recipient"
+  battlefield A: "Ajani's Pridemate", "Grizzly Bears", "Plains"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Awe Strike"
+  start turn 2 B
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Awe Strike" targeting "Colossal Dreadmaw"
+  turn 2 B: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player A 4
+  run_to turn 2 postcombat_main
+  assert life A 26
+  assert counters "Ajani's Pridemate" +1/+1 1
+}

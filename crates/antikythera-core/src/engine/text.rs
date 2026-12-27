@@ -51,7 +51,7 @@ impl GameState {
         for (id, def) in changed {
             let (except, sized) = (self.objects[id].except, self.objects[id].sized);
             if self.objects[id].zone == Zone::Battlefield {
-                self.set_copy_def(id, def, except, sized);
+                self.show_def(id, def, except, sized);
             } else {
                 self.objects[id].def = def;
                 self.cbump();

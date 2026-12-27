@@ -1,0 +1,29 @@
+# CR 608.2c: "if you do" holds when any of the targeted cards was exiled.
+
+scenario "Rysorian Badger: one of the two cards gone in response" {
+  battlefield A: "Rysorian Badger"
+  battlefield B: "Swamp"
+  graveyard A: "Craw Wurm"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  hand B: "Cremate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rysorian Badger"
+  illegal turn 1 declare_blockers A: trigger "Rysorian Badger" targeting A "Craw Wurm"
+  turn 1 declare_blockers A: trigger "Rysorian Badger" targeting B "Grizzly Bears", B "Hill Giant"
+  turn 1 declare_blockers B: cast "Cremate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 20
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Rysorian Badger: one target chosen of up to two" {
+  battlefield A: "Rysorian Badger"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rysorian Badger"
+  turn 1 declare_blockers A: trigger "Rysorian Badger" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 20
+}

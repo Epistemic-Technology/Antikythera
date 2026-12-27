@@ -1,0 +1,88 @@
+# "Creatures entering don't cause abilities to trigger." (Torpor Orb) and
+# "Creatures entering or dying don't cause abilities to trigger."
+# (Hushbringer) stop every ability, not only permanents': one that works in a
+# graveyard (CR 113.6) and a delayed one (CR 603.7). Elesh Norn, Mother of
+# Machines stops only "abilities of permanents your opponents control".
+
+scenario "Hushbringer: a creature dying causes no delayed ability to trigger either" {
+  battlefield A: "Grizzly Bears", "Swamp", "Mountain"
+  battlefield B: "Hushbringer"
+  hand A: "A Good Day to Die", "Lightning Bolt"
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Torpor Orb: Prized Amalgam in the graveyard doesn't trigger, so no delayed return" {
+  battlefield A: "Torpor Orb", 2 "Swamp"
+  graveyard A: "Prized Amalgam", "Reassembling Skeleton"
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Reassembling Skeleton"
+  assert graveyard A contains "Prized Amalgam"
+}
+
+scenario "Torpor Orb: Bloodghast doesn't see a land that is a creature enter" {
+  battlefield A: "Torpor Orb", "Nature's Revolt"
+  graveyard A: "Bloodghast"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bloodghast"
+}
+
+scenario "Hushbringer: Bridge from Below makes no Zombie" {
+  battlefield A: "Nantuko Husk", "Grizzly Bears"
+  battlefield B: "Hushbringer"
+  graveyard A: "Bridge from Below"
+  turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "Hushbringer: Searing Blood's second ability doesn't trigger" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hushbringer", "Grizzly Bears"
+  hand A: "Searing Blood"
+  turn 1 A: cast "Searing Blood" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "without Torpor Orb, Prized Amalgam triggers and returns" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Prized Amalgam", "Reassembling Skeleton"
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Prized Amalgam"
+}
+
+scenario "Elesh Norn stops no ability of a card in an opponent's graveyard: it is no permanent" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Elesh Norn, Mother of Machines"
+  graveyard A: "Prized Amalgam", "Reassembling Skeleton"
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Prized Amalgam"
+}
+
+scenario "without Hushbringer, Bridge from Below makes a Zombie" {
+  battlefield A: "Nantuko Husk", "Grizzly Bears"
+  graveyard A: "Bridge from Below"
+  turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Zombie"
+}
+
+scenario "without Hushbringer, Searing Blood's second ability triggers" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Searing Blood"
+  turn 1 A: cast "Searing Blood" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 17
+}

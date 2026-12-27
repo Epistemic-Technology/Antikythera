@@ -1,0 +1,52 @@
+# Several players told to draw: the active player first (CR 121.2c).
+
+# CR 121.2c: "the active player performs all of their draws first". B is the active player,
+# so B's draw from an empty library comes first and wins the game, though A controls the ability.
+scenario "121.2c you and target opponent each draw, on the opponent's turn: the opponent draws first" {
+  battlefield A: "Loran of the Third Path", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 A: activate "Loran of the Third Path" targeting player B
+  run_to end
+  assert winner B
+}
+
+# CR 121.2c: all of the active player's draws, then the other's.
+scenario "121.2c Commander William Riker on the opponent's turn: both of the active player's draws come before any of yours" {
+  battlefield A: "Commander William Riker", 2 "Plains", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Commander William Riker" targeting player B
+  run_to end
+  assert winner B
+}
+
+# CR 121.2c: Splinter leaving on the opponent's turn: "you and another target player each draw a card."
+scenario "121.2c Splinter, Aging Champion killed on the opponent's turn: the active player draws first" {
+  battlefield A: "Splinter, Aging Champion", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac", 3 "Swamp"
+  hand B: "Murder"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Splinter, Aging Champion"
+  run_to end
+  assert winner B
+}
+
+# The order of the targets doesn't matter.
+scenario "121.2c Huddle Up: the active player draws first though targeted second" {
+  battlefield A: 3 "Island", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  hand A: "Huddle Up"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Huddle Up" targeting player B, player A
+  run_to end
+  assert winner A
+}

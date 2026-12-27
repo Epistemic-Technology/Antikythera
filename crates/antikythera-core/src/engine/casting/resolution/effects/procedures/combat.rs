@@ -174,9 +174,7 @@ impl GameState {
             }
             P::DrawThreeAndTakeThis => {
                 let Some(p) = them else { return };
-                for _ in 0..3 {
-                    self.draw(p);
-                }
+                self.draw_n(p, 3);
                 if let Some(id) = self.source_permanent(ctx) {
                     self.hand_over(ctx, id, p, Duration::Permanent);
                     self.cbump();
@@ -232,6 +230,7 @@ impl GameState {
             group: DemandGroup::Theirs,
             player,
             aim: None,
+            a_player: false,
             span: DemandSpan::ThisTurn,
             by,
             created: self.turn_number,

@@ -730,25 +730,29 @@ scenario "Z20 Hercules: blinked, he may power up again, again for {2}" {
   assert has "Hercules, Prince of Power" haste
 }
 
-# Training Grounds: {2} less, but not less than one mana.
-scenario "Z20 Hercules: with Training Grounds the reduced power-up still costs one mana" {
+# CR 601.2f: the reductions apply in any order: {4}{G} less {2} (Training
+# Grounds, whose "can't reduce ... to less than one mana" limits only its own
+# effect) is {2}{G}, less Hercules's mana cost is {0}.
+scenario "Z20 Hercules: with Training Grounds the reduced power-up costs nothing" {
   battlefield A: 4 "Forest", "Training Grounds"
-  hand A: "Hercules, Prince of Power"
+  hand A: "Hercules, Prince of Power", "Llanowar Elves"
   turn 1 A: cast "Hercules, Prince of Power"
   turn 1 A: wait
   turn 1 A: activate "Hercules, Prince of Power"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
   run_to turn 1 postcombat_main
   assert counters "Hercules, Prince of Power" +1/+1 1
-  assert tapped all "Forest"
+  assert battlefield A contains "Llanowar Elves"
 }
 
-scenario "Z20 Hercules: with Training Grounds and no mana left there is no power-up" {
+scenario "Z20 Hercules: with Training Grounds and no mana left he still powers up" {
   battlefield A: 3 "Forest", "Training Grounds"
   hand A: "Hercules, Prince of Power"
   turn 1 A: cast "Hercules, Prince of Power"
-  illegal turn 1 postcombat_main A: activate "Hercules, Prince of Power"
+  turn 1 postcombat_main A: activate "Hercules, Prince of Power"
   run_to turn 1 end
-  assert counters "Hercules, Prince of Power" +1/+1 0
+  assert counters "Hercules, Prince of Power" +1/+1 1
 }
 
 # CR 707.2: the copy has Hercules's mana cost {2}{G}.

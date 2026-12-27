@@ -1,0 +1,30 @@
+# "The other creature" is never the enchanted creature itself.
+
+scenario "Charisma on an opponent's Pestilence Demon: the others, not the Demon" {
+  battlefield A: "Charisma" on "Pestilence Demon"
+  battlefield B: "Pestilence Demon", "Hill Giant", "Serra Angel", "Swamp"
+  turn 1 precombat_main B: activate "Pestilence Demon"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Pestilence Demon"
+}
+
+scenario "Venomous Fangs: a creature hurting itself and others spares itself" {
+  battlefield A: "Pestilence Demon", "Venomous Fangs" on "Pestilence Demon", "Swamp"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Pestilence Demon"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Pestilence Demon"
+}
+
+scenario "Venomous Fangs: the other creature in combat is destroyed" {
+  battlefield A: "Grizzly Bears", "Venomous Fangs" on "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}

@@ -1,0 +1,105 @@
+# A Saga's lore counter, a battle's defense counters and a planeswalker's loyalty counters come from intrinsic
+# abilities (CR 714.3a-b, 310.4b, 306.5b), modular's and graft's from theirs. A permanent that would have lost its
+# abilities on the battlefield enters without them (CR 614.12).
+
+scenario "read ahead: entering without its abilities, no counters and no sacrifice" {
+  # Opalescence makes the Saga a creature, Humility takes its abilities: no intrinsic "enters with" ability (CR 614.12),
+  # no chapter abilities, so no lore counter in the main phase (CR 714.3c) and no sacrifice (CR 714.4).
+  battlefield A: "Opalescence", "Humility", 3 "Plains"
+  hand A: "Love Song of Night and Day"
+  turn 1 A: cast "Love Song of Night and Day"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Love Song of Night and Day"
+  assert counters "Love Song of Night and Day" lore 0
+  assert battlefield A lacks "Bird"
+}
+
+scenario "ordinary Saga without its abilities" {
+  battlefield A: 3 "Plains", "Opalescence", "Humility"
+  hand A: "History of Benalia"
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 postcombat_main
+  assert counters "History of Benalia" lore 0
+}
+
+scenario "a battle that enters as a creature under Dress Down has no defense counters" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Saheeli, Radiant Creator", 2 "Island"
+  hand A: "Dress Down"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "Saheeli, Radiant Creator"
+  turn 1 begin_combat A: trigger "Saheeli, Radiant Creator" targeting "Invasion of Dominaria"
+  turn 1 begin_combat A: cast "Dress Down" in response to trigger "Saheeli, Radiant Creator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dress Down"
+  assert battlefield A contains 1 "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 1
+  assert life A 20
+}
+
+scenario "a Siege creature under Dress Down loses its last defense counter: graveyard, not defeated" {
+  battlefield A: "Liquimetal Coating", "March of the Machines", 2 "Mountain", 2 "Island", "Invasion of Dominaria" with 2 defense
+  hand A: "Shock", "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dress Down"
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "Llanowar Reborn under Blood Moon: a Mountain without its graft counter, untapped" {
+  battlefield A: "Blood Moon"
+  hand A: "Llanowar Reborn"
+  turn 1 A: play "Llanowar Reborn"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Reborn" +1/+1 0
+  assert untapped "Llanowar Reborn"
+}
+
+scenario "Llanowar Reborn on its own: tapped, with its graft counter" {
+  hand A: "Llanowar Reborn"
+  turn 1 A: play "Llanowar Reborn"
+  run_to turn 1 postcombat_main
+  assert counters "Llanowar Reborn" +1/+1 1
+  assert tapped "Llanowar Reborn"
+}
+
+scenario "Arcbound Worker under Humility: a 1/1 with no modular counter" {
+  battlefield A: "Humility", "Plains"
+  hand A: "Arcbound Worker"
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Worker" +1/+1 0
+  assert pt "Arcbound Worker" 1 1
+}
+
+# With no counters of its own to add to, Winding Constrictor's effect doesn't apply.
+scenario "Arcbound Worker under Humility: Winding Constrictor adds nothing" {
+  battlefield A: "Winding Constrictor", "Humility", "Plains"
+  hand A: "Arcbound Worker"
+  turn 1 A: cast "Arcbound Worker"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Worker" +1/+1 0
+}
+
+# CR 306.5b, 704.5i: in its controller's turn Gideon enters as a creature, so without his loyalty ability.
+scenario "Gideon Blackblade under Humility enters with no loyalty and is put into the graveyard" {
+  battlefield A: "Humility", 3 "Plains"
+  hand A: "Gideon Blackblade"
+  turn 1 A: cast "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gideon Blackblade"
+}
+
+scenario "Jace Beleren, no creature, keeps his loyalty under Humility" {
+  battlefield A: "Humility", 3 "Island"
+  hand A: "Jace Beleren"
+  turn 1 A: cast "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}

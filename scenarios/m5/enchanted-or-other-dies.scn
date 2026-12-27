@@ -1,0 +1,35 @@
+# "Whenever enchanted creature or another modified creature you control dies".
+
+scenario "One with the Kami: a sweeper, each modified creature's last power" {
+  battlefield A: "Grizzly Bears", "One with the Kami" on "Grizzly Bears", "Hill Giant" with 1 +1/+1, "Craw Wurm", 4 "Plains"
+  battlefield B: "Serra Angel" with 1 +1/+1
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "One with the Kami"
+  assert battlefield A contains 6 "Spirit"
+}
+
+scenario "One with the Kami: an opponent's Equipment does modify" {
+  battlefield A: "Grizzly Bears", "One with the Kami" on "Grizzly Bears", "Hill Giant", 2 "Mountain", "Swamp"
+  battlefield B: "Leonin Scimitar" on "Hill Giant"
+  hand A: "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Spirit"
+}
+
+scenario "One with the Kami: a stun counter modifies; an opponent's modified creature doesn't matter" {
+  battlefield A: "Grizzly Bears", "One with the Kami" on "Grizzly Bears", "Hill Giant" with 1 stun, 4 "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant" with 1 stun
+  hand A: 2 "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 0 "Spirit"
+  turn 1 A: cast "Terminate" targeting A "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Spirit"
+}

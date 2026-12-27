@@ -9,11 +9,13 @@ use antikythera_core::card::CardPool;
 use antikythera_core::card::{
     AbilityDef, AbilityId, CardRef, CardType, CounterKind, Keyword, Supertype,
 };
-use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::decision::{
+    Choice, ChoiceId, Decision, DecisionKind, GRANTED_PROTOTYPED, StepResult,
+};
 use antikythera_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use antikythera_core::event::Event;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameResult, GameState, ObjKind, Target, Zone};
+use antikythera_core::state::{AltCast, GameResult, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::ast::{
@@ -366,12 +368,13 @@ struct Runner {
 
 /// The card a definition set up by one face's name belongs to: a double-
 /// faced card's front for its back (CR 712.8a), a Room for one of its doors
-/// (CR 709.5). Any other definition is its own card.
+/// (CR 709.5), a flip card for its flipped half (CR 710.4). Any other
+/// definition is its own card.
 fn whole_card(pool: &CardPool, def: CardRef) -> CardRef {
     use antikythera_core::card::Layout;
     let d = pool.get(def);
     match d.layout {
-        Layout::Transform | Layout::ModalDfc => d
+        Layout::Transform | Layout::ModalDfc | Layout::Flip => d
             .faces
             .first()
             .copied()
@@ -2995,15 +2998,15 @@ impl Runner {
             let Action::Apply(source) = &self.actions[i].action else {
                 unreachable!()
             };
-            let found = d
-                .options
-                .iter()
-                .position(|c| match c {
+            // "rebound": one of a spell's own ways to leave the stack. The
+            // labels first: they tell those ways from a replacement ability
+            // of the spell's own, which has only its name (Nexus of Fate).
+            let found = d.labels.iter().position(|l| l == source).or_else(|| {
+                d.options.iter().position(|c| match c {
                     Choice::Replacement { def, .. } => self.state().pool.get(*def).name == *source,
                     _ => false,
                 })
-                // "rebound": one of a spell's own ways to leave the stack.
-                .or_else(|| d.labels.iter().position(|l| l == source));
+            });
             if let Some(idx) = found {
                 self.fired[i] = true;
                 return idx_u32(idx);
@@ -3264,8 +3267,14 @@ impl Runner {
             };
             let action = &self.actions[i].action;
             let found = d.options.iter().position(|c| match (c, action) {
-                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
-                | (Choice::Suspend(id), Action::Suspend(..))
+                // By the card it is, or what it would be face up.
+                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..)) => {
+                    let st = self.state();
+                    [st.objects[*id].card, st.face_up_def(*id)]
+                        .iter()
+                        .any(|c| st.pool.get(*c).name == *name)
+                }
+                (Choice::Suspend(id), Action::Suspend(..))
                 | (Choice::Foretell(id), Action::Foretell(_))
                 | (Choice::Plot(id), Action::Plot(_))
                 | (Choice::IgnoreSearchBan(id), Action::IgnoreSearchBan(_)) => {
@@ -3669,7 +3678,12 @@ impl Runner {
                                 .ok_or(e)?,
                             Ok(id) => id,
                         };
-                        if *alternative {
+                        if *alternative && self.has_offering(id) {
+                            Choice::CastOffered {
+                                card: id,
+                                how: AltCast::Free,
+                            }
+                        } else if *alternative {
                             Choice::CastFreePrototyped(id)
                         } else {
                             Choice::CastFree(id)
@@ -3727,12 +3741,29 @@ impl Runner {
                             *from_graveyard,
                         )?)
                     } else if *harmonized {
-                        Choice::CastHarmonize {
-                            card: self.in_graveyard(a.line, whose, name)?,
-                            tap: match tapping {
-                                Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
-                                None => None,
-                            },
+                        let tap = match tapping {
+                            Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
+                            None => None,
+                        };
+                        // A half or a back face, by its own name; for the
+                        // card's own harmonize cost before one given to it.
+                        match self.harmonized_face(d, name, tap) {
+                            Some(c) => c,
+                            None => {
+                                let card = self.in_graveyard(a.line, whose, name)?;
+                                let of = |given| Choice::CastHarmonize {
+                                    card,
+                                    tap,
+                                    face: None,
+                                    given,
+                                };
+                                let own = of(false);
+                                if !d.options.contains(&own) && d.options.contains(&of(true)) {
+                                    of(true)
+                                } else {
+                                    own
+                                }
+                            }
                         }
                     } else if *disturbed {
                         // By either face's name.
@@ -3859,6 +3890,24 @@ impl Runner {
                 }
                 _ => unreachable!("filtered to play/cast"),
             };
+            // Offering (CR 702.48a): written `alternative`, with the
+            // sacrifice unless that is the only alternative there is.
+            let option = match option {
+                Choice::CastAlt(id)
+                    if self.has_offering(id)
+                        && (costs.1.is_some() || !d.options.contains(&option)) =>
+                {
+                    let of = |how| Choice::CastOffered { card: id, how };
+                    if !d.options.contains(&of(AltCast::None))
+                        && d.options.contains(&of(AltCast::Granted))
+                    {
+                        of(AltCast::Granted)
+                    } else {
+                        of(AltCast::None)
+                    }
+                }
+                o => o,
+            };
             let (Choice::PlayLand(id)
             | Choice::Cast(id)
             | Choice::CastFace { card: id, .. }
@@ -3873,6 +3922,7 @@ impl Runner {
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastEscaped(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)
@@ -3885,6 +3935,17 @@ impl Runner {
             | Choice::CastHarmonize { card: id, .. }) = option
             else {
                 unreachable!()
+            };
+            // `alternative granted`: not the card's own alternative cost.
+            let option = match (&a.action, option) {
+                (
+                    Action::Cast {
+                        granted: Some(face),
+                        ..
+                    },
+                    Choice::CastAlt(card),
+                ) => Choice::CastFaceAlt { card, face: *face },
+                (_, option) => option,
             };
             // `any_cost`: not castable the way written, so whichever way
             // the card is offered.
@@ -3912,8 +3973,13 @@ impl Runner {
                                     | Choice::CastPermitted(x)
                                     | Choice::CastFlashback(x)
                                     | Choice::CastEscaped(x)
+                                    | Choice::CastOffered { card: x, .. }
                                     | Choice::CastImpending(x)
                                     | Choice::CastAlt(x)
+                                    | Choice::CastFaceAlt {
+                                        card: x,
+                                        face: GRANTED_PROTOTYPED..,
+                                    }
                                     | Choice::CastFace { card: x, .. } if *x == id
                             )
                         })
@@ -3941,13 +4007,17 @@ impl Runner {
                 Some(_)
                     if any_cost
                         && matches!(option, Choice::Cast(_))
-                        && self.state().def_of(id).is_some_and(|def| def.offering)
+                        && self.has_offering(id)
                         && matches!(
                             self.answers[d.player.index()].front(),
                             Some((_, Queued::YesNo(true)))
                         ) =>
                 {
-                    index_of(d, &Choice::CastAlt(id)).or(found)
+                    let offered = Choice::CastOffered {
+                        card: id,
+                        how: AltCast::None,
+                    };
+                    index_of(d, &offered).or(found)
                 }
                 other => other,
             };
@@ -4891,6 +4961,7 @@ impl Runner {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastFaceDown(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastFaceAlt { card: id, .. }
@@ -5006,6 +5077,7 @@ impl Runner {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastFree(id) => st.name_of(*id) == name,
                 Choice::CastFace { card, face } => st
@@ -5636,6 +5708,31 @@ impl Runner {
                 })
                 .filter(|c| d.options.contains(c))
         })
+    }
+
+    fn has_offering(&self, id: ObjId) -> bool {
+        self.state()
+            .def_of(id)
+            .is_some_and(|def| def.offering.is_some())
+    }
+
+    /// `cast "Fire" from graveyard harmonized`: a face of that name offered
+    /// so, tapping `tap`.
+    fn harmonized_face(&self, d: &Decision, name: &str, by: Option<ObjId>) -> Option<Choice> {
+        let st = self.state();
+        d.options
+            .iter()
+            .find(|c| {
+                matches!(c, Choice::CastHarmonize { card, tap, face: Some(face), .. }
+                    if *tap == by
+                        && st
+                            .pool
+                            .get(st.objects[*card].def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| st.pool.get(*f).name == name))
+            })
+            .cloned()
     }
 
     /// `cast "Rampant Growth"`: a copy of the prepare spell of that name
@@ -6718,6 +6815,11 @@ impl Runner {
             Choice::CastEscaped(id) => {
                 format!("cast {} from graveyard escaped", self.describe_ids(&[*id]))
             }
+            Choice::CastOffered { card, how } => format!(
+                "cast {}{} alternative",
+                self.describe_ids(&[*card]),
+                if *how == AltCast::Free { " free" } else { "" }
+            ),
             Choice::CastFree(id) => format!("cast {} free", self.describe_ids(&[*id])),
             Choice::CastFreePrototyped(id) => {
                 format!("cast {} free prototyped", self.describe_ids(&[*id]))
@@ -6737,14 +6839,18 @@ impl Runner {
             }
             Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
             Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
-            Choice::CastHarmonize { card, tap } => match tap {
-                Some(c) => format!(
-                    "cast {} harmonized tapping {}",
-                    self.describe_ids(&[*card]),
-                    self.describe_ids(&[*c])
-                ),
-                None => format!("cast {} harmonized", self.describe_ids(&[*card])),
-            },
+            Choice::CastHarmonize {
+                card, tap, face, ..
+            } => {
+                let of = match face {
+                    Some(i) => format!("face {i} of {}", self.describe_ids(&[*card])),
+                    None => self.describe_ids(&[*card]),
+                };
+                match tap {
+                    Some(c) => format!("cast {of} harmonized tapping {}", self.describe_ids(&[*c])),
+                    None => format!("cast {of} harmonized"),
+                }
+            }
             Choice::Suspend(id) => format!("suspend {}", self.describe_ids(&[*id])),
             Choice::Foretell(id) => format!("foretell {}", self.describe_ids(&[*id])),
             Choice::Plot(id) => format!("plot {}", self.describe_ids(&[*id])),

@@ -1,0 +1,8 @@
+card "Éowyn, Fearless Knight" {
+  oracle_id dcc349e9-399d-4f33-8131-d1801272466a
+  cost {2}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 3/4
+  keywords haste
+  triggered when this enters: exile target creature an opponent controls with greater power; procedure legends protected from its colors
+}

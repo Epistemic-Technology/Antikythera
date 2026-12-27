@@ -1,0 +1,23 @@
+# "Its controller sacrifices another land": other than the target (CR 109.1).
+
+scenario "Feast of Worms: an indestructible legendary land stays, another goes" {
+  # "If that land was legendary, its controller sacrifices another land": not conditional on destruction.
+  battlefield A: 5 "Forest"
+  battlefield B: "Avacyn, Angel of Hope", "Karakas", "Plains"
+  hand A: "Feast of Worms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feast of Worms" targeting "Karakas"
+  run_to turn 1 end
+  assert battlefield B contains "Karakas"
+  assert graveyard B contains "Plains"
+}
+
+scenario "Feast of Worms: the indestructible legendary land alone isn't 'another'" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Avacyn, Angel of Hope", "Karakas"
+  hand A: "Feast of Worms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feast of Worms" targeting "Karakas"
+  run_to turn 1 end
+  assert battlefield B contains "Karakas"
+}
