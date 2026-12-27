@@ -133,7 +133,7 @@ impl GameState {
                 }
                 ctx.created_tokens.clear();
                 for id in chosen {
-                    self.token_copies(ctx, id, me, None);
+                    self.token_copies(ctx, id, me, None, false);
                 }
             }
             P::CopyDestroyedArtifacts => {
@@ -151,7 +151,7 @@ impl GameState {
                         .get(&id)
                         .is_some_and(|l| l.characteristics.types.contains(CardType::Artifact))
                     {
-                        self.token_copies(ctx, id, me, None);
+                        self.token_copies(ctx, id, me, None, false);
                     }
                 }
                 for id in ctx.created_tokens.clone() {
@@ -173,7 +173,7 @@ impl GameState {
                 ctx.created_tokens.clear();
                 for q in self.in_turn_order() {
                     if q != p {
-                        self.token_copies(ctx, id, q, None);
+                        self.token_copies(ctx, id, q, None, false);
                     }
                 }
             }
@@ -186,7 +186,7 @@ impl GameState {
                 ctx.created_tokens.clear();
                 for id in tokens {
                     if let Some(p) = self.last_controller(id) {
-                        self.token_copies(ctx, id, p, None);
+                        self.token_copies(ctx, id, p, None, false);
                     }
                 }
             }
@@ -205,7 +205,7 @@ impl GameState {
                 let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 for c in shown {
-                    self.token_copies(ctx, c, me, x);
+                    self.token_copies(ctx, c, me, x, false);
                 }
             }
             P::CopyGraveyardCreatures => {
@@ -219,14 +219,14 @@ impl GameState {
                 let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 for c in cards {
-                    self.token_copies(ctx, c, me, x);
+                    self.token_copies(ctx, c, me, x, false);
                 }
             }
             P::CopyOneOfYours => {
                 let mine: Vec<ObjId> = self.permanents_of(me).collect();
                 ctx.created_tokens.clear();
                 if let Some(id) = self.pick_from(me, &mine) {
-                    self.token_copies(ctx, id, me, None);
+                    self.token_copies(ctx, id, me, None, false);
                 }
             }
             P::TokensBecomeCopies => {
@@ -576,7 +576,7 @@ impl GameState {
                 let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 // As it last existed on the battlefield (its rulings).
-                self.token_copies(ctx, died, me, x);
+                self.token_copies(ctx, died, me, x, false);
                 for token in ctx.created_tokens.clone() {
                     self.link_exile(token, card, false);
                 }
@@ -694,13 +694,15 @@ impl GameState {
     }
 
     /// `maker` creates a token that's a copy of `of`: a permanent, a card,
-    /// or a permanent as it last existed (CR 608.2h, 707.2).
+    /// or a permanent as it last existed (CR 608.2h, 707.2). It enters
+    /// tapped if `tapped`.
     pub(super) fn token_copies(
         &mut self,
         ctx: &mut EffectCtx,
         of: ObjId,
         maker: PlayerId,
         x: Option<CardRef>,
+        tapped: bool,
     ) {
         let here = self.objects.contains_key(of);
         let Some((def, was, sized, front)) = self
@@ -717,11 +719,11 @@ impl GameState {
         for (d, k) in self.copies_to_create(taker, def, over, 1) {
             for _ in 0..k {
                 let new = if d != def {
-                    self.create_token(d, taker)
+                    self.create_token_with(d, taker, tapped)
                 } else if here {
-                    self.create_token_copy(of, taker, x, false)
+                    self.create_token_copy(of, taker, x, tapped)
                 } else {
-                    self.create_token_copy_of((def, front), over, sized, taker, false)
+                    self.create_token_copy_of((def, front), over, sized, taker, tapped)
                 };
                 ctx.created = Some(new);
                 ctx.created_tokens.push(new);

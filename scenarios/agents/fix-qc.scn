@@ -1,0 +1,17 @@
+# Tokens, counters under doubling, and triggers: faults of the audit of
+# 27 December.
+
+# Altaïr's tokens are created by an effect, so Doubling Season applies (CR
+# 614.1a); the memory counter goes on a card in exile, where it doesn't.
+scenario "Altaïr: Doubling Season doubles tokens and the memory counter not" {
+  # Doubling Season's counters part is for permanents; one card in exile, two tokens.
+  battlefield A: "Altaïr Ibn-La'Ahad", "Doubling Season"
+  graveyard A: "Royal Assassin"
+  turn 1 A: attack "Altaïr Ibn-La'Ahad"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Royal Assassin"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A lacks "Royal Assassin"
+  assert counters "Royal Assassin" memory 1
+}

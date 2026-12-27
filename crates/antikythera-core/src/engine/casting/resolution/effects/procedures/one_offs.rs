@@ -52,7 +52,7 @@ impl GameState {
                 let Some(spell) = ctx.trigger_obj else { return };
                 let cands = self.targeted_others(spell, ctx.source, me);
                 if let Some(of) = self.pick_from(me, &cands) {
-                    self.token_copies(ctx, of, me, None);
+                    self.token_copies(ctx, of, me, None, false);
                 }
             }
             // CR 611.2c: the permanents there now.
@@ -76,7 +76,7 @@ impl GameState {
                     .get(&ctx.source)
                     .map_or(0, |l| l.object.counters(CounterKind::PlusOnePlusOne));
                 self.token_counters = Some((CounterKind::PlusOnePlusOne, had / 2));
-                self.token_copies(ctx, of, me, None);
+                self.token_copies(ctx, of, me, None, false);
                 self.token_counters = None;
             }
             P::CreateKaldra => {
