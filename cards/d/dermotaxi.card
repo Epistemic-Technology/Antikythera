@@ -1,0 +1,12 @@
+card "Dermotaxi" {
+  oracle_id b065ef1d-5cba-41f2-a4b4-a6ae479323d3
+  cost {2}
+  type Artifact — Vehicle
+  pt 0/0
+  label "Imprint" as this enters exile creature card from a graveyard
+  activated tap 2 untapped creature you control: until end of turn, this becomes a copy of exiled card with exceptions until end of turn
+  except {
+    types Artifact
+    subtypes Vehicle
+  }
+}

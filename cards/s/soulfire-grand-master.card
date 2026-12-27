@@ -1,0 +1,9 @@
+card "Soulfire Grand Master" {
+  oracle_id e65769f4-50ae-482b-933b-ac5cf3843f2a
+  cost {1}{W}
+  type Creature — Human Monk
+  pt 2/2
+  keywords lifelink
+  spells instant or sorcery you control have lifelink
+  activated {2}{U/R}{U/R}: procedure next spell from hand returns
+}

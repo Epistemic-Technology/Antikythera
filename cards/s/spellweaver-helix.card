@@ -1,0 +1,7 @@
+card "Spellweaver Helix" {
+  oracle_id 9aa8eef1-fc67-4d54-9783-4d0175a76741
+  cost {3}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 2 target sorcery card from a graveyard
+  triggered whenever a player casts a card named as an exiled card: procedure may copy the other cast free
+}

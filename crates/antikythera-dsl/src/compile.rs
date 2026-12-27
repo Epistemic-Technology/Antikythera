@@ -9652,10 +9652,18 @@ impl Compiler<'_> {
                     count: Num::N(1),
                     who: None,
                 }]);
-                out.push(CoreEffect::YouMay(vec![lesson]));
+                // "if you would learn, you may instead return this card to
+                // the battlefield" (Retriever Phoenix) replaces all of it.
+                out.push(CoreEffect::Procedure {
+                    what: antikythera_core::card::Procedure::LearnReturn,
+                    who: CoreRecipient::You,
+                });
                 out.push(CoreEffect::Otherwise(vec![
-                    CoreEffect::YouMay(self.sentences(&[discard])?),
-                    CoreEffect::IfYouDo(self.sentences(&[draw])?),
+                    CoreEffect::YouMay(vec![lesson]),
+                    CoreEffect::Otherwise(vec![
+                        CoreEffect::YouMay(self.sentences(&[discard])?),
+                        CoreEffect::IfYouDo(self.sentences(&[draw])?),
+                    ]),
                 ]));
             }
             Effect::DoublePt {
@@ -13490,6 +13498,7 @@ impl Compiler<'_> {
             }
             Trigger::DiesUnderYourControl => TriggerSpec::DiesUnderYourControl,
             Trigger::DiesToYourGraveyard => TriggerSpec::DiesToYourGraveyard,
+            Trigger::ThatToGraveyard => TriggerSpec::Dies(CoreTriggerObj::This),
             Trigger::DealtCombatDamage(o) => TriggerSpec::DealtCombatDamage(self.trigger_obj(o)),
             Trigger::DealsDamage { obj, to, combat } => TriggerSpec::DealsDamage {
                 what: self.trigger_obj(obj),
@@ -16693,10 +16702,11 @@ counters: 0,
                             Mechanic::ExileEnters(k, n) => {
                                 antikythera_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
                             }
-                            Mechanic::ExileEntersCards { types, many } => {
+                            Mechanic::ExileEntersCards { types, many, any } => {
                                 antikythera_core::card::Replacement::EnterExileGraveyardCards {
                                     types: antikythera_core::card::TypeSet::of(types.iter().copied()),
                                     many: *many,
+                                    any: *any,
                                 }
                             }
                             Mechanic::Tribute(n) => antikythera_core::card::Replacement::EnterTribute(*n),
@@ -17610,6 +17620,7 @@ counters: 0,
                     counter: more.counter,
                     not_owned: more.not_owned,
                     by_you: more.by_you,
+                    each_player: more.each_player,
                 },
             },
             Ability::TopRevealed {
@@ -19402,6 +19413,7 @@ fn to_graveyard_trigger(trigger: &Trigger) -> bool {
         Trigger::Dies(_)
             | Trigger::DiesUnderYourControl
             | Trigger::DiesToYourGraveyard
+            | Trigger::ThatToGraveyard
             | Trigger::LandToGraveyardByOpponent
             | Trigger::PutIntoGraveyard(_)
             | Trigger::PutIntoGraveyards(_)

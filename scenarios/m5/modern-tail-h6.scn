@@ -1,0 +1,474 @@
+# Cards of the Modern tail that copy, exile and replace: each scenario
+# asserts what the Oracle text or a quoted ruling says.
+
+# --- Ajani's Chosen ---
+
+scenario "Ajani's Chosen: an Aura that enters may move to the Cat" {
+  battlefield A: "Ajani's Chosen", "Grizzly Bears", "Plains"
+  hand A: "Holy Strength"
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  turn 1 A: accept "Ajani's Chosen"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Cat"
+  assert pt "Cat" 3 4
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Ajani's Chosen: the Aura may stay where it is" {
+  battlefield A: "Ajani's Chosen", "Grizzly Bears", "Plains"
+  hand A: "Holy Strength"
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  turn 1 A: decline "Ajani's Chosen"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert pt "Cat" 2 2
+}
+
+# "if ... an Aura with "enchant land," it won't become attached to that
+# token."
+scenario "Ajani's Chosen: an Aura that can't enchant the Cat stays" {
+  battlefield A: "Ajani's Chosen", 3 "Forest"
+  hand A: "Wild Growth"
+  turn 1 A: cast "Wild Growth" targeting any "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Cat"
+  assert attached "Wild Growth" to any "Forest"
+}
+
+# --- Arna Kennerüd, Skycaptain ---
+
+scenario "Arna Kennerüd: doubles each kind of counter, then copies what is attached" {
+  battlefield A: "Arna Kennerüd, Skycaptain", "Grizzly Bears" with 2 +1/+1, "Holy Strength" on "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+  assert battlefield A contains 2 "Holy Strength"
+  assert battlefield A contains 2 "Bonesplitter"
+  # 2/2, four counters, +1/+2 twice, +2/+0 twice
+  assert pt "Grizzly Bears" 12 10
+  assert life B 8
+}
+
+scenario "Arna Kennerüd: an unmodified creature attacking does nothing" {
+  battlefield A: "Arna Kennerüd, Skycaptain", "Grizzly Bears", "Bonesplitter"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Bonesplitter"
+  assert life B 18
+}
+
+# --- Biomancer's Familiar ---
+
+# Zegana's adapt 4 costs {4}{G}{U}, {2} less here.
+scenario "Biomancer's Familiar: a creature with a counter adapts once more" {
+  battlefield A: "Biomancer's Familiar", "Zegana, Utopian Speaker" with 1 +1/+1, 4 "Forest", 4 "Island"
+  turn 1 A: activate "Biomancer's Familiar" targeting "Zegana, Utopian Speaker"
+  turn 1 A: wait
+  turn 1 A: activate "Zegana, Utopian Speaker"
+  turn 1 A: wait
+  turn 1 A: check counters "Zegana, Utopian Speaker" +1/+1 5
+  turn 1 A: activate "Zegana, Utopian Speaker"
+  run_to turn 1 end
+  assert counters "Zegana, Utopian Speaker" +1/+1 5
+}
+
+scenario "Biomancer's Familiar: only that turn" {
+  battlefield A: "Biomancer's Familiar", "Zegana, Utopian Speaker" with 1 +1/+1, 4 "Forest", 4 "Island"
+  turn 1 A: activate "Biomancer's Familiar" targeting "Zegana, Utopian Speaker"
+  turn 2 precombat_main A: activate "Zegana, Utopian Speaker"
+  run_to turn 2 end
+  assert counters "Zegana, Utopian Speaker" +1/+1 1
+}
+
+# --- Eye of the Storm ---
+
+# "The card that was cast is exiled and won't resolve, but the player will
+# get a copy of the spell"; "the player copies all cards exiled with Eye of
+# the Storm, not just the cards they own."
+scenario "Eye of the Storm: the caster copies every card exiled with it" {
+  battlefield A: "Eye of the Storm", "Mountain"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  target A: player B
+  target B: player A
+  target B: player A
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert life B 18
+  run_to turn 2 end
+  assert exile B contains "Lightning Bolt"
+  assert life A 15
+  assert life B 18
+}
+
+scenario "Eye of the Storm: a copy needn't be cast" {
+  battlefield A: "Eye of the Storm", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Shock"
+  run_to turn 1 end
+  assert exile A contains 1 "Shock"
+  assert life B 20
+}
+
+# --- Spellweaver Helix ---
+
+scenario "Spellweaver Helix: casting one imprinted card's namesake copies the other" {
+  battlefield A: 3 "Island", "Mountain", 3 "Swamp"
+  hand A: "Spellweaver Helix", "Lava Spike"
+  graveyard A: "Lava Spike", "Divination"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Spellweaver Helix"
+  turn 1 A: trigger "Spellweaver Helix" targeting "Lava Spike", "Divination"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Divination"
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 2
+  assert exile A contains 1 "Divination"
+}
+
+scenario "Spellweaver Helix: another name copies nothing" {
+  battlefield A: 3 "Island", "Mountain", 3 "Swamp"
+  hand A: "Spellweaver Helix", "Shock"
+  graveyard A: "Lava Spike", "Divination"
+  turn 1 A: cast "Spellweaver Helix"
+  turn 1 A: trigger "Spellweaver Helix" targeting "Lava Spike", "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 0
+}
+
+# --- Retriever Phoenix ---
+
+scenario "Retriever Phoenix: learning may return it from the graveyard instead" {
+  battlefield A: 4 "Mountain"
+  hand A: "Retriever Phoenix", "Forest"
+  graveyard A: "Retriever Phoenix"
+  turn 1 A: cast "Retriever Phoenix"
+  turn 1 A: accept "Retriever Phoenix"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Retriever Phoenix"
+  assert hand A contains "Forest"
+}
+
+scenario "Retriever Phoenix: declined, learning is as usual" {
+  battlefield A: 4 "Mountain"
+  hand A: "Retriever Phoenix", "Forest"
+  graveyard A: "Retriever Phoenix"
+  library A: "Island", "Island"
+  turn 1 A: cast "Retriever Phoenix"
+  turn 1 A: decline "Retriever Phoenix"
+  turn 1 A: accept "Retriever Phoenix"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Retriever Phoenix"
+  assert graveyard A contains "Forest"
+  assert hand A contains "Island"
+}
+
+# --- Melira, the Living Cure ---
+
+scenario "Melira, the Living Cure: one poison counter, then none that turn" {
+  battlefield A: "Melira, the Living Cure"
+  battlefield B: "Phyrexian Crusader", "Glistener Elf"
+  start turn 2 B
+  turn 2 B: attack "Phyrexian Crusader", "Glistener Elf"
+  turn 4 B: attack "Glistener Elf"
+  run_to turn 2 end
+  assert poison A 1
+  run_to turn 4 end
+  assert poison A 2
+}
+
+scenario "Melira, the Living Cure: the chosen artifact comes back" {
+  battlefield A: "Melira, the Living Cure", "Rod of Ruin", "Mountain", "Mountain"
+  hand A: "Smash to Smithereens"
+  turn 1 A: activate "Melira, the Living Cure" targeting "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: cast "Smash to Smithereens" targeting "Rod of Ruin"
+  run_to turn 1 end
+  assert exile A contains "Melira, the Living Cure"
+  assert battlefield A contains "Rod of Ruin"
+  assert graveyard A lacks "Rod of Ruin"
+}
+
+scenario "Melira, the Living Cure: the card returns under its owner's control" {
+  battlefield A: "Melira, the Living Cure", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: activate "Melira, the Living Cure" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# --- Uba Mask ---
+
+scenario "Uba Mask: a player plays what they would have drawn, that turn only" {
+  battlefield A: "Uba Mask"
+  battlefield B: "Forest", "Forest"
+  library B: "Grizzly Bears", "Forest", "Swamp"
+  turn 2 B: cast "Grizzly Bears" from exile
+  turn 4 B: check exile B contains "Forest"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B count 0
+  run_to turn 4 end
+  assert exile B contains "Forest"
+  assert hand B count 0
+}
+
+# "You can't play cards you exiled with Uba Mask on previous turns."
+scenario "Uba Mask: not cards exiled on previous turns, nor another player's" {
+  battlefield A: "Uba Mask", "Mountain"
+  battlefield B: "Mountain"
+  library B: "Shock", "Forest"
+  illegal turn 2 A: cast "Shock" from exile targeting player B
+  turn 2 B: check can_cast "Shock"
+  illegal turn 3 upkeep B: cast "Shock" from exile targeting player A
+  run_to turn 3 end
+  assert exile B contains "Shock"
+}
+
+# --- Shared Fate ---
+
+scenario "Shared Fate: a player draws and plays from the opponent's library" {
+  battlefield A: "Shared Fate"
+  battlefield B: "Mountain"
+  library A: "Shock", "Forest"
+  library B: "Island", "Plains"
+  turn 2 B: cast "Shock" from exile targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert hand B count 0
+  assert library B count 2
+  run_to turn 3 precombat_main
+  assert face_down "Island"
+  assert known A "Island"
+  assert unknown B "Island"
+}
+
+scenario "Shared Fate: lands too, on a later turn" {
+  battlefield A: "Shared Fate"
+  library B: "Island", "Plains"
+  turn 3 A: check exile B contains "Island"
+  turn 5 A: play "Island"
+  run_to turn 5 end
+  assert battlefield A contains "Island"
+}
+
+# --- Soulfire Grand Master ---
+
+scenario "Soulfire Grand Master: the next instant from the hand comes back, once" {
+  battlefield A: "Soulfire Grand Master", 7 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: activate "Soulfire Grand Master"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Shock"
+  turn 1 A: check life A 22
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert hand A contains "Shock"
+  assert life A 25
+  assert life B 15
+}
+
+# --- Crafty Cutpurse ---
+
+scenario "Crafty Cutpurse: the opponent's tokens are created under your control" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Crafty Cutpurse"
+  hand B: "Dragon Fodder"
+  start turn 2 B
+  turn 2 upkeep A: cast "Crafty Cutpurse"
+  turn 2 B: cast "Dragon Fodder"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield B lacks "Goblin"
+}
+
+# "if an opponent controls Anointed Procession, your Crafty Cutpurse's
+# effect applies before that of Anointed Procession and you won't get twice
+# as many tokens."
+scenario "Crafty Cutpurse: before the opponent's own token replacements" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Mountain", "Anointed Procession"
+  hand A: "Crafty Cutpurse"
+  hand B: "Dragon Fodder"
+  start turn 2 B
+  turn 2 upkeep A: cast "Crafty Cutpurse"
+  turn 2 B: cast "Dragon Fodder"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield B lacks "Goblin"
+}
+
+# --- Dermotaxi ---
+
+scenario "Dermotaxi: becomes the exiled creature until end of turn" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Dermotaxi"
+  graveyard B: "Serra Angel"
+  turn 1 A: cast "Dermotaxi"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Serra Angel"
+  turn 1 A: activate "Dermotaxi"
+  turn 1 A: wait
+  turn 1 A: check pt "Serra Angel" 4 4
+  turn 1 A: check is "Serra Angel" artifact
+  turn 1 A: check is "Serra Angel" creature
+  turn 1 A: check is "Serra Angel" Vehicle
+  turn 1 A: check tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Dermotaxi"
+  assert is not "Dermotaxi" creature
+}
+
+# "if ... there's no exiled card to reference ..., the ability does
+# nothing."
+scenario "Dermotaxi: with nothing exiled it stays as it is" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Dermotaxi"
+  turn 1 A: cast "Dermotaxi"
+  turn 1 A: wait
+  turn 1 A: activate "Dermotaxi"
+  run_to turn 1 end
+  assert battlefield A contains "Dermotaxi"
+  assert is not "Dermotaxi" creature
+}
+
+# --- Wizard's Spellbook: with an Island, Shock can be cast only for {1} or
+# free ---
+
+scenario "Wizard's Spellbook: 1 to 9, the copy costs its mana cost" {
+  battlefield A: "Wizard's Spellbook", "Mountain"
+  graveyard B: "Shock"
+  seed 2
+  target A: player B
+  turn 1 A: activate "Wizard's Spellbook" targeting "Shock"
+  run_to turn 1 end
+  assert exile B contains "Shock"
+  assert life B 18
+  assert tapped "Mountain"
+}
+
+scenario "Wizard's Spellbook: 1 to 9, not for {1}" {
+  battlefield A: "Wizard's Spellbook", "Island"
+  graveyard B: "Shock"
+  seed 2
+  turn 1 A: activate "Wizard's Spellbook" targeting "Shock"
+  run_to turn 1 end
+  assert exile B contains "Shock"
+  assert life B 20
+  assert untapped "Island"
+}
+
+# "If your result is 10-19, you may pay {1} instead of its mana cost."
+scenario "Wizard's Spellbook: 10 to 19, the copy costs {1}" {
+  battlefield A: "Wizard's Spellbook", "Island"
+  graveyard B: "Shock"
+  seed 1
+  target A: player B
+  turn 1 A: activate "Wizard's Spellbook" targeting "Shock"
+  run_to turn 1 end
+  assert exile B contains "Shock"
+  assert life B 18
+  assert tapped "Island"
+}
+
+scenario "Wizard's Spellbook: 10 to 19, no {1}, no copy" {
+  battlefield A: "Wizard's Spellbook"
+  graveyard B: "Shock"
+  seed 1
+  turn 1 A: activate "Wizard's Spellbook" targeting "Shock"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Wizard's Spellbook: 20, a copy of each card exiled with it, free" {
+  battlefield A: "Wizard's Spellbook"
+  graveyard B: "Shock", "Lightning Bolt"
+  seed 35
+  target A: "Shock"
+  target A: "Lightning Bolt"
+  turn 1 A: activate "Wizard's Spellbook"
+  turn 3 A: activate "Wizard's Spellbook"
+  target A: player B
+  target A: player B
+  run_to turn 1 end
+  assert life B 20
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Crafty Cutpurse: your own tokens, and later turns, are as usual" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Crafty Cutpurse"
+  hand B: "Dragon Fodder"
+  turn 1 A: cast "Crafty Cutpurse"
+  turn 2 B: cast "Dragon Fodder"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Goblin"
+  assert battlefield A lacks "Goblin"
+}
+
+# --- Jacob Frye ---
+
+# Monastery Raid: "Freerunning {X}{R}"; an Assassin dealt combat damage, but
+# the copy may as well be cast for its mana cost.
+scenario "Jacob Frye: a card with freerunning is copied and the copy cast" {
+  battlefield A: "Jacob Frye", 4 "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  hand B: "Forest", "Forest"
+  graveyard A: "Monastery Raid", "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  turn 1 A: attack "Jacob Frye"
+  turn 1 combat_damage A: trigger "Jacob Frye" targeting "Monastery Raid"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Monastery Raid"
+  assert exile A contains 2 "Island"
+}
+
+scenario "Jacob Frye: an Assassin card is copied, a card that is neither is no target" {
+  battlefield A: "Jacob Frye", 3 "Swamp"
+  graveyard A: "Royal Assassin", "Grizzly Bears"
+  turn 1 A: attack "Jacob Frye"
+  illegal turn 1 combat_damage A: trigger "Jacob Frye" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Royal Assassin"
+  assert battlefield A contains "Royal Assassin"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Jacob Frye: with nothing exiled there is no copy" {
+  battlefield A: "Jacob Frye", 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: attack "Jacob Frye"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A count 0
+  assert battlefield A count 4
+}
+
+scenario "Jacob Frye: partner with Evie Frye" {
+  battlefield A: 3 "Swamp"
+  hand A: "Jacob Frye"
+  library A: "Island", "Evie Frye", "Island"
+  turn 1 A: cast "Jacob Frye"
+  turn 1 A: trigger "Jacob Frye" targeting player A
+  run_to turn 1 end
+  assert hand A contains "Evie Frye"
+}

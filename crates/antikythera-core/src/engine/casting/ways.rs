@@ -236,7 +236,7 @@ impl GameState {
     ) -> crate::card::PlayExiledMore {
         let mut out = crate::card::PlayExiledMore::default();
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
@@ -262,8 +262,9 @@ impl GameState {
     pub(super) fn linked_play_abilities(
         &self,
         p: PlayerId,
-        source: ObjId,
+        link: &crate::state::LinkedExile,
     ) -> smallvec::SmallVec<[crate::card::AbilityId; 4]> {
+        let source = link.source;
         let mut out: smallvec::SmallVec<[crate::card::AbilityId; 4]> = smallvec::SmallVec::new();
         if self
             .objects
@@ -271,7 +272,20 @@ impl GameState {
             .is_some_and(|s| s.zone == crate::state::Zone::Battlefield && s.controller == p)
         {
             out.extend(self.printed_in_force(source).iter().copied());
+        } else if !self.exiled_by.is_empty() && self.is_in(source, crate::state::Zone::Battlefield)
+        {
+            // "Each player may play ... cards they exiled with this
+            // artifact": another player's permanent.
+            out.extend(self.printed_in_force(source).iter().copied().filter(|a| {
+                matches!(self.pool.ability(*a), AbilityDef::PlayExiled { more, .. }
+                    if more.each_player)
+            }));
         }
+        // Of the cards that player exiled only.
+        out.retain(|a| {
+            !matches!(self.pool.ability(*a), AbilityDef::PlayExiled { more, .. }
+                if more.each_player && !self.exiled_by.contains(&(link.card, p)))
+        });
         for (emblem, maker) in &self.play_emblems {
             if *maker == source && self.objects[*emblem].controller == p {
                 let def = self.objects[*emblem].def;
@@ -300,7 +314,7 @@ impl GameState {
             }
         }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 // A lands-only permission ("You may play lands from among
                 // cards exiled with this enchantment.", Hedonist's Trove)
                 // casts nothing.
@@ -339,7 +353,7 @@ impl GameState {
             }
         }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 if let AbilityDef::PlayExiled {
                     lands: true, more, ..
                 } = self.pool.ability(*a)

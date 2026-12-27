@@ -4666,12 +4666,13 @@ impl GameState {
         };
         // CR 614.1a: token-creation replacement effects apply.
         let (def, was) = (self.objects[of].def, self.objects[of].except);
-        for (d, k) in self.copies_to_create(p, def, was, 1) {
+        let taker = self.token_taker(p);
+        for (d, k) in self.copies_to_create(taker, def, was, 1) {
             for _ in 0..k {
                 let new = if d == def {
-                    self.create_token_copy(of, p, None, false)
+                    self.create_token_copy(of, taker, None, false)
                 } else {
-                    self.create_token(d, p)
+                    self.create_token(d, taker)
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
@@ -4703,9 +4704,10 @@ impl GameState {
             self.add_counters(ctx.source, CounterKind::PlusOnePlusOne, n);
             return;
         }
-        for (d, k) in self.tokens_to_create(p, token, n) {
+        let taker = self.token_taker(p);
+        for (d, k) in self.tokens_to_create(taker, token, n) {
             for _ in 0..k {
-                let new = self.create_token(d, p);
+                let new = self.create_token(d, taker);
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
                 }
@@ -7569,7 +7571,14 @@ impl GameState {
             return 0;
         }
         // CR 702.34a: flashback exiles it wherever it would go.
-        let buyback = o.cast.bought_back() && !o.cast.flashback();
+        // "put that card into your hand instead of into your graveyard as it
+        // resolves" (Soulfire Grand Master) moves it as buyback does.
+        let buyback = (o.cast.bought_back()
+            || self
+                .rare
+                .as_ref()
+                .is_some_and(|r| r.returning.contains(&spell)))
+            && !o.cast.flashback();
         let counter = self.exile_on_resolve.iter().any(|(s, _)| *s == spell);
         let later = self.exile_then_on_resolve.iter().any(|e| e.spell == spell);
         let plot = o.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0;
@@ -11106,6 +11115,9 @@ impl GameState {
         // "The next spell you cast this turn costs {1} less": used up by
         // this spell, its total cost paid (CR 601.2f-h).
         self.next_spell_less[caster.index().min(3)] = 0;
+        if self.rare.is_some() {
+            self.note_returning(caster, spell);
+        }
         // "The next noncreature spell you cast this turn has affinity for
         // artifacts": used up by this spell, if it matches; keywords it
         // gave stay with the spell (`spell_gains`).
@@ -12226,6 +12238,33 @@ impl GameState {
         among: crate::card::CopyAmong,
         times: crate::card::Num,
     ) {
+        let cards = self.recipients(ctx, what);
+        self.cast_copies_of(ctx, &cards, what, (free, 0), among, times);
+    }
+
+    /// `p` pays `more` generic mana to cast `copy`, free otherwise.
+    fn copy_costs_more(&mut self, p: PlayerId, copy: ObjId, more: u8) {
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        e.riders = true;
+        let rider = crate::card::CastRider {
+            more,
+            ..crate::card::CastRider::default()
+        };
+        e.effect_riders.push((p, copy, rider));
+    }
+
+    /// `cast_copy` of `cards`, which `what` names; `more` is generic mana
+    /// paid for each copy cast free ("by paying {1} rather than paying its
+    /// mana cost", CR 118.9).
+    pub(super) fn cast_copies_of(
+        &mut self,
+        ctx: &mut EffectCtx,
+        cards: &[Target],
+        what: Recipient,
+        (free, more): (bool, u8),
+        among: crate::card::CopyAmong,
+        times: crate::card::Num,
+    ) {
         use crate::card::CopyAmong;
         let p = ctx.controller;
         // "Copy that card X times": X as the effect happens.
@@ -12245,7 +12284,7 @@ impl GameState {
             CopyAmong::UpTo(n) => (u32::from(n), u32::MAX),
             CopyAmong::TotalMv(n) => (u32::MAX, u32::from(n)),
         };
-        for t in self.recipients(ctx, what) {
+        for t in cards.iter().copied() {
             if left == 0 {
                 break;
             }
@@ -12304,6 +12343,9 @@ impl GameState {
                     .get_or_insert_with(Box::default)
                     .shown
                     .push((copy, shown));
+                if more > 0 {
+                    self.copy_costs_more(p, copy, more);
+                }
                 if among == CopyAmong::Must {
                     must.push(copy);
                     continue;
@@ -17926,6 +17968,16 @@ impl GameState {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
+        // "a token that's a copy of that permanent attached to that
+        // creature": there or nowhere.
+        if let Some(h) = self.rare.as_ref().and_then(|r| r.token_host) {
+            let host = Target::Object(h);
+            return if self.aura_hosts(card, spec, chooser).contains(&host) {
+                Ok(Some(host))
+            } else {
+                Err(())
+            };
+        }
         let options: Vec<Choice> =
             if creatures_only && matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
                 Vec::new()

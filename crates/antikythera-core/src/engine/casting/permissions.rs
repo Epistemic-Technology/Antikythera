@@ -1792,7 +1792,7 @@ impl GameState {
                 continue;
             }
             let mut perm = ExiledPermission::none(l.card);
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,

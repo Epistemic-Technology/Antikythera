@@ -3134,20 +3134,7 @@ impl GameState {
         };
         let def = self.pool.get(o.def);
         let mut w = SpendWays::default();
-        // Freerunning is the alternative cost with its condition (CR
-        // 702.173a).
-        if def
-            .alt_cost
-            .as_ref()
-            .and_then(|a| a.condition)
-            .is_some_and(|i| {
-                *self.pool.condition(i)
-                    == crate::card::StaticCondition::happened(
-                        crate::card::TurnEvent::AssassinDamage,
-                        crate::card::TurnWho::You,
-                    )
-            })
-        {
+        if self.has_freerunning(o.def) {
             w.0 |= SpendWays::FREERUNNING;
         }
         let from = if o.zone == Zone::Stack {
