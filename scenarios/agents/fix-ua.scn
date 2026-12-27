@@ -180,3 +180,115 @@ scenario "fix-ua Curse of Leeches: phasing in by night, no trigger that upkeep" 
   assert battlefield A contains "Leeching Lurker"
   assert life A 20
 }
+
+# ---- Entering as a copy of a Clone that copied nothing (CR 616.1f, 707.5) --
+
+# Mystic Reflection's ruling: any "as [this permanent] enters" abilities of
+# the chosen creature work.
+scenario "fix-ua Mystic Reflection on a Clone that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Clone", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+scenario "fix-ua Mystic Reflection on a Clone: nothing copied again" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Hill Giant"
+  hand A: "Clone", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy nothing
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Clone"
+}
+
+# With nothing on the stack: a land that is a creature.
+scenario "fix-ua Mystic Reflection on a Clone: a creature land played" {
+  battlefield A: 12 "Island", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Mystic Reflection", "Dryad Arbor"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+# Spark Double's own exception comes with it: a +1/+1 counter.
+scenario "fix-ua Mystic Reflection on a Spark Double that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem", "Hill Giant"
+  hand A: "Spark Double", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Spark Double"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt newest A "Hill Giant" 5 5
+  assert counters newest A "Hill Giant" +1/+1 1
+}
+
+# CR 616.1b: whose it will be is settled first, and that player chooses.
+scenario "fix-ua Mystic Reflection on a Clone, the Bears stolen as they enter" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem", "Clone"
+  battlefield B: 6 "Island", "Serra Angel"
+  hand A: "Mystic Reflection", "Grizzly Bears"
+  hand B: "Gather Specimens"
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Gather Specimens" in response to "Grizzly Bears"
+  turn 1 B: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 2 "Serra Angel"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# The same by Infinite Reflection: "Nontoken creatures you control enter as a
+# copy of enchanted creature."
+scenario "fix-ua Infinite Reflection on a Clone that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Infinite Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Infinite Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+  assert battlefield A contains "Clone"
+}
+
+# Essence of the Wild applies after Cursed Mirror's own copying, which made
+# it a creature: as that ends with the turn, the later copy effect stays.
+scenario "fix-ua Essence of the Wild outlasts Cursed Mirror's copy until end of turn" {
+  battlefield A: "Essence of the Wild", 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Cursed Mirror"
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Essence of the Wild"
+}

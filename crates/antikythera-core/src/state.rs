@@ -3307,6 +3307,9 @@ pub struct GameState {
     /// transforms" ability that asks something has been in this game in any
     /// zone (Curse of Leeches; `CardDef::as_transforms`). Never cleared.
     pub as_transforms_cards: bool,
+    /// Likewise one with "enter as a copy of enchanted creature" (Infinite
+    /// Reflection; `Replacement::EnterAsCopy`).
+    pub enter_as_host_cards: bool,
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
@@ -8186,6 +8189,14 @@ impl GameState {
             || (self.as_transforms_cards
                 && self.pool.transforms_ask
                 && self.transforming_may_ask(action))
+            // What enters as a copy of a Clone that copied nothing (Mystic
+            // Reflection, Infinite Reflection) may then copy something
+            // itself (CR 616.1f), by whatever it enters.
+            || (self.enters_choice_cards > 0
+                && ((self.enter_as_host_cards && self.replacement_sources > 0)
+                    || self.replacements.iter().any(|r| {
+                        r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen
+                    })))
             // What Guile exiles may be played, and Cover of Winter's
             // prevention is divided.
             || (self.pool.one_off_statics
