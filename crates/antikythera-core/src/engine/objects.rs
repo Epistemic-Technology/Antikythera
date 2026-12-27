@@ -749,6 +749,7 @@ impl GameState {
                 self.objects[new].attached_to = Some(h);
                 // Before the event: its triggers read characteristics.
                 self.cbump();
+                self.settle_linked_copies();
                 self.emit(Event::Attached { obj: new, to: h });
             }
             // (`GameObject::attached_player`.)
@@ -2534,6 +2535,9 @@ impl GameState {
             self.left_until.push(id);
             self.end_untils();
         }
+        if old.zone == Zone::Battlefield {
+            self.settle_linked_copies();
+        }
         new
     }
 
@@ -3869,8 +3873,8 @@ impl GameState {
     /// CR 611.2b: the copy effects lasting while their source is on the
     /// battlefield ("until this Aura leaves the battlefield") or attached
     /// to the copy ("for as long as this Equipment remains attached to
-    /// it") whose source no longer is; checked with the state-based
-    /// actions. Whether any ended.
+    /// it") whose source no longer is; checked by `settle_linked_copies`
+    /// and with the state-based actions. Whether any ended.
     #[cold]
     #[inline(never)]
     pub(super) fn expire_linked_copies(&mut self) -> bool {
@@ -3884,10 +3888,29 @@ impl GameState {
         })
     }
 
+    /// The copy effects that depend on an attachment or on their source
+    /// being there start and end as it does, not at the next check of
+    /// state-based actions (CR 611.3a, 611.2b): called as a permanent has
+    /// left the battlefield or become attached. Not while others are still
+    /// leaving in the same event (`GameState::lookback`): a creature dying
+    /// with its Metamorphic Alteration dies as the copy (its ruling).
+    #[inline]
+    pub(super) fn settle_linked_copies(&mut self) {
+        if self.temp_copies.is_empty() && self.locked_copies.is_empty() || self.lookback.is_some() {
+            return;
+        }
+        self.expire_linked_copies();
+        if !self.locked_copies.is_empty() {
+            self.apply_locked_copies();
+        }
+    }
+
     /// "Enchanted creature is a copy of the chosen creature."
     /// (Metamorphic Alteration): what each such Aura is attached to by now
     /// has the values locked in as it entered (CR 707.2), until the Aura is
-    /// no longer attached to it (`expire_linked_copies`). Whether any
+    /// no longer attached to it (`expire_linked_copies`). An Aura that lost
+    /// its abilities goes on doing this: copy effects apply before those
+    /// that remove abilities (CR 613.1a, 613.1f, 613.6). Whether any
     /// changed.
     #[cold]
     #[inline(never)]
@@ -3936,18 +3959,32 @@ impl GameState {
         &mut self,
         ends: impl Fn(&GameState, &crate::state::TempCopy) -> bool,
     ) -> bool {
-        let mut ending: SmallVec<[crate::state::TempCopy; 2]> = SmallVec::new();
+        // Each with how many of those going on began before it.
+        let mut ending: SmallVec<[(crate::state::TempCopy, usize); 2]> = SmallVec::new();
         let all = std::mem::take(&mut self.temp_copies);
         for t in all {
             if ends(self, &t) {
-                ending.push(t);
+                ending.push((t, self.temp_copies.len()));
             } else {
                 self.temp_copies.push(t);
             }
         }
         let any = !ending.is_empty();
         // The latest first, so an earlier copy's values come back last.
-        for t in ending.into_iter().rev() {
+        for (t, earlier) in ending.into_iter().rev() {
+            // A later copy effect made over this one goes on: once it ends,
+            // the permanent goes back to what it was before this one.
+            if let Some(over) = self.temp_copies[earlier..]
+                .iter_mut()
+                .find(|l| l.obj == t.obj && l.def == t.copied)
+            {
+                over.def = t.def;
+                over.except = t.except;
+                over.sized = t.sized;
+                over.chosen = t.chosen;
+                over.own = t.own;
+                continue;
+            }
             // A copy of a Class or Case may have gained a level or been
             // solved since, and it keeps that; one of a Room may have had a
             // door unlocked or locked (CR 709.5).

@@ -1,0 +1,84 @@
+# Faults the S00 audit found, and what goes with them.
+
+# CR 611.3a: a static ability's effect applies only while the Aura is there,
+# so the Bears are Bears again as it returns, and may be chosen as such.
+# CR 400.7, 303.4f: a new Aura: attached and chosen anew.
+scenario "Metamorphic Alteration: blinked, both choices are made again" {
+  battlefield A: 2 "Island", 2 "Plains", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Flicker of Fate"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Metamorphic Alteration"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Metamorphic Alteration: moved, the copy goes with it" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Aura Graft"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Aura Graft" targeting "Metamorphic Alteration"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Serra Angel"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# Ruling: the enchanted creature is a copy of the chosen one as it dies, also
+# when the Aura leaves in the same event (CR 603.10a).
+scenario "Metamorphic Alteration: destroyed with the creature, it dies as the copy" {
+  battlefield A: 2 "Island", "Nevinyrral's Disk", "Plains", "Grizzly Bears", "Doomed Traveler"
+  hand A: "Metamorphic Alteration"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Doomed Traveler"
+  turn 1 A: wait
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Spirit"
+}
+
+# CR 702.26g: the Aura phases out and in with the creature, still attached.
+scenario "Metamorphic Alteration: phased out and in with the creature" {
+  battlefield A: 3 "Island", 2 "Plains", "Grizzly Bears", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Slip Out the Back", "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting newest "Serra Angel"
+  turn 3 precombat_main A: check battlefield A contains 2 "Serra Angel"
+  turn 3 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 613.2: the later copy effect goes on when the earlier one ends; once
+# both have ended the creature is itself.
+scenario "Metamorphic Alteration: two on one creature, the first leaves first" {
+  battlefield A: 4 "Island", 4 "Plains", "Grizzly Bears", "Serra Angel", "Hill Giant"
+  hand A: 2 "Metamorphic Alteration", 2 "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting oldest "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  turn 1 A: cast "Disenchant" targeting oldest "Metamorphic Alteration"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  turn 1 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains 1 "Hill Giant"
+}

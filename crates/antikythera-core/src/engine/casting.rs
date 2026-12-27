@@ -15673,6 +15673,7 @@ impl GameState {
             self.set_effect_timestamp(obj, t);
         }
         self.cbump();
+        self.settle_linked_copies();
         if let Some(from) = old {
             self.emit(Event::Unattached { obj, from });
         }
@@ -16909,6 +16910,7 @@ impl GameState {
             self.lookback = None;
             // "Until this leaves the battlefield" (CR 610.3): now.
             self.end_untils();
+            self.settle_linked_copies();
         }
     }
 
