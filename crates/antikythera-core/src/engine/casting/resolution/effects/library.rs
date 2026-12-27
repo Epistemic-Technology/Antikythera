@@ -435,6 +435,17 @@ impl GameState {
                     .map(|t| (t, place)),
             );
         }
+        // CR 701.24c: the owner's library is shuffled even if the object
+        // to be shuffled into it isn't where it is expected to be (Serra
+        // Avatar exiled from the graveyard in response).
+        let mut gone: SmallVec<[PlayerId; 2]> = SmallVec::new();
+        if place == LibraryPlace::Shuffle
+            && each.is_empty()
+            && what == Recipient::Source
+            && let Some(p) = self.owner_or_was(ctx.source)
+        {
+            gone.push(p);
+        }
         let mut any = false;
         // "All creatures leave the battlefield simultaneously." (Hallowed
         // Burial's ruling; CR 603.10a).
@@ -456,6 +467,12 @@ impl GameState {
                             || (what == crate::card::Recipient::Source
                                 && self.current_object_from_battlefield(ctx.source) == Some(id))))
             }) {
+                if place == LibraryPlace::Shuffle
+                    && let Some(p) = self.owner_or_was(id)
+                    && !gone.contains(&p)
+                {
+                    gone.push(p);
+                }
                 continue;
             }
             // "Put target card from a graveyard on your choice of the
@@ -488,11 +505,22 @@ impl GameState {
             any = true;
         }
         self.end_together(together);
+        for p in gone {
+            self.shuffle_library(p);
+        }
         // "You may put it on the bottom of its owner's library. If you do,
         // ..." (Neera, Wild Mage): not if it had gone (CR 608.2c).
         if !any {
             ctx.nothing_done();
         }
+    }
+
+    /// The owner of `id`, or of the object it was.
+    fn owner_or_was(&self, id: ObjId) -> Option<PlayerId> {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+            .map(|o| o.owner)
     }
 
     /// `ts` in the order they are put into libraries, by where they go.
