@@ -50,6 +50,19 @@ pub enum Class {
     Multiplayer,
 }
 
+/// The color a "{T}: Add {G}" ability makes one mana of, as `tap` names it.
+fn tap_color(ability: &str) -> Option<&'static str> {
+    match ability.strip_prefix("{T}: Add ")?.trim_end_matches('.') {
+        "{W}" => Some("white"),
+        "{U}" => Some("blue"),
+        "{B}" => Some("black"),
+        "{R}" => Some("red"),
+        "{G}" => Some("green"),
+        "{C}" => Some("colorless"),
+        _ => None,
+    }
+}
+
 impl Class {
     pub fn word(self) -> &'static str {
         match self {
@@ -1662,6 +1675,17 @@ impl Conv<'_> {
                 );
                 // `activate` takes a mana ability last unless told which.
                 let mana = prefix.to_ascii_lowercase().contains("}: add ");
+                // One mana from a permanent's only ability is a tap for it.
+                if index == 0
+                    && a.len() == 4
+                    && respond.is_empty()
+                    && let Some(color) = tap_color(&prefix)
+                {
+                    self.actions.push(format!(
+                        "turn {turn} {step} {p}: tap \"{source}\" for {color}"
+                    ));
+                    return Ok(());
+                }
                 if index > 1 || (index == 1 && mana) {
                     let _ = write!(line, " ability {index}");
                 }
@@ -1854,16 +1878,7 @@ impl Conv<'_> {
                         .collect();
                     sources.dedup();
                     if let [source] = sources.as_slice() {
-                        let color = match line.trim_start_matches("{T}: Add ") {
-                            "{W}" => Some("white"),
-                            "{U}" => Some("blue"),
-                            "{B}" => Some("black"),
-                            "{R}" => Some("red"),
-                            "{G}" => Some("green"),
-                            "{C}" => Some("colorless"),
-                            _ => None,
-                        };
-                        let act = match color {
+                        let act = match tap_color(line) {
                             Some(c) => format!("tap \"{source}\" for {c}"),
                             None => format!("activate \"{source}\""),
                         };
@@ -2234,7 +2249,21 @@ impl Conv<'_> {
                     return Self::fail("assertPowerToughness form");
                 }
                 let p = Self::player(&a[0])?;
-                let name = self.string(&a[1])?;
+                let mut name = self.string(&a[1])?;
+                // `@alias` of a permanent that the test says has its name no
+                // more: it goes by the one other name it says is there
+                // (Mindlink Mech, a copy of its crewer).
+                let gone = format!("assert battlefield {p} lacks \"{name}\"");
+                if a[1].trim().starts_with("\"@") && self.asserts.contains(&gone) {
+                    let there = format!("assert battlefield {p} contains ");
+                    let mut others = self
+                        .asserts
+                        .iter()
+                        .filter_map(|l| l.strip_prefix(&there)?.split('"').nth(1));
+                    if let (Some(other), None) = (others.next(), others.next()) {
+                        name = other.to_string();
+                    }
+                }
                 let name = self.require_card(&name)?;
                 let pw = self.int(&a[2])?;
                 let tg = self.int(&a[3])?;

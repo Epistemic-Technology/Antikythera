@@ -1386,6 +1386,15 @@ impl Runner {
                             }
                             return Ok(index_of(d, &Choice::X(paid)));
                         }
+                        // Any amount of mana (Chorus of the Conclave):
+                        // XMage asks whether, then how much.
+                        if *yes
+                            && matches!(d.kind, DecisionKind::Replicate { .. })
+                            && let Some((_, Queued::X(n))) = self.answers[p].get(1).cloned()
+                        {
+                            self.answers[p].drain(..2);
+                            return Ok(index_of(d, &Choice::X(n)));
+                        }
                         // Lenient: K'rrik asks again about each symbol
                         // not paid with life as Phyrexian mana, so a
                         // `yes` after a `no` counts too.
@@ -1448,6 +1457,15 @@ impl Runner {
                                 self.answers[p].pop_front();
                             }
                             return Ok(Some(u32::from(!first)));
+                        }
+                        // "You may cast the copy" as two options, to do it
+                        // and not to (Garth One-Eye).
+                        if matches!(d.kind, DecisionKind::ChooseOption { .. })
+                            && d.options.len() == 2
+                            && d.describe_option(1, self.state()).starts_with("don't ")
+                        {
+                            self.answers[p].pop_front();
+                            return Ok(Some(u32::from(!yes)));
                         }
                         // Entwine: `yes` is all the modes, `no` leaves one
                         // to choose.

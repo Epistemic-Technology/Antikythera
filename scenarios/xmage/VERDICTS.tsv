@@ -183,3 +183,9 @@ KarnsSylexTest.blockedManaAbilitiesWithYasharn	prompt	XMage asks which of Thran 
 ThranPortalTest.dealsDamage	prompt	XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
 ThranPortalTest.seenAsChoice	prompt	XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
 ThranPortalTest.chromaticLanternCostInteraction	prompt	XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
+CelebrationTest.testBasic2	prompt	payment picks which mana the source makes
+CelebrationTest.testContinuousModifier1	prompt	payment picks which mana the source makes
+TakeControlWhileSearchingLibraryTest.test_CastCardWhileSearchingLibrary_Normal	prompt	with nothing legal to pick the engine asks nothing
+CopyOfDoubleFacedCardTest.test_TransformsIntoCopyOfExiledCard_LudevicNecrogenius	prompt	X is chosen once for the mana and the cards exiled (CR 107.3a)
+LudevicNecrogeniusTest.test_TransformIntoCopyOfExiledCard	prompt	X is chosen once for the mana and the cards exiled (CR 107.3a)
+GodEternalKefnetTest.test_Reduce_NormalSpell	prompt	a drawn card that Kefnet wouldn't copy isn't asked about

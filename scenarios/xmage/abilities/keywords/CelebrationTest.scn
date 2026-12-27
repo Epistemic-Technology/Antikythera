@@ -13,3 +13,38 @@ scenario "CelebrationTest.testBasic1" {
   assert pt any A "Armory Mice" 3 1
   assert graveyard A count 0
 }
+
+scenario "CelebrationTest.testBasic2" {
+  # Not asked here: payment picks which mana the source makes
+  # from cards/abilities/keywords/CelebrationTest.java
+  hand A: "Armory Mice"
+  hand A: "Black Lotus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Black Lotus" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  # XMage asks: answer A: "White"
+  turn 1 precombat_main A: cast "Armory Mice" any_cost targeting auto
+  run_through turn 1 end
+  assert pt any A "Armory Mice" 3 3
+  assert graveyard A count 1
+}
+
+scenario "CelebrationTest.testContinuousModifier1" {
+  # Not asked here: payment picks which mana the source makes
+  # from cards/abilities/keywords/CelebrationTest.java
+  battlefield A: "Ashaya, Soul of the Wild"
+  hand A: "Armory Mice"
+  hand A: "Black Lotus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Black Lotus" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  # XMage asks: answer A: "White"
+  turn 1 precombat_main A: cast "Armory Mice" any_cost targeting auto
+  run_through turn 1 end
+  assert pt any A "Armory Mice" 3 1
+  assert graveyard A count 1
+}

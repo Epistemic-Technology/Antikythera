@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/khm/CosimaGodOfTheVoyageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CosimaGodOfTheVoyageTest.test_ExileAndReturnWithCounters" {
+  # from cards/single/khm/CosimaGodOfTheVoyageTest.java
+  battlefield A: "Cosima, God of the Voyage"
+  hand A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  turn 1 precombat_main A: play "Island"
+  answer A: yes
+  turn 3 precombat_main A: play "Island"
+  answer A: no
+  run_through turn 3 end
+  assert battlefield A contains 1 "Cosima, God of the Voyage"
+  assert counters any A "Cosima, God of the Voyage" +1/+1 1
+  assert pt any A "Cosima, God of the Voyage" 3 5
+  assert hand A count 2
+}

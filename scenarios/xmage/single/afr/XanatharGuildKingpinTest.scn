@@ -1,0 +1,105 @@
+# Converted from XMage's cards/single/afr/XanatharGuildKingpinTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "XanatharGuildKingpinTest.test_Play" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Swamp"
+  hand A: "Thunderbolt"
+  hand B: "Lightning Bolt"
+  battlefield B: 2 "Mountain"
+  library A: 
+  library B: "Grizzly Bears", "Lightning Bolt", "Mountain"
+  target A: player B
+  turn 1 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 1 precombat_main A: check can_cast "Thunderbolt"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting auto in response to "Grizzly Bears"
+  target A: player B
+  turn 1 precombat_main A: check stack count 2
+  turn 2 precombat_main B: check can_cast "Lightning Bolt"
+  run_through turn 2 end
+}
+
+scenario "XanatharGuildKingpinTest.test_PlayLand" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  library A: 30 "Mountain"
+  library B: "Taiga", 30 "Mountain"
+  target A: player B
+  turn 1 precombat_main A: play "Taiga"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Taiga"
+}
+
+scenario "XanatharGuildKingpinTest.test_CastSeveralFromTopWithAnyColor" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  battlefield A: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: "Grizzly Bears", "Llanowar Elves", "Silvercoat Lion", "Island"
+  target A: player B
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Llanowar Elves"
+  turn 1 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}
+
+scenario "XanatharGuildKingpinTest.test_CastFromTopWithAnyColorAfterPlayLand" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: "Plains", "Grizzly Bears", "Island"
+  target A: player B
+  turn 1 precombat_main A: play "Plains"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "XanatharGuildKingpinTest.test_CastFromTopWithAnyColorOnNextTurn" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  battlefield A: 3 "Swamp"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: "Grizzly Bears", "Island", "Llanowar Elves", "Island"
+  target A: player B
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 2 precombat_main B: check can_cast "Lightning Bolt"
+  target A: player B
+  turn 3 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 3 precombat_main A: cast "Llanowar Elves" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Llanowar Elves"
+}
+
+scenario "XanatharGuildKingpinTest.test_CastLastCardOfLibraryWithAnyColor" {
+  # from cards/single/afr/XanatharGuildKingpinTest.java
+  battlefield A: "Xanathar, Guild Kingpin"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: "Grizzly Bears"
+  target A: player B
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+}

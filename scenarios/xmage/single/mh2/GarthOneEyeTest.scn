@@ -1,0 +1,78 @@
+# Converted from XMage's cards/single/mh2/GarthOneEyeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GarthOneEyeTest.testDisenchant" {
+  # from cards/single/mh2/GarthOneEyeTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Garth One-Eye"
+  battlefield A: "Nyxborn Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Disenchant"
+  answer A: yes
+  target A: "Nyxborn Courser"
+  turn 1 precombat_main A: activate "Garth One-Eye" targeting auto
+  run_through turn 1 end
+  assert tapped all "Garth One-Eye"
+  assert tapped all "Plains"
+  assert battlefield A lacks "Nyxborn Courser"
+  assert graveyard A lacks "Disenchant"
+  assert graveyard A contains 1 "Nyxborn Courser"
+}
+
+scenario "GarthOneEyeTest.testBraingeyser" {
+  # from cards/single/mh2/GarthOneEyeTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Garth One-Eye"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Braingeyser"
+  answer A: yes
+  answer A: x 3
+  target A: player A
+  turn 1 precombat_main A: activate "Garth One-Eye" targeting auto
+  run_through turn 1 end
+  assert tapped all "Garth One-Eye"
+  assert tapped all "Island"
+  assert graveyard A lacks "Braingeyser"
+  assert hand A count 3
+}
+
+scenario "GarthOneEyeTest.testTerror" {
+  # from cards/single/mh2/GarthOneEyeTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: "Garth One-Eye"
+  battlefield A: "Nyxborn Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Terror"
+  answer A: yes
+  target A: "Nyxborn Courser"
+  turn 1 precombat_main A: activate "Garth One-Eye" targeting auto
+  run_through turn 1 end
+  assert tapped all "Garth One-Eye"
+  assert tapped all "Swamp"
+  assert battlefield A lacks "Nyxborn Courser"
+  assert graveyard A lacks "Terror"
+  assert graveyard A contains 1 "Nyxborn Courser"
+}
+
+scenario "GarthOneEyeTest.testRegrowth" {
+  # from cards/single/mh2/GarthOneEyeTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: "Garth One-Eye"
+  graveyard A: "Nyxborn Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Regrowth"
+  answer A: yes
+  target A: "Nyxborn Courser"
+  turn 1 precombat_main A: activate "Garth One-Eye" targeting auto
+  run_through turn 1 end
+  assert tapped all "Garth One-Eye"
+  assert tapped all "Forest"
+  assert hand A contains 1 "Nyxborn Courser"
+  assert graveyard A lacks "Regrowth"
+  assert graveyard A lacks "Nyxborn Courser"
+}

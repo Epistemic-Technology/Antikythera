@@ -1,0 +1,84 @@
+# Converted from XMage's cards/single/iko/UnpredictableCycloneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnpredictableCycloneTest.testCyclone" {
+  # from cards/single/iko/UnpredictableCycloneTest.java
+  lenient targets
+  battlefield A: "Mountain"
+  battlefield A: "Unpredictable Cyclone"
+  hand A: "Desert Cerodon"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Goblin Piker", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unpredictable Cyclone" targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Goblin Piker"
+}
+
+scenario "UnpredictableCycloneTest.testLandCycle" {
+  # from cards/single/iko/UnpredictableCycloneTest.java
+  lenient targets
+  battlefield A: "Mountain"
+  battlefield A: "Unpredictable Cyclone"
+  hand A: "Forgotten Cave"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unpredictable Cyclone" targeting auto
+  run_through turn 1 end
+  assert hand A contains 1 "Swamp"
+}
+
+scenario "UnpredictableCycloneTest.testModifiedDraw" {
+  # from cards/single/iko/UnpredictableCycloneTest.java
+  lenient targets
+  battlefield A: "Mountain"
+  battlefield A: "Unpredictable Cyclone"
+  battlefield A: "Thought Reflection"
+  hand A: "Desert Cerodon"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Goblin Piker", "Goblin Piker", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unpredictable Cyclone" targeting auto
+  answer A: "Thought Reflection"
+  answer A: yes
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 2 "Goblin Piker"
+}
+
+scenario "UnpredictableCycloneTest.testModifiedDraw2" {
+  # from cards/single/iko/UnpredictableCycloneTest.java
+  lenient targets
+  battlefield A: "Mountain"
+  battlefield A: "Unpredictable Cyclone"
+  battlefield A: 2 "Thought Reflection"
+  hand A: "Desert Cerodon"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Goblin Piker", "Goblin Piker", "Goblin Piker", "Goblin Piker", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unpredictable Cyclone" targeting auto
+  answer A: "Thought Reflection"
+  answer A: "Thought Reflection"
+  answer A: yes
+  answer A: yes
+  answer A: "Thought Reflection"
+  answer A: yes
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 4 "Goblin Piker"
+}
+
+scenario "UnpredictableCycloneTest.testStolenDraw" {
+  # from cards/single/iko/UnpredictableCycloneTest.java
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  battlefield A: "Unpredictable Cyclone"
+  hand B: "Desert Cerodon"
+  hand A: "Plagiarize"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Goblin Piker", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Plagiarize" any_cost targeting player B
+  turn 1 postcombat_main B: activate "Desert Cerodon" targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Goblin Piker"
+}

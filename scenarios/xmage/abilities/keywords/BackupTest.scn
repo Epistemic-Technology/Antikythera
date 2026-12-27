@@ -2,6 +2,62 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "BackupTest.MirrorShieldHopliteStrictTest" {
+  # from cards/abilities/keywords/BackupTest.java
+  battlefield A: "Mirror-Shield Hoplite"
+  battlefield A: 4 "Swamp"
+  hand A: "Consuming Aetherborn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Consuming Aetherborn" any_cost targeting auto
+  target A: "Consuming Aetherborn"
+  answer A: yes
+  target A: "Mirror-Shield Hoplite"
+  run_through turn 1 begin_combat
+  assert pt any A "Mirror-Shield Hoplite" 3 3
+  assert pt any A "Consuming Aetherborn" 3 3
+}
+
+scenario "BackupTest.MirrorShieldHopliteTriggeredTest" {
+  # from cards/abilities/keywords/BackupTest.java
+  battlefield A: "Mirror-Shield Hoplite"
+  battlefield A: "Plains"
+  hand A: "Enduring Bondwarden"
+  battlefield A: 3 "Swamp"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Enduring Bondwarden" any_cost targeting auto
+  target A: "Mirror-Shield Hoplite"
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Mirror-Shield Hoplite"
+  run_through turn 1 begin_combat
+  assert pt any A "Enduring Bondwarden" 4 5
+}
+
+scenario "BackupTest.MirrorShieldHopliteSourceTest" {
+  # from cards/abilities/keywords/BackupTest.java
+  battlefield A: "Mirror-Shield Hoplite"
+  battlefield A: "Plains"
+  hand A: "Enduring Bondwarden"
+  battlefield A: 3 "Swamp"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Enduring Bondwarden" any_cost targeting auto
+  target A: "Mirror-Shield Hoplite"
+  answer A: yes
+  target A: "Enduring Bondwarden"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Enduring Bondwarden"
+  target A: "Mirror-Shield Hoplite"
+  run_through turn 1 begin_combat
+  assert pt any A "Mirror-Shield Hoplite" 4 4
+}
+
 scenario "BackupTest.StreetwiseNegotiatorTest" {
   # from cards/abilities/keywords/BackupTest.java
   lenient combat

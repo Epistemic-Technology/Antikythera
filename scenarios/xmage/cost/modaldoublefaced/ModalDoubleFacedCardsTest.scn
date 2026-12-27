@@ -267,6 +267,20 @@ scenario "ModalDoubleFacedCardsTest.test_Cascade_ValkiGodOfLies" {
   assert battlefield A contains 1 "Valki, God of Lies"
 }
 
+scenario "ModalDoubleFacedCardsTest.test_Cascade_CosimaGodOfTheVoyage" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Bloodbraid Elf"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Forest"
+  library A: "Island", "Island", "Cosima, God of the Voyage", "Swamp", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
+  answer A: yes
+  answer A: "Cast The Omenkeel"
+  run_through turn 1 end
+  assert battlefield A contains 1 "The Omenkeel"
+}
+
 scenario "ModalDoubleFacedCardsTest.test_SramsExpertise_ValkiGodOfLies" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Sram's Expertise"
@@ -278,6 +292,21 @@ scenario "ModalDoubleFacedCardsTest.test_SramsExpertise_ValkiGodOfLies" {
   answer A: yes
   run_through turn 1 end
   assert battlefield A contains 1 "Valki, God of Lies"
+  assert battlefield A contains 3 "Servo"
+}
+
+scenario "ModalDoubleFacedCardsTest.test_SramsExpertise_CosimaGodOfTheVoyage" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Sram's Expertise"
+  hand A: "Cosima, God of the Voyage"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sram's Expertise" any_cost targeting auto
+  answer A: yes
+  answer A: "Cast The Omenkeel"
+  run_through turn 1 end
+  assert battlefield A contains 1 "The Omenkeel"
   assert battlefield A contains 3 "Servo"
 }
 

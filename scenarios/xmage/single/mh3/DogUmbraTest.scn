@@ -1,0 +1,43 @@
+# Converted from XMage's cards/single/mh3/DogUmbraTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DogUmbraTest.test_Umbra" {
+  # from cards/single/mh3/DogUmbraTest.java
+  battlefield A: "Memnite"
+  hand A: "Dog Umbra"
+  hand A: "Murder"
+  battlefield A: "Plains"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dog Umbra" any_cost targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Murder"
+  assert graveyard A contains 1 "Dog Umbra"
+  assert graveyard A lacks "Memnite"
+  assert battlefield A contains 1 "Memnite"
+}
+
+scenario "DogUmbraTest.test_Not_Umbra" {
+  # from cards/single/mh3/DogUmbraTest.java
+  battlefield B: "Memnite"
+  hand A: "Dog Umbra"
+  hand A: "Murder"
+  battlefield A: "Plains"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dog Umbra" any_cost targeting any "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Murder"
+  assert graveyard A contains 1 "Dog Umbra"
+  assert graveyard B contains 1 "Memnite"
+  assert battlefield B lacks "Memnite"
+}

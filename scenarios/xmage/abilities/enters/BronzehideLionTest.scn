@@ -1,0 +1,30 @@
+# Converted from XMage's cards/abilities/enters/BronzehideLionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BronzehideLionTest.returnAsAura" {
+  # from cards/abilities/enters/BronzehideLionTest.java
+  battlefield A: "Bronzehide Lion"
+  hand A: "Terror"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Bronzehide Lion"
+  answer A: "Grizzly Bears"
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Bronzehide Lion"
+  assert attached any "Bronzehide Lion" to any "Grizzly Bears"
+}
+
+scenario "BronzehideLionTest.stayInGraveyard" {
+  # from cards/abilities/enters/BronzehideLionTest.java
+  battlefield A: "Bronzehide Lion"
+  hand A: "Terror"
+  battlefield A: 10 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Terror" any_cost targeting any "Bronzehide Lion"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Bronzehide Lion"
+}

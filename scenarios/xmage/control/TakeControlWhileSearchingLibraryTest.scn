@@ -20,3 +20,27 @@ scenario "TakeControlWhileSearchingLibraryTest.test_SimpleSearchingLibrary_Norma
   turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
   run_through turn 1 begin_combat
 }
+
+scenario "TakeControlWhileSearchingLibraryTest.test_CastCardWhileSearchingLibrary_Normal" {
+  # Not asked here: with nothing legal to pick the engine asks nothing
+  # from cards/control/TakeControlWhileSearchingLibraryTest.java
+  battlefield A: "Panglacial Wurm"
+  battlefield A: 7 "Forest"
+  hand A: "Buried Alive"
+  battlefield A: 3 "Swamp"
+  library A: "Panglacial Wurm", "Balduvian Bears"
+  library B: "Kitesail Corsair"
+  turn 1 precombat_main A: check graveyard A lacks "Balduvian Bears"
+  turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
+  turn 1 precombat_main A: cast "Buried Alive" any_cost targeting auto
+  answer A: yes
+  answer A: "Panglacial Wurm"
+  target A: "Balduvian Bears"
+  # XMage asks: target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Balduvian Bears"
+  turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
+  turn 1 precombat_main A: check battlefield A contains 2 "Panglacial Wurm"
+  run_through turn 1 begin_combat
+}

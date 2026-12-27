@@ -1,0 +1,71 @@
+# Converted from XMage's cards/single/neo/MindlinkMechTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MindlinkMechTest.test_BecomeCopyOfCrewer_EndsWithTurn" {
+  # from cards/single/neo/MindlinkMechTest.java
+  battlefield A: "Mindlink Mech"
+  battlefield A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Llanowar Elves"
+  target A: "Llanowar Elves"
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Mindlink Mech"
+  assert battlefield A contains 1 "Llanowar Elves"
+}
+
+scenario "MindlinkMechTest.test_LegendaryCrewerCantBeCopied" {
+  # from cards/single/neo/MindlinkMechTest.java
+  battlefield A: "Mindlink Mech"
+  battlefield A: "Isamaru, Hound of Konda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Isamaru, Hound of Konda"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Mindlink Mech"
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert pt any A "Mindlink Mech" 4 3
+}
+
+scenario "MindlinkMechTest.test_OnlyFirstCrewInTurnTriggers" {
+  # from cards/single/neo/MindlinkMechTest.java
+  battlefield A: "Mindlink Mech"
+  battlefield A: "Isamaru, Hound of Konda"
+  battlefield A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Isamaru, Hound of Konda"
+  answer A: done
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Llanowar Elves"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Mindlink Mech"
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert pt any A "Mindlink Mech" 4 3
+}
+
+scenario "MindlinkMechTest.test_FirstCrewOfNextTurnTriggers" {
+  # from cards/single/neo/MindlinkMechTest.java
+  battlefield A: "Mindlink Mech"
+  battlefield A: "Isamaru, Hound of Konda"
+  battlefield A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Isamaru, Hound of Konda"
+  answer A: done
+  turn 3 precombat_main A: activate "Mindlink Mech" targeting auto
+  answer A: "Llanowar Elves"
+  answer A: done
+  target A: "Llanowar Elves"
+  run_through turn 3 end
+  assert battlefield A lacks "Mindlink Mech"
+  assert battlefield A contains 2 "Llanowar Elves"
+  assert pt any A "Llanowar Elves" 4 3
+}

@@ -1,0 +1,14 @@
+# Converted from XMage's cards/single/mat/TyvarTheBellicoseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TyvarTheBellicoseTest.testBasic" {
+  # from cards/single/mat/TyvarTheBellicoseTest.java
+  battlefield A: "Tyvar the Bellicose"
+  battlefield A: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: tap "Llanowar Elves" for green
+  run_through turn 1 precombat_main
+  assert pt any A "Llanowar Elves" 2 2
+}

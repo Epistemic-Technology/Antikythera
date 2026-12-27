@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/mid/LudevicNecrogeniusTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LudevicNecrogeniusTest.test_TransformIntoCopyOfExiledCard" {
+  # Not asked here: X is chosen once for the mana and the cards exiled (CR 107.3a)
+  # from cards/single/mid/LudevicNecrogeniusTest.java
+  battlefield A: "Ludevic, Necrogenius"
+  battlefield A: 6 "Underground Sea"
+  graveyard A: "Grizzly Bears"
+  graveyard A: "Elvish Visionary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ludevic, Necrogenius" targeting auto
+  answer A: x 2
+  # XMage asks: answer A: x 2
+  answer A: "Grizzly Bears"
+  # XMage asks: answer A: "Elvish Visionary"
+  answer A: "Grizzly Bears"
+  run_through turn 1 end
+  assert pt any A "Olag, Ludevic's Hubris" 6 6
+  assert counters any A "Olag, Ludevic's Hubris" +1/+1 2
+  assert is any "Olag, Ludevic's Hubris" bear
+  assert is any "Olag, Ludevic's Hubris" zombie
+  assert is not any "Olag, Ludevic's Hubris" elf
+}

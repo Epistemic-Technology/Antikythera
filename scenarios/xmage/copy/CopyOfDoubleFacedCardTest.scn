@@ -97,6 +97,23 @@ scenario "CopyOfDoubleFacedCardTest.test_TokenBecomesCopyOfExiledCard_KayaSpirit
   assert is any "Delver of Secrets" wizard
 }
 
+scenario "CopyOfDoubleFacedCardTest.test_TransformsIntoCopyOfExiledCard_LudevicNecrogenius" {
+  # Not asked here: X is chosen once for the mana and the cards exiled (CR 107.3a)
+  # from cards/copy/CopyOfDoubleFacedCardTest.java
+  battlefield A: "Ludevic, Necrogenius"
+  battlefield A: 5 "Underground Sea"
+  graveyard A: "Delver of Secrets"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ludevic, Necrogenius" targeting auto
+  answer A: x 1
+  # XMage asks: answer A: x 1
+  answer A: "Delver of Secrets"
+  run_through turn 1 end
+  assert pt any A "Olag, Ludevic's Hubris" 5 5
+  assert is any "Olag, Ludevic's Hubris" wizard
+}
+
 scenario "CopyOfDoubleFacedCardTest.test_BecomesCopyOfImprintedCard_Dermotaxi" {
   # from cards/copy/CopyOfDoubleFacedCardTest.java
   hand A: "Dermotaxi"

@@ -176,7 +176,7 @@ player meets looks at the front of them:
   is a name at a time (the last put on top is the topmost). `yes` to "unless
   that player ..." does it and `no` doesn't (with two ways to do it, `yes`
   then `no` is the second way); `yes` to an entwine cost takes
-  every mode. The card a library search finds comes first from the front
+  every mode; `yes` then `x N` to "you may pay any amount of mana" pays N. The card a library search finds comes first from the front
   of the target queue when it names one on offer (a `yes` queued before it
   only says a pick follows), and a queued target `none` there finds nothing.
   A name with `yes` after it, for cards exiled to be cast one at a time,

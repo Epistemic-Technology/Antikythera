@@ -1,0 +1,30 @@
+# Converted from XMage's cards/single/ltr/ShelobChildOfUngoliantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShelobChildOfUngoliantTest.test_Shelob_NoSpiderDamage" {
+  # from cards/single/ltr/ShelobChildOfUngoliantTest.java
+  battlefield A: "Shelob, Child of Ungoliant"
+  hand A: "Day of Judgment"
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Day of Judgment" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "ShelobChildOfUngoliantTest.test_Shelob_GristDoesNotDieAsCreature" {
+  # from cards/single/ltr/ShelobChildOfUngoliantTest.java
+  battlefield A: "Shelob, Child of Ungoliant"
+  hand A: "Bite Down"
+  battlefield A: 2 "Forest"
+  battlefield B: "Grist, the Hunger Tide"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bite Down" any_cost targeting any "Shelob, Child of Ungoliant", any "Grist, the Hunger Tide"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Grist, the Hunger Tide"
+  assert battlefield B lacks "Grist, the Hunger Tide"
+}
