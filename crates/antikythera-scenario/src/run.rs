@@ -81,13 +81,20 @@ const ONLY_COPY: &str = "[only copy]";
 /// level, a station level or max speed keeps its printed place, so that
 /// "ability 3" is the same ability at every level.
 fn nth_activated(st: &GameState, id: ObjId, n: usize) -> Option<AbilityId> {
-    let now = st.characteristics(id)?;
+    activated_places(st, id).get(n - 1).copied().flatten()
+}
+
+/// The activated abilities of `id` in the places `nth_activated` counts,
+/// `None` for one it hasn't now.
+fn activated_places(st: &GameState, id: ObjId) -> Vec<Option<AbilityId>> {
     let activated = |a: &AbilityId| matches!(st.pool.ability(*a), AbilityDef::Activated(_));
-    let mut has: Vec<AbilityId> = now.abilities.iter().copied().filter(activated).collect();
+    let mut has: Vec<AbilityId> = st.characteristics(id).map_or_else(Vec::new, |now| {
+        now.abilities.iter().copied().filter(activated).collect()
+    });
     let printed = &st.pool.get(st.objects[id].def).ability_ids;
     let own = |a: &AbilityId| st.pool.ability(*a).self_grant().filter(activated);
     if !printed.iter().any(|a| own(a).is_some()) {
-        return has.get(n - 1).copied();
+        return has.into_iter().map(Some).collect();
     }
     let mut places: Vec<Option<AbilityId>> = Vec::new();
     for a in printed {
@@ -98,7 +105,7 @@ fn nth_activated(st: &GameState, id: ObjId, n: usize) -> Option<AbilityId> {
         places.push(at.map(|i| has.remove(i)));
     }
     places.extend(has.into_iter().map(Some));
-    places.get(n - 1).copied().flatten()
+    places
 }
 
 fn fail<T>(line: usize, message: impl Into<String>) -> Res<T> {
@@ -5982,8 +5989,8 @@ impl Runner {
 
     /// `cannot_activate "X" ability N` would pass without testing anything
     /// if N is past X's last activated ability, now or as printed (it may
-    /// have lost them). One past it says that X hasn't been given another;
-    /// more is an error.
+    /// have lost them, or have them only at a level). One past it says that
+    /// X hasn't been given another; more is an error.
     fn check_ability_number(&self, line: usize, name: &str, n: usize) -> Res<()> {
         let st = self.state();
         let most = st
@@ -5993,12 +6000,7 @@ impl Runner {
             .map(|(id, o)| {
                 let printed = st.pool.get(o.def).abilities.iter();
                 let printed = printed.filter(|a| matches!(a, AbilityDef::Activated(_)));
-                let now = st.characteristics(id).map_or(0, |ch| {
-                    let all = ch.abilities.iter().copied();
-                    all.filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
-                        .count()
-                });
-                now.max(printed.count())
+                activated_places(st, id).len().max(printed.count())
             })
             .max();
         match most {
