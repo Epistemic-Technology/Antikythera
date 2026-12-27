@@ -2193,6 +2193,10 @@ impl Layer {
         1 << self as u16
     }
 
+    /// In a set of layers, beside theirs: "Mana abilities of this land cost
+    /// an additional 1 life" (`AbilityDef::ManaForLife`), read after them.
+    pub(crate) const FOR_LIFE: u16 = 1 << 15;
+
     pub const ALL: [Layer; 10] = [
         Layer::L1Copy,
         Layer::L2Control,
@@ -20813,8 +20817,8 @@ impl CardPool {
         self.asks[self.first_ability(id).0 as usize]
     }
 
-    /// The layers static ability `id` has parts in (`Layer::bit`); 0 if it
-    /// is not a static ability. The layer pass reads it for every ability
+    /// The layers static ability `id` has parts in (`Layer::bit`);
+    /// `Layer::FOR_LIFE` for that ability, 0 for any other. The layer pass reads it for every ability
     /// of every object in every layer.
     #[inline]
     pub fn static_layers(&self, id: AbilityId) -> u16 {

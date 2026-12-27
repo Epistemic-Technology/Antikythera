@@ -860,6 +860,7 @@ impl CardPool {
                     0
                 }
                 AbilityDef::Static(sa) => sa.parts.iter().fold(0, |m, p| m | p.layer().bit()),
+                AbilityDef::ManaForLife(_) => crate::card::Layer::FOR_LIFE,
                 _ => 0,
             },
             // What a token is is known; what returns from exile or is
