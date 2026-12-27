@@ -17315,7 +17315,7 @@ impl GameState {
             Effect::RevealRandom { who } => self.reveal_random_effect(ctx, *who),
             Effect::Vote { options, words } => self.vote_effect(ctx, *options, words),
             Effect::VoteReturn { filter } => self.vote_return_effect(ctx, filter),
-            Effect::FlipCoins(n) => self.flip_coins_effect(ctx, *n),
+            Effect::FlipCoins { n, called } => self.flip_coins_effect(ctx, *n, *called),
             Effect::FlipUntilLose => self.flip_until_lose_effect(ctx),
             Effect::RevealRandomLandOrCast { who } => {
                 self.reveal_random_land_or_cast_effect(ctx, *who);

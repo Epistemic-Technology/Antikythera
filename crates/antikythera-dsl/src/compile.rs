@@ -9032,7 +9032,11 @@ impl Compiler<'_> {
                     _ => return self.err("`if heads` / `if tails` needs a `flip coin` before it"),
                 }
             }
-            Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins(*n)),
+            Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins {
+                n: *n,
+                called: walk::mentions(&self.card.abilities, "FlipsWon")
+                    || walk::mentions(&self.card.counts, "FlipsWon"),
+            }),
             Effect::FlipUntilLose => out.push(CoreEffect::FlipUntilLose),
             Effect::FlipUntilLoseOrStop => {
                 out.push(CoreEffect::FlipUntilLoseOrStop { tiers: Vec::new() });

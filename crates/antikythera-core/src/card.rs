@@ -8460,7 +8460,12 @@ pub enum Effect {
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
-    FlipCoins(u8),
+    FlipCoins {
+        n: u8,
+        /// "For each flip you win, ..." (Goblin Traprunner): each flip is
+        /// called, so it is won or lost (CR 705.2).
+        called: bool,
+    },
     /// "Flip a coin until you lose a flip." (Mirror March; CR 705): the
     /// controller calls each flip; the flips won are counted for
     /// `CountExpr::CoinsHeads` ("for each flip you won").

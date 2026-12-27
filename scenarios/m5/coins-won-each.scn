@@ -1,0 +1,26 @@
+# CR 705.2: "For each flip you win": each coin is called, so its flipper wins
+# or loses it, and other abilities see that.
+
+scenario "705.2 a stolen Goblin Traprunner's coins are its controller's" {
+  seed 7
+  battlefield A: 3 "Mountain", "Chance Encounter"
+  battlefield B: "Goblin Traprunner", "Chance Encounter"
+  hand A: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threaten" targeting "Goblin Traprunner"
+  turn 1 A: attack "Goblin Traprunner"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Goblin"
+  assert counters A "Chance Encounter" luck 2
+  assert counters B "Chance Encounter" luck 0
+}
+
+scenario "705.2 Tavern Scoundrel sees each flip Goblin Traprunner's controller wins" {
+  seed 7
+  battlefield A: "Goblin Traprunner", "Tavern Scoundrel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Traprunner"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield A contains 4 "Treasure"
+}
