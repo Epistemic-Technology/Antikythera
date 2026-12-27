@@ -270,7 +270,6 @@ scenario "702.138a escape: the Treasure that paid isn't one of the cards exiled"
 }
 
 scenario "Rottenmouth Viper: five Treasures are sacrificed, the sixth makes the {B}" {
-  skip "known issue: Treasures aren't weighed for a discount by permanents sacrificed"
   battlefield A: 6 "Treasure"
   hand A: "Rottenmouth Viper"
   start turn 1 A precombat_main
