@@ -6811,7 +6811,24 @@ impl GameState {
     /// `combat`: the combat phase goes on, so firebending's mana lasts (CR
     /// 702.189a). `cleanup`: it is the cleanup step, and what lasts "until
     /// end of turn" is over (CR 514.2).
+    #[inline]
     fn empty_pools(&mut self, combat: bool, cleanup: bool) {
+        // Nearly every step ends with no mana anywhere.
+        let filled = !self.restricted_pool.is_empty()
+            || self.players.iter().any(|p| {
+                p.combat_mana != 0
+                    || !p.mana_pool.is_empty()
+                    || !p.turn_mana.is_empty()
+                    || !p.treasure_mana.is_empty()
+            });
+        if filled {
+            self.empty_filled_pools(combat, cleanup);
+        }
+    }
+
+    /// `empty_pools` with mana in one of them.
+    #[inline(never)]
+    fn empty_filled_pools(&mut self, combat: bool, cleanup: bool) {
         // "You don't lose unspent red mana as steps and phases end."
         // "Players don't lose unspent mana ..." (Upwelling), "... unspent
         // green mana" (Omnath, Locus of Mana).
