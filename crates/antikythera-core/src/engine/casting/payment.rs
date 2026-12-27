@@ -3616,7 +3616,7 @@ impl GameState {
             } {
                 if k == CounterKind::Any {
                     self.remove_any_counters_chosen(p, from, n);
-                } else if self.objects[from].zone == Zone::Exile && cost.remove_time {
+                } else if cost.remove_time && self.is_in(from, Zone::Exile) {
                     // The last one lets its owner cast it (CR 702.62a).
                     self.remove_exiled_counters(from, k, n);
                 } else {
