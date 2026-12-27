@@ -1,0 +1,136 @@
+# Faults the S00 audit found, and what goes with them.
+
+# CR 611.3a: a static ability's effect applies only while the Aura is there,
+# so the Bears are Bears again as it returns, and may be chosen as such.
+# CR 400.7, 303.4f: a new Aura: attached and chosen anew.
+scenario "Metamorphic Alteration: blinked, both choices are made again" {
+  battlefield A: 2 "Island", 2 "Plains", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Flicker of Fate"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Metamorphic Alteration"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Metamorphic Alteration: moved, the copy goes with it" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Aura Graft"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Aura Graft" targeting "Metamorphic Alteration"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Serra Angel"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# Ruling: the enchanted creature is a copy of the chosen one as it dies, also
+# when the Aura leaves in the same event (CR 603.10a).
+scenario "Metamorphic Alteration: destroyed with the creature, it dies as the copy" {
+  battlefield A: 2 "Island", "Nevinyrral's Disk", "Plains", "Grizzly Bears", "Doomed Traveler"
+  hand A: "Metamorphic Alteration"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Doomed Traveler"
+  turn 1 A: wait
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Spirit"
+}
+
+# CR 702.26g: the Aura phases out and in with the creature, still attached.
+scenario "Metamorphic Alteration: phased out and in with the creature" {
+  battlefield A: 3 "Island", 2 "Plains", "Grizzly Bears", "Serra Angel"
+  hand A: "Metamorphic Alteration", "Slip Out the Back", "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting newest "Serra Angel"
+  turn 3 precombat_main A: check battlefield A contains 2 "Serra Angel"
+  turn 3 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 613.2: the later copy effect goes on when the earlier one ends; once
+# both have ended the creature is itself.
+scenario "Metamorphic Alteration: two on one creature, the first leaves first" {
+  battlefield A: 4 "Island", 4 "Plains", "Grizzly Bears", "Serra Angel", "Hill Giant"
+  hand A: 2 "Metamorphic Alteration", 2 "Disenchant"
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting oldest "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  turn 1 A: cast "Disenchant" targeting oldest "Metamorphic Alteration"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  turn 1 A: cast "Disenchant" targeting "Metamorphic Alteration"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# CR 113.2c: two instances of the granted ability, each another activated
+# ability for the other.
+scenario "Tazri, Stalwart Survivor: under two of them any creature can be tapped" {
+  battlefield A: "Tazri, Stalwart Survivor", "Hill Giant", 4 "Island", "Goblin Balloon Brigade" tapped
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Tazri, Stalwart Survivor"
+  turn 1 A: wait
+  turn 1 A: activate "Hill Giant"
+  turn 1 A: activate "Goblin Balloon Brigade" ability 1
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}
+
+# Ruling: crewed by a permanent not normally a creature or Vehicle, it
+# becomes a 0/0 artifact creature.
+scenario "Mindlink Mech: crewed by an animated Treetop Village" {
+  battlefield A: "Mindlink Mech", "Treetop Village", 2 "Forest"
+  turn 1 A: activate "Treetop Village"
+  turn 1 A: wait
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 end
+  assert graveyard A contains "Mindlink Mech"
+  assert battlefield A contains 1 "Treetop Village"
+}
+
+# The same ruling: a Vehicle has a power and toughness to set.
+scenario "Mindlink Mech: crewed by a crewed Vehicle it is 4/3" {
+  battlefield A: "Mindlink Mech", "Smuggler's Copter", "Memnite"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Smuggler's Copter"
+  assert pt oldest "Smuggler's Copter" 4 3
+  assert is oldest "Smuggler's Copter" creature
+}
+
+# CR 707.10: a copy of a spell copies the additional costs paid for it, and
+# "effects based on any additional costs that were paid for the original
+# spell are copied as though those same costs were paid for the copy too"
+# (the rulings of Reverberate and others).
+scenario "Chorus of the Conclave: a copy of the spell has the counters too" {
+  battlefield A: "Chorus of the Conclave", 5 "Forest", "Island"
+  hand A: "Grizzly Bears", "Double Major"
+  turn 1 A: cast "Grizzly Bears" replicated 2
+  turn 1 A: cast "Double Major" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt all "Grizzly Bears" 4 4
+}

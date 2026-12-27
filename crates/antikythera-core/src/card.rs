@@ -17303,6 +17303,15 @@ impl ActivatedAbility {
                 .is_some_and(|k| k.once_ever() || k == ActivatedKeyword::Boast)
     }
 
+    /// "Activate only if this creature has another activated ability."
+    /// (Tazri, Stalwart Survivor): a second instance is another one (CR
+    /// 113.2c).
+    pub fn counts_others(&self) -> bool {
+        self.conditions.contains(&StaticCondition::SourceHistory(
+            SourceHistory::AnotherActivated,
+        ))
+    }
+
     /// Saddle's ability (CR 702.171a), whose cost is a crew-like tap.
     pub fn saddles(&self) -> bool {
         self.effects.contains(&Effect::BecomeSaddled)

@@ -271,7 +271,7 @@ impl GameState {
                     && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
                 {
                     if kind == CounterKind::PlusOnePlusOne {
-                        self.spell_counters.push((id, n));
+                        self.spell_counters.push((id, n, false));
                     } else {
                         // "That planeswalker enters with an
                         // additional loyalty counter on it." (Dark

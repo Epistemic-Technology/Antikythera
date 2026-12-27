@@ -811,14 +811,26 @@ pub struct Decision {
 impl Decision {
     /// Labels, by name, the options that are objects `before` doesn't have:
     /// what the action itself made before asking (a token created, then
-    /// "populate"), as it is in `after`. `before` is the state shown while
-    /// the question is open. Options labeled already keep their labels.
+    /// "populate"), as it is in `after`; and the permanents whose name the
+    /// action has changed (one that stopped being a copy as Metamorphic
+    /// Alteration left). `before` is the state shown while the question is
+    /// open. Options labeled already keep their labels.
     pub(crate) fn label_new_objects(&mut self, before: &GameState, after: &GameState) {
         for (i, c) in self.options.iter().enumerate() {
             let Choice::Target(Target::Object(id)) = c else {
                 continue;
             };
-            if before.obj(*id).is_some() || after.obj(*id).is_none() {
+            let Some(now) = after.obj(*id) else {
+                continue;
+            };
+            if let Some(was) = before.obj(*id)
+                && (was.def == now.def
+                    || was.zone != crate::state::Zone::Battlefield
+                    || now.zone != crate::state::Zone::Battlefield
+                    || after.pool.is_face_down(was.def)
+                    || after.pool.is_face_down(now.def)
+                    || before.name_of(*id) == after.name_of(*id))
+            {
                 continue;
             }
             if self.labels.is_empty() {

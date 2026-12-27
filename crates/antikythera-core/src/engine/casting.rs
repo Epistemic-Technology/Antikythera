@@ -11341,7 +11341,7 @@ impl GameState {
                             self.uncounterable_spells.push(spell);
                         }
                         if g.counters > 0 {
-                            self.spell_counters.push((spell, g.counters));
+                            self.spell_counters.push((spell, g.counters, false));
                         }
                     }
                 } else {
@@ -11516,7 +11516,7 @@ impl GameState {
             // The mana paid for a creature spell's counters (Chorus of the
             // Conclave).
             if self.replicate_is_counters(spell) {
-                self.spell_counters.push((spell, replicated));
+                self.spell_counters.push((spell, replicated, true));
             } else {
                 several.push(replicated);
             }
@@ -12024,10 +12024,10 @@ impl GameState {
                     let n = self
                         .spell_counters
                         .iter()
-                        .filter(|(s, _)| *s == spell)
-                        .map(|(_, n)| *n)
+                        .filter(|(s, ..)| *s == spell)
+                        .map(|(_, n, _)| *n)
                         .sum::<u32>();
-                    self.spell_counters.retain(|(s, _)| *s != spell);
+                    self.spell_counters.retain(|(s, ..)| *s != spell);
                     n
                 };
                 // A gained bloodthirst (CR 702.54a): if an opponent was
@@ -13121,6 +13121,16 @@ impl GameState {
             }
         }
         self.copy_division_and_costs(of, copy);
+        // CR 707.10: the additional cost was paid for the copy too, so what
+        // paying it gives the creature goes for the copy (Chorus of the
+        // Conclave).
+        if let Some(&(_, n, _)) = self
+            .spell_counters
+            .iter()
+            .find(|(s, _, paid)| *s == of && *paid)
+        {
+            self.spell_counters.push((copy, n, true));
+        }
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self
             .splices
@@ -15714,6 +15724,7 @@ impl GameState {
             self.set_effect_timestamp(obj, t);
         }
         self.cbump();
+        self.settle_linked_copies();
         if let Some(from) = old {
             self.emit(Event::Unattached { obj, from });
         }
@@ -16950,6 +16961,7 @@ impl GameState {
             self.lookback = None;
             // "Until this leaves the battlefield" (CR 610.3): now.
             self.end_untils();
+            self.settle_linked_copies();
         }
     }
 
