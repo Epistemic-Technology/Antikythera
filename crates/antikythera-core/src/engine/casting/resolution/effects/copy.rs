@@ -13,6 +13,10 @@ use smallvec::SmallVec;
 /// resolves.
 pub(in crate::engine) const GRAVESTORM: u32 = u32::MAX;
 
+/// The amount of the storm trigger of a spell with none cast before it: it
+/// triggers all the same, and makes no copy (CR 702.40a).
+pub(in crate::engine) const NO_COPIES: u32 = u32::MAX - 1;
+
 impl GameState {
     /// `Effect::BecomeCopy`.
     #[allow(clippy::too_many_lines)]
@@ -168,6 +172,8 @@ impl GameState {
             self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
                 .iter()
                 .fold(0u32, |a, n| a.saturating_add(*n))
+        } else if ctx.trigger_amount == NO_COPIES {
+            0
         } else {
             ctx.trigger_amount.max(1)
         };

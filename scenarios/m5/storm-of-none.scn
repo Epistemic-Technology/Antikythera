@@ -1,0 +1,26 @@
+# Storm triggers with no spell cast before it (CR 702.40a).
+
+scenario "R12 702.40a no other spell cast: storm triggers and makes no copy" {
+  battlefield A: 2 "Mountain"
+  hand A: "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: check stack count 2
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+# CR 702.40a: one trigger either way, for no copies and then for one.
+scenario "702.40a storm triggers once with no earlier spell and once with one" {
+  battlefield A: 4 "Mountain"
+  hand A: "Grapeshot", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: check stack count 2
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: check stack count 2
+  run_to turn 1 begin_combat
+  # one, then one and a copy
+  assert life B 17
+}

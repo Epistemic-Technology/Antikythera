@@ -11307,7 +11307,10 @@ impl GameState {
             several.push(replicated);
         }
         for _ in 0..storms + next_storms {
-            several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
+            several.push(match self.cast_this_turn.len() {
+                0 | 1 => resolution::NO_COPIES,
+                n => u32::try_from(n - 1).unwrap_or(1),
+            });
         }
         // "When you do, copy this spell for each creature sacrificed this
         // way." (Plumb the Forbidden): X is the number its additional
