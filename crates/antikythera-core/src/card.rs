@@ -20037,6 +20037,9 @@ pub struct CardPool {
     /// halves' names, the other names an object with it shares a name with
     /// (CR 709.4a, 201.2a; `name_kin`).
     name_kin: std::collections::BTreeMap<u16, Vec<NameId>>,
+    /// The keys of `name_kin`, a bit for each name: nearly every name has no
+    /// kin, and the names of what is in play are compared all the time.
+    names_with_kin: Vec<u64>,
     abilities: Vec<AbilityDef>,
     /// Filters behind `TargetSpec::Filtered`.
     filters: Vec<ObjFilter>,
@@ -20398,6 +20401,7 @@ impl CardPool {
             names: Vec::new(),
             name_index: HashMap::new(),
             name_kin: std::collections::BTreeMap::new(),
+            names_with_kin: Vec::new(),
             abilities: Vec::new(),
             filters: Vec::new(),
             up_to: Vec::new(),
@@ -22068,6 +22072,11 @@ impl CardPool {
     }
 
     fn add_name_kin(&mut self, of: NameId, other: NameId) {
+        let (word, bit) = (usize::from(of.0.get() / 64), of.0.get() % 64);
+        if self.names_with_kin.len() <= word {
+            self.names_with_kin.resize(word + 1, 0);
+        }
+        self.names_with_kin[word] |= 1 << bit;
         let kin = self.name_kin.entry(of.0.get()).or_default();
         if !kin.contains(&other) {
             kin.push(other);
@@ -22078,6 +22087,14 @@ impl CardPool {
     /// with: a split card's halves' for the card's, and the card's for a
     /// half's. Empty for nearly every name.
     pub fn name_kin(&self, n: NameId) -> &[NameId] {
+        let (word, bit) = (usize::from(n.0.get() / 64), n.0.get() % 64);
+        if self
+            .names_with_kin
+            .get(word)
+            .is_none_or(|w| w >> bit & 1 == 0)
+        {
+            return &[];
+        }
         self.name_kin.get(&n.0.get()).map_or(&[], Vec::as_slice)
     }
 
