@@ -14789,6 +14789,11 @@ impl Compiler<'_> {
                 last_known: false,
             });
         }
+        // Seen by "becomes the target of a backup ability".
+        effects.push(CoreEffect::Procedure {
+            what: antikythera_core::card::Procedure::BackupMark,
+            who: CoreRecipient::You,
+        });
         Ok(AbilityDef::Triggered(TriggeredAbility {
             free_targets: 0,
             limit: antikythera_core::card::TurnLimit::None,

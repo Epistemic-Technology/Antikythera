@@ -1851,7 +1851,6 @@ impl GameState {
         }
     }
 
-    /// `Effect::ReturnTransformed`.
     /// `Effect::ReturnAsAura`: under the control of the ability's
     /// controller, who chooses what it enchants as it enters (CR 303.4f);
     /// with nothing to enchant it stays in its graveyard as it was (CR
@@ -1886,6 +1885,7 @@ impl GameState {
         }
     }
 
+    /// `Effect::ReturnTransformed`.
     pub(in crate::engine::casting) fn return_transformed_effect(&mut self, ctx: &mut EffectCtx) {
         // CR 702.167a, 712.14: the card exiled to pay the cost
         // returns with its back face up, under its owner's control.

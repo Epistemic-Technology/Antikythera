@@ -10775,7 +10775,19 @@ impl GameState {
             } else {
                 None
             };
-            self.pay_other_costs(caster, &c, spell, None, card);
+            // "by sacrificing a creature" (Maestros Ascendancy): another
+            // than the spell's own cost takes, still to be paid.
+            let pick = if let Some(crate::card::SacCost::Filter(f)) = &c.sacrifice {
+                let paid_for = c.sacrifices_for(crate::card::PaidFor::CastOrActivate);
+                let mut cands = self.sacrifice_candidates_own(caster, f, spell, paid_for);
+                cands.retain(|id| sacrifice != Some(*id));
+                self.choose_cost_picks(caster, cands, 1, None, true)
+                    .first()
+                    .copied()
+            } else {
+                None
+            };
+            self.pay_other_costs(caster, &c, spell, pick, card);
         }
         // "by removing three counters from among creatures you control in
         // addition to paying their other costs" (Dawnhand Dissident).
@@ -15837,7 +15849,9 @@ impl GameState {
                 .filter(|_| ctx.legal.get(n).copied().unwrap_or(true))
         };
         match rel {
-            ThatPlayer::Triggering => ctx.trigger_player.map(Some),
+            ThatPlayer::Triggering | ThatPlayer::TriggeringOrProtects => {
+                ctx.trigger_player.map(Some)
+            }
             ThatPlayer::Acting => self.acting().map(Some),
             // "for each creature that player controls" after "choose an
             // opponent" (Canker Abomination): the entering object's choice.

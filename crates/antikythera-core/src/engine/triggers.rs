@@ -79,6 +79,7 @@ impl GameState {
         let event_amount = match event {
             Event::Damage { amount, .. } | Event::ExcessDamage { amount, .. } => *amount,
             Event::CountersAdded { n, .. }
+            | Event::PlayerCountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
             | Event::Milled { n, .. }
             | Event::Acted { n, .. } => *n,
@@ -6935,6 +6936,7 @@ fn counters_of_any_kind(spec: &TriggerSpec) -> bool {
     matches!(
         spec,
         TriggerSpec::YouPutCounters { kind: None, .. }
+            | TriggerSpec::OneOff(crate::card::OneOffTrigger::PutsCountersAnywhere)
             | TriggerSpec::CountersPut {
                 kind: crate::card::CounterKind::Any,
                 ..

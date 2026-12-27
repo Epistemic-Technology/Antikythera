@@ -1,0 +1,452 @@
+# Maestros Ascendancy, Kasmina, Rampaging Raptor, Bewitching Leechcraft, All
+# Will Be One and Mirror-Shield Hoplite, clause by clause. Each expected
+# result is from the Comprehensive Rules and the cards' rulings.
+
+# "Once during each of your turns, you may cast an instant or sorcery spell
+# from your graveyard by sacrificing a creature in addition to paying its
+# other costs. ... exile it instead." (CR 601.2f-h, 614.1a)
+scenario "Maestros Ascendancy: a creature sacrificed, the spell exiled, once a turn" {
+  battlefield A: "Maestros Ascendancy", 2 "Mountain", 2 "Grizzly Bears"
+  graveyard A: "Shock", "Lava Spike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Maestros Ascendancy: nothing to sacrifice, or not your turn" {
+  battlefield A: "Maestros Ascendancy", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+}
+
+scenario "Maestros Ascendancy: during your turns only" {
+  battlefield A: "Maestros Ascendancy", 2 "Mountain", "Grizzly Bears"
+  graveyard A: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Shock" from graveyard targeting player B
+  run_to turn 2 end
+  assert graveyard A contains "Shock"
+}
+
+# Each cost takes its own creature (CR 601.2h): Bone Splinters' and the
+# permission's.
+scenario "Maestros Ascendancy: two creatures for a spell that sacrifices one" {
+  battlefield A: "Maestros Ascendancy", "Swamp", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" from graveyard targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Bone Splinters"
+}
+
+# "the sacrificed creature's power" is that of Fling's own cost, not of the
+# creature sacrificed for the permission.
+scenario "Maestros Ascendancy: Fling reads its own sacrifice" {
+  battlefield A: "Maestros Ascendancy", 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" from graveyard sacrificing "Hill Giant" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+# A creature that is sacrificed for mana can't be sacrificed for the
+# permission too (CR 601.2h).
+scenario "Maestros Ascendancy: the only creature is the only colorless mana" {
+  battlefield A: "Maestros Ascendancy", "Eldrazi Spawn", "Mountain"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Warping Wail"
+  run_to turn 1 end
+  assert battlefield A contains "Eldrazi Spawn"
+}
+
+scenario "Maestros Ascendancy: a second creature beside the colorless mana" {
+  battlefield A: "Maestros Ascendancy", "Eldrazi Spawn", "Mountain", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warping Wail" from graveyard mode 1 targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert exile A contains "Warping Wail"
+  assert exile B contains "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Maestros Ascendancy: one creature can't pay both" {
+  battlefield A: "Maestros Ascendancy", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bone Splinters" from graveyard targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Maestros Ascendancy: a countered spell is exiled too" {
+  battlefield A: "Maestros Ascendancy", "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  graveyard A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 end
+  assert life B 20
+  assert exile A contains "Shock"
+}
+
+# Ruling: "it's exiled as it resolves with the replacement effect created by
+# the Adventure rules and you may cast the creature card from exile later."
+scenario "Maestros Ascendancy: an Adventure goes on an adventure" {
+  battlefield A: "Maestros Ascendancy", 5 "Mountain", "Grizzly Bears"
+  graveyard A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+# "Each other planeswalker you control has the loyalty abilities of Kasmina."
+# (CR 606.3: one ability of each planeswalker each turn.)
+scenario "Kasmina: another planeswalker makes a Fractal, and only once" {
+  battlefield A: "Kasmina, Enigma Sage", "Jace Beleren" with 3 loyalty
+  battlefield B: "Liliana of the Veil" with 3 loyalty
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 5 x 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Jace Beleren"
+  turn 1 A: activate "Kasmina, Enigma Sage" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 1
+  assert counters "Kasmina, Enigma Sage" loyalty 4
+  assert pt "Fractal" 2 2
+}
+
+scenario "Kasmina: not an opponent's planeswalker" {
+  battlefield A: "Kasmina, Enigma Sage"
+  battlefield B: "Liliana of the Veil" with 3 loyalty
+  library B: 3 "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Liliana of the Veil" ability 4
+  run_to turn 2 end
+  assert counters "Liliana of the Veil" loyalty 3
+}
+
+# Ruling: "you search your library for a card that shares a color with that
+# planeswalker, not with Kasmina."
+scenario "Kasmina: the last ability on a red planeswalker finds a red card" {
+  battlefield A: "Kasmina, Enigma Sage", "Chandra, Torch of Defiance" with 8 loyalty
+  library A: "Opt", "Lava Spike", "Forest"
+  start turn 1 A precombat_main
+  target A: player B
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 7
+  run_to turn 1 end
+  assert life B 17
+  assert library A contains "Opt"
+  assert graveyard A contains "Lava Spike"
+}
+
+scenario "Kasmina: her own finds a blue card" {
+  battlefield A: "Kasmina, Enigma Sage" with 8 loyalty
+  library A: "Lava Spike", "Opt", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kasmina, Enigma Sage" ability 3
+  run_to turn 1 end
+  assert life B 20
+  assert library A contains "Lava Spike"
+  assert graveyard A contains "Opt"
+}
+
+# "target planeswalker that player controls or battle that player protects"
+# (CR 310.8).
+scenario "Rampaging Raptor: a planeswalker of the damaged player" {
+  battlefield A: "Rampaging Raptor", "Jace Beleren" with 5 loyalty
+  battlefield B: "Liliana of the Veil" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Raptor"
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Liliana of the Veil" loyalty 1
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "Rampaging Raptor: a battle that player protects, whoever controls it" {
+  battlefield A: "Rampaging Raptor", "Invasion of Dominaria" with 5 defense
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Raptor"
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Invasion of Dominaria" defense 1
+}
+
+scenario "Rampaging Raptor: not a battle its controller protects" {
+  battlefield A: "Rampaging Raptor"
+  battlefield B: "Invasion of Dominaria" with 5 defense
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Raptor"
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "Rampaging Raptor: two more power until end of turn" {
+  battlefield A: "Rampaging Raptor", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rampaging Raptor"
+  turn 1 A: attack "Rampaging Raptor"
+  run_to turn 1 end
+  assert life B 14
+  run_to turn 2 upkeep
+  assert pt "Rampaging Raptor" 4 4
+}
+
+# "remove a +1/+1 counter from it instead. If you do, untap it." (CR 614.6)
+scenario "Bewitching Leechcraft: taps, then a counter for each untapping" {
+  battlefield A: 2 "Island"
+  battlefield B: "Phantom Tiger" with 1 +1/+1, "Grizzly Bears"
+  hand A: "Bewitching Leechcraft"
+  library A: 5 "Island"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bewitching Leechcraft" targeting "Phantom Tiger"
+  run_to turn 1 end
+  assert tapped "Phantom Tiger"
+  run_to turn 2 upkeep
+  assert untapped "Phantom Tiger"
+  assert counters "Phantom Tiger" +1/+1 0
+}
+
+scenario "Bewitching Leechcraft: without a counter it stays tapped" {
+  battlefield B: "Hill Giant" tapped, "Bewitching Leechcraft" on "Hill Giant", "Forest" tapped
+  library A: 5 "Island"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert tapped "Hill Giant"
+  assert untapped "Forest"
+}
+
+scenario "Bewitching Leechcraft: an untapped creature keeps its counters" {
+  battlefield B: "Hill Giant" with 2 +1/+1, "Bewitching Leechcraft" on "Hill Giant"
+  library A: 5 "Island"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" +1/+1 2
+}
+
+# Only its controller's untap step: an effect untaps it freely.
+scenario "Bewitching Leechcraft: another effect untaps it at no cost" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant" tapped with 1 +1/+1, "Bewitching Leechcraft" on "Hill Giant"
+  hand A: "Twiddle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twiddle" targeting "Hill Giant"
+  answer A: yes
+  answer A: no
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# "any time you put one or more counters on a permanent or player" (ruling).
+scenario "All Will Be One: loyalty counters put as a cost" {
+  battlefield A: "All Will Be One", "Jace Beleren" with 3 loyalty
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert life B 18
+}
+
+# Ruling: "a permanent you control entering the battlefield with counters";
+# Doubling Season's four are the number.
+scenario "All Will Be One: counters a permanent enters with, doubled" {
+  battlefield A: "All Will Be One", "Doubling Season", 4 "Mountain"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 end
+  assert counters "Walking Ballista" +1/+1 4
+  assert life B 16
+}
+
+scenario "All Will Be One: energy is counters put on a player" {
+  battlefield A: "All Will Be One", "Forest"
+  hand A: "Attune with Aether"
+  library A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Attune with Aether"
+  run_to turn 1 end
+  assert energy A 2
+  assert life B 18
+}
+
+# Ruling: "those counters are placed as a single event, and the ability
+# triggers one time.": two poison counters, one trigger for 2.
+scenario "All Will Be One: toxic from two creatures is one trigger" {
+  battlefield A: "All Will Be One", "Crawling Chorus", "Blightbelly Rat"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Crawling Chorus", "Blightbelly Rat"
+  turn 1 combat_damage A: trigger "All Will Be One" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert poison B 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "All Will Be One: not counters an opponent puts" {
+  battlefield A: "All Will Be One"
+  battlefield B: "Forest"
+  hand B: "Attune with Aether"
+  library B: 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Attune with Aether"
+  run_to turn 2 end
+  assert energy B 2
+  assert life A 20
+  assert life B 20
+}
+
+# Solemnity: no counter is put, so nothing triggers.
+scenario "All Will Be One: no counters put, no trigger" {
+  battlefield A: "All Will Be One", "Solemnity", "Forest"
+  hand A: "Attune with Aether"
+  library A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Attune with Aether"
+  run_to turn 1 end
+  assert energy A 0
+  assert life B 20
+}
+
+# CR 702.165a, 707.10. Ruling: a creature that is the target of both ends up
+# with two +1/+1 counters.
+scenario "Mirror-Shield Hoplite: the backup ability is copied" {
+  battlefield A: "Mirror-Shield Hoplite", 4 "Forest"
+  hand A: "Chomping Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chomping Kavu"
+  turn 1 A: trigger "Chomping Kavu" targeting "Mirror-Shield Hoplite"
+  run_to turn 1 end
+  assert counters "Mirror-Shield Hoplite" +1/+1 2
+}
+
+# Ruling: "If the creature that ends up as the target of the copy is that
+# original creature with backup, it will get a +1/+1 counter, but it won't
+# gain any abilities."
+scenario "Mirror-Shield Hoplite: the copy aimed at the creature with backup" {
+  battlefield A: "Mirror-Shield Hoplite", 4 "Forest"
+  hand A: "Chomping Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chomping Kavu"
+  turn 1 A: trigger "Chomping Kavu" targeting "Mirror-Shield Hoplite"
+  turn 1 A: choose "Chomping Kavu"
+  run_to turn 1 end
+  assert counters "Mirror-Shield Hoplite" +1/+1 1
+  assert counters "Chomping Kavu" +1/+1 1
+}
+
+scenario "Mirror-Shield Hoplite: once a turn" {
+  battlefield A: "Mirror-Shield Hoplite", 10 "Forest", 4 "Plains"
+  hand A: 2 "Sigiled Sentinel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sigiled Sentinel"
+  turn 1 A: trigger "Sigiled Sentinel" targeting "Mirror-Shield Hoplite"
+  turn 1 A: wait
+  turn 1 A: cast "Sigiled Sentinel"
+  turn 1 A: trigger "Sigiled Sentinel" targeting "Mirror-Shield Hoplite"
+  run_to turn 1 end
+  assert counters "Mirror-Shield Hoplite" +1/+1 3
+}
+
+scenario "Mirror-Shield Hoplite: a spell's targeting isn't copied" {
+  battlefield A: "Mirror-Shield Hoplite", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Mirror-Shield Hoplite"
+  run_to turn 1 end
+  assert life B 20
+  assert damage "Hill Giant" 0
+}
+
+# "copy that ability" copies the abilities it grants too, each creature its
+# own (CR 707.10).
+scenario "Mirror-Shield Hoplite: the copy grants the backup abilities" {
+  battlefield A: "Mirror-Shield Hoplite", "Grizzly Bears", 3 "Plains"
+  hand A: "Sigiled Sentinel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sigiled Sentinel"
+  turn 1 A: trigger "Sigiled Sentinel" targeting "Mirror-Shield Hoplite"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Mirror-Shield Hoplite" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" vigilance
+}
+
+# CR 113.7a: Kasmina is gone, so the others have her abilities no more; one
+# activated earlier still resolves.
+scenario "Kasmina: her abilities go with her" {
+  battlefield A: "Kasmina, Enigma Sage", "Jace Beleren" with 5 loyalty
+  battlefield B: 3 "Island"
+  hand B: "Boomerang"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 5 x 2
+  turn 1 B: cast "Boomerang" targeting "Kasmina, Enigma Sage"
+  run_to turn 1 end
+  assert pt "Fractal" 2 2
+  assert counters "Jace Beleren" loyalty 3
+  assert hand A contains "Kasmina, Enigma Sage"
+}
+
+# The Raptor destroyed with its trigger on the stack (CR 113.7a, 608.2h): it
+# deals the damage as it last existed.
+scenario "Rampaging Raptor: gone before the trigger resolves" {
+  battlefield A: "Rampaging Raptor"
+  battlefield B: "Liliana of the Veil" with 5 loyalty, 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rampaging Raptor"
+  turn 1 combat_damage B: cast "Murder" targeting "Rampaging Raptor"
+  run_to turn 1 end
+  assert graveyard A contains "Rampaging Raptor"
+  assert life B 16
+  assert counters "Liliana of the Veil" loyalty 1
+}
+
+# CR 122.1d: a stun counter's replacement and the Leechcraft's both apply to
+# the untapping; here the stun counter goes and the creature stays tapped.
+scenario "Bewitching Leechcraft: beside a stun counter" {
+  battlefield B: "Hill Giant" tapped with 1 +1/+1 and 1 stun, "Bewitching Leechcraft" on "Hill Giant"
+  library A: 5 "Island"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+}

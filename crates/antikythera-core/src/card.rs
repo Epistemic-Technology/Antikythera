@@ -596,6 +596,11 @@ pub enum Keyword {
     /// 613.1f). The same said of a permanent outright is a mark on it
     /// (`Effect::ExileOnLeave`).
     ExiledOnLeave,
+    /// "If this creature would untap during your untap step, remove a
+    /// +1/+1 counter from it instead. If you do, untap it." (Bewitching
+    /// Leechcraft; CR 502.3, 614.1a): without such a counter it stays
+    /// tapped through its controller's untap step.
+    UntapsForCounter,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -1090,7 +1095,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 96] = [
+    pub const ALL: [Keyword; 97] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -1187,6 +1192,7 @@ impl Keyword {
         Keyword::ChooseBackground,
         Keyword::DoctorsCompanion,
         Keyword::ExiledOnLeave,
+        Keyword::UntapsForCounter,
     ];
 
     /// The keyword as Oracle prints it.
@@ -1290,6 +1296,7 @@ impl Keyword {
             Keyword::Partner => "partner",
             Keyword::ChooseBackground => "choose a Background",
             Keyword::DoctorsCompanion => "doctor's companion",
+            Keyword::UntapsForCounter => "untaps by removing plus counter",
             Keyword::ExiledOnLeave => "is exiled if it would leave the battlefield",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
@@ -2476,6 +2483,10 @@ pub enum ThatPlayer {
     /// The triggering player ("Whenever this creature deals combat damage
     /// to a player, ... target creature that player controls").
     Triggering,
+    /// "target planeswalker that player controls or battle that player
+    /// protects" (Rampaging Raptor; CR 310.8): the triggering player, who
+    /// protects a battle and controls any other permanent.
+    TriggeringOrProtects,
     /// The controller of the `n`th target ("Target creature an opponent
     /// controls deals damage ... to another target creature that player
     /// controls").
@@ -13689,6 +13700,9 @@ impl GraveRider {
         Cost {
             life: self.life,
             forage: self.forage,
+            sacrifice: self
+                .sacrifice
+                .then(|| SacCost::Filter(ObjFilter::creatures().who(Who::You))),
             discard: u32::from(self.retrace || self.jump_start),
             discard_filter: self.retrace.then(|| ObjFilter {
                 types: TypeSet::of([CardType::Land]),
@@ -13720,7 +13734,12 @@ impl GraveRider {
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
-        self.life > 0 || self.forage || self.exile_others > 0 || self.retrace || self.jump_start
+        self.life > 0
+            || self.forage
+            || self.sacrifice
+            || self.exile_others > 0
+            || self.retrace
+            || self.jump_start
     }
 }
 
@@ -13740,6 +13759,10 @@ pub struct GraveRider {
     pub life: u32,
     /// "by foraging" in addition to them (CR 701.61a).
     pub forage: bool,
+    /// "by sacrificing a creature" in addition to them (Maestros
+    /// Ascendancy; CR 601.2f-h).
+    #[serde(default)]
+    pub sacrifice: bool,
     /// "If you cast a spell this way, that creature enters with a finality
     /// counter on it." (CR 122.1h).
     pub finality: bool,
@@ -20036,6 +20059,9 @@ pub struct CardPool {
     /// Whether some card watches investigating
     /// (`OneOffTrigger::InvestigatesFirst`, Erdwal Illuminator).
     pub investigating: bool,
+    /// Whether some card watches counters put on players
+    /// (`OneOffTrigger::PutsCountersAnywhere`, All Will Be One).
+    pub player_counters: bool,
     /// Whether some card replaces a draw with effects that may ask
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
@@ -20337,6 +20363,7 @@ impl CardPool {
             exact_losses: false,
             stops_delayed: false,
             investigating: false,
+            player_counters: false,
             draw_effects: false,
             attack_costs: false,
             attack_options: false,

@@ -9967,6 +9967,17 @@ fn block_hist(b: &crate::ast::BlockHist) -> String {
 
 #[allow(clippy::too_many_lines)] // one clause per filter part
 pub fn filter(f: &Filter) -> String {
+    // `planeswalker that player controls or battle that player protects`
+    // (Rampaging Raptor).
+    if f.that_player == Some(antikythera_core::card::ThatPlayer::TriggeringOrProtects) {
+        let g = Filter {
+            that_player: Some(antikythera_core::card::ThatPlayer::Triggering),
+            types: vec![antikythera_core::card::CardType::Planeswalker],
+            any_types: Vec::new(),
+            ..f.clone()
+        };
+        return format!("{} or battle that player protects", filter(&g));
+    }
     if f.each_on_battlefield {
         let g = Filter {
             each_on_battlefield: false,
@@ -10679,7 +10690,10 @@ fn filter_one(f: &Filter) -> String {
         Some(antikythera_core::card::ThatPlayer::Chosen) => {
             words.push("chosen player controls".to_string());
         }
-        Some(antikythera_core::card::ThatPlayer::Triggering) => {
+        Some(
+            antikythera_core::card::ThatPlayer::Triggering
+            | antikythera_core::card::ThatPlayer::TriggeringOrProtects,
+        ) => {
             words.push("that player controls".to_string());
         }
         Some(antikythera_core::card::ThatPlayer::TargetOrController { n, planeswalker }) => {
@@ -14097,6 +14111,9 @@ fn modification(m: &Mod) -> String {
             let word = match word {
                 GroupWord::The if matches!(from, crate::ast::CountExpr::LibraryTop) => {
                     return format!("has all activated abilities{here} of that card");
+                }
+                GroupWord::The if *kind == Some(antikythera_core::card::ActivatedKind::Loyalty) => {
+                    return "has all loyalty abilities of this".to_string();
                 }
                 GroupWord::The => {
                     return format!("has all activated abilities{here} of the exiled card");
@@ -18894,6 +18911,8 @@ fn grave_rider(r: &antikythera_core::card::GraveRider) -> String {
     let mut s = String::new();
     if r.forage {
         s.push_str(" by forage");
+    } else if r.sacrifice {
+        s.push_str(" by sacrifice creature");
     } else if r.life > 0 {
         let _ = write!(s, " by pay {} life", r.life);
     } else if r.exile_others > 0 {

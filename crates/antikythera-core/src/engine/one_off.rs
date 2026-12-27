@@ -35,6 +35,16 @@ impl GameState {
                     && self.exiled_namesake(source, *spell).is_some())
                 .then_some((Some(*spell), Some(*player)))
             }
+            (T::PutsCountersAnywhere, Event::CountersAdded { obj, by, share, .. }) => {
+                let o = self.objects.get(*obj)?;
+                (*by == you
+                    && *share != crate::event::CounterShare::Total
+                    && o.zone == Zone::Battlefield)
+                    .then_some((Some(*obj), Some(o.controller)))
+            }
+            (T::PutsCountersAnywhere, Event::PlayerCountersAdded { player, by, .. }) => {
+                (*by == you).then_some((None, Some(*player)))
+            }
             // The tally already counts this one.
             (
                 T::InvestigatesFirst,
@@ -95,6 +105,27 @@ impl GameState {
                     && c.is_land()
                     && self.name_of_or_lki(land) == "Labyrinth of Skophos")
                     .then(|| (Some(*target), Some(self.objects[*target].controller)))
+            }
+            (T::BackupTargets, Event::Targeted { target, by }) => {
+                let yours = self
+                    .objects
+                    .get(*target)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you)
+                    && self.characteristics(*target)?.is_creature();
+                let b = self.objects.get(*by)?;
+                let AbilityDef::Triggered(t) = self.pool.ability(b.ability?.ability) else {
+                    return None;
+                };
+                let backup = t.effects.iter().any(|e| {
+                    matches!(
+                        e,
+                        crate::card::Effect::Procedure {
+                            what: crate::card::Procedure::BackupMark,
+                            ..
+                        }
+                    )
+                });
+                (yours && backup).then_some((Some(*by), Some(b.controller)))
             }
             // CR 608.2h: a spell that has left the stack since is judged as
             // it last existed there.

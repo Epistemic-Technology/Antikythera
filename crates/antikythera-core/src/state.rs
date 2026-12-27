@@ -14816,7 +14816,7 @@ impl GameState {
             return true;
         };
         let player = match rel {
-            ThatPlayer::Triggering => trigger_player,
+            ThatPlayer::Triggering | ThatPlayer::TriggeringOrProtects => trigger_player,
             ThatPlayer::ControllerOf(n) => match targets.get(usize::from(n)) {
                 Some(Target::Object(id)) => self
                     .objects
@@ -14846,9 +14846,13 @@ impl GameState {
         let Some(player) = player else {
             return true;
         };
+        let protects = rel == ThatPlayer::TriggeringOrProtects;
         match t {
             Target::Object(id) => self.objects.get(id).is_some_and(|o| {
                 if o.zone == Zone::Battlefield {
+                    if protects && self.characteristics(id).is_some_and(|c| c.is_battle()) {
+                        return self.protector(id) == Some(player);
+                    }
                     o.controller == player
                 } else {
                     o.owner == player

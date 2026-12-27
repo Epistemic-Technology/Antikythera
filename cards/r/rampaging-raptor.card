@@ -1,0 +1,9 @@
+card "Rampaging Raptor" {
+  oracle_id 450a07f5-709c-48a6-aaa8-ddbd7da4fd2e
+  cost {2}{R}{R}
+  type Creature — Dinosaur
+  pt 4/4
+  keywords trample, haste
+  activated {2}{R}: this gets +2/+0 until end of turn
+  triggered whenever this deals combat damage to an opponent: this deals that much damage to target planeswalker that player controls or battle that player protects
+}

@@ -348,6 +348,14 @@ pub enum Event {
         #[serde(default)]
         share: CounterShare,
     },
+    /// `by` put `n` counters of one kind on a player (CR 122.1). Only
+    /// emitted while a card in the game watches for it
+    /// (`CardPool::player_counters`).
+    PlayerCountersAdded {
+        player: PlayerId,
+        by: PlayerId,
+        n: u32,
+    },
     CountersRemoved {
         obj: ObjId,
         kind: CounterKind,
@@ -580,7 +588,9 @@ impl Event {
             | Event::ControlChanged { .. }
             | Event::PlayerLost { .. } => WATCH_DESIG,
             Event::Sacrificed { .. } | Event::Exploited { .. } => WATCH_SACRIFICE,
-            Event::CountersAdded { .. } | Event::CountersRemoved { .. } => WATCH_COUNTERS,
+            Event::CountersAdded { .. }
+            | Event::PlayerCountersAdded { .. }
+            | Event::CountersRemoved { .. } => WATCH_COUNTERS,
             Event::Scried { .. }
             | Event::Explored { .. }
             | Event::Crewed { .. }
