@@ -5939,6 +5939,7 @@ impl GameState {
             self.granters.push(crate::state::GrantedBy {
                 ability: obj,
                 granter: g,
+                from_ninja: false,
             });
         }
         if !self.reflexive_moved.is_empty()

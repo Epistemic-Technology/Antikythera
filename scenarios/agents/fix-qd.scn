@@ -74,6 +74,54 @@ scenario "Robaran Mercenaries: a legendary creature's Blazing Torch is sacrifice
   assert graveyard B contains "Grizzly Bears"
 }
 
+# "unless it was unattached from a Ninja": what it was as the cost was paid
+# (CR 602.2b), not as the ability resolves.
+scenario "Shuriken: unattached from a Ninja, though it is none as the ability resolves" {
+  battlefield A: "Ninja of the Deep Hours", "Shuriken" on "Ninja of the Deep Hours"
+  battlefield B: "Hill Giant", 3 "Forest"
+  hand B: "Snakeform"
+  turn 1 A: activate "Ninja of the Deep Hours" targeting "Hill Giant"
+  turn 1 B: cast "Snakeform" targeting "Ninja of the Deep Hours" in response to trigger "Ninja of the Deep Hours"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert battlefield A contains "Shuriken"
+}
+
+scenario "Shuriken: unattached from a creature that isn't a Ninja" {
+  battlefield A: "Grizzly Bears", "Shuriken" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Shuriken"
+}
+
+# It is unattached from the Ninja wearing it, whichever creature has the
+# ability. (Ability 2 is the Ninja's ninjutsu, gained too.)
+scenario "Shuriken: thrown by a Quicksilver Elemental off a Ninja" {
+  battlefield A: "Quicksilver Elemental", "Island", "Ninja of the Deep Hours", "Shuriken" on "Ninja of the Deep Hours"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Ninja of the Deep Hours"
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Elemental" ability 3 targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Quicksilver Elemental"
+  assert damage "Hill Giant" 2
+  assert battlefield A contains "Shuriken"
+}
+
+# CR 707.10: the copy is of the ability with its choices and costs, so its
+# "Shuriken" is that one too: both deal their damage, and Shuriken was
+# unattached from a Ninja for each.
+scenario "Shuriken: a copy of its ability is about the same Shuriken" {
+  battlefield A: "Ninja of the Deep Hours", "Shuriken" on "Ninja of the Deep Hours", "Rings of Brighthearth", 2 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: activate "Ninja of the Deep Hours" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Shuriken"
+}
+
 # The scenario runner: a `from exile` line casts the card in exile offered to
 # that player, though another of its name is in exile for the other player to
 # cast, or already in the graveyard.

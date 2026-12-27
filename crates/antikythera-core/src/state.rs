@@ -1883,6 +1883,9 @@ pub struct ThisWayLog {
     /// The Aura or Equipment that granted the resolving ability, for
     /// `Recipient::Granter` (`GameState::granters`).
     pub granter: Option<ObjId>,
+    /// Whether the granter was unattached from a Ninja for the ability's
+    /// cost (`GrantedBy::from_ninja`).
+    pub unattached_from_ninja: bool,
     /// The player a per-player effect is acting on as it happens for
     /// each of its players, for counts of "they"/"their"
     /// (`ThatPlayer::Acting`, `CountExpr::Their`).
@@ -15562,6 +15565,10 @@ pub struct GrantedBy {
     /// The ability's stack object.
     pub ability: ObjId,
     pub granter: ObjId,
+    /// "unless it was unattached from a Ninja" (Shuriken): whether the
+    /// creature it was unattached from for the cost was one as the cost was
+    /// paid (CR 602.2b).
+    pub from_ninja: bool,
 }
 
 /// An ability naming its granter, gained from another permanent until end

@@ -8321,6 +8321,24 @@ impl GameState {
         }
     }
 
+    /// The Equipment granting the ability `obj` is about to be unattached
+    /// for its cost: whether from a Ninja (`GrantedBy::from_ninja`).
+    #[cold]
+    #[inline(never)]
+    fn note_unattached_from(&mut self, obj: ObjId) {
+        let Some(i) = self.granters.iter().position(|g| g.ability == obj) else {
+            return;
+        };
+        let host = self
+            .objects
+            .get(self.granters[i].granter)
+            .and_then(|g| g.attached_to);
+        self.granters[i].from_ninja = self.pool.subtype_lookup("Ninja").is_some_and(|n| {
+            host.and_then(|h| self.characteristics(h))
+                .is_some_and(|c| c.has_subtype(n))
+        });
+    }
+
     /// CR 602.2a: announce an activated ability; it goes on the stack and
     /// its targets are chosen next (`Flow::Casting`), then costs are paid
     /// (`finish_activation`).
@@ -8441,6 +8459,7 @@ impl GameState {
             self.granters.push(crate::state::GrantedBy {
                 ability: obj,
                 granter: g,
+                from_ninja: false,
             });
         }
         // CR 602.2b, 601.2b: X in the activation cost is announced before
@@ -9961,6 +9980,13 @@ impl GameState {
         } else {
             0
         };
+        // "unless it was unattached from a Ninja" (Shuriken): judged as the
+        // cost is paid (CR 602.2b), of the creature that wore it.
+        if ab.cost.sacrifice == Some(SacCost::Granter)
+            && ab.cost.chosen == crate::card::ChosenCost::Unattach
+        {
+            self.note_unattached_from(obj);
+        }
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -10300,6 +10326,7 @@ impl GameState {
         {
             let by = self.granters.swap_remove(i);
             log.granter = Some(by.granter);
+            log.unattached_from_ninja = by.from_ninja;
         }
         // An activation that recorded its mana (`ActivationSpent`).
         if !self.spent_mana.is_empty()
