@@ -1118,6 +1118,7 @@ impl GameState {
             delve_exiled: Vec::new(),
             melded: Vec::new(),
             merged: Vec::new(),
+            designated: Vec::new(),
             merged_left: Vec::new(),
             merged_leaving: false,
             prepared_spells: Vec::new(),

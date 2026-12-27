@@ -599,7 +599,7 @@ impl Effect {
             | Effect::PayEnergy(..)
             | Effect::PayEnergyCount(..)
             | Effect::PayAnyLife
-            | Effect::BecomeStage(..)
+            | Effect::BecomeStage { .. }
             | Effect::BecomeMonarch { .. }
             | Effect::TakeInitiative { .. }
             | Effect::IncreaseSpeed

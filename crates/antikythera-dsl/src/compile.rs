@@ -17378,7 +17378,10 @@ counters: 0,
                     ..CoreCost::default()
                 },
                 targets: Vec::new(),
-                effects: vec![CoreEffect::BecomeStage(level - 1)],
+                effects: vec![CoreEffect::BecomeStage {
+                    stage: level - 1,
+                    case: false,
+                }],
                 sorcery_speed: true,
                 per_turn: 0,
                 conditions: Vec::new(),
@@ -17408,7 +17411,10 @@ counters: 0,
                     },
                     condition: Some(antikythera_core::card::Condition::Static(i)),
                     targets: Vec::new(),
-                    effects: vec![CoreEffect::BecomeStage(1)],
+                    effects: vec![CoreEffect::BecomeStage {
+                        stage: 1,
+                        case: true,
+                    }],
                     from_graveyard: false,
                     from_exile: false,
                 })

@@ -437,6 +437,7 @@ fn exact(s: &GameState, d: &Decision) -> u64 {
         s.limited_this_turn.len(),
         s.done_this_turn.len(),
         s.limited_granted_this_turn.len(),
+        s.designated.len(),
         s.extra_phases.len(),
         s.extra_steps.len(),
         usize::from(s.combats_this_turn),

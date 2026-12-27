@@ -10072,7 +10072,12 @@ pub enum Effect {
     /// CR 719.3a: stage 1): the source becomes that stage of its card
     /// (`CardDef::stages`) if it is at an earlier one, gaining the
     /// abilities the stage adds (CR 716.2b, 719.3b).
-    BecomeStage(u8),
+    BecomeStage {
+        stage: u8,
+        /// A Case's "solved", not a Class's level: designations apart, and
+        /// the source may be neither card by now (CR 716.2b, 719.3b).
+        case: bool,
+    },
     /// "You become the monarch" (CR 725): `You`, or for the monarch's own
     /// combat-damage trigger `TriggeringController` (CR 725.2).
     BecomeMonarch {
@@ -16778,7 +16783,7 @@ impl SpendWays {
         if ab.is_equip() {
             w.0 |= Self::EQUIP;
         }
-        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage(_))) {
+        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage { .. })) {
             w.0 |= Self::CLASS_LEVEL;
         }
         w

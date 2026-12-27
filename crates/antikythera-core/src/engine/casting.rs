@@ -17468,7 +17468,9 @@ impl GameState {
                 self.add_poison_effect(ctx, *count, *who, *rad);
             }
             Effect::Proliferate { times } => self.proliferate_effect(ctx, *times),
-            Effect::BecomeStage(stage) => self.become_stage(ctx.source, *stage),
+            Effect::BecomeStage { stage, case } => {
+                self.become_stage(ctx.source, *stage, *case);
+            }
             Effect::BecomeMonarch { who } => self.become_monarch_effect(ctx, *who),
             Effect::TakeInitiative { who } => self.take_initiative_effect(ctx, *who),
             Effect::Venture { undercity } => self.venture(ctx.controller, *undercity),

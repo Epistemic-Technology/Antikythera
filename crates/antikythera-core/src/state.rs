@@ -3686,6 +3686,12 @@ pub struct GameState {
     /// most boards: zone changes, copies and the layers check it only
     /// when it isn't.
     pub merged: Vec<Merged>,
+    /// The levels permanents have gained (CR 716.2b) and, marked `true`,
+    /// those that are solved (CR 719.3b), each as the index in
+    /// `CardDef::stages` of what a Class or Case with it is. "A level is a
+    /// designation that any permanent can have": it stays with the
+    /// permanent whatever it is a copy of or has merged with.
+    pub designated: Vec<(ObjId, bool, u8)>,
     /// Merged permanents that have left the battlefield: the object the
     /// top card became and those its other components became (CR 730.3).
     /// An effect that finds the object the permanent became finds them
