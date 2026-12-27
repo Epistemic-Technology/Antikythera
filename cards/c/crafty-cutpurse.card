@@ -1,0 +1,8 @@
+card "Crafty Cutpurse" {
+  oracle_id 2ef53e18-0baf-4eee-b671-4c19b464cbfb
+  cost {3}{U}
+  type Creature — Human Pirate
+  pt 2/2
+  keywords flash
+  triggered when this enters: procedure take tokens this turn
+}

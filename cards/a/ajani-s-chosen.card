@@ -1,0 +1,7 @@
+card "Ajani's Chosen" {
+  oracle_id 9c77eb0a-543a-41db-ba1f-aa0163837ae0
+  cost {2}{W}{W}
+  type Creature — Cat Soldier
+  pt 3/3
+  triggered whenever enchantment you control enters: create 1 "2/2 white Cat creature"; procedure attach that Aura to the token
+}

@@ -81,6 +81,45 @@ scenario "ExcessDamageTest.testExcessDamagePlaneswalker" {
   assert life A 19
 }
 
+scenario "ExcessDamageTest.testAegarTheFreezingFlame" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Aegar, the Freezing Flame"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 end
+  assert hand A count 1
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+scenario "ExcessDamageTest.testAegarTheFreezingFlameMultiDamage" {
+  # from cards/damage/ExcessDamageTest.java
+  lenient combat
+  battlefield A: "Mountain"
+  battlefield A: "Aegar, the Freezing Flame"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Expedition Envoy"
+  battlefield A: "Bonded Construct"
+  hand A: "Lightning Bolt"
+  battlefield B: "Myr Superion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Myr Superion"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 B: attack "Myr Superion" at player A
+  turn 2 A: block "Myr Superion" with "Grizzly Bears"
+  turn 2 A: block "Myr Superion" with "Expedition Envoy"
+  turn 2 A: block "Myr Superion" with "Bonded Construct"
+  answer B: done
+  run_through turn 2 end
+  assert hand A count 1
+}
+
 scenario "ExcessDamageTest.testMagmaticGalleon" {
   # from cards/damage/ExcessDamageTest.java
   battlefield A: 4 "Mountain"

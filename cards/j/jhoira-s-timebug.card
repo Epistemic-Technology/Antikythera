@@ -1,0 +1,7 @@
+card "Jhoira's Timebug" {
+  oracle_id afe11d79-1edd-4175-9cdd-11e475240e7a
+  cost {2}
+  type Artifact Creature — Insect
+  pt 1/2
+  activated {T}: choose target suspended card or permanent you control; target 1 procedure time counter off or on
+}

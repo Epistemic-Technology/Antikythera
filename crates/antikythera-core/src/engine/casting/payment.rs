@@ -2210,7 +2210,7 @@ impl GameState {
                 let sc = &self.objects[*s];
                 self.characteristics(*s)
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
-                    && self.status_ok(f, *s)
+                    && self.status_ok_from(f, *s, source)
                     && sacrificed.is_none_or(|why| self.may_sacrifice_for(*s, why))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
@@ -2380,6 +2380,7 @@ impl GameState {
         // canonical payment plan taps plain lands first.
         let mut later = Sources::new();
         let mut any_sacrificed = false;
+        let taxed = self.mana_taxes_in_play();
         // One current borrow of the characteristics for the walk.
         let chars = self.battlefield_chars();
         for id in self.permanents_of(p) {
@@ -2395,7 +2396,11 @@ impl GameState {
             // CR 602.5: no activated abilities, mana abilities included
             // (Encrust on a mana artifact; Voidstone Gargoyle's chosen
             // name).
-            if self.summoning_sick(o, c) || self.mana_abilities_barred(p, id, c) {
+            // Nor one whose mana ability costs mana (Oppressive Rays).
+            if self.summoning_sick(o, c)
+                || self.mana_abilities_barred(p, id, c)
+                || (taxed && self.plain_mana_taxed(p, id))
+            {
                 continue;
             }
             let other_use =
@@ -2450,6 +2455,7 @@ impl GameState {
                 };
                 if self.summoning_sick(o, &c)
                     || self.mana_abilities_barred(p, id, &c)
+                    || (taxed && self.plain_mana_taxed(p, id))
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -2703,6 +2709,7 @@ impl GameState {
             return out;
         }
         let mut later = Sources::new();
+        let taxed = self.mana_taxes_in_play();
         for id in self.permanents_of(p) {
             let o = &self.objects[id];
             // A granted one (Inga and Esika) only while something grants
@@ -2714,7 +2721,10 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if self.summoning_sick(o, &c) || self.mana_abilities_barred(p, id, &c) {
+            if self.summoning_sick(o, &c)
+                || self.mana_abilities_barred(p, id, &c)
+                || (taxed && self.plain_mana_taxed(p, id))
+            {
                 continue;
             }
             // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi
@@ -3124,20 +3134,7 @@ impl GameState {
         };
         let def = self.pool.get(o.def);
         let mut w = SpendWays::default();
-        // Freerunning is the alternative cost with its condition (CR
-        // 702.173a).
-        if def
-            .alt_cost
-            .as_ref()
-            .and_then(|a| a.condition)
-            .is_some_and(|i| {
-                *self.pool.condition(i)
-                    == crate::card::StaticCondition::happened(
-                        crate::card::TurnEvent::AssassinDamage,
-                        crate::card::TurnWho::You,
-                    )
-            })
-        {
+        if self.has_freerunning(o.def) {
             w.0 |= SpendWays::FREERUNNING;
         }
         let from = if o.zone == Zone::Stack {
@@ -5080,6 +5077,48 @@ impl GameState {
                     lent: false,
                 });
             }
+        }
+    }
+
+    /// The mana of the permanents that must be tapped for it first so that
+    /// `ab`, an ability of `source`, can return or untap tapped ones:
+    /// `chosen` if it is untapped (`returns_tapped_for_mana`), and as many
+    /// more as "untap two tapped creatures you control" lacks (CR 602.2b,
+    /// 601.2g-h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn tap_ahead_for_cost(
+        &mut self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        chosen: ObjId,
+        req: &ManaRequirement,
+        sources: &mut Sources,
+    ) {
+        self.tap_returned_for_mana(p, chosen, req, sources);
+        let Some(SacCost::Filter(f)) = &ab.cost.sacrifice else {
+            return;
+        };
+        let count = |s: &Self| {
+            let mut c = s.sacrifice_candidates(p, f, source, None);
+            c.retain(|c| *c != source || !ab.cost.untap);
+            if ab.cost.chosen == crate::card::ChosenCost::Untap {
+                s.retain_untappable(&mut c);
+            }
+            c.len()
+        };
+        let need = ab.cost.chosen_count();
+        if need < 2 || count(self) >= need {
+            return;
+        }
+        let mut more = self.returns_tapped_for_mana(p, f, source);
+        self.retain_untappable(&mut more);
+        for c in more {
+            if count(self) >= need {
+                break;
+            }
+            self.tap_returned_for_mana(p, c, req, sources);
         }
     }
 

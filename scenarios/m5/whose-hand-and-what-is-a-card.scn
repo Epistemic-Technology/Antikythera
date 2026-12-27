@@ -1,0 +1,40 @@
+# Whose hand a permanent is returned to, and what counts as a card in it.
+
+scenario "Warped Devotion: the owner of a stolen permanent discards" {
+  # CR 400.3: it goes to its owner's hand, so "that player" is B.
+  battlefield A: "Warped Devotion", 3 "Mountain", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Act of Treason", "Unsummon", "Shock"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand B count 1
+}
+
+scenario "Consuming Tide: a returned token is not a card in hand" {
+  # CR 108.2b: tokens aren't cards; it ceases to exist only as state-based
+  # actions are next checked (CR 704.5d).
+  battlefield A: 4 "Island"
+  battlefield B: "Serra Angel", "Soldier"
+  hand A: "Consuming Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consuming Tide"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Consuming Tide: a returned card is counted" {
+  battlefield A: 4 "Island"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Consuming Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consuming Tide"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}

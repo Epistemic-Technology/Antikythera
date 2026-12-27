@@ -904,6 +904,20 @@ impl StaticCondition {
         }
     }
 
+    /// Whether this is about permanents "of the chosen color" (or type, or
+    /// name): undefined for a source nothing was chosen for (Lurebound
+    /// Scarecrow's ruling).
+    #[must_use]
+    pub fn asks_chosen(&self) -> bool {
+        self.any(
+            &|c| {
+                matches!(c, StaticCondition::YouControlNone(f)
+                    | StaticCondition::YouControl { filter: f, .. } if f.chosen)
+            },
+            &|_| false,
+        )
+    }
+
     /// Whether `cond` holds of this condition or of one inside it ("and",
     /// "or", "not", ...), or `count` of a count one of them compares
     /// (searched through `CountExpr::any`).

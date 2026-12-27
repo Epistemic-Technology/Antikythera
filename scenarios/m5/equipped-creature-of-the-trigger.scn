@@ -1,0 +1,45 @@
+# Neglected Heirloom's ruling: it "will become unattached before it transforms into Ashmouth Blade" when the equipped
+# creature transforms into a noncreature permanent, so the ability triggers all the same.
+
+scenario "Neglected Heirloom: the creature becomes an Aura, the Heirloom falls off and transforms" {
+  battlefield A: "Soul Seizer", "Neglected Heirloom" on "Soul Seizer"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Soul Seizer"
+  turn 1 A: trigger "Soul Seizer" targeting "Hill Giant"
+  turn 1 A: accept "Soul Seizer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert attached "Ghastly Haunting" to "Hill Giant"
+  assert battlefield A contains "Ashmouth Blade"
+  assert pt "Hill Giant" 3 3
+}
+
+# Dead-Iron Sledge's ruling: "Moving Dead-Iron Sledge after the ability triggers will not affect which creatures are
+# destroyed."
+
+scenario "Dead-Iron Sledge: moved in response, the same creatures are destroyed" {
+  # Ruling: "Moving Dead-Iron Sledge after the ability triggers will not affect which creatures are destroyed."
+  battlefield A: "Grizzly Bears", "Hill Giant", "Dead-Iron Sledge" on "Grizzly Bears", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Magnetic Theft"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Craw Wurm"
+  turn 1 declare_blockers A: cast "Magnetic Theft" targeting "Dead-Iron Sledge", "Hill Giant" in response to trigger "Dead-Iron Sledge"
+  run_to turn 1 postcombat_main
+  assert attached "Dead-Iron Sledge" to "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Dead-Iron Sledge: on the blocking creature and not moved, both are destroyed" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Grizzly Bears", "Dead-Iron Sledge" on "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

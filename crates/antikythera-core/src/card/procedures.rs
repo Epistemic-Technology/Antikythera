@@ -38,6 +38,31 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Ajani's Chosen: about the enchantment that entered and the token.
+    AttachItToToken: "attach that Aura to the token" => "if that enchantment is an Aura, you may attach it to the token";
+    /// Biomancer's Familiar.
+    AdaptsAnew: "adapts anew next time" => "the next time {who} adapts this turn, it adapts as though it had no +1/+1 counters on it";
+    /// Eye of the Storm: the triggering player's.
+    StormCopies: "exile it then that player copies all exiled" => "exile it. Then that player copies each instant or sorcery card exiled with this enchantment. For each copy, the player may cast the copy without paying its mana cost";
+    /// Spellweaver Helix.
+    CopyTheOther: "may copy the other cast free" => "you may copy the other. If you do, you may cast the copy without paying its mana cost";
+    /// Wizard's Spellbook: the card the ability exiled.
+    CopyCastForOne: "copy that card cast for one" => "copy that card. You may cast the copy by paying {1} rather than paying its mana cost";
+    /// Wizard's Spellbook.
+    CopyAllExiled: "copy all exiled with this cast free" => "copy each card exiled with this artifact. You may cast any number of the copies without paying their mana costs";
+    /// Arna Kennerüd, Skycaptain: about the attacking creature.
+    DoubleAndCopyAttached: "double counters then copy attached" => "double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature";
+    /// Uba Mask, instead of a draw: the player whose draw it was.
+    ExileTheDraw: "that player exiles the draw" => "that player exiles that card face up";
+    /// Shared Fate, the same.
+    ExileOpponentsTop: "that player exiles an opponent's top" => "that player exiles the top card of one of their opponents' libraries face down";
+    /// Soulfire Grand Master.
+    NextSpellReturns: "next spell from hand returns" => "the next time you cast an instant or sorcery spell from your hand this turn, put that card into your hand instead of into your graveyard as it resolves";
+    /// Crafty Cutpurse.
+    TakeTheirTokens: "take tokens this turn" => "each token that would be created under an opponent's control this turn is created under your control instead";
+    /// The first part of learning, with Retriever Phoenix in the graveyard;
+    /// prints nothing of its own.
+    LearnReturn: "learn return" => "";
     /// Balduvian Fallen.
     BoostPerBlackRed: "boost per black or red spent" => "it gets +1/+0 until end of turn for each {B} or {R} spent this way";
     /// Erdwal Illuminator.
@@ -843,6 +868,21 @@ procedures! {
     /// Rescue from the Underworld: in a delayed trigger about the targeted
     /// card (its amount names `GameState::remembered_exiles`).
     ReturnBothUnderYou: "return it and the sacrificed card" => "return that card and the sacrificed card to the battlefield under your control";
+    /// Shah of Naar Isle.
+    MayDrawUpToThree: "may draw up to three" => "{who} may draw up to three cards";
+    /// Creepy Puppeteer: the trigger's object is the other attacker.
+    OtherBecomesFourThree: "other attacker may become four three" => "you may have that creature's base power and toughness become 4/3 until end of turn";
+    /// Elemental Resonance (CR 106.8 to 106.11).
+    AddEnchantedCost: "add enchanted permanent's mana cost" => "add mana equal to enchanted permanent's mana cost";
+    /// Yidaro, Wandering Monster (`GameState::cycled_this_game`).
+    FourthCycleReturns: "shuffle this in or return it cycled four times" => "shuffle it into your library from your graveyard. If you've cycled a card named Yidaro, Wandering Monster four or more times this game, put it onto the battlefield from your graveyard instead";
+    /// Inferno of the Star Mounts: a `when you do` after it triggers only
+    /// if the power became 20.
+    BoostTowardTwenty: "boost toward twenty" => "{this} gets +1/+0 until end of turn";
+    /// Jhoira's Timebug: `who` is the target.
+    TimeCounterEitherWay: "time counter off or on" => "if that permanent or card has a time counter on it, you may remove a time counter from it or put another time counter on it";
+    /// Omnath, Locus of All.
+    TopCardForThreeMana: "top card revealed for three mana" => "look at the top card of your library. You may reveal that card if it has three or more colored mana symbols in its mana cost. If you do, add three mana in any combination of its colors and put it into your hand. If you don't reveal it, put it into your hand";
 }
 
 impl Procedure {

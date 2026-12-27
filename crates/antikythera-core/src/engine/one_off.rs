@@ -21,6 +21,20 @@ impl GameState {
     ) -> Option<(Option<ObjId>, Option<PlayerId>)> {
         use OneOffTrigger as T;
         match (t, event) {
+            // "a copy of a card won't trigger this ability" (Eye of the
+            // Storm's ruling).
+            (T::PlayerCastsInstantCard, Event::Cast { player, spell, .. }) => {
+                let o = self.objects.get(*spell)?;
+                let c = self.characteristics(*spell)?;
+                (!o.cast.copy()
+                    && (c.types.contains(CardType::Instant) || c.types.contains(CardType::Sorcery)))
+                .then_some((Some(*spell), Some(*player)))
+            }
+            (T::CastsNamesake, Event::Cast { player, spell, .. }) => {
+                (!self.objects.get(*spell)?.cast.copy()
+                    && self.exiled_namesake(source, *spell).is_some())
+                .then_some((Some(*spell), Some(*player)))
+            }
             // The tally already counts this one.
             (
                 T::InvestigatesFirst,
@@ -37,6 +51,15 @@ impl GameState {
                     player,
                     obj,
                     action: KeywordAction::PaysCumulativeUpkeep,
+                    ..
+                },
+            )
+            | (
+                T::EchoPaid,
+                Event::Acted {
+                    player,
+                    obj,
+                    action: KeywordAction::PaysEcho,
                     ..
                 },
             ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
@@ -139,8 +162,48 @@ impl GameState {
                 let p = self.attached_player_of(source)?;
                 (p == self.active_player).then_some((None, Some(p)))
             }
+            // CR 120.10. The record is of the whole turn, so the condition
+            // still holds as the ability resolves (CR 603.4).
+            (T::GiantExcess, Event::ExcessDamage { obj, .. }) => {
+                let c = self.characteristics_or_lki(*obj)?;
+                let controller = self.object_or_lki(*obj)?.controller;
+                ((c.is_creature() || c.is_planeswalker())
+                    && controller != you
+                    && self.giant_damage.contains(&(you, *obj)))
+                .then_some((Some(*obj), Some(controller)))
+            }
+            // CR 508.1: those declared as attackers, all of them before
+            // any attack trigger.
+            (T::AttacksWithOneOther, Event::Attack { attacker, .. }) => {
+                if *attacker != source {
+                    return None;
+                }
+                let mut others = self
+                    .combat
+                    .as_ref()?
+                    .attackers
+                    .iter()
+                    .filter(|a| a.id != source);
+                let other = others.next()?;
+                others
+                    .next()
+                    .is_none()
+                    .then_some((Some(other.id), Some(you)))
+            }
             _ => None,
         }
+    }
+
+    /// The card exiled with `source` that has a name of `spell`'s (Spellweaver
+    /// Helix): a split card has the names of both halves (CR 709.4a).
+    pub(super) fn exiled_namesake(&self, source: ObjId, spell: ObjId) -> Option<ObjId> {
+        let name = self.name_of_or_lki(spell);
+        self.exiled_with(source).find(|c| {
+            let def = self.pool.get(self.objects[*c].def);
+            def.name == name
+                || def.layout == crate::card::Layout::Split
+                    && def.faces.iter().any(|f| self.pool.get(*f).name == name)
+        })
     }
 
     /// Whether the card `old` was in its last zone moved to become `new`.

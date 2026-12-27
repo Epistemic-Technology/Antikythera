@@ -760,7 +760,6 @@ impl GameState {
         who: Recipient,
         mana: &ManaCost,
     ) {
-        // An echo cost paid with {0} (`EffectCtx::echo_free`).
         let p = ctx.controller;
         let def = self.source_def(ctx);
         let req = mana.requirements(ctx.x);
@@ -860,7 +859,46 @@ impl GameState {
         self.end_together(together);
     }
 
-    /// `Effect::UnlessPays`, unless `ctx.echo_free` took it.
+    /// The source's echo cost was paid (Shah of Naar Isle).
+    pub(in crate::engine::casting) fn echo_paid(&mut self, ctx: &mut EffectCtx) {
+        ctx.echo = false;
+        self.emit(Event::Acted {
+            player: ctx.controller,
+            obj: Some(ctx.source),
+            action: crate::card::KeywordAction::PaysEcho,
+            n: 0,
+        });
+    }
+
+    /// `effect`, the "unless you pay its echo cost" of an echo trigger whose
+    /// controller may pay {0} instead (`EffectCtx::echo_free`): "you may pay
+    /// {0}, pay its echo cost, or choose not to pay (and then sacrifice that
+    /// permanent)" (Thick-Skinned Goblin's ruling).
+    #[cold]
+    pub(in crate::engine::casting) fn free_echo_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        effect: &Effect,
+    ) {
+        ctx.echo_free = false;
+        let def = self.source_def(ctx);
+        let free = self.choose_mid_labeled(
+            ctx.controller,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+            vec![
+                "pay {0} rather than the echo cost".to_string(),
+                "don't pay {0}".to_string(),
+            ],
+        ) == 0;
+        if free {
+            self.echo_paid(ctx);
+        } else {
+            self.apply_effect(ctx, effect);
+        }
+    }
+
+    /// `Effect::UnlessPays`, unless `free_echo_effect` settled it.
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn unless_pays_effect(
         &mut self,
@@ -1010,6 +1048,9 @@ impl GameState {
             paid = true;
             break;
         }
+        if paid && ctx.echo {
+            self.echo_paid(ctx);
+        }
         if !paid {
             for e in effects {
                 self.apply_effect(ctx, e);
@@ -1102,6 +1143,9 @@ impl GameState {
         let paid = payers
             .first()
             .is_some_and(|p| self.pay_unless_cost(ctx, *p, alts));
+        if paid && ctx.echo {
+            self.echo_paid(ctx);
+        }
         if !paid {
             for e in effects {
                 self.apply_effect(ctx, e);

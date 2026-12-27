@@ -1794,7 +1794,7 @@ impl GameState {
                 continue;
             }
             let mut perm = ExiledPermission::none(l.card);
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,
@@ -2645,7 +2645,9 @@ impl GameState {
     /// 715.3, 720.3a), each judged alone. A split card is cast as one half,
     /// never whole; an aftermath half only from a graveyard (CR 702.127a)
     /// and fused halves only from a hand (CR 702.102a). `allows`: whether
-    /// the permission covers that face (`None`: the card itself).
+    /// the permission covers that face (`None`: the card itself). The same
+    /// for a card in a graveyard (Sins of the Past), whose free casts are
+    /// choices of their own: `Cast` is its own way from there (flashback).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn exile_cast_options(
         &self,
@@ -2658,9 +2660,17 @@ impl GameState {
     ) {
         let main = self.objects[card].def;
         let def = self.pool.get(main);
+        let in_grave = self.objects[card].zone == Zone::Graveyard;
         let mut offer = |choice: Choice, face: crate::card::CardRef, i: Option<usize>| {
             let d = self.pool.get(face);
             let alt = alt(d);
+            let choice = match choice {
+                Choice::Cast(card) if in_grave && alt == AltCast::Free => Choice::CastFree(card),
+                Choice::CastFace { card, face } if in_grave && alt == AltCast::Free => {
+                    Choice::CastFaceFree { card, face }
+                }
+                c => c,
+            };
             if alt != AltCast::None
                 && allows(i)
                 && !options.contains(&choice)

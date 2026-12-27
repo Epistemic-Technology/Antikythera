@@ -1259,13 +1259,15 @@ impl GameState {
     /// The splice costs of the cards spliced onto `spell` (CR 702.47a,
     /// 601.2f), strive's cost once for each target beyond the first, and
     /// the replicate cost once for each of the `times` it is paid (CR
-    /// 702.56a).
+    /// 702.56a). An {X} in a replicate cost equal to the spell's mana cost
+    /// is the spell's `x` (Djinn Illuminatus's ruling).
     pub(super) fn add_splice_and_strive(
         &self,
         spell: ObjId,
         def: &crate::card::CardDef,
         targets: usize,
         times: u32,
+        x: u32,
         req: &mut ManaRequirement,
     ) {
         if !self.splices.is_empty()
@@ -1287,7 +1289,7 @@ impl GameState {
             && let Some(r) = &self.replicate_cost(spell)
         {
             for _ in 0..times {
-                req.add(&r.requirements(0));
+                req.add(&r.requirements(x));
             }
         }
     }
@@ -1645,6 +1647,57 @@ impl GameState {
         !ab.targets.is_empty() && self.target_costs_in_play()
     }
 
+    /// Whether a permanent on the battlefield may raise the cost of plain
+    /// mana abilities (`plain_mana_taxed`).
+    #[inline]
+    pub(in crate::engine) fn mana_taxes_in_play(&self) -> bool {
+        self.pool.mana_ability_taxes
+            && self.player_static_sources > 0
+            && self.battlefield.iter().any(|id| {
+                self.flags_of(&self.objects[*id]).has_player_static()
+                    && self
+                        .printed_in_force(*id)
+                        .iter()
+                        .any(|a| self.pool.ability(*a).taxes_mana_abilities())
+            })
+    }
+
+    /// Whether `{T}: Add {G}` of `source` costs `p` mana (Oppressive Rays:
+    /// "Activated abilities of enchanted creature cost {3} more to
+    /// activate."; CR 605.1a, 602.2b). Such a permanent is no plain source
+    /// of mana. Only asked while `mana_taxes_in_play`.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn plain_mana_taxed(&self, p: PlayerId, source: ObjId) -> bool {
+        let plain = ActivatedAbility {
+            free_targets: 0,
+            cost: Cost {
+                tap: true,
+                ..Cost::default()
+            },
+            targets: Vec::new(),
+            effects: vec![crate::card::Effect::AddMana(vec![
+                crate::mana::Mana::Colorless,
+            ])],
+            sorcery_speed: false,
+            per_turn: 0,
+            conditions: Vec::new(),
+            once_ever: false,
+            from_hand: false,
+            cycling: false,
+            from_graveyard: false,
+            from_exile: false,
+            also_battlefield: false,
+            keyword: None,
+            text: String::new(),
+            reduction: None,
+            counted: false,
+            equip: false,
+            activators: None,
+        };
+        self.activation_mana(source, &plain, p).total() > 0
+    }
+
     /// Whether a permanent on the battlefield changes activated abilities'
     /// costs by their targets (`static_target_cost`).
     #[inline]
@@ -1801,12 +1854,19 @@ impl GameState {
             && let Target::Object(id) = t
             && let Some(o) = self.objects.get(id)
         {
+            // (None from a creature that has lost its abilities: Humility.)
             let off = u32::from(self.pool.get(o.def).equip_discount);
+            let off = if off > 0 && self.printed_abilities_lost(id) {
+                0
+            } else {
+                off
+            };
             req.generic -= off.min(req.generic);
         } else if self.pool.equip_discounts
             && let Target::Object(id) = t
             && let Some(o) = self.objects.get(id)
             && self.pool.get(o.def).equipment_discount
+            && !self.printed_abilities_lost(id)
             && self.objects.get(source).is_some_and(|s| s.controller == p)
             && self
                 .characteristics(source)

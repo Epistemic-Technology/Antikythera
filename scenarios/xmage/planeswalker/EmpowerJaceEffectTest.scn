@@ -42,3 +42,20 @@ scenario "EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonCreatesTwoTokensAnd
   assert battlefield A contains 1 "Jace"
   assert counters any A "Jace" loyalty 2
 }
+
+scenario "EmpowerJaceEffectTest.empowerJaceFizzlesIfCraftyCutpurseRedirectsTokenCreationToOpponent" {
+  # from cards/planeswalker/EmpowerJaceEffectTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "No Admittance"
+  battlefield B: 4 "Island"
+  hand B: "Crafty Cutpurse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
+  turn 1 precombat_main B: cast "Crafty Cutpurse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 end
+  assert battlefield A lacks "Jace"
+  assert battlefield B lacks "Jace"
+}

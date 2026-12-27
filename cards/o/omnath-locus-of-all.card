@@ -1,0 +1,8 @@
+card "Omnath, Locus of All" {
+  oracle_id 26445dc7-8363-4205-aee8-1cafeb4ba4c0
+  cost {W}{U}{B/P}{R}{G}
+  type Legendary Creature — Phyrexian Elemental
+  pt 4/4
+  lost mana becomes black
+  triggered at beginning of your first main phase: procedure top card revealed for three mana
+}

@@ -737,7 +737,7 @@ impl GameState {
 
     /// Whether `s` is "another target ..." after a first target, which the
     /// source may be.
-    fn other_than_targets(&self, s: TargetSpec) -> bool {
+    pub(super) fn other_than_targets(&self, s: TargetSpec) -> bool {
         match s {
             TargetSpec::AnyOtherTarget => true,
             TargetSpec::Filtered(f) => {

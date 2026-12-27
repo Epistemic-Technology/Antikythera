@@ -1,0 +1,9 @@
+card "Yidaro, Wandering Monster" {
+  oracle_id 6c0e22f2-f0f3-43e6-87c5-c543032112d8
+  cost {5}{R}{R}
+  type Legendary Creature — Dinosaur Turtle
+  pt 8/8
+  keywords trample, haste
+  cycling {1}{R}
+  triggered when you cycle this: procedure shuffle this in or return it cycled four times
+}

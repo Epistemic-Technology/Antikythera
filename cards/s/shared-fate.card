@@ -1,0 +1,9 @@
+card "Shared Fate" {
+  oracle_id e23bf5fe-e494-473e-8502-606106ee1820
+  cost {4}{U}
+  type Enchantment
+  replace a player draws: effects late {
+    procedure that player exiles an opponent's top
+  }
+  play exiled look each player lands and spells
+}

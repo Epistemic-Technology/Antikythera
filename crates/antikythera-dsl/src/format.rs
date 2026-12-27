@@ -849,6 +849,7 @@ impl Fmt {
             Recipient::CounteredObjsThisWay => "each creature given counter this way".to_string(),
             Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
             Recipient::TriggerSpellTarget => "that targeted artifact or creature".to_string(),
+            Recipient::TriggerEquipped => "that equipped creature".to_string(),
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(
@@ -2341,10 +2342,11 @@ impl Fmt {
                 owner,
                 remains,
                 from_graveyard,
+                first,
                 free,
                 rider,
             } => format!(
-                "{}may {} {}{} {}{}{}",
+                "{}may {} {}{} {}{}{}{}",
                 if *owner { "owner " } else { "" },
                 if *cast { "cast" } else { "play" },
                 self.recipient(*what, t),
@@ -2370,6 +2372,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::RogueTurns => "Rogue turns",
                     antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                 },
+                if *first { " first" } else { "" },
                 if *free { " free" } else { "" },
                 rider_text(rider.as_ref()),
             ),
@@ -9869,6 +9872,16 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         // `target of chosen type card`: no "permanent" for a card.
         format!("target {} card{named}{mv} {from} {whose}", of_chosen(c))
     } else {
+        // `target Assassin card or card with freerunning from your
+        // graveyard` (Jacob Frye): the quality follows its own noun.
+        if g.alt_card && g.or.as_ref().is_some_and(|o| o.status.has_freerunning) {
+            g.or = None;
+            g.alt_card = false;
+            return format!(
+                "target {} card or card with freerunning{named}{mv} {from} {whose}",
+                filter(&g)
+            );
+        }
         // `target with cycling card`: a card quality alone, no
         // "permanent".
         let what = filter(&g);
@@ -10493,6 +10506,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_modular {
         words.push("with modular".to_string());
+    }
+    if f.status.has_freerunning {
+        words.push("with freerunning".to_string());
     }
     if f.status.has_mutate {
         words.push("with mutate".to_string());
@@ -11922,6 +11938,8 @@ pub fn acts_words(
             }
         ),
         A::Investigate => "whenever you investigate".to_string(),
+        // Only `OneOffTrigger::EchoPaid`.
+        A::PaysEcho => "when this echo cost is paid".to_string(),
         A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
@@ -12749,7 +12767,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentDealtAtLeast { this: false, n } => {
             format!("whenever an opponent is dealt {n} or more damage by a single source")
         }
-        Trigger::DiesUnderYourControl | Trigger::DiesToYourGraveyard => {
+        Trigger::DiesUnderYourControl | Trigger::DiesToYourGraveyard | Trigger::ThatToGraveyard => {
             this_turn_trigger(t).to_string()
         }
         Trigger::DealtCombatDamage(o) => {
@@ -17016,14 +17034,15 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     "as this enters exile up to x {} card from your graveyard {n} counters each",
                     format!("{k:?}").to_lowercase()
                 ),
-                crate::ast::Mechanic::ExileEntersCards { types, many } => format!(
-                    "as this enters exile {}{} card from your graveyard",
+                crate::ast::Mechanic::ExileEntersCards { types, many, any } => format!(
+                    "as this enters exile {}{} card from {} graveyard",
                     if *many { "any number " } else { "" },
                     types
                         .iter()
                         .map(|k| format!("{k:?}").to_lowercase())
                         .collect::<Vec<_>>()
-                        .join(" or ")
+                        .join(" or "),
+                    if *any { "a" } else { "your" }
                 ),
                 crate::ast::Mechanic::Tribute(n) => format!("tribute {n}"),
                 crate::ast::Mechanic::LivingWeapon => "living weapon".to_string(),
@@ -17297,7 +17316,11 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                         alt_card: false,
                         ..f.clone()
                     };
-                    format!("{} card or {} card", filter(&base), filter(alt))
+                    if alt.status.has_freerunning {
+                        format!("{} card or card with freerunning", filter(&base))
+                    } else {
+                        format!("{} card or {} card", filter(&base), filter(alt))
+                    }
                 }
                 // "you may play cards from your graveyard": any card.
                 _ if *f == Filter::default() => "card".to_string(),
@@ -17419,6 +17442,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             let mut s = format!("{indent}play exiled");
             if *look {
                 s.push_str(" look");
+            }
+            if more.each_player {
+                s.push_str(" each player");
             }
             if *your_turn {
                 s.push_str(" your turn");
@@ -18082,6 +18108,8 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::NoSearch { pay } => format!("players can't search libraries ignore pay {{{pay}}}"),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::PoisonOnce => "you get poison counters once each turn".to_string(),
+                K::LearnReturns => "you learn returning this from graveyard".to_string(),
                 K::RoomsAgain => "room abilities trigger again".to_string(),
                 K::LethalByPower => "lethal damage by power".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
@@ -18147,6 +18175,8 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 ),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
+                K::LostManaBecomesBlack => "lost mana becomes black".to_string(),
+                K::RiggersAssembleTwo => "riggers assemble two".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),
                 K::PayLifeExiles => "paid life exiles from library".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
@@ -18506,6 +18536,7 @@ pub(crate) fn about_that_creature(t: &Trigger) -> bool {
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::DiesUnderYourControl
             | Trigger::DiesToYourGraveyard
+            | Trigger::ThatToGraveyard
             | Trigger::LosesControl(TriggerObj::This)
     )
 }
@@ -18515,6 +18546,7 @@ pub(crate) fn this_turn_trigger(t: &Trigger) -> &'static str {
         Trigger::Leaves(_) => "when that creature leaves the battlefield this turn",
         Trigger::DiesUnderYourControl => "when that creature dies under your control this turn",
         Trigger::DiesToYourGraveyard => "when that creature is put into your graveyard this turn",
+        Trigger::ThatToGraveyard => "when it is put into a graveyard this turn",
         Trigger::LosesControl(_) => "when you lose control of that creature this turn",
         _ => "when that creature dies this turn",
     }

@@ -1,0 +1,7 @@
+card "Elemental Resonance" {
+  oracle_id 1f4ff059-e505-4746-ba4f-6b78a502f523
+  cost {2}{G}{G}
+  type Enchantment — Aura
+  enchant permanent
+  triggered at beginning of your first main phase: procedure add enchanted permanent's mana cost
+}

@@ -1181,7 +1181,7 @@ pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.cannotBecomePreparedT
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.becomingUnpreparedRemovesAssociatedCopy	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.currentControllerCanCastPrepareCopy	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast	
-uncovered	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyDoesNotTriggerEffectsThatRequireCastingACard	uncovered card: Eye of the Storm
+pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyDoesNotTriggerEffectsThatRequireCastingACard	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.preparedCopyCountsAsCastFromExile	
 pass	cards/abilities/keywords/PrepareTest.java	PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost	
 internals	cards/abilities/keywords/PrepareTest.java	PrepareTest.losingAbilitiesDoesNotRemovePreparedOrItsExiledCopy	internals: raw Java
@@ -1686,16 +1686,16 @@ pass	cards/abilities/other/RielleTheEverwiseTest.java	RielleTheEverwiseTest.test
 pass	cards/abilities/other/SakashimaTheImpostorTest.java	SakashimaTheImpostorTest.copySpellStutterTest	
 pass	cards/abilities/other/SakashimaTheImpostorTest.java	SakashimaTheImpostorTest.copyDiesTriggeredTest	
 pass	cards/abilities/other/SoulConduitTest.java	SoulConduitTest.basicTwoPlayerGame_SoulConduitEffect	
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSpellsGainLifelink	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSpellsReturnToHand	uncovered card: Soulfire Grand Master; activateAbility source: 0 match(es) for "{2}{U/R}{U/R}:"
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSearingBlood1	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSearinBlood2	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.test_CopiesMustHaveGainedLifelink	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testActivatedAbility	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireLeft	uncovered card: Soulfire Grand Master
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireStokeTheFlames	uncovered card: Soulfire Grand Master; activateAbility source: 0 match(es) for "{2}{U/R}{U/R}:"; unknown name: {this} deals 4 damage
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireCounteredSpellDontGoesBack	uncovered card: Soulfire Grand Master; activateAbility source: 0 match(es) for "{2}{U/R}{U/R}:"
-uncovered	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testWithDeflectingPalm	uncovered card: Soulfire Grand Master
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSpellsGainLifelink	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSpellsReturnToHand	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSearingBlood1	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSearinBlood2	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.test_CopiesMustHaveGainedLifelink	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testActivatedAbility	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireLeft	
+untranslated	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireStokeTheFlames	unknown name: {this} deals 4 damage
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testSoulfireCounteredSpellDontGoesBack	
+pass	cards/abilities/other/SoulfireGrandMasterTest.java	SoulfireGrandMasterTest.testWithDeflectingPalm	
 pass	cards/abilities/other/SpellFizzlesTest.java	SpellFizzlesTest.testSpellFizzlesWithNoLegalTargets	
 multiplayer	cards/abilities/other/StormTheVaultTest.java	StormTheVaultTest.testAttackMultiplePlayers	multiplayer
 pass	cards/abilities/other/StormTheVaultTest.java	StormTheVaultTest.testAttackOnePlayer	
@@ -2247,7 +2247,7 @@ pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_Be
 pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_BecomesCopyOfCardInGraveyard_LikenessLooter	
 pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_TokenBecomesCopyOfExiledCard_KayaSpiritsJustice	
 uncovered	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_TransformsIntoCopyOfExiledCard_LudevicNecrogenius	uncovered card: Ludevic, Necrogenius; activateAbility source: 0 match(es) for "{X}{U}{U}{B}{B}"; uncovered card: Olag, Ludevic's Hubris
-uncovered	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_BecomesCopyOfImprintedCard_Dermotaxi	uncovered card: Dermotaxi; activateAbility source: 0 match(es) for "Tap two untapped creatures you control"
+pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_BecomesCopyOfImprintedCard_Dermotaxi	
 pass	cards/copy/CopyOfDoubleFacedCardTest.java	CopyOfDoubleFacedCardTest.test_CreaturesBecomeCopiesOfRevealedCard_DeceiverOfForm	
 internals	cards/copy/CopyPermanentSpellTest.java	CopyPermanentSpellTest.testSimpleToken	internals: card built in Java
 internals	cards/copy/CopyPermanentSpellTest.java	CopyPermanentSpellTest.testAuraToken	internals: card built in Java
@@ -2745,7 +2745,7 @@ pass	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testSakashimaCopiesRoo
 pass	cards/cost/splitcards/SplitCardCmcTest.java	SplitCardCmcTest.testSplitCardCmcInHand	
 pass	cards/cost/splitcards/SplitCardCmcTest.java	SplitCardCmcTest.testSplitCardCmcOnStack	
 ignored	cards/cost/splitcards/SplitCardsReboundTest.java	SplitCardsReboundTest.test_FireIce	ignored in XMage; unsupported: addTargetAmount
-uncovered	cards/cost/splitcards/SplitCardsTest.java	SplitCardsTest.testReturnCardFromSoulfireGrandMaster	uncovered card: Soulfire Grand Master; activateAbility source: 0 match(es) for "{2}{U/R}{U/R}"; unsupported: addTargetAmount
+untranslated	cards/cost/splitcards/SplitCardsTest.java	SplitCardsTest.testReturnCardFromSoulfireGrandMaster	unsupported: addTargetAmount
 pass	cards/cost/variable/MikaeusTheLunarchTest.java	MikaeusTheLunarchTest.testCard	
 uncovered	cards/cost/vengeance/VengeanceCardsTest.java	VengeanceCardsTest.testCastFromGraveyardTutorsAndExiles	uncovered card: Hela, Mistress of Darkness; uncovered card: Dark Tutor
 uncovered	cards/cost/vengeance/VengeanceCardsTest.java	VengeanceCardsTest.testTutorToGraveyard	uncovered card: Hela, Mistress of Darkness; uncovered card: Dark Tutor
@@ -2768,8 +2768,8 @@ pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageAlready
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageDeathtouch	
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamageIndestructible	
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testExcessDamagePlaneswalker	
-uncovered	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testAegarTheFreezingFlame	uncovered card: Aegar, the Freezing Flame
-uncovered	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testAegarTheFreezingFlameMultiDamage	uncovered card: Aegar, the Freezing Flame
+pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testAegarTheFreezingFlame	
+pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testAegarTheFreezingFlameMultiDamage	
 pass	cards/damage/ExcessDamageTest.java	ExcessDamageTest.testMagmaticGalleon	
 multiplayer	cards/designations/MonarchTest.java	MonarchTest.test_MonarchByCards	multiplayer
 multiplayer	cards/designations/MonarchTest.java	MonarchTest.test_MonarchByDamage	multiplayer
@@ -3194,7 +3194,7 @@ pass	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empower
 pass	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empowerJaceEmpowersExistingJaceWhenCastingTwoNoAdmittances	
 pass	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonCreatesTwoTokensAndOnlyOneSurvives	
 internals	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonAndOathOfGideonCreatesMultipleTokensWithExtraStartingLoyalty	internals: raw Java
-uncovered	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empowerJaceFizzlesIfCraftyCutpurseRedirectsTokenCreationToOpponent	uncovered card: Crafty Cutpurse
+pass	cards/planeswalker/EmpowerJaceEffectTest.java	EmpowerJaceEffectTest.empowerJaceFizzlesIfCraftyCutpurseRedirectsTokenCreationToOpponent	
 untranslated	cards/planeswalker/GideonTest.java	GideonTest.testGideonBattleForged	activateAbility source: 0 match(es) for "+1: Until your next turn, target creature gains indestructible. Untap that creature."
 pass	cards/planeswalker/GideonTest.java	GideonTest.testGideonChampionOfJusticeSecondAbility	
 internals	cards/planeswalker/GideonTest.java	GideonTest.testGideonBattleForgedSacrifice	activateAbility source: 0 match(es) for "0: Until "; internals: raw Java
@@ -3834,7 +3834,7 @@ internals	cards/single/ala/DeathBaronTest.java	DeathBaronTest.testDoesntNormally
 pass	cards/single/ala/DeathBaronTest.java	DeathBaronTest.testBecomeSkeleton	
 pass	cards/single/all/ScarabOfTheUnseenTest.java	ScarabOfTheUnseenTest.test_ReturnAllAuras	
 uncovered	cards/single/all/SoldeviSentryTest.java	SoldeviSentryTest.test_ReflexiveOnRegenerate	uncovered card: Soldevi Sentry; activateAbility source: 0 match(es) for "{1}: Choose"
-uncovered	cards/single/an/AliFromCairoTest.java	AliFromCairoTest.testCard	uncovered card: Soulfire Grand Master
+pass	cards/single/an/AliFromCairoTest.java	AliFromCairoTest.testCard	
 uncovered	cards/single/arb/SenTripletsTest.java	SenTripletsTest.testCastSpell	uncovered card: Sen Triplets
 internals	cards/single/arb/SenTripletsTest.java	SenTripletsTest.testCantActivate	activateAbility source: 0 match(es) for "{T}"; internals: raw Java; unsupported: catch; uncovered card: Sen Triplets
 internals	cards/single/arb/SenTripletsTest.java	SenTripletsTest.testCantCast	internals: raw Java; unsupported: catch; uncovered card: Sen Triplets
@@ -4081,8 +4081,8 @@ pass	cards/single/chk/OathkeeperTakenosDaishoTest.java	OathkeeperTakenosDaishoTe
 pass	cards/single/chk/OathkeeperTakenosDaishoTest.java	OathkeeperTakenosDaishoTest.testDontReanimateEquipped	
 pass	cards/single/chk/OathkeeperTakenosDaishoTest.java	OathkeeperTakenosDaishoTest.testExileEquipped	
 pass	cards/single/chk/TatsumasaTheDragonsFangTest.java	TatsumasaTheDragonsFangTest.testTatsumasa	
-uncovered	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_NormalCard	uncovered card: Uba Mask
-uncovered	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_MDF	uncovered card: Uba Mask
+pass	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_NormalCard	
+pass	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_MDF	
 uncovered	cards/single/clb/AbolethSpawnTest.java	AbolethSpawnTest.testTriggerCopies	uncovered card: Aboleth Spawn
 uncovered	cards/single/clb/AbolethSpawnTest.java	AbolethSpawnTest.testTriggerController	uncovered card: Aboleth Spawn
 multiplayer	cards/single/clb/AstarionsThirstTest.java	AstarionsThirstTest.canAddCounters	multiplayer

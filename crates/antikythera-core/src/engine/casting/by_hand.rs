@@ -1005,12 +1005,17 @@ impl GameState {
     pub(super) fn tap_for_mana_options(&self, p: PlayerId, options: &mut Vec<Choice>) {
         let mut all = self.mana_sources(p);
         if self.restricted_mana_sources > 0 {
+            let taxed = self.mana_taxes_in_play();
             for id in self.permanents_of(p) {
                 let o = &self.objects[id];
                 let Some(c) = self.characteristics(id) else {
                     continue;
                 };
-                if o.tapped || self.summoning_sick(o, &c) || self.mana_abilities_barred(p, id, &c) {
+                if o.tapped
+                    || self.summoning_sick(o, &c)
+                    || self.mana_abilities_barred(p, id, &c)
+                    || (taxed && self.plain_mana_taxed(p, id))
+                {
                     continue;
                 }
                 for a in &c.abilities {

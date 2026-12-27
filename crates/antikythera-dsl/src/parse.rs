@@ -5011,6 +5011,14 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesRed)
             }
+            "lost" if self.at_words(&["lost", "mana", "becomes", "black"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesBlack)
+            }
+            "riggers" if self.at_words(&["riggers", "assemble", "two"]) => {
+                self.pos += 3;
+                self.player_static(antikythera_core::card::PlayerStaticKind::RiggersAssembleTwo)
+            }
             // "If you would roll one or more dice, instead roll that many
             // dice plus one and ignore the lowest roll."
             "dice" if self.at_words(&["dice", "advantage"]) => {
@@ -5348,6 +5356,20 @@ impl P {
             {
                 self.pos += 8;
                 self.player_static(antikythera_core::card::PlayerStaticKind::OpponentsVentureOnce)
+            }
+            // "If you would get one or more poison counters, instead you get
+            // one ..." (Melira, the Living Cure).
+            "you"
+                if self.at_words(&["you", "get", "poison", "counters", "once", "each", "turn"]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::PoisonOnce)
+            }
+            // "As long as this card is in your graveyard, if you would
+            // learn, ..." (Retriever Phoenix).
+            "you" if self.at_words(&["you", "learn", "returning", "this", "from", "graveyard"]) => {
+                self.pos += 6;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LearnReturns)
             }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
@@ -6408,6 +6430,7 @@ impl P {
             "play" if self.at_words(&["play", "exiled"]) => {
                 self.pos += 2;
                 let look = self.eat_word("look");
+                let each_player = self.eat_words(&["each", "player"]);
                 let your_turn = self.eat_words(&["your", "turn"]);
                 let owned = self.eat_word("owned");
                 let not_owned = !owned && self.eat_words(&["not", "owned"]);
@@ -6426,6 +6449,7 @@ impl P {
                     counter,
                     not_owned,
                     by_you,
+                    each_player,
                     among,
                     once,
                     once_late,
@@ -7343,11 +7367,17 @@ impl P {
                         break;
                     }
                 }
-                self.expect_words(&["card", "from", "your", "graveyard"])?;
+                self.expect_words(&["card", "from"])?;
+                let any = self.eat_word("a");
+                if !any {
+                    self.expect_word("your")?;
+                }
+                self.expect_word("graveyard")?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::ExileEntersCards {
                     types,
                     many,
+                    any,
                 }))
             }
             // `as this enters exile up to x creature card from your
@@ -14764,6 +14794,7 @@ impl P {
             return true;
         }
         if self.at_words(&["those", "targeted", "creatures"])
+            || self.at_words(&["that", "equipped", "creature"])
             || self.at_words(&["the", "chosen", "creatures"])
             || self.at_words(&["the", "chosen", "creature"])
         {
@@ -23784,9 +23815,12 @@ impl P {
             } else {
                 self.play_until()?
             };
+            let first =
+                until == antikythera_core::card::PlayUntil::ThisTurn && self.eat_word("first");
             let free = cast && self.eat_word("free");
             let rider = self.cast_rider()?;
             return Ok(Effect::MayPlayTarget {
+                first,
                 from_graveyard,
                 what,
                 until,
@@ -28897,6 +28931,19 @@ impl P {
                     it = true;
                     Some(Trigger::Dies(TriggerObj::This))
                 } else if self.at_words(&[
+                    "when",
+                    "it",
+                    "is",
+                    "put",
+                    "into",
+                    "a",
+                    "graveyard",
+                    "this",
+                    "turn",
+                ]) {
+                    self.pos += 9;
+                    Some(Trigger::ThatToGraveyard)
+                } else if self.at_words(&[
                     "when", "that", "creature", "dies", "under", "your", "control", "this", "turn",
                 ]) {
                     self.pos += 9;
@@ -32536,6 +32583,9 @@ impl P {
         if self.in_trigger && self.eat_words(&["that", "targeted", "artifact", "or", "creature"]) {
             return Ok(Recipient::TriggerSpellTarget);
         }
+        if self.in_trigger && self.eat_words(&["that", "equipped", "creature"]) {
+            return Ok(Recipient::TriggerEquipped);
+        }
         // "Destroy the rest.": what the last choice didn't choose.
         if self.eat_words(&["the", "rest"]) {
             return Ok(Recipient::Rest);
@@ -34600,12 +34650,27 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         {
             let at = self.pos;
             self.pos += 2;
-            match self.filter() {
-                Ok(alt) if self.at_words(&["card", "from"]) => {
-                    f.or = Some(Box::new(alt));
-                    f.alt_card = true;
+            // "Assassin card or card with freerunning from your graveyard"
+            // (Jacob Frye); the noun left is the first side's.
+            if self.at_words(&["card", "with", "freerunning", "from"]) {
+                f.or = Some(Box::new(Filter {
+                    status: antikythera_core::card::StatusQuals {
+                        has_freerunning: true,
+                        ..Default::default()
+                    },
+                    ..Filter::default()
+                }));
+                f.alt_card = true;
+                self.pos += 3;
+                kw_after = true;
+            } else {
+                match self.filter() {
+                    Ok(alt) if self.at_words(&["card", "from"]) => {
+                        f.or = Some(Box::new(alt));
+                        f.alt_card = true;
+                    }
+                    _ => self.pos = at,
                 }
-                _ => self.pos = at,
             }
         }
         if named

@@ -5913,6 +5913,7 @@ impl Compiler<'_> {
 
     /// An ability's targets; its effects, compiled next, refer to a
     /// variable group as all its targets.
+    #[allow(clippy::too_many_lines)]
     fn targets(&mut self, ts: &[Target], effects: &[Sentence]) -> Vec<TargetSpec> {
         // "Whenever you attack this turn, target creature you control gets
         // +1/+1": a delayed ability's own targets, the ability's last, are
@@ -5960,6 +5961,21 @@ impl Compiler<'_> {
                         Some(antikythera_core::card::ThatPlayer::Target(_))
                     ))
             }),
+            own_graveyard: ts
+                .iter()
+                .enumerate()
+                .filter(|(i, t)| {
+                    *i < 32
+                        && matches!(
+                            t.base(),
+                            Target::GraveyardCard {
+                                who: Who::You,
+                                graveyards: false,
+                                ..
+                            }
+                        )
+                })
+                .fold(0, |bits, (i, _)| bits | 1u32 << i),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -6374,7 +6390,9 @@ impl Compiler<'_> {
             Recipient::PlayersDamagedThisWay => CoreRecipient::PlayersDamagedThisWay,
             Recipient::CounteredObjsThisWay => CoreRecipient::CounteredObjsThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
-            Recipient::TriggerSpellTarget => CoreRecipient::TriggerSpellTarget,
+            Recipient::TriggerSpellTarget | Recipient::TriggerEquipped => {
+                CoreRecipient::TriggerSpellTarget
+            }
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 if d.player {
@@ -8645,6 +8663,20 @@ impl Compiler<'_> {
             Effect::BecomeDayNight { night } => {
                 out.push(CoreEffect::BecomeDayNight { night: *night });
             }
+            // "Each opponent in turn order chooses whether or not to scry 1.
+            // Those who do ..." (Myr Custodian's ruling).
+            Effect::ScryEach {
+                who,
+                count,
+                may: true,
+            } => out.push(CoreEffect::PlayerMay {
+                who: r(*who),
+                effects: vec![CoreEffect::Scry {
+                    count: *count,
+                    who: CoreRecipient::You,
+                }],
+                have_you: false,
+            }),
             Effect::ScryEach { who, count, .. } => out.push(CoreEffect::Scry {
                 count: *count,
                 who: r(*who),
@@ -8773,13 +8805,11 @@ impl Compiler<'_> {
                 place,
                 ..
             } => {
-                for what in [r(Recipient::Source), r(Recipient::Targets(*a, *n))] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                out.extend(put_both(
+                    r(Recipient::Source),
+                    r(Recipient::Targets(*a, *n)),
+                    *place,
+                ));
             }
             Effect::PutInLibrary {
                 what: Recipient::SourceAndTarget(a),
@@ -8788,13 +8818,11 @@ impl Compiler<'_> {
             } => {
                 // CR 400.7: a source that has left isn't moved (Void
                 // Stalker, Floodpits Drowner).
-                for what in [CoreRecipient::SourcePermanent, r(Recipient::Target(*a))] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                out.extend(put_both(
+                    CoreRecipient::SourcePermanent,
+                    r(Recipient::Target(*a)),
+                    *place,
+                ));
             }
             // "Put this creature and each creature it's blocking on top of
             // their owners' libraries, then those players shuffle."
@@ -8828,6 +8856,14 @@ impl Compiler<'_> {
                     // "in any order": yours to choose.
                     _ if self.tmap.their_graveyard
                         && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
+                    // "Shuffle any number of target cards from your graveyard
+                    // into your library": shuffled with no targets too
+                    // (Perpetual Timepiece's ruling).
+                    _ if *place == antikythera_core::card::LibraryPlace::Shuffle
+                        && self.tmap.in_own_graveyard(*what) =>
                     {
                         Some(CoreRecipient::You)
                     }
@@ -9652,10 +9688,18 @@ impl Compiler<'_> {
                     count: Num::N(1),
                     who: None,
                 }]);
-                out.push(CoreEffect::YouMay(vec![lesson]));
+                // "if you would learn, you may instead return this card to
+                // the battlefield" (Retriever Phoenix) replaces all of it.
+                out.push(CoreEffect::Procedure {
+                    what: antikythera_core::card::Procedure::LearnReturn,
+                    who: CoreRecipient::You,
+                });
                 out.push(CoreEffect::Otherwise(vec![
-                    CoreEffect::YouMay(self.sentences(&[discard])?),
-                    CoreEffect::IfYouDo(self.sentences(&[draw])?),
+                    CoreEffect::YouMay(vec![lesson]),
+                    CoreEffect::Otherwise(vec![
+                        CoreEffect::YouMay(self.sentences(&[discard])?),
+                        CoreEffect::IfYouDo(self.sentences(&[draw])?),
+                    ]),
                 ]));
             }
             Effect::DoublePt {
@@ -10240,7 +10284,12 @@ impl Compiler<'_> {
             Effect::IfTarget(n, f, inner, check) => {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfTarget {
-                    n: if *n == crate::ast::IT_TRIGGER {
+                    n: if *n == crate::ast::IT_TRIGGER
+                        && check.card
+                        && walk::names(inner, |n| n == "TriggeringCard")
+                    {
+                        antikythera_core::card::IF_TRIGGER_CARD
+                    } else if *n == crate::ast::IT_TRIGGER {
                         antikythera_core::card::IF_TRIGGER_OBJ
                     } else {
                         u8::try_from(*n).unwrap_or(u8::MAX)
@@ -10755,8 +10804,22 @@ impl Compiler<'_> {
                 // their library, the effect does nothing", Vexing Arcanix's
                 // ruling). "If an instant card ... is exiled this way, ...
                 // Otherwise, ..." (Check for Traps) asks whether one was: it
-                // happens with none exiled too.
-                if matches!(out.last(), Some(CoreEffect::IfCard { .. })) && !asked_this_way {
+                // happens with none exiled too. So does one that isn't about
+                // the card: "If it's a land card, ... Otherwise, draw a
+                // card." (Thrasios, Triton Hero; CR 608.2c).
+                let about_card = !effects.iter().all(|e| {
+                    matches!(
+                        e,
+                        CoreEffect::DrawCards {
+                            count: Num::N(_),
+                            ..
+                        } | CoreEffect::Pump { .. }
+                    )
+                });
+                if matches!(out.last(), Some(CoreEffect::IfCard { .. }))
+                    && !asked_this_way
+                    && about_card
+                {
                     effects = vec![CoreEffect::IfCard {
                         filter: ObjFilter::default(),
                         negated: false,
@@ -11311,9 +11374,16 @@ impl Compiler<'_> {
                         crate::ast::DiesWord::About => false,
                         _ => !*this_turn,
                     };
+                // "When a creature dealt damage this way dies this turn":
+                // none if the damage was prevented (CR 615.6).
+                let about = if *dies_word == crate::ast::DiesWord::DamagedThisWay {
+                    CoreRecipient::DamagedThisWay
+                } else {
+                    r(*about)
+                };
                 let delayed = CoreEffect::Delayed {
                     ability: id,
-                    about: r(*about),
+                    about,
                     this_turn: *this_turn,
                     watch_source,
                 };
@@ -12521,6 +12591,9 @@ impl Compiler<'_> {
                 if *what == Procedure::CounterIfFought {
                     self.pool.note_history(CardPool::HISTORY_FOUGHT);
                 }
+                if *what == Procedure::FourthCycleReturns {
+                    self.pool.note_history(CardPool::HISTORY_CYCLED);
+                }
                 out.push(CoreEffect::Procedure {
                     what: *what,
                     who: r(*who),
@@ -12747,12 +12820,22 @@ impl Compiler<'_> {
                     })
                     .collect();
                 for to in tapped.into_iter().rev() {
-                    out.push(CoreEffect::SkipNextUntap { to, yours: false });
+                    out.push(CoreEffect::SkipNextUntap {
+                        to,
+                        whose: antikythera_core::card::NextUntap::Controllers,
+                    });
                 }
             }
-            Effect::SkipNextUntap { to, .. } => {
-                let yours = your_untap_step(self.card, *to);
-                out.push(CoreEffect::SkipNextUntap { to: r(*to), yours });
+            Effect::SkipNextUntap { to, steps } => {
+                use antikythera_core::card::NextUntap;
+                let whose = if your_untap_step(self.card, *to) {
+                    NextUntap::Yours
+                } else if let Some(n) = crate::ast::that_players_untap(self.card, *to, *steps) {
+                    NextUntap::TargetPlayers(n)
+                } else {
+                    NextUntap::Controllers
+                };
+                out.push(CoreEffect::SkipNextUntap { to: r(*to), whose });
             }
             Effect::ExtraTurns {
                 who,
@@ -13279,7 +13362,13 @@ impl Compiler<'_> {
             },
             Trigger::Seat(t) => TriggerSpec::Seat(*t),
             Trigger::OneOff(t) if t.next() => TriggerSpec::Next(Box::new(TriggerSpec::OneOff(*t))),
-            Trigger::OneOff(t) => TriggerSpec::OneOff(*t),
+            Trigger::OneOff(t) => {
+                use antikythera_core::card::{CardPool, OneOffTrigger};
+                if *t == OneOffTrigger::GiantExcess {
+                    self.pool.note_history(CardPool::HISTORY_GIANT_DAMAGE);
+                }
+                TriggerSpec::OneOff(*t)
+            }
             Trigger::AttacksPlayerAlone(o) => TriggerSpec::AttacksPlayerAlone(self.trigger_obj(o)),
             Trigger::OneOrMoreAttack(f, player, min) => TriggerSpec::AttacksWithFilter {
                 filter: self.filter(f),
@@ -13401,7 +13490,9 @@ impl Compiler<'_> {
             Trigger::Exploits => TriggerSpec::Exploits,
             Trigger::Championed => TriggerSpec::Championed,
             // Compiled by the card (`haunted`), as a dies trigger.
-            Trigger::HauntedDies => TriggerSpec::Dies(CoreTriggerObj::This),
+            Trigger::HauntedDies | Trigger::ThatToGraveyard => {
+                TriggerSpec::Dies(CoreTriggerObj::This)
+            }
             Trigger::BecomesPlotted => TriggerSpec::BecomesPlotted,
             Trigger::Foretells => TriggerSpec::Foretells,
             Trigger::DrawsNth {
@@ -13779,11 +13870,16 @@ impl Compiler<'_> {
             Trigger::SacrificedCastingEmerge => TriggerSpec::SacrificedCastingEmerge,
             Trigger::ScriesToBottom => TriggerSpec::ScriesToBottom,
             Trigger::SourceDealsDamage {
-                from, to, combat, ..
+                from,
+                source,
+                to,
+                combat,
+                ..
             } => TriggerSpec::SourceDealsDamage {
                 from: self.filter(from),
                 to: *to,
                 combat: *combat,
+                permanent: !*source,
             },
             Trigger::YouOrYoursTargeted {
                 whose,
@@ -16098,7 +16194,14 @@ counters: 0,
                             ..s.clone()
                         }
                         .needs_state_own();
-                    state |= s.needs_state_own() && !mv_only;
+                    // "protection from permanents with corruption counters on
+                    // them": judged by `GameState::counter_protected`.
+                    let counter_only = s.status.counter.is_some() && s.or.is_none() && {
+                        let mut bare = s.clone();
+                        bare.status.counter = None;
+                        !bare.needs_state_own()
+                    };
+                    state |= s.needs_state_own() && !mv_only && !counter_only;
                     side = s.or.as_deref();
                 }
                 if state {
@@ -16693,10 +16796,11 @@ counters: 0,
                             Mechanic::ExileEnters(k, n) => {
                                 antikythera_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
                             }
-                            Mechanic::ExileEntersCards { types, many } => {
+                            Mechanic::ExileEntersCards { types, many, any } => {
                                 antikythera_core::card::Replacement::EnterExileGraveyardCards {
                                     types: antikythera_core::card::TypeSet::of(types.iter().copied()),
                                     many: *many,
+                                    any: *any,
                                 }
                             }
                             Mechanic::Tribute(n) => antikythera_core::card::Replacement::EnterTribute(*n),
@@ -17610,6 +17714,7 @@ counters: 0,
                     counter: more.counter,
                     not_owned: more.not_owned,
                     by_you: more.by_you,
+                    each_player: more.each_player,
                 },
             },
             Ability::TopRevealed {
@@ -19402,6 +19507,7 @@ fn to_graveyard_trigger(trigger: &Trigger) -> bool {
         Trigger::Dies(_)
             | Trigger::DiesUnderYourControl
             | Trigger::DiesToYourGraveyard
+            | Trigger::ThatToGraveyard
             | Trigger::LandToGraveyardByOpponent
             | Trigger::PutIntoGraveyard(_)
             | Trigger::PutIntoGraveyards(_)
@@ -19642,6 +19748,29 @@ enum Dealt {
     Permanents(u16),
 }
 
+/// The source and then its targets put into libraries. Shuffled in, they
+/// are one shuffle for each owner, once both are there (CR 701.24).
+fn put_both(
+    source: CoreRecipient,
+    targets: CoreRecipient,
+    place: antikythera_core::card::LibraryPlace,
+) -> [CoreEffect; 2] {
+    use antikythera_core::card::LibraryPlace;
+    let shuffle = place == LibraryPlace::Shuffle;
+    [
+        CoreEffect::PutInLibrary {
+            what: source,
+            place: if shuffle { LibraryPlace::Top } else { place },
+            by: None,
+        },
+        CoreEffect::PutInLibrary {
+            what: targets,
+            place,
+            by: shuffle.then_some(CoreRecipient::SourceOwner),
+        },
+    ]
+}
+
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
@@ -19680,6 +19809,8 @@ struct TargetMap {
     /// put on top of their library "in any order" (Drafna's Restoration):
     /// the spell's controller chooses it.
     their_graveyard: bool,
+    /// Which targets are cards in your graveyard, a bit for each.
+    own_graveyard: u32,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,
@@ -19712,6 +19843,19 @@ struct TargetMap {
     /// Bit `i`: the `i`th target as written isn't said to be a land
     /// (`Compiler::still_a_land`).
     nonland: u32,
+}
+
+impl TargetMap {
+    /// Whether `what`, as written, is targets that are cards in your
+    /// graveyard.
+    const fn in_own_graveyard(self, what: Recipient) -> bool {
+        match what {
+            Recipient::Target(i) | Recipient::Targets(i, _) => {
+                i < 32 && self.own_graveyard & (1 << i) != 0
+            }
+            _ => false,
+        }
+    }
 }
 
 /// The targets counters are moved from and onto, in the order they are

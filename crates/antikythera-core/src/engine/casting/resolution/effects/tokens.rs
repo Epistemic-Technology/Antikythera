@@ -119,12 +119,13 @@ impl GameState {
                         clues.push((p, n));
                     }
                     // CR 614.1a: token-creation replacement effects.
-                    for (def, k) in self.tokens_to_create(p, token, n) {
+                    let taker = self.token_taker(p);
+                    for (def, k) in self.tokens_to_create(taker, token, n) {
                         for _ in 0..k {
                             // Tokens created instead of these, or beside
                             // them, enter tapped too (Jinnie Fay's and
                             // Chatterfang's rulings).
-                            let id = self.create_token_with(def, p, tapped);
+                            let id = self.create_token_with(def, taker, tapped);
                             if def == token
                                 && let Some(h) = host
                             {
@@ -244,9 +245,10 @@ impl GameState {
         if found.is_empty() {
             // CR 614.1a: an Army made twice is two Armies; one of
             // them gets the counters (CR 701.47a).
-            for (d, k) in self.tokens_to_create(p, token, 1) {
+            let taker = self.token_taker(p);
+            for (d, k) in self.tokens_to_create(taker, token, 1) {
                 for _ in 0..k {
-                    self.create_token(d, p);
+                    self.create_token(d, taker);
                 }
             }
             // The Army has entered, a 0/0, before the counters are put on
@@ -317,9 +319,10 @@ impl GameState {
         };
         let mut found = jaces(self);
         if found.is_empty() {
-            for (d, k) in self.tokens_to_create(p, token, 1) {
+            let taker = self.token_taker(p);
+            for (d, k) in self.tokens_to_create(taker, token, 1) {
                 for _ in 0..k {
-                    self.create_token(d, p);
+                    self.create_token(d, taker);
                 }
             }
             // It has entered before the counters are put on it (CR
@@ -360,12 +363,13 @@ impl GameState {
         // Incubator, so tokens made instead or as well enter with them too
         // (the rulings of Jinnie Fay and Chatterfang).
         for _ in 0..times {
-            for (d, k) in self.tokens_to_create(ctx.controller, token, 1) {
+            let taker = self.token_taker(ctx.controller);
+            for (d, k) in self.tokens_to_create(taker, token, 1) {
                 for _ in 0..k {
                     let counters = (n > 0).then_some((CounterKind::PlusOnePlusOne, n));
                     let new = self.create_token_entering(
                         d,
-                        ctx.controller,
+                        taker,
                         crate::engine::replace::Enter {
                             tapped: false,
                             counters,
@@ -530,12 +534,13 @@ impl GameState {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
                 let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
-                for (d, k) in self.copies_to_create(maker, def, over, n) {
+                let taker = self.token_taker(maker);
+                for (d, k) in self.copies_to_create(taker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, taker, *tapped)
                         } else {
-                            self.create_token_with(d, maker, *tapped)
+                            self.create_token_with(d, taker, *tapped)
                         };
                         ctx.created = Some(new);
                         self.note_maker(new, ctx.source);
@@ -571,12 +576,13 @@ impl GameState {
                 // ("twice that many of those tokens").
                 let def = self.objects[id].def;
                 let over = self.except_over(x, self.objects[id].except);
-                for (d, k) in self.copies_to_create(maker, def, over, n) {
+                let taker = self.token_taker(maker);
+                for (d, k) in self.copies_to_create(taker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy(id, maker, x, *tapped)
+                            self.create_token_copy(id, taker, x, *tapped)
                         } else {
-                            self.create_token_with(d, maker, *tapped)
+                            self.create_token_with(d, taker, *tapped)
                         };
                         ctx.created = Some(new);
                         self.note_maker(new, ctx.source);
@@ -596,12 +602,13 @@ impl GameState {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
                 let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
-                for (d, k) in self.copies_to_create(maker, def, over, n) {
+                let taker = self.token_taker(maker);
+                for (d, k) in self.copies_to_create(taker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, taker, *tapped)
                         } else {
-                            self.create_token_with(d, maker, *tapped)
+                            self.create_token_with(d, taker, *tapped)
                         };
                         ctx.created = Some(new);
                         self.note_maker(new, ctx.source);
@@ -655,9 +662,10 @@ impl GameState {
             return;
         }
         // CR 614.1a: token-creation replacement effects apply.
-        for (d, k) in self.tokens_to_create(p, token, 1) {
+        let taker = self.token_taker(p);
+        for (d, k) in self.tokens_to_create(taker, token, 1) {
             for _ in 0..k {
-                let new = self.create_token_with(d, p, false);
+                let new = self.create_token_with(d, taker, false);
                 // An X/X Spirit, X part of its copiable values (CR 111.3,
                 // 707.2).
                 if d == token

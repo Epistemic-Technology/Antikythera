@@ -2471,6 +2471,8 @@ struct Ctx<'a> {
     /// "it" was just told to connive: a reflexive trigger after it is
     /// "When it connives this way" (Psychic Pickpocket).
     connived_it: bool,
+    /// `Procedure::BoostTowardTwenty` came before.
+    toward_twenty: bool,
     /// Counters were just removed from the source: a reflexive trigger
     /// after it is "When one or more counters are removed from this
     /// creature this way" (Magma Pummeler).
@@ -2656,6 +2658,7 @@ impl<'a> Ctx<'a> {
             tapped_those: None,
             paid_times: false,
             connived_it: false,
+            toward_twenty: false,
             removed_from_source: false,
             after_remove_all: false,
             cond_counters: None,
@@ -3176,8 +3179,13 @@ impl<'a> Ctx<'a> {
             Target::OrSpell(f) => format!("target {} or spell", filter_phrase(f, self.card, false)),
             Target::PermanentOrSuspended(f) => {
                 format!(
-                    "target {} or suspended card",
-                    filter_phrase(f, self.card, false)
+                    "target {} or suspended card{}",
+                    filter_phrase(f, self.card, false),
+                    if f.who == Some(Who::You) {
+                        " you own"
+                    } else {
+                        ""
+                    }
                 )
             }
             // "target creature on the battlefield or creature card in a
@@ -4102,6 +4110,8 @@ impl<'a> Ctx<'a> {
             | Recipient::CreatedCreatures
             | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::TriggerSpellTarget => "that artifact or creature".to_string(),
+            // Printed only as one of "both creatures" (`Effect::Destroy`).
+            Recipient::TriggerEquipped => "that equipped creature".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -7453,6 +7463,12 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
 /// (in a library or graveyard) as a noun phrase, the name after the noun.
 #[allow(clippy::too_many_lines)] // one clause per quality after the noun
 fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "card with freerunning" (Jacob Frye), which is only ever the second
+    // of two alternatives.
+    if f.status.has_freerunning {
+        let s = if plural_form { "s" } else { "" };
+        return format!("card{s} with freerunning");
+    }
     // "an Aura card with enchant creature" (Tallowisp): the quality after
     // the noun.
     if f.status.enchant_creature {
@@ -14372,10 +14388,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // creature, destroy both creatures." (Dead-Iron Sledge).
             let objs = if matches!(
                 to.as_slice(),
-                [Recipient::TriggeringObject, Recipient::Attached]
-                    | [Recipient::Attached, Recipient::TriggeringObject]
-            ) && ctx.card.subtypes.iter().any(|s| s == "Equipment")
-            {
+                [Recipient::TriggeringObject, Recipient::TriggerEquipped]
+            ) {
                 "both creatures".to_string()
             } else {
                 ctx.obj_list(to, true)
@@ -16475,6 +16489,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             owner,
             remains,
             from_graveyard,
+            first,
             free,
             rider,
         } => {
@@ -16542,6 +16557,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 o
             };
+            // "Until end of turn, you may cast target instant or sorcery card
+            // from your graveyard without paying its mana cost."
+            if *first {
+                return Clause::imperative(format!("until end of turn, you may {verb} {o}{tail}"));
+            }
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
         Effect::RevealUntil {
@@ -18880,16 +18900,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "Tap all creatures target player controls. Those creatures
             // don't untap during that player's next untap step." (Sleep).
-            if *to == Recipient::Those(crate::ast::Those::Creatures)
-                && !*steps
-                && ctx.card.groups.iter().any(|g| {
-                    g.all
-                        && matches!(
-                            g.that_player,
-                            Some(antikythera_core::card::ThatPlayer::Target(_))
-                        )
-                })
-            {
+            if crate::ast::that_players_untap(ctx.card, *to, *steps).is_some() {
                 let s = ctx.subj(*to);
                 return Clause::with_subject(
                     *to,
@@ -19178,6 +19189,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // choice." (Liliana of the Veil).
         Effect::RollAgain => Clause::imperative("you may roll again".to_string()),
         Effect::Procedure { what, who } => {
+            if *what == antikythera_core::card::Procedure::BoostTowardTwenty {
+                ctx.toward_twenty = true;
+                ctx.source_mentioned = true;
+            }
             // "Mindblaze deals 8 damage": a spell by its name.
             let spell = [CardType::Instant, CardType::Sorcery]
                 .iter()
@@ -28236,6 +28251,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // `when many you do` after `pay {G} up to 3 times`
                 // (Tranquil Frillback).
                 "when you pay this cost one or more times".to_string()
+            } else if std::mem::take(&mut ctx.toward_twenty) {
+                "when its power becomes 20 this way".to_string()
             } else if std::mem::take(&mut ctx.connived_it) {
                 "when it connives this way".to_string()
             } else if ctx.removed_from_source {
@@ -31589,7 +31606,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{t} this turn")
                 }
             } else if *this_turn {
-                let t = crate::format::this_turn_trigger(trigger).to_string();
+                let t = crate::format::this_turn_trigger(trigger).sub("when it is ", "when it's ");
                 // "When you lose control of that Equipment this turn": the
                 // target it is about, by its noun.
                 match about {
@@ -37036,6 +37053,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::OpponentDealtAtLeast { this: false, n } => {
             format!("whenever an opponent is dealt {n} or more damage by a single source")
         }
+        Trigger::ThatToGraveyard => "when it's put into a graveyard this turn".to_string(),
         Trigger::DiesUnderYourControl | Trigger::DiesToYourGraveyard => {
             crate::format::this_turn_trigger(t).to_string()
         }
@@ -46198,6 +46216,14 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
             rows.sub(" this card from your graveyard ", " this card ")
         );
     }
+    // "{T}: Exile target instant or sorcery card from a graveyard. Roll a
+    // d20. Activate only as a sorcery.\n1—9 | ..." (Wizard's Spellbook):
+    // the restriction comes before the table, not in its last row.
+    if let Some((head, rows)) = text.cut("\nRoll a d20.\n")
+        && let Some(rows) = rows.strip_suffix(" Activate only as a sorcery.")
+    {
+        text = format!("{head} Roll a d20. Activate only as a sorcery.\n{rows}");
+    }
     // "..., if this card is in your graveyard with a creature card directly
     // above it, ... return this card to your hand." (Death Spark): where
     // the card is has been said.
@@ -50180,19 +50206,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     count_words(Num::N(*n), "one")
                 )
             }
-            crate::ast::Mechanic::ExileEntersCards { types, many } => {
+            crate::ast::Mechanic::ExileEntersCards { types, many, any } => {
+                let whose = if *any { "a" } else { "your" };
                 let names: Vec<String> =
                     types.iter().map(|k| format!("{k:?}").to_lowercase()).collect();
                 let kinds = or_list(&names);
                 if *many {
                     format!(
-                        "As {} enters, exile any number of {kinds} cards from your graveyard.",
+                        "As {} enters, exile any number of {kinds} cards from {whose} graveyard.",
                         this_ref(card)
                     )
                 } else {
                     let a = if kinds.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
                     format!(
-                        "As {} enters, exile {a} {kinds} card from your graveyard.",
+                        "As {} enters, exile {a} {kinds} card from {whose} graveyard.",
                         this_ref(card)
                     )
                 }
@@ -50621,6 +50648,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 this_ref(card)
             };
+            // Uba Mask, Shared Fate.
+            if more.each_player && *lands && all {
+                let turn = if more.this_turn { " this turn" } else { "" };
+                return if *look {
+                    format!(
+                        "Each player may look at cards they exiled with {with}, and they may play lands and cast spells from among those cards{turn}."
+                    )
+                } else {
+                    format!(
+                        "Each player may play lands and cast spells from among cards they exiled with {with}{turn}."
+                    )
+                };
+            }
             // "During your turn, if an opponent lost life this turn, you
             // may play lands and cast spells from among cards exiled with
             // this enchantment." (Theater of Horrors).
@@ -51861,6 +51901,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::PoisonOnce => "if you would get one or more poison counters, instead you get one poison counter and you can't get additional poison counters this turn".to_string(),
+                K::LearnReturns => "as long as this card is in your graveyard, if you would learn, you may instead return this card to the battlefield".to_string(),
                 K::RoomsAgain => {
                     "room abilities of dungeons you own trigger an additional time".to_string()
                 }
@@ -51948,6 +51990,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }
+                K::LostManaBecomesBlack => {
+                    "if you would lose unspent mana, that mana becomes black instead".to_string()
+                }
+                K::RiggersAssembleTwo => "if a Rigger you control would assemble a Contraption, it assembles two Contraptions instead".to_string(),
                 K::DiceAdvantage => "if you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll".to_string(),
                 K::LostManaBecomesColorless => {
                     "if you would lose unspent mana, that mana becomes colorless instead".to_string()

@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 470
+- A card that waits on two features is listed under each. About 448
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -31,21 +31,21 @@ what to build next.
 | Section | Entries | Cards |
 |---|---|---|
 | Casting and costs | 21 | 52 |
-| Mana and payment | 12 | 17 |
-| Targets and filters | 19 | 37 |
-| Triggered abilities | 26 | 56 |
-| Replacement and prevention | 16 | 35 |
+| Mana and payment | 10 | 15 |
+| Targets and filters | 19 | 36 |
+| Triggered abilities | 25 | 54 |
+| Replacement and prevention | 14 | 27 |
 | Continuous effects and characteristics | 22 | 23 |
-| Copying | 11 | 19 |
-| Zones, digs and searches | 16 | 19 |
+| Copying | 10 | 12 |
+| Zones, digs and searches | 14 | 15 |
 | Combat | 15 | 25 |
 | Counters and tokens | 12 | 27 |
-| Card faces, face-down and merged permanents | 6 | 6 |
+| Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 25 | 64 |
+| Keyword mechanics | 21 | 58 |
 | Choices and randomness | 7 | 26 |
-| Counts, conditions and one-off effects | 9 | 20 |
+| Counts, conditions and one-off effects | 8 | 19 |
 | Wording families and the rest | 17 | 52 |
 
 ## The features with the most cards waiting
@@ -60,13 +60,13 @@ what to build next.
 8. Counts of this turn's tallies (8; counts, conditions and one-off effects)
 9. Cost changes by a count, a target or a property the cost modifier can't take (7; casting and costs)
 10. Triggers on keyword actions and events that have no trigger (7; triggered abilities)
-11. Draws replaced by an effect (7; replacement and prevention)
-12. Comparisons with every other player (7; players, life and multiplayer)
-13. Random choices (7; choices and randomness)
-14. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
-15. A life or mana cost scaled by a count (6; casting and costs)
-16. Single-card forms worked out but not written (6; triggered abilities)
-17. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
+11. Comparisons with every other player (7; players, life and multiplayer)
+12. Random choices (7; choices and randomness)
+13. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+14. A life or mana cost scaled by a count (6; casting and costs)
+15. Single-card forms worked out but not written (6; triggered abilities)
+16. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
+17. Draws replaced by an effect (5; replacement and prevention)
 18. One-off cost parts, each needing a cost form of its own (5; casting and costs)
 19. Casting or playing other players' cards (5; casting and costs)
 20. Energy as a variable payment or gain (5; casting and costs)
@@ -199,11 +199,6 @@ what to build next.
 - **Conditions and counts on the mana spent.** [1] A condition or amount over
   the mana spent to cast a spell or activate an ability. Cards: Cataclysmic
   Prospecting (a count of Desert mana).
-- **An object's mana cost produced as mana.** [1] Mana equal to a permanent's
-  or card's mana cost. Cards: Elemental Resonance.
-- **Keeping or recoloring unspent mana.** [1] Mana replacement, unspent mana
-  kept or changed in color as steps end, and counts on it; also colored
-  symbols in a mana cost. Cards: Omnath, Locus of All.
 - **Mana that grants an ability to the spell it is spent on.** [1] "If that
   mana is spent on a creature spell, it gains haste" with no duration, or "it
   gains riot". Cards: Domri, Chaos Bringer.
@@ -264,10 +259,10 @@ what to build next.
   Mettle // Metzali, Tower of Triumph; The Animus (the exiled card gets no
   memory counter, and "target creature card in exile with a memory counter on
   it" isn't a target; it needs both of its targets to do anything).
-- **Suspended cards as targets and objects of effects.** [2] "Target suspended
+- **Suspended cards as targets and objects of effects.** [1] "Target suspended
   card" and "target permanent or suspended card" for adding or removing time
   counters; suspended-card costs and conditions. Both groups of Dust of Moments
-  are procedures. Cards: Jhoira's Timebug (a chosen counter); Rift Elemental (a
+  are procedures. Cards: Rift Elemental (a
   cost part "remove a time counter from a permanent you control or suspended
   card you own": `ast/costs.rs`, `casting/cost_parts.rs`, `payment.rs`;
   removing the last from a suspended card triggers its cast, CR 702.62a).
@@ -301,9 +296,6 @@ what to build next.
 
 ## Triggered abilities
 
-- **One-off trigger events and conditions.** [1] Each card needs its own trigger
-  event or condition; the entry does not say which. Cards: Inferno of the Star
-  Mounts.
 - **Single-card forms worked out but not written.** [6] The one-off triggers
   and instructions they would use go in the tables of `card/one_off.rs` and
   `card/procedures.rs`. Cards:
@@ -331,12 +323,12 @@ what to build next.
   land they control of their choice": the active player choosing the target of
   another's trigger, then "is an Island for as long as it has a flood
   counter" replacing its types, where only `is Island in addition` exists).
-- **Triggers on keyword actions and events that have no trigger.** [7] Each card
+- **Triggers on keyword actions and events that have no trigger.** [6] Each card
   needs a trigger event the engine does not raise; the action is named after
   each card. Cards: Savior of Ollenbock (a creature trains); Grudge Keeper
   (players finish voting); Marvo, Deep Operative (clash); Rohirrim Chargers
   (exerting a creature); Aegis of the Legion (mentor); Kalamax, the Stormsire
-  (copying an instant); Shah of Naar Isle ("this creature's echo cost is paid").
+  (copying an instant).
 - **Zone-move triggers with zones or filters the trigger can't name.** [5] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
@@ -384,6 +376,12 @@ what to build next.
 - **Two events in one trigger.** [2] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or dies"; the source dying or another object's zone
   move. Cards: Kindred Discovery; Protector of the Wastes.
+- **Creatures with any of several keywords.** [1] "That don't have first
+  strike, double strike, vigilance, or haste" and "attack with at least two
+  creatures that have first strike, double strike, vigilance, and/or haste":
+  a filter takes one `without <keyword>` after another but no list. Then a
+  creature at random among `GameState::attackers_this_turn`. Cards: Path of
+  Mettle // Metzali, Tower of Triumph.
 - **Trigger doubling or countering by source or event.** [1] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you drawing a
   card causes a triggered ability to trigger"), and countering a trigger by its
@@ -394,12 +392,6 @@ what to build next.
   the battlefield" for the source, returning it to its owner's hand).
 - **State triggers.** [1] A trigger on a state being true rather than on an
   event. Cards: Floodgate.
-- **Excess-damage triggers.** [1] A trigger on a creature or planeswalker
-  being dealt excess damage, reading the excess amount. Cards: Aegar, the
-  Freezing Flame (an opponent's creature or planeswalker dealt excess damage
-  exists now, `whenever creature or planeswalker an opponent controls is dealt
-  excess damage`; left: "if a Giant, Wizard, or spell you controlled dealt
-  damage to it this turn", a record of which sources dealt it damage).
 - **Attack and block triggers with unsupported shapes.** [1] Cards: Canal
   Courier ("this and another creature attack different players").
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
@@ -423,14 +415,18 @@ what to build next.
 
 ## Replacement and prevention
 
-- **Draws replaced by an effect.** [7] Another player's and any player's
+- **Draws replaced by an effect.** [5] Another player's and any player's
   draws, a one-shot "the next time" and "that player" (the one who would draw)
-  are in. Left: a permission for each player to play the cards they exiled
-  (Uba Mask, Shared Fate); a draw caused by a cycling ability as an event
-  (Unpredictable Cyclone); "the first time you would draw each turn" beside the
+  are in, and a permission for each player to play the cards they exiled
+  (`play exiled each player ...`). Left: a draw caused by a cycling ability as
+  an event (Unpredictable Cyclone: the draw has to know that the ability being
+  resolved is a cycling ability of a card its controller cycled; then exile
+  from the top until a card that shares a card type with the cycled card, by
+  that card as it last was, `CastExiledFree`, and the rest to the bottom in a
+  random order); "the first time you would draw each turn" beside the
   draw-step exception (Reed Richards); a cost of cards with different names
   (Ormos). Cards: Ormos, Archive Keeper; Alms Collector; Reed Richards,
-  Smartest Man; River Song; Unpredictable Cyclone; Uba Mask; Shared Fate.
+  Smartest Man; River Song; Unpredictable Cyclone.
 - **Prevention with a variable amount or a branch on the source.** [6] An
   amount of damage prevented that comes from a count (age counters), "prevent
   half" or "all but 1" of the damage, and a branch on what the source is.
@@ -438,22 +434,15 @@ what to build next.
   Shadowbane; Silhouette; Scars of the Veteran;
   Captain's Maneuver; Cover of Winter (age
   counters).
-- **Replacements on events the engine does not replace yet.** [4] Each card
+- **Replacements on events the engine does not replace yet.** [1] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
-  Melira, the Living Cure (getting poison counters: a player static like
-  `PlayerStaticKind::EnergyPlusOne` in `add_poison_by` would do, with a
-  this-turn `PlayerRuleKind` for "can't get additional poison counters"; its
-  second ability needs "Choose another target creature or artifact. When
-  it's put into a graveyard this turn, return that card ... under its
-  owner's control", a delayed trigger like Saffi Eriksdotter's
-  `DiesToYourGraveyard` over any graveyard and artifacts, worded with
-  "it's"); Retriever Phoenix (learn, from the graveyard); Bewitching
-  Leechcraft (untapping); Biomancer's Familiar ("the next time target
-  creature adapts").
+  Bewitching Leechcraft (untapping).
 - **Prevention shields on groups and new targets.** [2] One-shot shields for
   players (Ria Ivor, Bane of Bladehold). Cards: Cover of Winter; Ria Ivor, Bane
-  of Bladehold.
+  of Bladehold (a one-shot shield on the target creature's combat damage to
+  players, ending with the combat, whose follow-up makes that many "1/1
+  colorless Phyrexian Mite" tokens).
 - **A prevention with a follow-up that reads the prevented damage or its
   source.** [2] The follow-up block of a prevention now reads the damage's
   source (`controller of the source`, `if source is red, ...`) and a
@@ -462,14 +451,9 @@ what to build next.
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
-- **Token-creation replacements.** [2] By subtype, for any player's tokens and
-  with an optional choice of two are in. Left: changing who controls the token.
-  Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
-  may reveal it if it's a land card" and what follows); Crafty Cutpurse ("is
-  created under your control instead": a controller change on `Proposed` token
-  creation, which must come before the other token replacements the new
-  controller's effects then apply, CR 616.1; today's fixed order would get that
-  wrong).
+- **Token-creation replacements.** [1] By subtype, for any player's tokens,
+  with an optional choice of two and changing who creates them are in. Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
+  may reveal it if it's a land card" and what follows).
 - **A count of what was paid or sacrificed as the permanent entered.** [2] "As
   this enters, sacrifice any number of" creatures or lands, or pay life as it
   enters, with the count used by the card. Life paid and Forests sacrificed
@@ -477,20 +461,14 @@ what to build next.
   toughness); Gluttonous Hellkite.
 - **Damage replaced by effects or redirected.** [2] Includes a redirection
   that lasts until your next turn to a creature chosen as the Saga chapter
-  resolves (Ascent of the Worthy). Cards: Ascent of the Worthy; Sokrates,
+  resolves (Ascent of the Worthy: the creature is chosen, not targeted; the
+  redirection covers every source and lasts until its controller's next turn;
+  chapter III is a return with a flying counter, in the language). Cards:
+  Ascent of the Worthy; Sokrates,
   Athenian Teacher.
 - **Damage sources named as Oracle names them.** [1] *(wording)* "A white
   source" is printed "a white permanent"; "creature sources" of damage do
   not print as Oracle has them. Cards: Absorbing Man and Titania ("creature sources").
-- **As-enters exiles from graveyards with links.** [1] Cards exiled from
-  graveyards as the permanent enters, linked to its other abilities (from
-  your own graveyard is in: `as this enters exile instant or sorcery card
-  from your graveyard`; left: from any graveyard, and becoming a copy of the
-  card). Cards: Dermotaxi.
-- **A replacement on where a spell goes after it is cast or resolves.** [1]
-  A permission's `bottom instead` is in (Quintorius, Loremaster). Cards:
-  Soulfire Grand Master
-  (the next time, the spell goes to hand).
 - **Damage replacements from a source filter that can't be named.** [1] "That
   much damage plus N" from "a red or artifact source" or "a Lizard, Mouse,
   Otter, or Raccoon you control" (`replace damage from a Lizard, ...` doesn't
@@ -599,28 +577,22 @@ what to build next.
 
 ## Copying
 
-- **Copy an exiled card and cast the copy.** [4] "Copy the exiled card. You
-  may cast the copy without paying its mana cost": a card exiled with or
-  imprinted on the source is copied and the copy cast. Cards: Jacob Frye (also needs
-  "partner with"); Eye of the Storm (cast free); Spellweaver Helix (imprints
-  two cards and copies the other); Wizard's Spellbook.
-- **Copies and pronouns.** [3] *(wording)* Copy effects and pronoun references
+- **Copies and pronouns.** [1] *(wording)* Copy effects and pronoun references
   whose rendered text differs from Oracle. Cards: Ludevic, Necrogenius //
-  Olag, Ludevic's Hubris; Arna Kennerüd, Skycaptain; Ajani's Chosen (`create 1
-  "2/2 white Cat creature"; if it is Aura, you may attach it to that token`
-  parses, but `IfCard` tests the created token, not the triggering
-  enchantment, and prints "If it's an Aura, you may attach it to it" for "If
-  that enchantment is an Aura, you may attach it to the token").
+  Olag, Ludevic's Hubris.
 - **Copy exceptions beyond the ones the language has.** [3] Including an
-  exception that applies only under a condition. Cards: Shelob, Child of Ungoliant (a Food that
-  loses its other card types); Vizier of Many Faces (conditional, on embalm);
+  exception that applies only under a condition. Cards: Shelob, Child of Ungoliant (a Food
+  artifact with a quoted ability that loses its other card types: the
+  exceptions add types but can't replace them); Vizier of Many Faces
+  (conditional, on embalm: the token is itself a copy made by embalm, so the
+  exception has to ask whether that ability made it);
   Flesh Duplicate (conditional).
 - **A copy whose target is a given object.** [1] The copy is made with its
   target set to a specific object rather than chosen anew. Cards: Exterminator
   Magmarch.
-- **"As this enters, exile cards" with a copy of them.** [2] The permanent
+- **"As this enters, exile cards" with a copy of them.** [1] The permanent
   enters as, or becomes, a copy of a card it exiled as it entered. Cards: The
-  Mimeoplasm; Dermotaxi.
+  Mimeoplasm.
 - **A copy for each other object the spell could target.** [1] "Copy it for
   each other creature it could target" with a new target for each copy. Cards:
   Feather, Radiant Arbiter.
@@ -649,11 +621,6 @@ what to build next.
   `Trigger::CastsFiltered` arm of `trigger_text` in `render.rs` prints "casts a
   that shares a color or mana value spell with the exiled card", so it needs
   the relation after the noun, as `a_spell` has it).
-- **Records on the cards exiled with a permanent beyond what exists.** [3]
-  Turning exiled cards face up, counters by name, copies of linked cards,
-  cards exiled and linked to their source for later casting, and "all other
-  cards exiled with this". Cards: Uba Mask; Eye of the Storm; Wizard's
-  Spellbook.
 - **Conditions on things that left or entered a zone this turn, by type.** [3]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; The Lady of Otaria.
@@ -675,10 +642,6 @@ what to build next.
   Sudden Salvation.
 - **Counts over all players' or another player's zones.** [1] Cards in all
   hands; a count taken per player. Cards: Collapsing Borders.
-- **Each player using their own cards among those exiled with a permanent.**
-  [1] A permission, put or return that every player applies to the cards they
-  own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
-  player may play cards exiled with this").
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm (nothing is built: a player searching their own library must
   be offered the cast before finding a card, at `GameState::note_search` and
@@ -731,7 +694,10 @@ what to build next.
   Capricopian.
 - **Per-turn damage records.** [1] "Dealt damage by a Spider" (Shelob, Child of
   Ungoliant); noncombat damage dealt to a permanent this turn is in (`noncombat
-  damaged`). Cards: Shelob, Child of Ungoliant.
+  damaged`). The record is which permanents a Spider dealt damage to this turn
+  and who controlled that Spider then, kept only with such a card in the pool
+  (as `note_freerunning` does for Assassins), and read by a dies trigger.
+  Cards: Shelob, Child of Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
 - **"Tapped and attacking that player" or "attacking" alone.** [2] *(wording)*
@@ -819,10 +785,9 @@ what to build next.
 
 ## Card faces, face-down and merged permanents
 
-- **Face-down exiles with a look permission, a counter or a pile.** [2] Cards
+- **Face-down exiles with a look permission, a counter or a pile.** [1] Cards
   exiled face down that a player may look at, that carry a counter, or that
-  form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
-  Relic; Shared Fate (draw replacement).
+  form a pile. Cards: Apple of Eden, Isu Relic.
 - **Choices "as this is turned face up".** [1] A copy made as the permanent is
   turned face up, until it is turned face down again, with a granted upkeep
   trigger ("you may turn this creature face down"). A named choice made as it
@@ -939,9 +904,9 @@ what to build next.
   Loyalties.
 - **Villainous choice.** [4] Cards: Genesis of the Daleks; Damocles Base,
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **Protection or hexproof from new qualities.** [3] "Protection from each
+- **Protection or hexproof from new qualities.** [2] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
-  grant; corruption counters; hexproof from colors granted to the player and
+  grant; hexproof from colors granted to the player and
   their permanents; protection from spells and permanents cast this turn.
   Cards: Spectra Ward ("from each color", "doesn't remove Auras": the rulings
   let protection from another source still remove Spectra Ward, and protection
@@ -949,14 +914,8 @@ what to build next.
   can't be widened to every Aura without that); Riders of Gavony (a chosen
   type: `ProtectionFromChosenType` registers one ability for each of nine
   types, and there are hundreds of creature types, so it needs a per-object
-  chosen-subtype protection slot in `Characteristics`); Geyadrone Dihada
-  ("protection from permanents with corruption counters on them": the kind
-  exists, but `protection from permanent with corruption counter` is refused
-  as a game-state quality, since `Characteristics::protected_from` judges a
-  source's characteristics, which hold no counters; the rest of the card
-  gates).
-- **"Suspended card" in choices, costs and groups.** [2] Cards: Jhoira's
-  Timebug; Rift Elemental.
+  chosen-subtype protection slot in `Characteristics`).
+- **"Suspended card" in choices, costs and groups.** [1] Cards: Rift Elemental.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [2] Cards: Nalia de'Arnise; Multiclass
@@ -972,21 +931,15 @@ what to build next.
   of the Wretched // Wretched Bonemass.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
-- **Contraptions.** [1] Cards: Steamflogger Boss.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
   Sage.
 - **Time travel.** [1] The time-travel keyword action. Cards: Wibbly-wobbly,
   Timey-wimey.
-- **Per-name cycles this game.** [1] A count of how many times cards of this
-  name have been cycled this game. Cards: Yidaro, Wandering Monster.
-- **Echo paid.** [1] A trigger or condition on the echo cost being paid.
-  Cards: Shah of Naar Isle.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
 - **Backup targeting.** [1] Cards: Mirror-Shield Hoplite.
 - **A ninjutsu-like activation.** [1] Cards: Zareth San, the Trickster.
-- **Next-time adapt.** [1] Cards: Biomancer's Familiar.
 - **Ward costs beyond mana, life, a discard, or one sacrifice.** Collect
   evidence, poison, life equal to power, another sacrifice, an alternative
   ("or pay {2}"), mana plus life. Cards: none named.
@@ -1071,9 +1024,6 @@ what to build next.
 - **Aura and Equipment attachments.** [1] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Bronzehide Lion.
-- **Conditions on this turn's or this game's history.** [1] Facts about
-  earlier events that the engine does not record. Cards: Yidaro, Wandering Monster ("cycled a
-  card named X N or more times this game").
 - **Each opponent exiling their greatest-power creature, with damage equal to
   its power.** [1] `each opponent exiles 1 creature with greatest power per
   player` prints "they control" before the comparison, and the damage equal to

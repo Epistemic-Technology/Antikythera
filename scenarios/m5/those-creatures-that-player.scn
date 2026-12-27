@@ -1,0 +1,42 @@
+# CR 502.3, 611.2c: "that player's next untap step", whoever controls the creature.
+
+scenario "Sleep: a slept creature you take untaps in your own untap step" {
+  # "during that player's next untap step": only the targeted player's.
+  battlefield A: 8 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Sleep", "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleep" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Control Magic" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 3 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Sleep: the creatures stay tapped in the targeted player's untap step only once" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Sleep"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sleep" targeting player B
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Homarid Warrior: under a new controller it untaps in that player's untap step" {
+  # "doesn't untap during YOUR next untap step": yours, the activating player's, not the new controller's.
+  battlefield A: "Homarid Warrior", "Island"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  turn 1 A: activate "Homarid Warrior"
+  turn 2 B: cast "Control Magic" targeting "Homarid Warrior"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Homarid Warrior"
+  assert tapped "Homarid Warrior"
+  run_to turn 4 upkeep
+  assert untapped "Homarid Warrior"
+}

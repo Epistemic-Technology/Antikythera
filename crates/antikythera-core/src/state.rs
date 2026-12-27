@@ -1483,7 +1483,9 @@ impl Characteristics {
                         let mv = source_mana_value();
                         self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
-                        crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
+                        crate::card::AbilityDef::Protection(f) if f.status.counter.is_none()
+                            // (`GameState::counter_protected`)
+                            && f.matches_characteristics(source)
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing.judge(f))
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's, with X as
@@ -2099,6 +2101,31 @@ pub struct Merged {
     pub flags: crate::card::DefFlags,
 }
 
+/// What one or two cards each set up for the rest of the turn, kept apart
+/// so that a game without them carries one empty pointer.
+#[derive(Clone, Default, Debug)]
+pub struct TurnRare {
+    /// "The next time target creature adapts this turn, it adapts as though
+    /// it had no +1/+1 counters on it." (Biomancer's Familiar; CR 701.46).
+    pub readapts: Vec<ObjId>,
+    /// "... and you can't get additional poison counters this turn"
+    /// (Melira, the Living Cure).
+    pub poisoned: Vec<PlayerId>,
+    /// "Each token that would be created under an opponent's control this
+    /// turn is created under your control instead." (Crafty Cutpurse): one
+    /// entry for each such effect, its controller.
+    pub token_takers: Vec<PlayerId>,
+    /// "The next time you cast an instant or sorcery spell from your hand
+    /// this turn, put that card into your hand instead ..." (Soulfire Grand
+    /// Master): the players whose next such spell it is.
+    pub next_returns: Vec<PlayerId>,
+    /// The spells those became, which go to the hand as they resolve.
+    pub returning: Vec<ObjId>,
+    /// What an Aura token being created is attached to (Arna Kennerüd; CR
+    /// 303.4f), set only while it is.
+    pub token_host: Option<ObjId>,
+}
+
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
@@ -2158,6 +2185,13 @@ impl LinkedExile {
 }
 
 impl Moved {
+    /// A further card of a merged or melded permanent, held apart until the
+    /// permanent left the battlefield: that was one permanent (CR 730.3,
+    /// 712.21), counted by its own entry.
+    pub fn component(&self) -> bool {
+        self.from == Zone::PhasedOut
+    }
+
     /// Whether this zone change was `verb` ("exiled", "discarded").
     pub fn is(&self, verb: crate::card::ThisWay) -> bool {
         use crate::card::ThisWay;
@@ -2717,6 +2751,9 @@ pub struct GameState {
     /// those kinds" ability (Aragorn, Company Leader): a trigger's amount
     /// is a set of them, by index.
     pub counter_kinds: Vec<crate::card::CounterKind>,
+    /// This turn's effects of a few cards (`TurnRare`); `None` when there
+    /// are none, and as each turn begins.
+    pub rare: Option<Box<TurnRare>>,
     /// The life each player paid in the last round of payments (Plague of
     /// Vermin), for "each 1 life they paid this way".
     pub life_paid_round: Vec<(PlayerId, u32)>,
@@ -3149,6 +3186,15 @@ pub struct GameState {
     /// "you've cast another spell named Approach of the Second Sun this
     /// game").
     pub cast_this_game: Vec<(PlayerId, crate::card::CardRef)>,
+    /// The cards cycled this game, by player, kept only with a card in the
+    /// pool that reads it (`CardPool::HISTORY_CYCLED`; "if you've cycled a
+    /// card named Yidaro, Wandering Monster four or more times this game").
+    pub cycled_this_game: Vec<(PlayerId, crate::card::CardRef)>,
+    /// (player, permanent) pairs: a Giant, a Wizard or a spell that player
+    /// controlled dealt damage to the permanent this turn, each once, kept
+    /// only with `CardPool::HISTORY_GIANT_DAMAGE` (Aegar, the Freezing
+    /// Flame).
+    pub giant_damage: Vec<(PlayerId, ObjId)>,
     /// The spells of `cast_this_turn` (by position) whose characteristics
     /// or mana value on the stack differed from their card's printed ones
     /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
@@ -3930,6 +3976,11 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The life totals from before life was paid for how a permanent
+    /// enters ("you may pay 2 life"), while its event is held
+    /// (`held_enters`): how the permanents entering with it enter is judged
+    /// by these (the rulings of Abandoned Campground).
+    pub entering_life: Vec<(PlayerId, i32)>,
     /// The objects entering the battlefield now, or put there or elsewhere
     /// by the same instruction, that may still be where they were: no
     /// choice made as one of them enters can move another (CR 614.13a),
@@ -4923,6 +4974,7 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        self.entering_life.clear();
         if events.len() > 1 && self.pool.timestamps_matter {
             self.order_entered(&events);
         }
@@ -6478,8 +6530,17 @@ impl GameState {
     /// (Ozai beside Horizon Stone).
     fn lost_mana_choice(&self) -> bool {
         use crate::card::PlayerStaticKind as K;
+        let becomes = |k: K| {
+            matches!(
+                k,
+                K::LostManaBecomesRed | K::LostManaBecomesColorless | K::LostManaBecomesBlack
+            )
+        };
         self.player_statics().any(|(p, k)| {
-            k == K::LostManaBecomesRed && self.has_player_static(p, K::LostManaBecomesColorless)
+            becomes(k)
+                && self
+                    .player_statics()
+                    .any(|(q, other)| q == p && other != k && becomes(other))
         })
     }
 
@@ -6832,11 +6893,34 @@ impl GameState {
         }
     }
 
+    /// Whether an object with characteristics `c` has protection from the
+    /// permanent `source` by the counters on it ("protection from
+    /// permanents with corruption counters on them", Geyadrone Dihada), as
+    /// it is or as it last existed on the battlefield.
+    fn counter_protected(&self, c: &Characteristics, source: ObjId) -> bool {
+        c.abilities.iter().any(|a| {
+            let crate::card::AbilityDef::Protection(f) = self.pool.ability(*a) else {
+                return false;
+            };
+            let Some(q) = f.status.counter else {
+                return false;
+            };
+            self.object_or_lki(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.counters_match(q))
+                && self
+                    .characteristics_or_lki(source)
+                    .is_some_and(|s| f.matches_characteristics(&s))
+        })
+    }
+
     /// Whether an object with characteristics `c` has protection from
     /// `source` as a permanent that was cast this turn ("protection from
     /// ... permanents that were cast this turn", Emrakul, the World Anew):
     /// a permanent on the battlefield that was cast and entered this turn.
     pub fn cast_this_turn_protected(&self, c: &Characteristics, source: ObjId) -> bool {
+        if c.has(Keyword::ProtectionFromFilter) && self.counter_protected(c, source) {
+            return true;
+        }
         c.has(Keyword::ProtectionFromSpellsAndCast)
             && self.entered_this_turn.iter().any(|(_, id)| *id == source)
             // As it is, or as it last existed on the battlefield (a dies
@@ -8070,7 +8154,9 @@ impl GameState {
         let mut n = usize::from(self.player_static_in_play(|k| {
             matches!(
                 k,
-                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+                PlayerStaticKind::GetCountersPlusOne
+                    | PlayerStaticKind::EnergyPlusOne
+                    | PlayerStaticKind::PoisonOnce
             )
         }));
         let granted = self.grant_sources > 0;
@@ -8242,6 +8328,19 @@ impl GameState {
         self.players
             .iter()
             .flat_map(|p| p.exile.iter())
+            .filter(|id| self.objects[**id].kind != ObjKind::Token)
+            .count()
+    }
+
+    /// The cards in `p`'s hand. A token returned there isn't a card (CR
+    /// 108.2b), though it is in the hand until state-based actions are next
+    /// checked (CR 704.5d).
+    pub fn cards_in_hand(&self, p: PlayerId) -> usize {
+        let hand = &self.player(p).hand;
+        if self.stray_tokens.is_empty() {
+            return hand.len();
+        }
+        hand.iter()
             .filter(|id| self.objects[**id].kind != ObjKind::Token)
             .count()
     }
@@ -9391,6 +9490,22 @@ impl GameState {
         out
     }
 
+    /// `status_ok` for a filter matched relative to `source`: with an
+    /// alternative, "another" excepts the source only from the side it is
+    /// said of ("another creature or a token", Old Man Willow).
+    pub fn status_ok_from(&self, f: &crate::card::ObjFilter, id: ObjId, source: ObjId) -> bool {
+        self.status_ok(f, id)
+            && (id != source
+                || f.relation != crate::card::Relation::Other
+                || f.or.as_deref().is_none_or(|alt| {
+                    // "Another" keeps the source out of the first side.
+                    self.objects.get(id).is_some_and(|o| {
+                        self.characteristics(id)
+                            .is_some_and(|c| alt.matches(id, o.controller, &c, Some(id), None))
+                    }) && self.status_ok_from(alt, id, source)
+                }))
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip
@@ -9876,6 +9991,23 @@ impl GameState {
             })
     }
 
+    /// Whether a card has freerunning: the alternative cost with its
+    /// condition (CR 702.173a).
+    pub fn has_freerunning(&self, def: CardRef) -> bool {
+        self.pool
+            .get(def)
+            .alt_cost
+            .as_ref()
+            .and_then(|a| a.condition)
+            .is_some_and(|i| {
+                *self.pool.condition(i)
+                    == crate::card::StaticCondition::happened(
+                        crate::card::TurnEvent::AssassinDamage,
+                        crate::card::TurnWho::You,
+                    )
+            })
+    }
+
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
     #[allow(clippy::too_many_lines)] // one check per qualifier
     fn status_quals_ok(&self, mut q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
@@ -9933,6 +10065,9 @@ impl GameState {
             return false;
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
+            return false;
+        }
+        if q.has_freerunning && (!self.has_freerunning(o.def) || self.printed_abilities_lost(id)) {
             return false;
         }
         // "if it has the same name as a spell that was cast this turn"
@@ -11673,7 +11808,7 @@ impl GameState {
         match cond {
             C::PlayerHand { who, n, at_most } => {
                 self.hand_player_any(*who, you, source, that, |p| {
-                    let h = self.player(p).hand.len();
+                    let h = self.cards_in_hand(p);
                     if *at_most {
                         h <= *n as usize
                     } else {
@@ -11727,7 +11862,7 @@ impl GameState {
                 }
             }),
             C::PlayerMoreHand(who) => self.hand_player_any(*who, you, source, that, |p| {
-                self.player(p).hand.len() > self.player(you).hand.len()
+                self.cards_in_hand(p) > self.cards_in_hand(you)
             }),
             C::And(a, b) if that.is_some() => {
                 self.condition_about(a, you, source, trigger_obj, that)
@@ -11881,6 +12016,7 @@ impl GameState {
                     self.characteristics(**id).is_some_and(|c| {
                         filter.matches(**id, o.controller, &c, Some(source), Some(whose))
                     }) && self.status_ok(filter, **id)
+                        && self.combat_with_ok(filter.combat_with, Some(source), **id)
                         // "if you control three or more permanents you
                         // don't own" (Agent of Treachery).
                         && (!filter.status.not_own || o.owner != whose)
@@ -12293,9 +12429,9 @@ impl GameState {
             C::LibraryAtMost(n) => self
                 .players_in_game()
                 .any(|p| self.player(p).library.len() <= *n as usize),
-            C::HandExactly(n) => self.player(you).hand.len() == *n as usize,
+            C::HandExactly(n) => self.cards_in_hand(you) == *n as usize,
             C::CardsInHand { n, at_most } => {
-                let h = self.player(you).hand.len();
+                let h = self.cards_in_hand(you);
                 if *at_most {
                     h <= *n as usize
                 } else {
@@ -12506,7 +12642,7 @@ impl GameState {
                         .unwrap_or(i64::MAX),
                         crate::card::MoreWhat::Life => i64::from(self.player(p).life),
                         crate::card::MoreWhat::CardsInHand => {
-                            i64::try_from(self.player(p).hand.len()).unwrap_or(i64::MAX)
+                            i64::try_from(self.cards_in_hand(p)).unwrap_or(i64::MAX)
                         }
                     }
                 };
@@ -12702,9 +12838,9 @@ impl GameState {
             C::Night => self.desig.day_night == DayNight::Night,
             C::NthResolution(n) => self.resolution_number == *n,
             C::MoreCardsInHand => {
-                let mine = self.player(you).hand.len();
+                let mine = self.cards_in_hand(you);
                 self.players_in_game()
-                    .all(|p| p == you || self.player(p).hand.len() < mine)
+                    .all(|p| p == you || self.cards_in_hand(p) < mine)
             }
             // "That player" unknown here: only the defending player.
             C::PlayerHand { .. } | C::PlayerMoreHand(_) => {
@@ -12889,7 +13025,7 @@ impl GameState {
             .unwrap_or(i64::MAX),
             crate::card::MoreWhat::Life => i64::from(self.player(p).life),
             crate::card::MoreWhat::CardsInHand => {
-                i64::try_from(self.player(p).hand.len()).unwrap_or(i64::MAX)
+                i64::try_from(self.cards_in_hand(p)).unwrap_or(i64::MAX)
             }
         }
     }
@@ -14890,7 +15026,10 @@ impl GameState {
                 }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
-                        return self.is_suspended(obj);
+                        // "or suspended card you own" beside "permanent you
+                        // control" (Jhoira's Timebug).
+                        let yours = self.pool.filter(f).who == Some(crate::card::Who::You);
+                        return self.is_suspended(obj) && (!yours || obj.owner == caster);
                     }
                     return self.spec_matches(
                         caster,

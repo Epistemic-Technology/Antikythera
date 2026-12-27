@@ -1,0 +1,6 @@
+card "Eye of the Storm" {
+  oracle_id 01f8db27-1191-488e-b0d5-172821613c15
+  cost {5}{U}{U}
+  type Enchantment
+  triggered whenever a player casts instant or sorcery card: procedure exile it then that player copies all exiled
+}

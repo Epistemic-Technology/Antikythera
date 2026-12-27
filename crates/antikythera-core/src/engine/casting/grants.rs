@@ -1846,6 +1846,10 @@ impl GameState {
     ) {
         if !((ab.from_graveyard || ab.from_exile)
             && self.activation_permitted(p, id, a, ab, sorcery_timing)
+            // CR 119.4, 119.8, 602.2b: life the player can pay.
+            && (ab.cost.life == 0
+                || self.payable_ability_life(p, ab)
+                    >= i32::try_from(ab.cost.life).unwrap_or(i32::MAX))
             && self.ability_offer_payable(p, id, ab, sources, (None, None))
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)
             // "Mill four cards", "Sacrifice a Swamp and a Forest".

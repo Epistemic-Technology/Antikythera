@@ -236,7 +236,7 @@ impl GameState {
     ) -> crate::card::PlayExiledMore {
         let mut out = crate::card::PlayExiledMore::default();
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
@@ -262,8 +262,9 @@ impl GameState {
     pub(super) fn linked_play_abilities(
         &self,
         p: PlayerId,
-        source: ObjId,
+        link: &crate::state::LinkedExile,
     ) -> smallvec::SmallVec<[crate::card::AbilityId; 4]> {
+        let source = link.source;
         let mut out: smallvec::SmallVec<[crate::card::AbilityId; 4]> = smallvec::SmallVec::new();
         if self
             .objects
@@ -271,7 +272,20 @@ impl GameState {
             .is_some_and(|s| s.zone == crate::state::Zone::Battlefield && s.controller == p)
         {
             out.extend(self.printed_in_force(source).iter().copied());
+        } else if !self.exiled_by.is_empty() && self.is_in(source, crate::state::Zone::Battlefield)
+        {
+            // "Each player may play ... cards they exiled with this
+            // artifact": another player's permanent.
+            out.extend(self.printed_in_force(source).iter().copied().filter(|a| {
+                matches!(self.pool.ability(*a), AbilityDef::PlayExiled { more, .. }
+                    if more.each_player)
+            }));
         }
+        // Of the cards that player exiled only.
+        out.retain(|a| {
+            !matches!(self.pool.ability(*a), AbilityDef::PlayExiled { more, .. }
+                if more.each_player && !self.exiled_by.contains(&(link.card, p)))
+        });
         for (emblem, maker) in &self.play_emblems {
             if *maker == source && self.objects[*emblem].controller == p {
                 let def = self.objects[*emblem].def;
@@ -300,7 +314,7 @@ impl GameState {
             }
         }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 // A lands-only permission ("You may play lands from among
                 // cards exiled with this enchantment.", Hedonist's Trove)
                 // casts nothing.
@@ -339,7 +353,7 @@ impl GameState {
             }
         }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            for a in &self.linked_play_abilities(p, l.source) {
+            for a in &self.linked_play_abilities(p, l) {
                 if let AbilityDef::PlayExiled {
                     lands: true, more, ..
                 } = self.pool.ability(*a)
@@ -710,7 +724,7 @@ impl GameState {
             req.add(&c.mana.requirements(0));
         }
         let targets = self.objects[b.id].targets.len() + usize::from(b.weighed == Weighed::Target);
-        self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), req);
+        self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), b.x, req);
     }
 
     /// The definition of `b`'s card (`GameObject::card`), not the face
@@ -781,11 +795,20 @@ impl GameState {
             } => (
                 chosen() + usize::from(!ts.contains(&target) && fits(target)),
                 target,
-                if less { later } else { &[] },
+                later,
                 begun,
             ),
             CostTargets::Open => (0, Target::none(), self.open_specs(b), 0),
         };
+        if !less {
+            let open = matches!(b.targets, CostTargets::Open);
+            let forced = if open {
+                self.fewest_fitting(b, later, fits)
+            } else {
+                0
+            };
+            return (sure + forced).min(most);
+        }
         // The fitting targets of all the specs: one that two of them could
         // name counts once.
         let mut could: Vec<Target> = Vec::new();
@@ -795,18 +818,17 @@ impl GameState {
                 break;
             }
             let begun = if i == 0 { begun } else { 0 };
-            let (min, max) = self.open_bounds(b, *spec, begun);
+            let (_, max) = self.open_bounds(b, *spec, begun);
             let legal = if max > begun {
                 self.open_targets(b, *spec)
             } else {
                 Vec::new()
             };
-            let of = legal.len();
             let known = could.len();
             let mut fitting = 0usize;
             for t in legal {
-                if (!less || (t != next && !ts.contains(&t))) && fits(t) {
-                    if less && most == 1 {
+                if t != next && !ts.contains(&t) && fits(t) {
+                    if most == 1 {
                         return 1;
                     }
                     fitting += 1;
@@ -815,15 +837,58 @@ impl GameState {
                     }
                 }
             }
-            n = n.saturating_add(if less {
-                fitting.min(max - begun)
-            } else if of > 0 {
-                min.saturating_sub(of - fitting)
-            } else {
-                0
-            });
+            n = n.saturating_add(fitting.min(max - begun));
         }
         (sure + n.min(could.len())).min(most)
+    }
+
+    /// The fewest different objects and players `fits` holds for that
+    /// `b`'s spell could target, no target being chosen yet. One may be the
+    /// target of several specs, unless a later one is "another target ...".
+    /// A target new to a spec is the one most of the later specs could name
+    /// again.
+    fn fewest_fitting(
+        &self,
+        b: &CostBasis,
+        specs: &[TargetSpec],
+        fits: impl Fn(crate::state::Target) -> bool,
+    ) -> usize {
+        // Each spec that must take some: which, how many, and whether they
+        // are other than the targets before.
+        let mut forced: Vec<(Vec<crate::state::Target>, usize, bool)> = Vec::new();
+        for spec in specs {
+            let (min, _) = self.open_bounds(b, *spec, 0);
+            if min == 0 {
+                continue;
+            }
+            let mut legal = self.open_targets(b, *spec);
+            let of = legal.len();
+            legal.retain(|t| fits(*t));
+            let need = min.saturating_sub(of - legal.len()).min(legal.len());
+            if need > 0 {
+                let base = self.pool.base_spec(*spec);
+                let apart = base == TargetSpec::OtherPlayer || self.other_than_targets(base);
+                forced.push((legal, need, apart));
+            }
+        }
+        if let [(_, need, _)] = forced.as_slice() {
+            return *need;
+        }
+        let mut taken: Vec<crate::state::Target> = Vec::new();
+        for (i, (legal, need, apart)) in forced.iter().enumerate() {
+            let again = if *apart {
+                0
+            } else {
+                legal.iter().filter(|t| taken.contains(t)).count()
+            };
+            let mut new: Vec<_> = legal.iter().filter(|t| !taken.contains(t)).collect();
+            new.sort_by_key(|t| {
+                let later = forced[i + 1..].iter();
+                std::cmp::Reverse(later.filter(|(l, _, o)| !o && l.contains(t)).count())
+            });
+            taken.extend(new.into_iter().take(need.saturating_sub(again)));
+        }
+        taken.len()
     }
 
     /// The fewest and the most targets `b`'s spell takes for `spec`,

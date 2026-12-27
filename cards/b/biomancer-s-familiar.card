@@ -1,0 +1,8 @@
+card "Biomancer's Familiar" {
+  oracle_id 923d44a9-774d-459c-9cec-1d5b081b51f0
+  cost {G}{U}
+  type Creature — Mutant
+  pt 2/2
+  activated abilities of creature you control cost {2} less min one
+  activated {T}: target creature procedure adapts anew next time
+}

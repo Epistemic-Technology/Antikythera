@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/chk/UbaMaskTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UbaMaskTest.test_NormalCard" {
+  # from cards/single/chk/UbaMaskTest.java
+  battlefield A: "Uba Mask"
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Forest"
+  library A: "Grizzly Bears", 30 "Mountain"
+  library B: "Bronze Sable", 30 "Mountain"
+  turn 1 precombat_main A: check exile A lacks "Grizzly Bears"
+  turn 1 precombat_main B: check exile B lacks "Bronze Sable"
+  turn 2 precombat_main A: check exile A lacks "Grizzly Bears"
+  turn 2 precombat_main B: check exile B contains 1 "Bronze Sable"
+  turn 2 precombat_main A: check cannot_cast "Grizzly Bears"
+  turn 2 precombat_main A: check cannot_cast "Bronze Sable"
+  turn 2 precombat_main B: check cannot_cast "Grizzly Bears"
+  turn 2 precombat_main B: check can_cast "Bronze Sable"
+  turn 3 precombat_main A: check exile A contains 1 "Grizzly Bears"
+  turn 3 precombat_main B: check exile B contains 1 "Bronze Sable"
+  turn 3 precombat_main A: check can_cast "Grizzly Bears"
+  turn 3 precombat_main A: check cannot_cast "Bronze Sable"
+  turn 3 precombat_main B: check cannot_cast "Grizzly Bears"
+  turn 3 precombat_main B: check cannot_cast "Bronze Sable"
+  turn 3 postcombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  run_through turn 3 end
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "UbaMaskTest.test_MDF" {
+  # from cards/single/chk/UbaMaskTest.java
+  battlefield A: "Uba Mask"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: "Valki, God of Lies", 30 "Mountain"
+  turn 2 precombat_main B: check exile B contains 1 "Valki, God of Lies"
+  turn 2 precombat_main B: check can_cast "Valki, God of Lies"
+  turn 2 postcombat_main B: cast "Valki, God of Lies" any_cost targeting auto
+  run_through turn 2 end
+  assert battlefield B contains 1 "Valki, God of Lies"
+}

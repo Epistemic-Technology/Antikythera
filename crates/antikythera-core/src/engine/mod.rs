@@ -824,6 +824,7 @@ impl GameState {
             exiled_by: Vec::new(),
             noted_types: Vec::new(),
             counter_kinds: Vec::new(),
+            rare: None,
             life_paid_round: Vec::new(),
             delayed_groups: Vec::new(),
             resolving_group: None,
@@ -934,6 +935,8 @@ impl GameState {
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
             cast_this_game: Vec::new(),
+            cycled_this_game: Vec::new(),
+            giant_damage: Vec::new(),
             cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -1170,6 +1173,7 @@ impl GameState {
             damage_ahead: Vec::new(),
             batch_kind: 0,
             held_enters: None,
+            entering_life: Vec::new(),
             entering: Vec::new(),
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
@@ -6709,35 +6713,39 @@ impl GameState {
     #[inline(never)]
     fn lost_mana_becomes(&mut self, p: PlayerId) -> Option<crate::mana::Mana> {
         use crate::card::PlayerStaticKind as K;
-        let mut red = None;
-        let mut colorless = None;
+        use crate::mana::{Color, Mana};
+        let mut kinds: smallvec::SmallVec<[(Mana, ObjId); 2]> = smallvec::SmallVec::new();
         for (who, kind, src) in self.player_statics_of() {
-            match kind {
-                K::LostManaBecomesRed if who == p => red = red.or(Some(src)),
-                K::LostManaBecomesColorless if who == p => colorless = colorless.or(Some(src)),
-                _ => {}
+            let mana = match kind {
+                K::LostManaBecomesRed => Mana::Colored(Color::Red),
+                K::LostManaBecomesColorless => Mana::Colorless,
+                K::LostManaBecomesBlack => Mana::Colored(Color::Black),
+                _ => continue,
+            };
+            if who == p && !kinds.iter().any(|(m, _)| *m == mana) {
+                kinds.push((mana, src));
             }
         }
-        let to_red = match (red, colorless) {
-            (None, None) => return None,
-            (Some(r), Some(c)) => {
-                let options = [r, c]
-                    .iter()
-                    .enumerate()
-                    .map(|(index, src)| Choice::Replacement {
-                        index,
-                        def: self.objects[*src].def,
-                    })
-                    .collect();
-                self.choose_mid(p, DecisionKind::ChooseReplacement, options) == 0
-            }
-            (r, _) => r.is_some(),
-        };
-        Some(if to_red {
-            crate::mana::Mana::Colored(crate::mana::Color::Red)
+        let i = if kinds.len() > 1 {
+            // The red one first, then the colorless one.
+            kinds.sort_by_key(|(m, _)| match m {
+                Mana::Colored(Color::Red) => 0,
+                Mana::Colorless => 1,
+                _ => 2,
+            });
+            let options = kinds
+                .iter()
+                .enumerate()
+                .map(|(index, (_, src))| Choice::Replacement {
+                    index,
+                    def: self.objects[*src].def,
+                })
+                .collect();
+            self.choose_mid(p, DecisionKind::ChooseReplacement, options)
         } else {
-            crate::mana::Mana::Colorless
-        })
+            0
+        };
+        kinds.get(i).map(|(m, _)| *m)
     }
 
     /// `p` loses their unspent mana (CR 106.4) but for `stays` and the
@@ -6997,10 +7005,12 @@ impl GameState {
             self.creature_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();
             self.lore_put_this_turn.clear();
+            self.rare = None;
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.entered_as.clear();
             self.damaged_by_this_turn.clear();
+            self.giant_damage.clear();
             self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();

@@ -1,0 +1,165 @@
+# Cards put into or shuffled into a library, and who still knows them; permissions to cast a graveyard card free.
+
+scenario "Lost Hours: its caster knows the card put third from the top" {
+  # The hand was revealed and the chosen card put into the library in view of everyone, so A (and B) know it is third
+  # from the top (CR 401.7, 701.20). objects.rs put_in_library makes a card from a hand known to its owner only.
+  battlefield A: 2 "Swamp"
+  hand A: "Lost Hours"
+  hand B: "Hill Giant", "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lost Hours" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert known B "Hill Giant"
+  assert known A "Hill Giant"
+}
+
+scenario "Painful Memories: both players know the card put on top" {
+  # The same for hand.rs's `top` branch, which moves the card with no knowledge at all, not even its owner's.
+  battlefield A: 2 "Swamp"
+  hand A: "Painful Memories"
+  hand B: "Hill Giant", "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painful Memories" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert known B "Hill Giant"
+  assert known A "Hill Giant"
+}
+
+scenario "Serra Avatar: gone from the graveyard, its owner's library is shuffled all the same" {
+  # Ruling: "If Serra Avatar is no longer in your graveyard when its triggered ability resolves, you still shuffle your library."
+  battlefield A: "Forest", "Serra Avatar"
+  battlefield B: 3 "Swamp", "Tormod's Crypt"
+  hand A: "Worldly Tutor"
+  hand B: "Murder"
+  library A: "Island", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 begin_combat A: check known B "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Murder" targeting "Serra Avatar"
+  turn 1 postcombat_main B: wait one
+  turn 1 postcombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 end
+  assert exile A contains "Serra Avatar"
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Agonizing Memories: both cards put on top stay known to the caster" {
+  battlefield A: 4 "Swamp"
+  hand A: "Agonizing Memories"
+  hand B: "Hill Giant", "Grizzly Bears"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Agonizing Memories" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert known A "Grizzly Bears"
+}
+
+# CR 701.24a: nobody knows where the card is once it is shuffled in.
+scenario "Perish the Thought: the card shuffled in is not known" {
+  battlefield A: 3 "Swamp"
+  hand A: "Perish the Thought"
+  hand B: "Hill Giant", "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Perish the Thought" targeting player B
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert unknown A "Hill Giant"
+}
+
+# Ruling: "If the Incarnation is removed from the graveyard after the ability triggers but before it resolves, it will
+# remain in its new zone when its owner shuffles their library." (CR 701.24c)
+scenario "Vigor: exiled in response, its owner's library is still shuffled" {
+  battlefield A: "Forest", "Vigor"
+  battlefield B: 3 "Swamp", "Tormod's Crypt"
+  hand A: "Worldly Tutor"
+  hand B: "Murder"
+  library A: "Island", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 begin_combat A: check known B "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Murder" targeting "Vigor"
+  turn 1 postcombat_main B: wait one
+  turn 1 postcombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 end
+  assert exile A contains "Vigor"
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Sins of the Past: the card can be cast later in the turn, once" {
+  battlefield A: 6 "Swamp"
+  hand A: "Sins of the Past"
+  graveyard A: "Volcanic Hammer"
+  turn 1 A: cast "Sins of the Past" targeting "Volcanic Hammer"
+  illegal turn 1 begin_combat A: cast "Volcanic Hammer" from graveyard targeting player B
+  turn 1 postcombat_main A: cast "Volcanic Hammer" from graveyard targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_cast "Volcanic Hammer"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Volcanic Hammer"
+}
+
+scenario "Sins of the Past: the permission ends with the turn" {
+  battlefield A: 6 "Swamp"
+  hand A: "Sins of the Past"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Sins of the Past" targeting "Lightning Bolt"
+  turn 1 end A: check can_cast "Lightning Bolt"
+  turn 2 upkeep A: check cannot_cast "Lightning Bolt"
+  run_to turn 2 draw
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Sins of the Past: the other half of a split card" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Sins of the Past"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Sins of the Past" targeting "Fire // Ice"
+  turn 1 A: wait
+  turn 1 A: cast "Ice" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "Endless Horizons: another player controls it" {
+  battlefield A: 4 "Plains"
+  hand A: "Endless Horizons"
+  library A: "Plains", "Plains", "Forest", "Forest", "Forest", "Forest"
+  battlefield B: 6 "Island"
+  hand B: "Confiscate"
+  turn 1 A: cast "Endless Horizons"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  turn 2 B: cast "Confiscate" targeting "Endless Horizons"
+  run_to turn 5 draw
+  assert battlefield B contains "Endless Horizons"
+  assert exile A contains 2 "Plains"
+  assert hand B lacks "Endless Horizons"
+}
+
+# A card with flashback of its own: the permission is another way to cast it, without paying its mana cost.
+scenario "Sins of the Past: a flashback card is cast free by the permission" {
+  battlefield A: 6 "Swamp"
+  hand A: "Sins of the Past"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Sins of the Past" targeting "Firebolt"
+  turn 1 postcombat_main A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Firebolt"
+}

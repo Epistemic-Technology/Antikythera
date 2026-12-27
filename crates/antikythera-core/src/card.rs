@@ -3085,6 +3085,9 @@ pub struct StatusQuals {
     /// the card.
     #[serde(default)]
     pub has_modular: bool,
+    /// "card with freerunning" (CR 702.173a): judged on the card.
+    #[serde(default)]
+    pub has_freerunning: bool,
     /// "if it has mutate" (CR 702.140; Pollywog Symbiote): the card has a
     /// mutate ability, whether or not it is cast for its mutate cost.
     /// Judged on the card.
@@ -3355,6 +3358,7 @@ impl StatusQuals {
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
+            || self.has_freerunning
             || self.has_mutate
             || self.has_unearth
             || self.same_name_cast_this_turn
@@ -6030,6 +6034,11 @@ pub struct PlayExiledMore {
     /// Covetous; `GameState::exiled_by`), with `counter`.
     #[serde(default)]
     pub by_you: bool,
+    /// "Each player may play lands and cast spells from among cards they
+    /// exiled with this artifact" (Uba Mask, Shared Fate): whoever controls
+    /// it, for the player `GameState::exiled_by` has for the card.
+    #[serde(default)]
+    pub each_player: bool,
 }
 
 impl PlayExiledMore {
@@ -7576,7 +7585,9 @@ pub enum Recipient {
     /// that targets only a single artifact or creature you control, create
     /// a token that's a copy of that artifact or creature" (Vesuvan
     /// Duplimancy). Its original target even if the spell's target changes
-    /// or the spell leaves the stack.
+    /// or the spell leaves the stack. After "Whenever equipped creature
+    /// blocks or becomes blocked by a creature", the equipped creature of
+    /// that pair (Dead-Iron Sledge's "both creatures").
     TriggerSpellTarget,
     /// What the source (an Aura or Equipment) is attached to ("enchanted
     /// creature", "equipped creature").
@@ -11687,10 +11698,7 @@ pub enum Effect {
     },
     SkipNextUntap {
         to: Recipient,
-        /// "during your next untap step" (Reveka, Wizard Savant): the
-        /// controller of this effect's, whoever controls the permanent by
-        /// then; else its controller's.
-        yours: bool,
+        whose: NextUntap,
     },
     /// "that player chooses draw step, main phase, or combat phase. The
     /// player skips each instance of the chosen step or phase this turn."
@@ -12187,6 +12195,25 @@ pub const MOVE_X: u32 = u32::MAX - 1;
 /// a target ("If that land is a Mountain, add {R}."), judged as it is or
 /// as it last existed (CR 608.2h).
 pub const IF_TRIGGER_OBJ: u8 = 254;
+
+/// Whose next untap step `Effect::SkipNextUntap` is about.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum NextUntap {
+    /// "its controller's".
+    Controllers,
+    /// "your next untap step" (Reveka, Wizard Savant): the controller of
+    /// the effect's, whoever controls the permanent by then.
+    Yours,
+    /// "that player's next untap step" (Sleep): likewise the target
+    /// player's, the effect's target of this number.
+    TargetPlayers(u8),
+}
+
+/// `Effect::IfTarget::n` for a check of the card the triggering object
+/// became ("return that card to the battlefield ... if it's a Samurai
+/// card", Oathkeeper, Takeno's Daisho), not of the object as it last
+/// existed.
+pub const IF_TRIGGER_CARD: u8 = 253;
 
 /// One step of `Effect::Balance`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -12762,6 +12789,15 @@ pub enum PlayerStaticKind {
     /// "If you would get one or more {E}, you get that many plus one {E}
     /// instead." (Izzet Generatorium; CR 614.1a): energy only.
     EnergyPlusOne,
+    /// "If you would get one or more poison counters, instead you get one
+    /// poison counter and you can't get additional poison counters this
+    /// turn." (Melira, the Living Cure; CR 614.1a).
+    PoisonOnce,
+    /// "As long as this card is in your graveyard, if you would learn, you
+    /// may instead return this card to the battlefield." (Retriever
+    /// Phoenix; CR 701.48): read from the cards in the graveyard as its
+    /// owner learns (`Procedure::LearnReturn`); nothing on the battlefield.
+    LearnReturns,
     /// "You may look at an additional two cards each time you surveil."
     /// (Enhanced Surveillance; CR 701.25a): each surveil of one or more
     /// cards the controller does looks at `n` more (keeping them on top is
@@ -12847,6 +12883,13 @@ pub enum PlayerStaticKind {
     /// instead." (Kruphix, God of Horizons; CR 500.4, 106.4): as
     /// `LostManaBecomesRed`, the mana colorless.
     LostManaBecomesColorless,
+    /// "If you would lose unspent mana, that mana becomes black instead."
+    /// (Omnath, Locus of All).
+    LostManaBecomesBlack,
+    /// "If a Rigger you control would assemble a Contraption, it assembles
+    /// two Contraptions instead." (Steamflogger Boss): nothing in the game
+    /// assembles one, so nothing reads it.
+    RiggersAssembleTwo,
     /// "If you would roll one or more dice, instead roll that many dice
     /// plus one and ignore the lowest roll." (Barbarian Class, Pixie
     /// Guide; CR 706.6, 614.1a): each such ability adds a die, the lowest
@@ -14329,6 +14372,14 @@ impl Affects {
 }
 
 impl Replaces {
+    /// Whether this is about counters put on the source itself, which it
+    /// may enter with (CR 122.6, 614.12; Mowu, Loyal Companion).
+    #[must_use]
+    pub fn counters_on_this(&self) -> bool {
+        matches!(self, Replaces::PlusCounters { on, .. } | Replaces::AnyCounters { on, .. }
+            if on.relation == Relation::This)
+    }
+
     /// The damage event's filters with "of the color of your choice" filled
     /// in from the choice made as the effect was created (CR 608.2d).
     pub fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
@@ -14606,7 +14657,13 @@ pub enum Replacement {
     /// from your graveyard." (Sutured Ghoul; `many`): a card of any of
     /// `types` (one if there is any; with `many`, any number, chosen one
     /// at a time), linked to the permanent (CR 607.2a).
-    EnterExileGraveyardCards { types: TypeSet, many: bool },
+    /// `any`: from any graveyard ("exile a creature card from a graveyard",
+    /// Dermotaxi).
+    EnterExileGraveyardCards {
+        types: TypeSet,
+        many: bool,
+        any: bool,
+    },
     /// "As this creature enters, mill four cards." (CR 614.1c, 614.12):
     /// the ability's `then` effects happen as it enters, the entering
     /// object their source (X is its spell's); `Effect::EntersWith` among
@@ -15713,6 +15770,9 @@ pub enum TriggerSpec {
         from: ObjFilter,
         to: DamageVictim,
         combat: bool,
+        /// "a permanent", "a creature" rather than "a source": on the
+        /// battlefield, or last known there (CR 109.2).
+        permanent: bool,
     },
     /// "Whenever this Equipment becomes attached to a creature"
     /// (`attached`), "Whenever this Equipment becomes unattached from a
@@ -15916,6 +15976,10 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// This permanent's echo cost was paid (CR 702.30a), with {0} instead
+    /// of it too (`PlayerStaticKind::EchoFree`): only
+    /// `OneOffTrigger::EchoPaid` watches it.
+    PaysEcho,
     /// A player investigates (CR 701.16a), once each time.
     Investigate,
     /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
@@ -15950,6 +16014,7 @@ impl KeywordAction {
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
+                | KeywordAction::PaysEcho
                 | KeywordAction::PhaseOut
         )
     }
@@ -16945,6 +17010,26 @@ pub struct ActivatedAbility {
     /// the cost and controls the ability on the stack (CR 602.2a).
     #[serde(default)]
     pub activators: Option<Who>,
+}
+
+impl AbilityDef {
+    /// "Activated abilities of enchanted creature cost {3} more to
+    /// activate." (Oppressive Rays): a cost increase that covers mana
+    /// abilities (CR 605.1a).
+    pub fn taxes_mana_abilities(&self) -> bool {
+        matches!(
+            self,
+            AbilityDef::PlayerStatic {
+                kind: PlayerStaticKind::ActivationCost {
+                    more: true,
+                    class: AbilityClass::All | AbilityClass::FirstOfArtifact,
+                    target: None,
+                    ..
+                },
+                ..
+            }
+        )
+    }
 }
 
 impl ActivatedAbility {
@@ -19729,7 +19814,7 @@ pub struct CardPool {
     pub granter_abilities: bool,
     /// Which per-object histories the game keeps for the cards in the
     /// pool (`CardPool::HISTORY_COUNTERS`, `HISTORY_DAMAGE`).
-    history: u8,
+    history: u16,
     /// Whether some card has `CardDef::equip_discount`, so equip
     /// abilities' costs depend on their targets (and, with
     /// `CardDef::equipment_discount`, any targeted ability of an
@@ -19738,6 +19823,9 @@ pub struct CardPool {
     /// Some card's static changes activated abilities' costs by their
     /// targets (`PlayerStaticKind::ActivationCost::target`).
     pub activation_target_costs: bool,
+    /// Some card's static raises the cost of mana abilities too
+    /// (`AbilityDef::taxes_mana_abilities`).
+    pub mana_ability_taxes: bool,
     /// Whether some card gives cards in a hand or graveyard a way to be
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
@@ -20046,6 +20134,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             activation_target_costs: false,
+            mana_ability_taxes: false,
             card_grants: false,
             object_firsts: false,
             search_bans: false,
@@ -21687,29 +21776,33 @@ impl CardPool {
 
     /// Counters put on permanents this turn, by whom
     /// (`GameState::counters_put_this_turn`).
-    pub const HISTORY_COUNTERS: u8 = 1;
+    pub const HISTORY_COUNTERS: u16 = 1;
     /// Damage each source has dealt (`GameState::dealt_damage_ever`).
-    pub const HISTORY_DAMAGE: u8 = 2;
+    pub const HISTORY_DAMAGE: u16 = 2;
     /// Excess damage dealt to each player's creatures and planeswalkers
     /// this turn (`TurnEvent::ExcessDamaged`).
-    pub const HISTORY_EXCESS: u8 = 4;
+    pub const HISTORY_EXCESS: u16 = 4;
     /// The spells each player cast this game (`GameState::cast_this_game`).
-    pub const HISTORY_CAST_NAMES: u8 = 8;
+    pub const HISTORY_CAST_NAMES: u16 = 8;
     /// The Pirates that dealt each player combat damage this turn
     /// (`GameState::pirate_hits_this_turn`).
-    pub const HISTORY_PIRATE_HITS: u8 = 16;
+    pub const HISTORY_PIRATE_HITS: u16 = 16;
     /// What attacked or blocked since each player's last upkeep
     /// (`GameState::fought_since_upkeep`).
-    pub const HISTORY_FOUGHT: u8 = 32;
+    pub const HISTORY_FOUGHT: u16 = 32;
+    /// `GameState::giant_damage`.
+    pub const HISTORY_GIANT_DAMAGE: u16 = 64;
+    /// `GameState::cycled_this_game`.
+    pub const HISTORY_CYCLED: u16 = 128;
 
     /// A card in the pool reads a per-object history: the game keeps it.
-    pub fn note_history(&mut self, h: u8) {
+    pub fn note_history(&mut self, h: u16) {
         self.history |= h;
     }
 
     /// Whether the game keeps a per-object history.
     #[must_use]
-    pub const fn history(&self, h: u8) -> bool {
+    pub const fn history(&self, h: u16) -> bool {
         self.history & h != 0
     }
 

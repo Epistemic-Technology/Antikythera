@@ -192,12 +192,20 @@ impl GameState {
         &mut self,
         ctx: &EffectCtx,
         to: Recipient,
-        yours: bool,
+        whose: crate::card::NextUntap,
     ) {
+        let player = match whose {
+            crate::card::NextUntap::Controllers => None,
+            crate::card::NextUntap::Yours => Some(ctx.controller),
+            crate::card::NextUntap::TargetPlayers(n) => match ctx.targets.get(usize::from(n)) {
+                Some(Target::Player(p)) => Some(*p),
+                _ => None,
+            },
+        };
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
-                if yours {
-                    self.stays_tapped.push((id, ctx.controller));
+                if let Some(p) = player {
+                    self.stays_tapped.push((id, p));
                 } else {
                     self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                 }

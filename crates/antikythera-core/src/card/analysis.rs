@@ -1128,9 +1128,10 @@ impl DefFlags {
         );
         flags.set(
             DefFlags::MODIFIES_ENTERING,
-            abilities.iter().any(
-                |a| matches!(a, AbilityDef::Replacement(r) if matches!(r.replaces, Replaces::Enters)),
-            ),
+            abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Replacement(r)
+                    if matches!(r.replaces, Replaces::Enters) || r.replaces.counters_on_this())
+            }),
         );
         flags.set(
             DefFlags::ACTIVATED,
@@ -1593,7 +1594,11 @@ impl CardPool {
             ))
             // "As long as enchanted creature is attacking alone" (Security
             // Bypass).
-            || matches!(&sa.condition, Some(StaticCondition::AttachedIs(f)) if f.status.attacking_alone))
+            || matches!(&sa.condition, Some(StaticCondition::AttachedIs(f)) if f.status.attacking_alone)
+            // "As long as two or more creatures are blocking it" (Rampaging
+            // Cyclops).
+            || matches!(&sa.condition, Some(StaticCondition::OnBattlefield { filter, .. })
+                if filter.combat_with.is_some()))
         });
         let hand_reader = |a: &AbilityDef| {
             matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(
@@ -1984,6 +1989,7 @@ macro_rules! pool_caps {
 pool_caps! {
     equip_discounts,
     activation_target_costs,
+    mana_ability_taxes,
     card_grants,
     object_firsts,
     search_bans,
@@ -2103,7 +2109,9 @@ impl CardPool {
         let player_counter_mods = def.abilities.iter().any(|a| match a {
             AbilityDef::PlayerStatic { kind, .. } => matches!(
                 kind,
-                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+                PlayerStaticKind::GetCountersPlusOne
+                    | PlayerStaticKind::EnergyPlusOne
+                    | PlayerStaticKind::PoisonOnce
             ),
             AbilityDef::Replacement(r) => {
                 matches!(r.replaces, Replaces::AnyCounters { .. })
@@ -2196,6 +2204,7 @@ impl CardPool {
                 Keyword::Wither,
                 Keyword::SplitSecond,
                 Keyword::Rebound,
+                Keyword::Convoke,
             ]))))
         });
 
@@ -2210,6 +2219,7 @@ impl CardPool {
         PoolCaps {
             equip_discounts,
             activation_target_costs,
+            mana_ability_taxes: def.abilities.iter().any(AbilityDef::taxes_mana_abilities),
             card_grants,
             object_firsts: facts.flags.has_object_firsts(),
             search_bans,

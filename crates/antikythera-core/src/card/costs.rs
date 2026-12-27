@@ -860,8 +860,9 @@ impl Cost {
 
     /// "Return a tapped creature you control to its owner's hand" (Urban
     /// Retreat).
+    /// "Untap two tapped creatures you control" (Halo Fountain) likewise.
     pub fn returns_tapped(&self) -> bool {
-        self.chosen == ChosenCost::Return
+        matches!(self.chosen, ChosenCost::Return | ChosenCost::Untap)
             && matches!(&self.sacrifice, Some(SacCost::Filter(f)) if f.tapped == Some(true))
     }
 

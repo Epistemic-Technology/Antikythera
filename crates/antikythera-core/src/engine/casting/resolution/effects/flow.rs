@@ -50,7 +50,7 @@ impl GameState {
             .map(|log| {
                 log.moved
                     .iter()
-                    .filter(|m| m.is(verb) && self.moved_matches(ctx, m, filter))
+                    .filter(|m| m.is(verb) && !m.component() && self.moved_matches(ctx, m, filter))
                     .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                     .collect()
             })
@@ -1318,7 +1318,13 @@ impl GameState {
                     ctx.revealed.push(id);
                 }
                 ChooseAct::HandToBottom => {
-                    self.move_object(id, Zone::Library, false);
+                    let new = self.move_object(id, Zone::Library, false);
+                    // The player who put it there knows where it is.
+                    if let Some(o) = self.objects.get_mut(new)
+                        && o.zone == Zone::Library
+                    {
+                        o.revealed |= 1 << p.index().min(7);
+                    }
                 }
                 ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     ctx.created = Some(self.move_object(id, Zone::Library, true));

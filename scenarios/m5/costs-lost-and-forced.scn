@@ -1,0 +1,111 @@
+# What a permanent without abilities, a player who can't pay, and targets not
+# chosen yet do to a cost.
+
+# CR 613.1f, 604.1: without the ability there is no reduction.
+scenario "Fervent Champion: without abilities it reduces nothing" {
+  battlefield A: "Fervent Champion", "Prying Blade", "Humility", "Plains"
+  illegal turn 1 A: activate "Prying Blade" targeting "Fervent Champion"
+  run_to turn 1 postcombat_main
+  assert untapped "Plains"
+}
+
+scenario "Bladegraft Aspirant without abilities" {
+  battlefield A: "Bladegraft Aspirant", "Prying Blade", "Humility", "Plains"
+  illegal turn 1 A: activate "Prying Blade" targeting "Bladegraft Aspirant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Dwarven Mauler: without abilities it reduces nothing" {
+  battlefield A: "Dwarven Mauler", "Prying Blade", "Humility", "Plains"
+  illegal turn 1 A: activate "Prying Blade" targeting "Dwarven Mauler"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Fervent Champion: with its ability the equip is free" {
+  battlefield A: "Fervent Champion", "Prying Blade"
+  turn 1 A: activate "Prying Blade" targeting "Fervent Champion"
+  run_to turn 1 begin_combat
+  assert pt "Fervent Champion" 2 1
+}
+
+scenario "Cleaving Reaper: 3 life can't be paid at 2 life" {
+  # CR 119.4: a player can pay life only if their life total is at least that amount.
+  life A 2
+  battlefield A: 5 "Plains"
+  graveyard A: "Cleaving Reaper"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  illegal turn 1 postcombat_main A: activate "Cleaving Reaper"
+  run_to turn 1 end
+  assert life A 2
+}
+
+scenario "Cleaving Reaper: life can't be paid with Platinum Emperion" {
+  # CR 119.8 and Platinum Emperion's ruling: you can't pay any amount of life except 0.
+  battlefield A: 5 "Plains", "Platinum Emperion"
+  graveyard A: "Cleaving Reaper"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  illegal turn 1 postcombat_main A: activate "Cleaving Reaper"
+  run_to turn 1 end
+  assert graveyard A contains "Cleaving Reaper"
+}
+
+scenario "Cleaving Reaper: no life payment under Yasharn" {
+  # Yasharn: "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities."
+  battlefield A: 5 "Plains"
+  battlefield B: "Yasharn, Implacable Earth"
+  graveyard A: "Cleaving Reaper"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  illegal turn 1 postcombat_main A: activate "Cleaving Reaper"
+  run_to turn 1 end
+  assert graveyard A contains "Cleaving Reaper"
+}
+
+# Hinata's ruling: the targets are counted, not the instances of "target".
+scenario "Hinata: an opponent's spell with the same creature twice costs {1} more" {
+  battlefield A: "Hinata, Dawn-Crowned"
+  battlefield B: 2 "Forest", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand B: "Common Bond"
+  start turn 2 B
+  turn 2 B: cast "Common Bond" targeting "Grizzly Bears", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert tapped_count "Forest" 2
+  assert tapped_count "Plains" 2
+}
+
+scenario "Hinata: with two creatures targeted the same spell costs {2} more" {
+  battlefield A: "Hinata, Dawn-Crowned"
+  battlefield B: 2 "Forest", 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand B: "Common Bond"
+  start turn 2 B
+  illegal turn 2 B: cast "Common Bond" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+}
+
+# No creature can be both targets, so the spell always costs {2} more.
+scenario "Hinata: targets that must differ each cost {1} more" {
+  battlefield A: "Hinata, Dawn-Crowned", "Hill Giant"
+  battlefield B: 2 "Forest", "Grizzly Bears"
+  hand B: "Prey Upon"
+  start turn 2 B
+  illegal turn 2 B: cast "Prey Upon" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Prey Upon"
+}
+
+scenario "Hinata: targets that must differ are paid for with one more land" {
+  battlefield A: "Hinata, Dawn-Crowned", "Hill Giant"
+  battlefield B: 3 "Forest", "Grizzly Bears"
+  hand B: "Prey Upon"
+  start turn 2 B
+  turn 2 B: cast "Prey Upon" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Forest" 3
+}

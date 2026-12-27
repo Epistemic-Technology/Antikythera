@@ -418,14 +418,17 @@ impl GameState {
             }
         }
         // "For each card exiled this way, search ...": with none
-        // exiled, no search and no shuffle (Reap Intellect's ruling).
-        if names.is_empty() && what == Recipient::ExiledThisWay {
-            return;
-        }
+        // exiled, no search (Reap Intellect's ruling), but "Then that
+        // player shuffles" is an instruction of its own (CR 608.2c).
+        let search = !(names.is_empty() && what == Recipient::ExiledThisWay);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
+            if !search {
+                self.shuffle_library(p);
+                continue;
+            }
             self.note_search(ctx.controller, p);
             let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
@@ -618,9 +621,10 @@ impl GameState {
                     self.set_acting(None);
                 }
                 Some(crate::card::PerHandExiled::Create(token)) => {
-                    for (def, k) in self.tokens_to_create(p, token, from_hand) {
+                    let taker = self.token_taker(p);
+                    for (def, k) in self.tokens_to_create(taker, token, from_hand) {
                         for _ in 0..k {
-                            self.create_token_with(def, p, false);
+                            self.create_token_with(def, taker, false);
                         }
                     }
                 }
@@ -1145,19 +1149,6 @@ impl GameState {
             } else {
                 o.owner
             };
-            // CR 303.4g: an Aura that can't legally enchant the
-            // host stays where it is.
-            if let Some(h) = host
-                && !match self.pool.get(o.def).enchant() {
-                    Some(spec) => self.could_enchant(id, spec, h, controller),
-                    None => self.is_legal_attachment(TargetSpec::Creature, h),
-                }
-            {
-                continue;
-            }
-            if hostless && self.pool.get(o.def).enchant().is_some() {
-                continue;
-            }
             // CR 712.14a: "return it to the battlefield
             // transformed": a double-faced card, modal or not, enters
             // back face up; any other card stays where it is.
@@ -1180,7 +1171,19 @@ impl GameState {
                 }
                 self.objects[id].def = back;
             }
-            if !self.objects.contains_key(id) {
+            // CR 303.4g: an Aura that can't legally enchant the host stays
+            // where it is; one returned transformed is judged by its back
+            // face (Strangling Grasp).
+            let enchant = self.pool.get(self.objects[id].def).enchant();
+            let stays = match (host, enchant) {
+                (Some(h), Some(spec)) => !self.could_enchant(id, spec, h, controller),
+                (Some(h), None) => !self.is_legal_attachment(TargetSpec::Creature, h),
+                (None, spec) => hostless && spec.is_some(),
+            };
+            if stays {
+                if *transformed {
+                    self.front_face_again(id, was);
+                }
                 continue;
             }
             // "If it enters as a creature" (Teferi's Time Twist):
@@ -1228,10 +1231,7 @@ impl GameState {
             // back face or flipped half is only a permanent's (CR 710.2,
             // 712.8a).
             if *transformed && new == id {
-                if self.objects.contains_key(id) {
-                    self.objects[id].def = was;
-                }
-                self.face_statuses.retain(|s| s.obj != id);
+                self.front_face_again(id, was);
             }
             let player = host_player.filter(|_| {
                 self.objects
@@ -1260,6 +1260,15 @@ impl GameState {
         if group && let Some(log) = self.this_way.as_mut() {
             log.group = entered;
         }
+    }
+
+    /// The card `id`, turned to its back face or flipped half to enter that
+    /// way, didn't: it is `was` again.
+    fn front_face_again(&mut self, id: ObjId, was: crate::card::CardRef) {
+        if let Some(o) = self.objects.get_mut(id) {
+            o.def = was;
+        }
+        self.face_statuses.retain(|s| s.obj != id);
     }
 
     /// `Effect::FlickerWith`.

@@ -1,0 +1,218 @@
+# Shuffling cards into a library, clashing, optional scrying, and the
+# "otherwise" of a card that isn't there.
+
+# Ruling (Perpetual Timepiece): "You can activate Perpetual Timepiece's second
+# ability with no targets just to shuffle your library."
+scenario "Perpetual Timepiece: no targets, the library is shuffled" {
+  battlefield A: "Perpetual Timepiece", 2 "Forest"
+  battlefield B: "Cosi's Trickster"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: activate "Perpetual Timepiece" ability 2 targeting none
+  run_to turn 1 postcombat_main
+  assert exile A contains "Perpetual Timepiece"
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Wand of Vertebrae with no targets" {
+  battlefield A: "Wand of Vertebrae", 2 "Forest"
+  battlefield B: "Cosi's Trickster"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: activate "Wand of Vertebrae" ability 2 targeting none
+  run_to turn 1 postcombat_main
+  assert exile A contains "Wand of Vertebrae"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# Ruling: "You may target zero cards in your graveyard and still shuffle your
+# library."
+scenario "Devious Cover-Up: no graveyard targets, still a shuffle" {
+  battlefield A: 4 "Island"
+  battlefield B: "Cosi's Trickster", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Devious Cover-Up"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Devious Cover-Up" targeting "Shock" in response to "Shock"
+  turn 2 A: accept "Devious Cover-Up"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 701.24: several cards shuffled in at once are one shuffle.
+scenario "Perpetual Timepiece: two targets, one shuffle" {
+  battlefield A: "Perpetual Timepiece", 2 "Forest"
+  battlefield B: "Cosi's Trickster"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  library A: 5 "Forest"
+  turn 1 A: activate "Perpetual Timepiece" ability 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A count 7
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# "You may": the reveal and shuffle need no targets, but declining does neither.
+scenario "Devious Cover-Up: declined, no shuffle" {
+  battlefield A: 4 "Island"
+  battlefield B: "Cosi's Trickster", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Devious Cover-Up"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Devious Cover-Up" targeting "Shock" in response to "Shock"
+  turn 2 A: decline "Devious Cover-Up"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 0
+}
+
+# CR 701.24: one instruction, one shuffle, with the spell itself among the cards.
+scenario "Serene Remembrance: itself and two targets, one shuffle" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Cosi's Trickster"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Serene Remembrance"
+  library A: 5 "Forest"
+  turn 1 A: cast "Serene Remembrance" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A count 8
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Void Stalker: with a creature you own, one shuffle" {
+  battlefield A: "Void Stalker", "Grizzly Bears", 3 "Island"
+  battlefield B: "Cosi's Trickster"
+  library A: 5 "Forest"
+  turn 1 A: activate "Void Stalker" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 7
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Void Stalker: the other creature's owner shuffles too" {
+  battlefield A: "Void Stalker", 3 "Island", "Cosi's Trickster"
+  battlefield B: "Grizzly Bears"
+  library B: 5 "Forest"
+  turn 1 A: activate "Void Stalker" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library B count 6
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 701.24c: the library is shuffled though the card isn't where it was expected.
+scenario "Alabaster Dragon: exiled from the graveyard in response, its owner still shuffles" {
+  battlefield A: "Alabaster Dragon"
+  battlefield B: "Cosi's Trickster", 4 "Swamp"
+  hand B: "Murder", "Cremate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Alabaster Dragon"
+  turn 2 B: cast "Cremate" targeting "Alabaster Dragon" in response to trigger "Alabaster Dragon"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Alabaster Dragon"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 603.10a: abilities that trigger when cards leave a graveyard look back in
+# time, so a source that leaves in the same event still triggers.
+scenario "Quintorius: shuffled away by Sway of the Stars together with the graveyard, he triggers" {
+  battlefield A: "Quintorius, Field Historian", 10 "Island"
+  graveyard A: "Shock", "Opt"
+  hand A: "Sway of the Stars"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sway of the Stars"
+  run_to turn 1 postcombat_main
+  assert life A 7
+  assert battlefield A lacks "Quintorius, Field Historian"
+  assert battlefield A contains 1 "Spirit"
+}
+
+# CR 603.10a, as for Quintorius: a creature card leaves the graveyard in the event that takes the Tomb.
+scenario "Desecrated Tomb: shuffled away by Sway of the Stars together with a creature card, it triggers" {
+  battlefield A: "Desecrated Tomb", 10 "Island"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Sway of the Stars"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sway of the Stars"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Bat"
+}
+
+# A player who declines hasn't scried and hasn't seen the card.
+scenario "Eager Construct: a player who declines to scry hasn't scried" {
+  battlefield A: 2 "Island"
+  battlefield B: "Matoya, Archon Elder"
+  hand A: "Eager Construct"
+  library A: "Grizzly Bears", "Forest"
+  library B: "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eager Construct"
+  turn 1 precombat_main B: decline "Eager Construct"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert unknown B "Hill Giant"
+}
+
+# Ruling: "each opponent in turn order chooses whether or not to scry 1."
+scenario "Myr Custodian: the opponent who chooses to scry has scried" {
+  battlefield A: 3 "Island"
+  battlefield B: "Matoya, Archon Elder"
+  hand A: "Myr Custodian"
+  library A: 3 "Forest"
+  library B: "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Myr Custodian"
+  turn 1 precombat_main B: accept "Myr Custodian"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}
+
+# "If it's a land card, ... Otherwise, draw a card.": with no card revealed the
+# condition isn't true, and the player loses for the draw (CR 704.5b).
+scenario "Candles of Leng: with an empty library you try to draw" {
+  battlefield A: "Candles of Leng", 4 "Forest"
+  graveyard A: "Shock"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Candles of Leng"
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+scenario "Thrasios, Triton Hero: with an empty library you try to draw" {
+  battlefield A: "Thrasios, Triton Hero", 4 "Forest"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Thrasios, Triton Hero"
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+# "Reveal the top card of your library. If it's a creature card, ... Otherwise, draw a card." CR 704.5b.
+scenario "Enduring Renewal: with an empty library you try to draw" {
+  battlefield A: "Enduring Renewal", "Island"
+  hand A: "Opt"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+# CR 701.20a: each clashing player reveals the card.
+scenario "Ringskipper: a clash's revealed card left on top is known to both players" {
+  battlefield A: "Ringskipper", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Forest", "Plains", "Island"
+  library B: "Hill Giant", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Ringskipper"
+  turn 2 A: accept "Forest"
+  turn 2 B: accept "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert known A "Forest"
+  assert known B "Forest"
+  assert known A "Hill Giant"
+}

@@ -183,3 +183,17 @@ scenario "Extract: aimed at Ashiok's controller it still finds a card" {
   assert exile B count 1
   assert library B count 1
 }
+
+scenario "Memoricide: aimed at yourself under Ashiok the library isn't searched" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Memoricide", "Shock"
+  graveyard A: "Shock"
+  library A: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memoricide" targeting player A
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert exile A count 2
+  assert library A contains "Shock"
+}

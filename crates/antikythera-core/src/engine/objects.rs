@@ -4782,7 +4782,7 @@ impl GameState {
             let n = if n == 0 || self.player_cant_get_counters(p) {
                 0
             } else {
-                self.counters_to_player(by, p, n, true)
+                self.counters_to_player(by, p, n, kind)
             };
             self.player_mut(p).energy += n;
             self.bump();
@@ -4815,7 +4815,12 @@ impl GameState {
         {
             return;
         }
-        let n = self.counters_to_player(by, p, n, false);
+        // "... and you can't get additional poison counters this turn"
+        // (Melira, the Living Cure).
+        if kind_is_poison && self.rare.as_ref().is_some_and(|r| r.poisoned.contains(&p)) {
+            return;
+        }
+        let n = self.counters_to_player(by, p, n, kind);
         if n == 0 {
             return;
         }
@@ -5495,6 +5500,13 @@ impl GameState {
                 {
                     self.damaged_by_player_this_turn.push((by, id));
                 }
+                if let Some(by) = controller
+                    && self
+                        .pool
+                        .history(crate::card::CardPool::HISTORY_GIANT_DAMAGE)
+                {
+                    self.note_giant_damage(by, source, id);
+                }
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat, amount);
@@ -5750,6 +5762,26 @@ impl GameState {
                 amount: excess,
                 combat: d.combat,
             });
+        }
+    }
+
+    /// `GameState::giant_damage`: `source`, controlled by `by`, dealt
+    /// damage to `id`.
+    #[cold]
+    fn note_giant_damage(&mut self, by: PlayerId, source: ObjId, id: ObjId) {
+        let spell = self
+            .object_or_lki(source)
+            .is_some_and(|o| o.zone == Zone::Stack && o.kind != crate::state::ObjKind::Ability);
+        let counts = spell
+            || self.characteristics_or_lki(source).is_some_and(|c| {
+                ["Giant", "Wizard"].iter().any(|t| {
+                    self.pool
+                        .subtype_lookup(t)
+                        .is_some_and(|t| c.has_subtype(t))
+                })
+            });
+        if counts && !self.giant_damage.contains(&(by, id)) {
+            self.giant_damage.push((by, id));
         }
     }
 

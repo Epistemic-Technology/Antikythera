@@ -26,6 +26,7 @@
 use smallvec::{SmallVec, smallvec};
 
 use super::casting::EffectCtx;
+use super::objects::PlayerCounter;
 use crate::card::{
     AbilityDef, AbilityId, Affects, CardRef, CounterKind, Keyword, ObjFilter, RedirectTo,
     Replacement, ReplacementAbility, Replaces, RuleKind, Who,
@@ -1836,7 +1837,12 @@ impl GameState {
                     let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
                         continue;
                     };
-                    if !matches!(r.replaces, Replaces::Enters) {
+                    // "If one or more +1/+1 counters would be put on Mowu"
+                    // counts those it enters with (CR 122.6).
+                    let on_itself = r.replaces.counters_on_this();
+                    if !(matches!(r.replaces, Replaces::Enters)
+                        || on_itself && self.applies(r, ev, *obj, *controller, Lock::default()))
+                    {
                         continue;
                     }
                     // "If this creature was kicked, it enters with ..."
@@ -2833,7 +2839,7 @@ impl GameState {
         by: Option<PlayerId>,
         to: PlayerId,
         count: u32,
-        energy: bool,
+        what: PlayerCounter,
     ) -> u32 {
         if count == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
             return count;
@@ -2879,12 +2885,16 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             for (who, kind, src) in self.player_statics_of() {
-                if who == to
-                    && (kind == crate::card::PlayerStaticKind::GetCountersPlusOne
-                        || (energy && kind == crate::card::PlayerStaticKind::EnergyPlusOne))
-                {
+                use crate::card::PlayerStaticKind as K;
+                let order = match kind {
+                    K::GetCountersPlusOne => 2,
+                    K::EnergyPlusOne if what == PlayerCounter::Energy => 2,
+                    K::PoisonOnce if what == PlayerCounter::Poison => 3,
+                    _ => continue,
+                };
+                if who == to {
                     let def = self.objects.get(src).map_or(CardRef(0), |o| o.def);
-                    each.push((2, def));
+                    each.push((order, def));
                 }
             }
         }
@@ -2917,6 +2927,13 @@ impl GameState {
             got = match kind {
                 0 => got.saturating_mul(2),
                 1 => got / 2,
+                // "instead you get one poison counter and you can't get
+                // additional poison counters this turn" (Melira, the Living
+                // Cure).
+                3 => {
+                    self.rare.get_or_insert_default().poisoned.push(to);
+                    1
+                }
                 _ => got.saturating_add(1),
             };
             self.emit(Event::Replaced { by });
@@ -4276,6 +4293,14 @@ impl GameState {
                         vec![Choice::Accept, Choice::Decline],
                     ) == 0;
                 if paid {
+                    // What enters with it is judged by the life total from
+                    // before (`rewind_entering`).
+                    if self.held_enters.is_some()
+                        && self.entering_life.iter().all(|(p, _)| *p != controller)
+                    {
+                        let before = self.player(controller).life;
+                        self.entering_life.push((controller, before));
+                    }
                     self.pay_life(controller, i32::try_from(life).unwrap_or(i32::MAX));
                 }
                 Outcome::Event(Proposed::ZoneChange {
@@ -4775,16 +4800,15 @@ impl GameState {
             // creature cards" (Sutured Ghoul; CR 614.1c, 607.2a). The
             // entering card itself can't be chosen (ruling).
             (
-                Replacement::EnterExileGraveyardCards { types, many },
+                Replacement::EnterExileGraveyardCards { types, many, any },
                 Proposed::ZoneChange {
                     obj, controller, ..
                 },
             ) => {
                 let mut cands: Vec<ObjId> = self
-                    .player(controller)
-                    .graveyard
-                    .iter()
-                    .copied()
+                    .players_in_game()
+                    .filter(|p| any || *p == controller)
+                    .flat_map(|p| self.player(p).graveyard.iter().copied())
                     .filter(|id| {
                         !self.entering.contains(id)
                             && self
@@ -5960,6 +5984,9 @@ impl GameState {
             .filter(|id| !self.entered_together(*id))
             .collect();
         self.battlefield = there;
+        for (p, life) in std::mem::take(&mut self.entering_life) {
+            self.player_mut(p).life = life;
+        }
         let from: Vec<(ObjId, Zone)> = self
             .held_enters
             .iter()

@@ -4,7 +4,8 @@
 //! `engine/one_off.rs`.
 
 use super::{
-    WATCH_ACT, WATCH_CAST, WATCH_DAMAGE, WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN, WATCH_TARGETED,
+    WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_DAMAGE, WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN,
+    WATCH_TARGETED,
 };
 use serde::{Deserialize, Serialize};
 
@@ -47,6 +48,10 @@ macro_rules! one_offs {
 }
 
 one_offs! {
+    /// Eye of the Storm: a card, not a copy of one (its ruling).
+    PlayerCastsInstantCard: "whenever a player casts instant or sorcery card" => "whenever a player casts an instant or sorcery card", WATCH_CAST;
+    /// Spellweaver Helix: judged again as it resolves (CR 603.4).
+    CastsNamesake: "whenever a player casts a card named as an exiled card" => "whenever a player casts a card, if it has the same name as one of the cards exiled with {this}", WATCH_CAST;
     /// Erdwal Illuminator (CR 701.16).
     InvestigatesFirst: "whenever you investigate first time each turn" => "whenever you investigate for the first time each turn", WATCH_ACT;
     /// Balduvian Fallen: "that much" is the {B} and {R} spent.
@@ -74,6 +79,13 @@ one_offs! {
     TargetsYourOthers: "whenever you cast instant or sorcery targeting your others" => "whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control", WATCH_CAST;
     /// Shadow of the Second Sun (CR 505.1a).
     EnchantedSecondMain: "at beginning of each of enchanted player's postcombat main phases" => "at the beginning of each of enchanted player's postcombat main phases", WATCH_STEP_BEGIN;
+    /// Shah of Naar Isle (CR 702.30a).
+    EchoPaid: "when this echo cost is paid" => "when {this}'s echo cost is paid", WATCH_ACT;
+    /// Aegar, the Freezing Flame: what dealt it damage is kept only with
+    /// this trigger in the pool (`GameState::giant_damage`).
+    GiantExcess: "whenever opposing creature or planeswalker is dealt excess damage after your giant wizard or spell" => "whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard, or spell you controlled dealt damage to it this turn", WATCH_DAMAGE;
+    /// Creepy Puppeteer: "that creature" is the other attacker.
+    AttacksWithOneOther: "whenever this attacks with exactly one other" => "whenever {this} attacks, if you attacked with exactly one other creature this combat", WATCH_ATTACK;
 }
 
 impl OneOffTrigger {
