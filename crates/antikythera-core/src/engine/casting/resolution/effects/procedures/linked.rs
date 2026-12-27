@@ -182,7 +182,7 @@ impl GameState {
             if let Some(r) = self.rare.as_mut() {
                 r.token_host = None;
             }
-            for t in ctx.created_tokens[before..].to_vec() {
+            for t in ctx.created_tokens[before..].iter().copied() {
                 if self.is_in(t, Zone::Battlefield)
                     && self.objects[t].attached_to != Some(host)
                     && self.could_attach(t, host)

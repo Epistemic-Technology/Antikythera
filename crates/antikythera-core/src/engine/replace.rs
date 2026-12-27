@@ -1840,8 +1840,8 @@ impl GameState {
                     // "If one or more +1/+1 counters would be put on Mowu"
                     // counts those it enters with (CR 122.6).
                     let on_itself = r.replaces.counters_on_this();
-                    if !matches!(r.replaces, Replaces::Enters)
-                        && !(on_itself && self.applies(r, ev, *obj, *controller, Lock::default()))
+                    if !(matches!(r.replaces, Replaces::Enters)
+                        || on_itself && self.applies(r, ev, *obj, *controller, Lock::default()))
                     {
                         continue;
                     }
