@@ -1,0 +1,10 @@
+card "Nahiri, the Unforgiving" {
+  oracle_id d71d42e0-cd56-4f53-95ff-ecab7f8c6552
+  cost {1}{R}{R/W/P}{W}
+  type Legendary Planeswalker — Nahiri
+  loyalty 5
+  compleated
+  loyalty +1: demand up to 1 target creature attack a player until your next turn
+  loyalty +1: discard 1 card, then draw 1 card
+  loyalty 0: exile target creature or Equipment card with mana value less than count equal loyalty of this from your graveyard; create token copy of target 1; that created token gains haste indefinitely; delayed that token: exile it at beginning of the next end step
+}

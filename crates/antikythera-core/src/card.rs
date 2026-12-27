@@ -2414,6 +2414,9 @@ pub enum DemandAim {
     /// The player chosen as the ability resolves ("choose an opponent at
     /// random. Ruhan attacks that player this combat if able.").
     Chosen,
+    /// A player, not a planeswalker or battle ("attacks a player each
+    /// combat if able", Nahiri, the Unforgiving).
+    Player,
 }
 
 /// When an `Effect::AttackDemand` applies.
@@ -4888,6 +4891,10 @@ pub enum CountExpr {
     /// control get -1/-1 for each slime counter on them", Toxrill, the
     /// Corrosive), as `ItsColors`.
     ItsCounters(CounterKind),
+    /// The times each affected object was declared as an attacker this turn
+    /// ("Each creature you control gets +1/+0 for each time it has attacked
+    /// this turn.", Moraug, Fury of Akoum), as `ItsColors`.
+    ItsAttacks,
     /// The points of bushido of each affected object ("Each other Samurai
     /// creature you control gets +1/+1 for each point of bushido it has.",
     /// Takeno, Samurai General; CR 702.45b: its bushido abilities' N added
@@ -5214,6 +5221,7 @@ impl CountExpr {
             | CountExpr::ItsManaValue
             | CountExpr::ItsCounters(_)
             | CountExpr::ItsBushido
+            | CountExpr::ItsAttacks
             | CountExpr::MakerCounters(_)
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
@@ -13463,6 +13471,11 @@ pub enum BanUntil {
 /// creature spells this turn" (CR 601.2).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum PlayerRuleKind {
+    /// "Until end of turn, your opponents and creatures your opponents
+    /// control with hexproof can be the targets of spells and abilities you
+    /// control as though they didn't have hexproof." (Detection Tower; as
+    /// `PlayerStaticKind::ExposeToYou`, `GameState::exposed_to`).
+    ExposeToYou,
     CantPlayLands,
     CantCastCreatureSpells,
     /// "Your opponents can't gain life this turn." (CR 119.7).
@@ -17278,6 +17291,9 @@ pub enum AbilityDef {
     /// 701.21): the permanent can't be sacrificed, chosen for a sacrifice
     /// cost, or chosen by an edict (`GameState::can_be_sacrificed`).
     CantBeSacrificed,
+    /// "... can't attack its owner" (Alexios, Deimos of Kosmos; CR
+    /// 508.1c): the player, not their planeswalkers or battles.
+    CantAttackOwner,
     /// "You have no maximum hand size" (`delta` None), "Your maximum hand
     /// size is increased by one" (CR 402.2); `whose` from the controller.
     HandSize {
@@ -17462,6 +17478,7 @@ impl AbilityDef {
             | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
             | AbilityDef::CantBeSacrificed
+            | AbilityDef::CantAttackOwner
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -17517,6 +17534,7 @@ impl AbilityDef {
             | AbilityDef::MulliganExile
             | AbilityDef::ExhaustAgain
             | AbilityDef::CantBeSacrificed
+            | AbilityDef::CantAttackOwner
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -21056,6 +21074,12 @@ impl CardPool {
     pub const HISTORY_EXCESS: u8 = 4;
     /// The spells each player cast this game (`GameState::cast_this_game`).
     pub const HISTORY_CAST_NAMES: u8 = 8;
+    /// The Pirates that dealt each player combat damage this turn
+    /// (`GameState::pirate_hits_this_turn`).
+    pub const HISTORY_PIRATE_HITS: u8 = 16;
+    /// What attacked or blocked since each player's last upkeep
+    /// (`GameState::fought_since_upkeep`).
+    pub const HISTORY_FOUGHT: u8 = 32;
 
     /// A card in the pool reads a per-object history: the game keeps it.
     pub fn note_history(&mut self, h: u8) {

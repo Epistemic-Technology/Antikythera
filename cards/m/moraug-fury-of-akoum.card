@@ -1,0 +1,8 @@
+card "Moraug, Fury of Akoum" {
+  oracle_id 6288c0cb-cf32-4ae9-abf0-104ec71654fa
+  cost {4}{R}{R}
+  type Legendary Creature — Minotaur Warrior
+  pt 6/6
+  static each creature you control: gets +1/+0 count each its attacks this turn
+  label "Landfall" triggered whenever land you control enters: procedure combat after this main phase; delayed this: at beginning of that combat, untap all creature you control
+}

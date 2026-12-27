@@ -1547,6 +1547,11 @@ impl CardPool {
             || sa.affected.status.attacking_enchanted_player
             || sa.affected.blocking
             || sa.affected.combat_with.is_some()
+            // "+1/+0 for each time it has attacked this turn" (Moraug).
+            || sa.parts.iter().any(|m| matches!(
+                m,
+                Modification::ModifyPtPer { count: crate::card::CountExpr::ItsAttacks, .. }
+            ))
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
                     | StaticCondition::SourceNotInCombat
@@ -1768,7 +1773,10 @@ impl CardPool {
         let grants_player_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| {
                 matches!(m, Modification::AddAbility(x)
-                    if matches!(self.ability(*x), AbilityDef::PlayerStatic { .. }))
+                    if matches!(
+                        self.ability(*x),
+                        AbilityDef::PlayerStatic { .. } | AbilityDef::CantAttackOwner
+                    ))
             }))
         });
         flags.set(
@@ -1781,6 +1789,8 @@ impl CardPool {
                             | AbilityDef::TriggerAgain { .. }
                             | AbilityDef::CastFree { .. }
                             | AbilityDef::CardGrant(_)
+                            // The attack bans are looked for with these.
+                            | AbilityDef::CantAttackOwner
                     )
                 }),
         );

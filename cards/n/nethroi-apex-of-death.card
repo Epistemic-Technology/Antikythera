@@ -1,0 +1,9 @@
+card "Nethroi, Apex of Death" {
+  oracle_id 66bef5a7-79b7-4a9c-98dc-8670f867f04c
+  cost {2}{W}{B}{G}
+  type Legendary Creature — Cat Nightmare Beast
+  pt 5/5
+  mutate {4}{G/W}{B}{B}
+  keywords deathtouch, lifelink
+  triggered whenever this mutates: return any number of target creature card from your graveyard with total power 10 or less to battlefield
+}

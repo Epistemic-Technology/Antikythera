@@ -1,0 +1,276 @@
+# Modern tail, group h3, continued: bounds of reflexive targets, combat
+# history, control that passes along.
+
+# ----- Argentum Masticore -----
+
+scenario "Argentum Masticore: a card discarded, a permanent of at most its mana value destroyed" {
+  battlefield A: "Argentum Masticore"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Serra Angel"
+  illegal turn 1 upkeep A: trigger "Argentum Masticore" targeting "Craw Wurm"
+  turn 1 upkeep A: trigger "Argentum Masticore" targeting "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Argentum Masticore"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Argentum Masticore: a cheap card keeps it though nothing can be destroyed" {
+  battlefield A: "Argentum Masticore"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Argentum Masticore"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Argentum Masticore: with no card to discard it is sacrificed" {
+  battlefield A: "Argentum Masticore"
+  battlefield B: "Memnite"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Argentum Masticore"
+  assert battlefield B contains "Memnite"
+}
+
+scenario "Argentum Masticore: protection from multicolored" {
+  battlefield A: "Argentum Masticore"
+  battlefield B: "Swamp", "Forest", "Mountain"
+  hand A: "Forest"
+  hand B: "Terminate", "Shatter"
+  battlefield B: "Mountain"
+  illegal turn 1 precombat_main B: cast "Terminate" targeting "Argentum Masticore"
+  turn 1 precombat_main B: cast "Shatter" targeting "Argentum Masticore"
+  run_to turn 1 end
+  assert graveyard A contains "Argentum Masticore"
+}
+
+# ----- Éowyn, Fearless Knight -----
+
+scenario "Éowyn: a creature with greater power, and protection from its colors" {
+  battlefield A: 2 "Plains", 2 "Mountain", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Grizzly Bears", 2 "Forest"
+  hand A: "Éowyn, Fearless Knight"
+  turn 1 A: cast "Éowyn, Fearless Knight"
+  turn 1 A: trigger "Éowyn, Fearless Knight" targeting "Craw Wurm"
+  turn 1 A: attack "Isamaru, Hound of Konda", "Éowyn, Fearless Knight"
+  illegal turn 1 B: block "Isamaru, Hound of Konda" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Craw Wurm"
+  assert life B 15
+}
+
+scenario "Éowyn: not a creature with power 3 or less; others aren't protected" {
+  battlefield A: 2 "Plains", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Craw Wurm", "Mountain"
+  hand A: "Éowyn, Fearless Knight"
+  hand B: "Shock"
+  turn 1 A: cast "Éowyn, Fearless Knight"
+  illegal turn 1 A: trigger "Éowyn, Fearless Knight" targeting "Hill Giant"
+  turn 1 A: trigger "Éowyn, Fearless Knight" targeting "Craw Wurm"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# ----- Grishnákh, Brash Instigator -----
+
+scenario "Grishnákh: a creature no stronger than the amassed Army is borrowed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant"
+  hand A: "Grishnákh, Brash Instigator"
+  turn 1 A: cast "Grishnákh, Brash Instigator"
+  illegal turn 1 A: trigger "Grishnákh, Brash Instigator" targeting "Hill Giant"
+  turn 1 A: trigger "Grishnákh, Brash Instigator" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Orc Army"
+  assert life B 18
+  run_to turn 2
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Grishnákh: not a legendary creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Isamaru, Hound of Konda", "Memnite"
+  hand A: "Grishnákh, Brash Instigator"
+  turn 1 A: cast "Grishnákh, Brash Instigator"
+  illegal turn 1 A: trigger "Grishnákh, Brash Instigator" targeting "Isamaru, Hound of Konda"
+  turn 1 A: trigger "Grishnákh, Brash Instigator" targeting "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains "Memnite"
+}
+
+# ----- Sengir Nosferatu -----
+
+scenario "Sengir Nosferatu: exiled for a Bat, which brings it back" {
+  battlefield A: "Sengir Nosferatu", 4 "Swamp"
+  turn 1 A: activate "Sengir Nosferatu"
+  turn 1 A: wait
+  turn 1 A: check power "Bat" 1
+  turn 1 A: check toughness "Bat" 2
+  turn 1 A: check exile A contains "Sengir Nosferatu"
+  turn 1 A: activate "Bat"
+  run_to turn 1 end
+  assert battlefield A contains "Sengir Nosferatu"
+  assert battlefield A count 5
+}
+
+# Its ruling: any card so named, whoever owns it.
+scenario "Sengir Nosferatu: another player's exiled Nosferatu, under its owner's control" {
+  battlefield A: 8 "Swamp", 4 "Island"
+  battlefield B: "Sengir Nosferatu"
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Sengir Nosferatu"
+  turn 1 A: wait
+  turn 1 A: activate "Sengir Nosferatu"
+  turn 1 A: wait
+  turn 1 A: activate "Bat"
+  run_to turn 1 end
+  assert battlefield B contains "Sengir Nosferatu"
+  assert battlefield A lacks "Bat"
+}
+
+# ----- Nahiri, the Unforgiving -----
+
+scenario "Nahiri: the creature must attack a player" {
+  battlefield A: "Nahiri, the Unforgiving"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Nahiri, the Unforgiving" ability 1 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert counters "Nahiri, the Unforgiving" loyalty 6
+}
+
+scenario "Nahiri: a copy of a cheaper card from the graveyard, for a turn" {
+  battlefield A: "Nahiri, the Unforgiving"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  illegal turn 1 A: activate "Nahiri, the Unforgiving" ability 3 targeting "Craw Wurm"
+  turn 1 A: activate "Nahiri, the Unforgiving" ability 3 targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Hill Giant"
+  run_to turn 2
+  assert battlefield A count 1
+}
+
+scenario "Nahiri: discard, then draw" {
+  battlefield A: "Nahiri, the Unforgiving"
+  hand A: "Shock"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Nahiri, the Unforgiving" ability 2
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+# ----- Moraug, Fury of Akoum -----
+
+scenario "Moraug: a land in the first main phase, two combats, each attack counted" {
+  battlefield A: "Moraug, Fury of Akoum", "Grizzly Bears"
+  hand A: "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 declare_attackers combat 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Moraug, Fury of Akoum"
+  run_to turn 1 postcombat_main
+  # 3 for the first attack, then Moraug's 7.
+  assert life B 10
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Moraug: creatures untap for the additional combat only" {
+  battlefield A: "Moraug, Fury of Akoum", "Grizzly Bears"
+  hand A: "Mountain"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 declare_attackers combat 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 13
+  assert power "Grizzly Bears" 4
+  run_to turn 2
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Moraug: outside a main phase there is no additional combat" {
+  battlefield A: "Moraug, Fury of Akoum", "Grizzly Bears", "Sakura-Tribe Elder"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Sakura-Tribe Elder"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert life B 17
+}
+
+# Its ruling: attacks before Moraug came count too.
+scenario "Moraug: an attack made before it entered counts" {
+  battlefield A: "Grizzly Bears", 6 "Mountain"
+  hand A: "Moraug, Fury of Akoum"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Moraug, Fury of Akoum"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 3
+  assert power "Moraug, Fury of Akoum" 6
+}
+
+# ----- Shape of the Wiitigo -----
+
+scenario "Shape of the Wiitigo: six counters, one more if it fought, one off if not" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  hand A: "Shape of the Wiitigo"
+  turn 1 A: cast "Shape of the Wiitigo" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert counters "Grizzly Bears" +1/+1 7
+  run_to turn 5 precombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+}
+
+scenario "Shape of the Wiitigo: a block on the opponent's turn counts" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Memnite"
+  hand A: "Shape of the Wiitigo"
+  turn 1 A: cast "Shape of the Wiitigo" targeting "Grizzly Bears"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert counters "Grizzly Bears" +1/+1 7
+}
+
+# ----- Alexios, Deimos of Kosmos -----
+
+scenario "Alexios: passed at each upkeep, untapped, with a counter and haste" {
+  battlefield A: "Alexios, Deimos of Kosmos"
+  run_to turn 1 precombat_main
+  assert counters "Alexios, Deimos of Kosmos" +1/+1 1
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Alexios, Deimos of Kosmos"
+  assert untapped "Alexios, Deimos of Kosmos"
+  assert counters "Alexios, Deimos of Kosmos" +1/+1 2
+  # It attacked its owner's opponent, but can't attack its owner.
+  assert life B 15
+  run_to turn 3 upkeep
+  assert life A 20
+}
+
+# Its ruling: its owner's planeswalkers may be attacked, so must be.
+scenario "Alexios: it attacks its owner's planeswalker" {
+  battlefield A: "Alexios, Deimos of Kosmos", "Jace Beleren"
+  start turn 2 B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert life A 20
+}
+
+scenario "Alexios: it can't be sacrificed" {
+  battlefield A: "Alexios, Deimos of Kosmos", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  turn 1 precombat_main B: cast "Diabolic Edict" targeting player A
+  run_to turn 1 end
+  assert battlefield A contains "Alexios, Deimos of Kosmos"
+  assert graveyard A contains "Grizzly Bears"
+}

@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 570
+- A card that waits on two features is listed under each. About 550
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -32,20 +32,20 @@ what to build next.
 |---|---|---|
 | Casting and costs | 27 | 75 |
 | Mana and payment | 12 | 17 |
-| Targets and filters | 25 | 52 |
+| Targets and filters | 21 | 39 |
 | Triggered abilities | 37 | 81 |
-| Replacement and prevention | 16 | 33 |
+| Replacement and prevention | 16 | 32 |
 | Continuous effects and characteristics | 25 | 28 |
 | Copying | 11 | 19 |
-| Zones, digs and searches | 19 | 21 |
-| Combat | 20 | 33 |
-| Counters and tokens | 15 | 31 |
+| Zones, digs and searches | 18 | 20 |
+| Combat | 15 | 25 |
+| Counters and tokens | 13 | 29 |
 | Card faces, face-down and merged permanents | 7 | 7 |
 | Turn structure | 5 | 6 |
-| Players, life and multiplayer | 16 | 34 |
-| Keyword mechanics | 26 | 66 |
-| Choices and randomness | 8 | 28 |
-| Counts, conditions and one-off effects | 9 | 21 |
+| Players, life and multiplayer | 15 | 33 |
+| Keyword mechanics | 26 | 65 |
+| Choices and randomness | 8 | 27 |
+| Counts, conditions and one-off effects | 9 | 20 |
 | Wording families and the rest | 18 | 54 |
 
 ## The features with the most cards waiting
@@ -57,7 +57,7 @@ what to build next.
 5. One-off trigger events and conditions (9; triggered abilities)
 6. Keywords granted to cards in a graveyard or hand (9; keyword mechanics)
 7. A chosen or secretly chosen player (9; choices and randomness)
-8. Counts of this turn's tallies (9; counts, conditions and one-off effects)
+8. Counts of this turn's tallies (8; counts, conditions and one-off effects)
 9. Cost changes by a count, a target or a property the cost modifier can't take (8; casting and costs)
 10. Triggers on keyword actions and events that have no trigger (8; triggered abilities)
 11. Text-changing effects (8; continuous effects and characteristics)
@@ -251,13 +251,12 @@ what to build next.
 
 ## Targets and filters
 
-- **Stat bounds in filters.** [6] Variants: base power; even or odd mana
-  value; a bound computed from a count; below 0; power only; another target's
-  power; greater power than the source. Cards: Primo, the Unbounded (base
-  power); Sword of the Squeak (base power); Desecrate Reality (even or odd
-  mana value); Ensign Harry Kim, Operations (power only); Earthshape (another
-  target's power; `with power at most power of target 1` is in, Spawnbroker);
-  Éowyn, Fearless Knight ("with greater power").
+- **Stat bounds in filters.** [5] Variants: base power; even or odd mana value;
+  a bound computed from a count; below 0; power only; another target's power.
+  Cards: Primo, the Unbounded (base power); Sword of the Squeak (base power);
+  Desecrate Reality (even or odd mana value); Ensign Harry Kim, Operations
+  (power only); Earthshape (another target's power; `with power at most power
+  of target 1` is in, Spawnbroker).
 - **Filters by an ability or keyword the object has.** [5] Variants: "with cycling"; "with flashback"; "if it has madness"; "with
   enchant creature"; double-faced; goaded; an activated
   ability with {T} in its cost; several negated keywords. Cards: Herald of the
@@ -276,13 +275,14 @@ what to build next.
   <filter> or <filter> card in your graveyard` (Guardian Project) are in.
   Cards: Aven Shrine (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter).
-- **Unsupported target kinds mixing players and permanents.** [3] An opponent
-  as a target for counters, and lists that mix players with permanents;
-  counters put on players ("target opponent or battle" and "another target
-  battle or opponent" are in). Cards: Etched Slith (an opponent as a counter
-  target); All Will Be One (its trigger on counters put on a player; the
-  target exists); Cautery Sliver ("target player, planeswalker, or Sliver
-  creature").
+- **Unsupported target kinds mixing players and permanents.** [1] Lists that
+  mix players with permanents ("target opponent or battle" and "another target
+  battle or opponent" are in). Cards: All Will Be One (needs an event for
+  counters put on a player, `Event::PlayerCounters { player, by, n }`, sent by
+  `GameState::add_player_counters` in `engine/objects.rs`, joined to the
+  permanents' counters of the same action; then `YouPutCounters` with an "or
+  player" flag. One trigger for each player or permanent, for all kinds of
+  counters put at once. The target exists).
 - **Sharing a creature type, color, card type or permanent type with a
   non-target object.** [3] The relation is in (`that shares <what> with
   <object>`, SYNTAX.md: equipped or enchanted creature, the sacrificed
@@ -290,62 +290,45 @@ what to build next.
   card). Left: Haunted One; Folk Hero; Mistform Warchief. (A cast from hand
   sharing a card type with a target is in: `that shares card type with target
   1`, Counterlash.)
-- **Targets and groups.** [3] *(wording)* The card can be written but the
+- **Targets and groups.** [2] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Path of
-  Mettle // Metzali, Tower of Triumph; Devastating Mastery ("an opponent
-  chooses up to two nonland permanents they control and returns them": `an
-  opponent` isn't a chooser); The Animus (memory counters).
-- **Suspended cards as targets and objects of effects.** [3] "Target suspended
+  Mettle // Metzali, Tower of Triumph; The Animus (the exiled card gets no
+  memory counter, and "target creature card in exile with a memory counter on
+  it" isn't a target; it needs both of its targets to do anything).
+- **Suspended cards as targets and objects of effects.** [2] "Target suspended
   card" and "target permanent or suspended card" for adding or removing time
-  counters; "each permanent and each suspended card" as a group;
-  suspended-card costs and conditions. Cards: Dust of Moments (the group, and
-  a permanent-or-suspended target); Jhoira's
-  Timebug (a chosen counter); Rift Elemental (costs and conditions).
-- **Player-target variants.** [3] "Another target player", a second player
-  target that must differ from the first (in: `another target player`
-  declared in a count, Biomantic Mastery); each player but the target. Cards:
+  counters; suspended-card costs and conditions. Both groups of Dust of Moments
+  are procedures. Cards: Jhoira's Timebug (a chosen counter); Rift Elemental (a
+  cost part "remove a time counter from a permanent you control or suspended
+  card you own": `ast/costs.rs`, `casting/cost_parts.rs`, `payment.rs`;
+  removing the last from a suspended card triggers its cast, CR 702.62a).
+- **Player-target variants.** [2] "Another target player", a second player
+  target that must differ from the first (in: `another target player` declared
+  in a count, Biomantic Mastery); each player but the target. Cards:
   Cybernetica Datasmith ("another target player"); Death by Dragons (each
-  player but the target); Admiral Beckett Brass.
-- **A bound in a reflexive or cost-X target.** [3] The form is
-  accepted but carries the wrong meaning. Defect: "A bound in a reflexive or
-  cost-X target is 0" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Argentum Masticore;
-  Grishnákh, Brash Instigator; Scrap Welder.
-- **One-off targets, subjects and choices.** [2] Each card needs its own
-  target, subject or choice shape. Cards: Sengir Nosferatu; Deification.
+  player but the target).
+- **A bound in a reflexive or cost-X target.** [1] A bound from what the
+  resolution made or discarded is in (`with power at most count equal power of
+  amassed Army`); one from a sacrifice cost is accepted but carries the wrong
+  meaning. Defect: "A bound from a sacrifice cost in a target is 0" in
+  [section 6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Scrap Welder.
+- **One-off targets, subjects and choices.** [1] Each card needs its own
+  target, subject or choice shape. Cards: Deification (see "A chosen
+  planeswalker type").
 - **Targeting bans on groups.** [2] A group of objects can't be targeted.
   Cards: Lurker; Autumn Willow.
 - **Changing a target to a given object.** [2] A spell's or ability's target is
   changed to a specific object rather than to a new choice. Cards: Reflecting
   Mirror; Rebound.
-- **One target per opponent or per player.** [2] "For each opponent, ...
-  target ... that player controls"; exactly one target for each player. Cards:
-  Diluvian Primordial; Vaevictis Asmadi, the Dire.
-- **Targets chosen by combat history.** [1] A target filter on what the
-  creature did or had done to it in combat this turn. The blocks are now in
-  (`that blocked or was blocked by Zombie this turn`, `ObjFilter::
-  blocked_with`). Triton Tactics gates (`delayed targets 1 to 2: at end of
-  combat this turn, tap each single creature that was blocked by one of those
-  creatures this turn, and it doesn't untap next untap step`) but the `it`
-  of "and it doesn't untap" is the object the delayed trigger is about, not
-  each tapped creature, so the attacker untaps; `those creatures` prints a
-  sentence of its own and is the creatures tapped this way (an attacker
-  already tapped is left out). Needs `it` after a group in the same sentence
-  to name each member. Defect: "`and it doesn't untap` after a group tap in a
-  delayed trigger" in [section 6](../KNOWN-ISSUES.md#6-card-language-traps).
-  Cards: Triton Tactics.
+- **One target per opponent or per player.** [1] "For each opponent, ... target
+  ... that player controls". Exactly one target for each player is in (`for
+  each player, choose target permanent that player controls`). Cards: Diluvian
+  Primordial.
 - **Counter-target filters by the spell's or ability's source.** [1] Also
   copying an ability by its source. Cards: The Peregrine Dynamo (copying an
   ability).
 - **Relative clauses on a target or group that don't parse.** [1] One clause
   each. Cards: Coils of the Medusa ("blocking enchanted creature").
-- **Targets bounded by a total.** [1] Any number of targets with total power
-  10 or less; a group bounded by its total mana value (no card named). Cards:
-  Nethroi, Apex of Death (total power).
-- **One target that may be in any of several zones.** [1] A single target that
-  is a spell, a permanent or a card in a graveyard; mixed battlefield and
-  graveyard targets. Cards: Endless Detour.
-- **Targeting as though they lacked hexproof.** [1] Cards: Detection Tower.
 - **A target bound like Skyfire Kirin's.** [1] The bound is reported fixed;
   the card only needs a retry. Cards: Krile Baldesion.
 - **"Up to X targets" in a reflexive trigger.** Defect: "`up to that much
@@ -540,10 +523,9 @@ what to build next.
   "it's"); Retriever Phoenix (learn, from the graveyard); Bewitching
   Leechcraft (untapping); Biomancer's Familiar ("the next time target
   creature adapts").
-- **Prevention shields on groups and new targets.** [3] "Player,
-  planeswalker, or Sliver creature" (Cautery Sliver), one-shot shields for
-  players (Ria Ivor, Bane of Bladehold). Cards: Cautery Sliver; Cover of
-  Winter; Ria Ivor, Bane of Bladehold.
+- **Prevention shields on groups and new targets.** [2] One-shot shields for
+  players (Ria Ivor, Bane of Bladehold). Cards: Cover of Winter; Ria Ivor, Bane
+  of Bladehold.
 - **A prevention with a follow-up that reads the prevented damage or its
   source.** [2] The follow-up block of a prevention now reads the damage's
   source (`controller of the source`, `if source is red, ...`) and a
@@ -589,7 +571,11 @@ what to build next.
   spell).
 - **Damage that "can't be prevented or dealt instead".** [1] Damage immune to
   both prevention and redirection. Cards: Lava Burst.
-- **A chosen planeswalker type and a loyalty-damage replacement.** [1] Cards:
+- **A chosen planeswalker type and a loyalty-damage replacement.** [1] Needs a
+  `ChoiceKind` for a planeswalker type as this enters, hexproof given by that
+  type, and a replacement where damage takes loyalty off (`remove_counters(id,
+  Loyalty, amount)` in `engine/objects.rs`): "if it would remove all loyalty
+  counters and you control a creature, all but one instead". Cards:
   Deification.
 - **A granted leave replacement.** [1] "Until end of turn, it gains 'If
   this creature would leave the battlefield, exile it instead ...' and 'When
@@ -792,9 +778,6 @@ what to build next.
   staying in the graveyard with no Forest, a statement that holds the quoted
   abilities for the renderer, and the same face for another card that is a
   copy of the Troll as it dies).
-- **Returning "an exiled card named X" from a token's ability.** [1] The
-  token's ability returns the exiled card with a given name. Cards: Sengir
-  Nosferatu.
 - **"Exile it instead" into "their graveyard".** [1] *(wording)* Cards: Arcane
   Heist.
 - **Return and search filters by an ability the card has.** "Card with
@@ -808,13 +791,12 @@ what to build next.
 
 ## Combat
 
-- **Conditions on one creature's turn history.** [6] "If this creature
-  attacked this turn"; "didn't attack"; "dealt damage to another creature / to
-  an opponent"; blocked or was blocked; alone; during combat; fought; "isn't
+- **Conditions on one creature's turn history.** [5] "If this creature attacked
+  this turn"; "didn't attack"; "dealt damage to another creature / to an
+  opponent"; blocked or was blocked; alone; during combat; fought; "isn't
   attacking or blocking"; and "attacked or blocked since your last upkeep", a
   record that lasts from one upkeep to the next. Cards: Taigam, Ojutai Master;
-  Aggression; Thijarian Witness; Boxing Ring; Shape of the Wiitigo (since your
-  last upkeep); Intrepid Ace.
+  Aggression; Thijarian Witness; Boxing Ring; Intrepid Ace.
 - **Assign combat damage as though it weren't blocked, or to a creature.**
   [4] Cards: Wolverine, Claws Out; Siege Behemoth; Cunning Giant; Butcher
   Orgg.
@@ -826,37 +808,17 @@ what to build next.
   at least one creature` (`AbilityDef::AttackRequirement`); what is left are
   one-combat spans and choices. Cards: The Brothers' War; Galactus, Devourer
   of Worlds.
-- **The creatures a creature blocked or was blocked by.** [2] The relation
-  itself is in (`it blocked this turn`, `that was blocked by that target 1
-  this combat`, `ObjFilter::blocked_with`; a death limited to combat is
-  `dies during combat`); what is left is a creature blocking again. Cards:
-  Triton Tactics (see "Targets chosen by combat history"); Balduvian Warlord (removed from combat, then a re-block of an
-  attacker of your choice).
 - **"Opponents you attacked this turn" printed "you're attacking".** [2]
   *(wording)* Cards: Rose, Cutthroat Raider; Martok, Hero of the Empire.
 - **Changing what a creature attacks.** [2] Cards: Portal Manipulator;
   Capricopian.
-- **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
-  (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
-  Ungoliant); noncombat damage dealt to a permanent this turn is in
-  (`noncombat damaged`). Cards: Admiral Beckett Brass; Shelob, Child of
-  Ungoliant.
+- **Per-turn damage records.** [1] "Dealt damage by a Spider" (Shelob, Child of
+  Ungoliant); noncombat damage dealt to a permanent this turn is in (`noncombat
+  damaged`). Cards: Shelob, Child of Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
 - **"Tapped and attacking that player" or "attacking" alone.** [2] *(wording)*
   Cards: Seraphic Greatsword; Nick Fury, Spymaster.
-- **"Can't attack its owner", passed between players each upkeep.** [1]
-  "Alexios attacks each combat if able, can't be sacrificed, and can't attack
-  its owner." and "At the beginning of each player's upkeep, that player
-  gains control of Alexios, untaps it, and puts a +1/+1 counter on it."
-  Cards: Alexios, Deimos of Kosmos.
-- **"Attacks a player each combat if able" and a token copy from the
-  graveyard by loyalty.** [1] "+1: Until your next turn, up to one target
-  creature attacks a player each combat if able." (a player, not a
-  planeswalker or battle) and "0: Exile target creature or Equipment card
-  with mana value less than Nahiri's loyalty from your graveyard. Create a
-  token that's a copy of it. That token gains haste. Exile it at the
-  beginning of the next end step." Cards: Nahiri, the Unforgiving.
 - **Attack taxes for a turn or with a filter.** [1] An attack tax until your
   next turn is in (`creatures can't attack you or planeswalkers unless pays 2
   each until your next turn`, `GameState::attack_you_taxes`), and one on every
@@ -872,13 +834,12 @@ what to build next.
   Puppeteer.
 - **"Can't be blocked" by the monarch's creatures.** [1] A block restriction
   keyed on which player is the monarch. Cards: Azure Fleet Admiral.
-- **A count of the times this creature has attacked this turn.** [1] Cards:
-  Moraug, Fury of Akoum.
 - **"Can't be blocked except by three or more creatures" with a counter
-  replacement.** [1] The card also replaces a countered spell's fate. Cards:
-  Guile.
-- **A joint subject "this and target Frog".** [1] One sentence whose subject
-  is the source together with a target. Cards: Tatsunari, Toad Rider.
+  replacement.** [1] The block rule is in. Left: "if a spell or ability you
+  control would counter a spell, instead exile that spell and you may play that
+  card without paying its mana cost", a replacement of countering in
+  `effects/stack.rs` (the choice to play is made as the ability or spell
+  resolves). Cards: Guile.
 - **"Assigns combat damage equal to its toughness".** Cards: none named.
 - **"If a Rat is attacking".** A condition that some creature of a kind is
   attacking. Cards: none named.
@@ -918,17 +879,8 @@ what to build next.
   wind, vow, contested, petal, bloodline, eyeball, pressure, hoofprint,
   plague, ritual, tower, filibuster, invitation, knowledge, study, pin,
   blessing, magnet, scream. Cards: Heliod's Punishment (task); Voodoo Doll.
-- **Player counters as targets or recipients.** [1] Counters on players as the
-  thing an effect targets, moves, removes or adds to; "players can't get
-  counters". Cards: Etched Slith.
 - **Aura tokens.** [2] *(wording)* Cards: Scriv, the Obligator; Smoke Spirits'
   Aid.
-- **Token descriptions the renderer prints differently from Oracle.** [1]
-  *(wording)* A named token printed by its stats ("Vibranium token", "Walker
-  tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
-  legendary token named Keimi with a sentence whose subject joins the source
-  and that token; a token's colors before the type; a token's abilities as a
-  separate "It has" sentence. Cards: Tatsunari, Toad Rider (joined subject).
 - **"Counters among" a group in a count.** [1] *(wording)* The count is
   done (`among`); the token's own text isn't. Cards: Moira Brown, Guide
   Author.
@@ -1005,9 +957,6 @@ what to build next.
   exist as recipients, and `a player has more cards in hand than each other
   player` as a condition). Cards: Wild Mammoth; Thoughtbound Primoc; Monstrous
   Hound; Kavu Runner; Urborg Stalker; Keeper of the Light; Oath of Lieges.
-- **Each player acting or choosing in turn.** [1] Per-player sacrifices,
-  exiles and choices, and another player making the choice an effect needs.
-  Cards: Vaevictis Asmadi, the Dire.
 - **Controlling another player or the turn order.** [3] "You control target
   player during that player's next turn." Cards: Opposition Agent; Word of
   Command; Cruel Entertainment.
@@ -1098,8 +1047,8 @@ what to build next.
   as a game-state quality, since `Characteristics::protected_from` judges a
   source's characteristics, which hold no counters; the rest of the card
   gates).
-- **"Suspended card" in choices, costs and groups.** [3] Cards:
-  Jhoira's Timebug; Rift Elemental; Dust of Moments.
+- **"Suspended card" in choices, costs and groups.** [2] Cards: Jhoira's
+  Timebug; Rift Elemental.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [2] Cards: Nalia de'Arnise; Multiclass
@@ -1160,7 +1109,7 @@ what to build next.
   a creature type; a color; war or peace; fame or fortune; friend or foe.
   Cards: Archangel of Strife; Seize the Spotlight; Zndrsplt's Judgment; Master
   of Ceremonies.
-- **Another player making the choice an effect needs.** [3] An opponent or the
+- **Another player making the choice an effect needs.** [2] An opponent or the
   affected player chooses a target, a sacrifice, a mode, among revealed cards,
   a card in a graveyard, a number, or the permanent to tap, untap, return or
   put a counter on ("target opponent chooses a creature they control");
@@ -1168,8 +1117,8 @@ what to build next.
   exiled is `pick ... by <player>`. Defect: "'An opponent chooses' is put to
   the next opponent in turn order" in [section
   4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Library of Lat-Nam; Fatal
-  Lore; Devastating Mastery (a permanent). Shrouded Lore's
-  `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
+  Lore. Shrouded Lore's `Effect::OpponentChoosesGraveyardRepeat` is a one-off
+  for its loop.
 - **Choice and name one-offs.** [1] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification.
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
@@ -1188,16 +1137,16 @@ what to build next.
   Booby Trap.
 ## Counts, conditions and one-off effects
 
-- **Counts of this turn's tallies.** [9] An amount counted over what has
-  happened this turn that the engine does not track: damage dealt to
-  opponents; opponents dealt damage; spells your opponents cast; tokens you
-  created; cards put into graveyards; players who lost life; total mana value
-  of spells you cast; cards an opponent drew; energy paid or lost; creatures
-  that dealt combat damage; landfall-style counts. Cards: Gnoll War Band;
-  Estinien Varlineau; Reaper's Scythe; Call Forth the Tempest; Rootha,
-  Mastering the Moment; Thought Sponge; Blaster Hulk; Moraug, Fury of Akoum;
-  You've Been Caught Stealing ("for each opponent who was dealt damage"; also
-  needs "each creature blocks this turn if able").
+- **Counts of this turn's tallies.** [8] An amount counted over what has
+  happened this turn that the engine does not track: damage dealt to opponents;
+  opponents dealt damage; spells your opponents cast; tokens you created; cards
+  put into graveyards; players who lost life; total mana value of spells you
+  cast; cards an opponent drew; energy paid or lost; creatures that dealt
+  combat damage; landfall-style counts. Cards: Gnoll War Band; Estinien
+  Varlineau; Reaper's Scythe; Call Forth the Tempest; Rootha, Mastering the
+  Moment; Thought Sponge; Blaster Hulk; You've Been Caught Stealing ("for each
+  opponent who was dealt damage"; also needs "each creature blocks this turn if
+  able").
 - **Conditions the language lacks, one per card.** [2] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
   ("nine or more lands with different names"); Equinox (an "if it ..." check on the

@@ -206,6 +206,9 @@ pub enum Target {
         /// `... with total mana value 3 or less`: "up to three target
         /// creature cards with total mana value 3 or less" (CR 601.2c).
         total: Option<Num>,
+        /// `total` bounds the powers: `... with total power 10 or less`
+        /// (Nethroi, Apex of Death).
+        by_power: bool,
         /// `... with different names`: "up to six target creature cards
         /// with different names" (CR 201.2).
         different: bool,
