@@ -3127,9 +3127,10 @@ pub struct GameState {
     pub spell_gains: Vec<(ObjId, crate::card::KeywordSet)>,
     /// +1/+1 counters spells on the stack will enter with ("that creature
     /// enters with an additional +1/+1 counter on it",
-    /// `Effect::SpellEntersWith`): the spell and how many; emptied each
-    /// turn.
-    pub spell_counters: Vec<(ObjId, u32)>,
+    /// `Effect::SpellEntersWith`): the spell, how many, and whether they
+    /// are for an additional cost paid for it (Chorus of the Conclave),
+    /// which a copy of the spell has too (CR 707.10); emptied each turn.
+    pub spell_counters: Vec<(ObjId, u32, bool)>,
     /// Bloodthirst spells on the stack gained ("it gains bloodthirst 3",
     /// `Effect::SpellBloodthirst`): the spell and N; emptied each turn.
     pub spell_bloodthirst: Vec<(ObjId, u32)>,

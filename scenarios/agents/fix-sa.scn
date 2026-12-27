@@ -120,3 +120,17 @@ scenario "Mindlink Mech: crewed by a crewed Vehicle it is 4/3" {
   assert pt oldest "Smuggler's Copter" 4 3
   assert is oldest "Smuggler's Copter" creature
 }
+
+# CR 707.10: a copy of a spell copies the additional costs paid for it, and
+# "effects based on any additional costs that were paid for the original
+# spell are copied as though those same costs were paid for the copy too"
+# (the rulings of Reverberate and others).
+scenario "Chorus of the Conclave: a copy of the spell has the counters too" {
+  battlefield A: "Chorus of the Conclave", 5 "Forest", "Island"
+  hand A: "Grizzly Bears", "Double Major"
+  turn 1 A: cast "Grizzly Bears" replicated 2
+  turn 1 A: cast "Double Major" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt all "Grizzly Bears" 4 4
+}
