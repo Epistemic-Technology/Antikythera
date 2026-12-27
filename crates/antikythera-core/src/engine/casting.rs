@@ -7803,6 +7803,15 @@ impl GameState {
             let Some(c) = self.characteristics(id) else {
                 continue;
             };
+            // With abilities granted every permanent is looked at.
+            if grants
+                && !c
+                    .abilities
+                    .iter()
+                    .any(|a| matches!(self.pool.ability(*a), AbilityDef::Activated(_)))
+            {
+                continue;
+            }
             let all_sources: &Sources = sources;
             // Restricted mana that may be spent on this source's abilities
             // first (CR 106.6).
@@ -7840,6 +7849,11 @@ impl GameState {
                 }
                 // An ability of a card in another zone isn't a permanent's.
                 if ab.from_hand || (ab.from_graveyard && !ab.also_battlefield) || ab.from_exile {
+                    continue;
+                }
+                // Its {T} can't be paid (below), unless it may cost {0}
+                // instead (`activation_free`): no need to ask the rest.
+                if ab.cost.tap && (o.tapped || sick) && !ab.cycling && !ab.is_equip() {
                     continue;
                 }
                 // Timing, the ability's restrictions, and its uses.
