@@ -298,3 +298,30 @@ scenario "Phytohydra's counters come too late for the damage it deals in a fight
   assert damage "Hill Giant" 1
   assert life A 20
 }
+
+# 122.1, 603.2c: counters one instruction takes off, each chosen by itself, are removed together.
+scenario "Hex Parasite: three loyalty counters removed by one instruction trigger Chandra, Fire Artisan once" {
+  battlefield A: "Hex Parasite", 4 "Swamp"
+  battlefield B: "Chandra, Fire Artisan"
+  target B: player A
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hex Parasite" x 3 targeting "Chandra, Fire Artisan"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+  assert counters "Chandra, Fire Artisan" loyalty 1
+  assert life A 17
+}
+
+# 120.3c, 510.2: so are those that damage from two sources removes.
+scenario "Two attackers' damage to Chandra, Fire Artisan triggers her once, for all of it" {
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: "Chandra, Fire Artisan" with 5 loyalty
+  target B: player A
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Chandra, Fire Artisan", "Grizzly Bears" at "Chandra, Fire Artisan"
+  turn 1 combat_damage A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert counters "Chandra, Fire Artisan" loyalty 1
+  assert life A 16
+}
