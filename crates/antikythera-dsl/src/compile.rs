@@ -5960,6 +5960,21 @@ impl Compiler<'_> {
                         Some(antikythera_core::card::ThatPlayer::Target(_))
                     ))
             }),
+            own_graveyard: ts
+                .iter()
+                .enumerate()
+                .filter(|(i, t)| {
+                    *i < 32
+                        && matches!(
+                            t.base(),
+                            Target::GraveyardCard {
+                                who: Who::You,
+                                graveyards: false,
+                                ..
+                            }
+                        )
+                })
+                .fold(0, |bits, (i, _)| bits | 1u32 << i),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -8645,6 +8660,20 @@ impl Compiler<'_> {
             Effect::BecomeDayNight { night } => {
                 out.push(CoreEffect::BecomeDayNight { night: *night });
             }
+            // "Each opponent in turn order chooses whether or not to scry 1.
+            // Those who do ..." (Myr Custodian's ruling).
+            Effect::ScryEach {
+                who,
+                count,
+                may: true,
+            } => out.push(CoreEffect::PlayerMay {
+                who: r(*who),
+                effects: vec![CoreEffect::Scry {
+                    count: *count,
+                    who: CoreRecipient::You,
+                }],
+                have_you: false,
+            }),
             Effect::ScryEach { who, count, .. } => out.push(CoreEffect::Scry {
                 count: *count,
                 who: r(*who),
@@ -8773,13 +8802,11 @@ impl Compiler<'_> {
                 place,
                 ..
             } => {
-                for what in [r(Recipient::Source), r(Recipient::Targets(*a, *n))] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                out.extend(put_both(
+                    r(Recipient::Source),
+                    r(Recipient::Targets(*a, *n)),
+                    *place,
+                ));
             }
             Effect::PutInLibrary {
                 what: Recipient::SourceAndTarget(a),
@@ -8788,13 +8815,11 @@ impl Compiler<'_> {
             } => {
                 // CR 400.7: a source that has left isn't moved (Void
                 // Stalker, Floodpits Drowner).
-                for what in [CoreRecipient::SourcePermanent, r(Recipient::Target(*a))] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                out.extend(put_both(
+                    CoreRecipient::SourcePermanent,
+                    r(Recipient::Target(*a)),
+                    *place,
+                ));
             }
             // "Put this creature and each creature it's blocking on top of
             // their owners' libraries, then those players shuffle."
@@ -8828,6 +8853,14 @@ impl Compiler<'_> {
                     // "in any order": yours to choose.
                     _ if self.tmap.their_graveyard
                         && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
+                    // "Shuffle any number of target cards from your graveyard
+                    // into your library": shuffled with no targets too
+                    // (Perpetual Timepiece's ruling).
+                    _ if *place == antikythera_core::card::LibraryPlace::Shuffle
+                        && self.tmap.in_own_graveyard(*what) =>
                     {
                         Some(CoreRecipient::You)
                     }
@@ -10755,8 +10788,22 @@ impl Compiler<'_> {
                 // their library, the effect does nothing", Vexing Arcanix's
                 // ruling). "If an instant card ... is exiled this way, ...
                 // Otherwise, ..." (Check for Traps) asks whether one was: it
-                // happens with none exiled too.
-                if matches!(out.last(), Some(CoreEffect::IfCard { .. })) && !asked_this_way {
+                // happens with none exiled too. So does one that isn't about
+                // the card: "If it's a land card, ... Otherwise, draw a
+                // card." (Thrasios, Triton Hero; CR 608.2c).
+                let about_card = !effects.iter().all(|e| {
+                    matches!(
+                        e,
+                        CoreEffect::DrawCards {
+                            count: Num::N(_),
+                            ..
+                        } | CoreEffect::Pump { .. }
+                    )
+                });
+                if matches!(out.last(), Some(CoreEffect::IfCard { .. }))
+                    && !asked_this_way
+                    && about_card
+                {
                     effects = vec![CoreEffect::IfCard {
                         filter: ObjFilter::default(),
                         negated: false,
@@ -19642,6 +19689,29 @@ enum Dealt {
     Permanents(u16),
 }
 
+/// The source and then its targets put into libraries. Shuffled in, they
+/// are one shuffle for each owner, once both are there (CR 701.24).
+fn put_both(
+    source: CoreRecipient,
+    targets: CoreRecipient,
+    place: antikythera_core::card::LibraryPlace,
+) -> [CoreEffect; 2] {
+    use antikythera_core::card::LibraryPlace;
+    let shuffle = place == LibraryPlace::Shuffle;
+    [
+        CoreEffect::PutInLibrary {
+            what: source,
+            place: if shuffle { LibraryPlace::Top } else { place },
+            by: None,
+        },
+        CoreEffect::PutInLibrary {
+            what: targets,
+            place,
+            by: shuffle.then_some(CoreRecipient::SourceOwner),
+        },
+    ]
+}
+
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
@@ -19680,6 +19750,8 @@ struct TargetMap {
     /// put on top of their library "in any order" (Drafna's Restoration):
     /// the spell's controller chooses it.
     their_graveyard: bool,
+    /// Which targets are cards in your graveyard, a bit for each.
+    own_graveyard: u32,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,
@@ -19712,6 +19784,19 @@ struct TargetMap {
     /// Bit `i`: the `i`th target as written isn't said to be a land
     /// (`Compiler::still_a_land`).
     nonland: u32,
+}
+
+impl TargetMap {
+    /// Whether `what`, as written, is targets that are cards in your
+    /// graveyard.
+    const fn in_own_graveyard(self, what: Recipient) -> bool {
+        match what {
+            Recipient::Target(i) | Recipient::Targets(i, _) => {
+                i < 32 && self.own_graveyard & (1 << i) != 0
+            }
+            _ => false,
+        }
+    }
 }
 
 /// The targets counters are moved from and onto, in the order they are

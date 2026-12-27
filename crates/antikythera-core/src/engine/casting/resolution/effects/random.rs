@@ -361,8 +361,7 @@ impl GameState {
                 continue;
             }
             if let Some(top) = self.player(who).library.last().copied() {
-                let def = self.objects[top].def;
-                self.emit(Event::Revealed { obj: top, def });
+                self.reveal_in_library(top);
                 revealed.push((who, top, self.mana_value(&self.objects[top])));
             }
         }
