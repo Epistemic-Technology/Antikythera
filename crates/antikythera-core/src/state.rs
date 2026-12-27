@@ -2157,6 +2157,13 @@ impl LinkedExile {
 }
 
 impl Moved {
+    /// A further card of a merged or melded permanent, held apart until the
+    /// permanent left the battlefield: that was one permanent (CR 730.3,
+    /// 712.21), counted by its own entry.
+    pub fn component(&self) -> bool {
+        self.from == Zone::PhasedOut
+    }
+
     /// Whether this zone change was `verb` ("exiled", "discarded").
     pub fn is(&self, verb: crate::card::ThisWay) -> bool {
         use crate::card::ThisWay;

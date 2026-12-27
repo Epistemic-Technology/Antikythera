@@ -2232,10 +2232,25 @@ impl GameState {
                     }
                     _ => None,
                 };
+                // CR 712.21e: a merged permanent is one object that moved,
+                // but as many cards as it had: "Draw a card for each card
+                // returned to your hand this way" (Paradoxical Outcome's
+                // `permanent you own`, and its ruling).
+                let cards = matches!(
+                    *verb,
+                    crate::card::ThisWay::Returned | crate::card::ThisWay::PutInHand
+                ) && f
+                    .as_ref()
+                    .is_some_and(|f| f.status.you_own && f.types.is_empty());
                 log.moved
                     .iter()
                     .filter(|m| {
                         m.is(*verb)
+                            && (!m.component()
+                                || cards
+                                    && self.lki.get(&m.old).is_some_and(|l| {
+                                        l.object.kind == crate::state::ObjKind::Card
+                                    }))
                             && acting.is_none_or(|p| m.owner == p)
                             && f.as_ref().is_none_or(|f| self.moved_matches(ctx, m, f))
                     })
@@ -5565,6 +5580,7 @@ impl GameState {
         }
         let fits = |m: &crate::state::Moved| {
             m.is(cond.verb)
+                && !m.component()
                 && (!by_you || m.owner == ctx.controller)
                 && cond
                     .filter

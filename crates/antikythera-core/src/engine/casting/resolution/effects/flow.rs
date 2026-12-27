@@ -50,7 +50,7 @@ impl GameState {
             .map(|log| {
                 log.moved
                     .iter()
-                    .filter(|m| m.is(verb) && self.moved_matches(ctx, m, filter))
+                    .filter(|m| m.is(verb) && !m.component() && self.moved_matches(ctx, m, filter))
                     .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                     .collect()
             })
