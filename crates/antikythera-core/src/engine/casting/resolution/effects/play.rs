@@ -544,8 +544,16 @@ impl GameState {
                 .into_iter()
                 .collect(),
         };
+        // CR 712.21c: "you may cast that card" of a melded permanent exiled
+        // finds both cards.
+        let mut parts: SmallVec<[ObjId; 3]> = SmallVec::new();
+        for id in &cards {
+            parts.extend(self.merged_siblings(&ctx.targets, *id));
+        }
+        parts.retain(|id| !cards.contains(id));
+        let cards = cards.into_iter().chain(parts);
         // Each resolution's cards are a permission of their own.
-        let group = cards.first().copied().filter(|_| *one);
+        let group = cards.clone().next().filter(|_| *one);
         for id in cards {
             // "You may cast red spells from among them": only
             // those (CR 601.3), each way judged as the spell it

@@ -867,8 +867,8 @@ impl GameState {
         }
         let d = self.pool.get(def);
         if d.marks.has(crate::card::Marks::DAYBOUND)
-            // A Clone isn't a double-faced card.
-            && self.pool.get(card).layout == crate::card::Layout::Transform
+            // A Clone isn't a double-faced card; a modal one is.
+            && self.pool.is_double_faced(card)
             && d.layout == crate::card::Layout::Transform
             && let Some(back) = d.faces.first()
         {
