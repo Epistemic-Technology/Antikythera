@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 108 |
+| 2. Wrong in a specific interaction | 107 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
@@ -51,9 +51,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Two activations of Idol of Endurance allow only one spell.** Each
-  activation should let one creature spell be cast from among the exiled
-  cards; the second permission is lost. `IdolOfEnduranceTest.testIdolTwice`.
 - **Escape costs that exile by card type aren't kept apart from delve.** The
   cards one part exiles may be counted for the other (found by reading
   `engine/casting/held.rs`; no scenario).
