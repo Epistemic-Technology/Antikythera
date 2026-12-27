@@ -3130,6 +3130,7 @@ impl Compiler<'_> {
                 loyalty: x.loyalty,
                 snow: x.snow,
                 own_pt: x.own_pt,
+                creature_keywords: x.creature_rider,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -9031,7 +9032,11 @@ impl Compiler<'_> {
                     _ => return self.err("`if heads` / `if tails` needs a `flip coin` before it"),
                 }
             }
-            Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins(*n)),
+            Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins {
+                n: *n,
+                called: walk::mentions(&self.card.abilities, "FlipsWon")
+                    || walk::mentions(&self.card.counts, "FlipsWon"),
+            }),
             Effect::FlipUntilLose => out.push(CoreEffect::FlipUntilLose),
             Effect::FlipUntilLoseOrStop => {
                 out.push(CoreEffect::FlipUntilLoseOrStop { tiers: Vec::new() });
@@ -17378,7 +17383,10 @@ counters: 0,
                     ..CoreCost::default()
                 },
                 targets: Vec::new(),
-                effects: vec![CoreEffect::BecomeStage(level - 1)],
+                effects: vec![CoreEffect::BecomeStage {
+                    stage: level - 1,
+                    case: false,
+                }],
                 sorcery_speed: true,
                 per_turn: 0,
                 conditions: Vec::new(),
@@ -17408,7 +17416,10 @@ counters: 0,
                     },
                     condition: Some(antikythera_core::card::Condition::Static(i)),
                     targets: Vec::new(),
-                    effects: vec![CoreEffect::BecomeStage(1)],
+                    effects: vec![CoreEffect::BecomeStage {
+                        stage: 1,
+                        case: true,
+                    }],
                     from_graveyard: false,
                     from_exile: false,
                 })
@@ -18126,7 +18137,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         }),
         // CR 702.39a: "Whenever this creature attacks, you may have target
         // creature defending player controls untap and block this creature
-        // this turn if able."
+        // this combat if able."
         Mechanic::Provoke => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -18139,16 +18150,19 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 defending: true,
                 ..Filter::default()
             })],
-            effects: one(E::YouMay(vec![Sentence::new(vec![
-                E::Untap {
-                    to: vec![Recipient::Target(0)],
-                    you: false,
-                },
-                E::BlocksIfAble {
-                    blocker: Recipient::Target(0),
-                    attacker: Recipient::Source,
-                },
-            ])])),
+            effects: one(E::YouMay(vec![Sentence {
+                lasting: Some(antikythera_core::card::Lasting::EndOfCombat),
+                ..Sentence::new(vec![
+                    E::Untap {
+                        to: vec![Recipient::Target(0)],
+                        you: false,
+                    },
+                    E::BlocksIfAble {
+                        blocker: Recipient::Target(0),
+                        attacker: Recipient::Source,
+                    },
+                ])
+            }])),
         },
         // CR 702.189a: "Whenever this creature attacks, add N {R}. Until
         // end of combat, you don't lose this mana as steps and phases end."

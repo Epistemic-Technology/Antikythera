@@ -262,7 +262,7 @@ impl GameState {
             }
             P::BecomeExiledWithX => {
                 let cards: Vec<ObjId> = self
-                    .exiled_with_or_before(ctx.source)
+                    .exiled_with_or_before(ctx.source, ctx.lent)
                     .into_iter()
                     .filter(|c| {
                         self.card_chars(*c).is_creature()

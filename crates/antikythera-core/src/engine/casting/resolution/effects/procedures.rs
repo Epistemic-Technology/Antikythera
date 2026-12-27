@@ -1646,7 +1646,7 @@ impl GameState {
                 }
             }
             P::TurnExiledUpCounterNames => {
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let cards: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 let mut called = Vec::new();
                 for c in cards {
                     if self.is_in(c, Zone::Exile) {
@@ -1729,7 +1729,7 @@ impl GameState {
             }
             P::ExiledToGraveyard => {
                 let cards: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_by(ctx.source, ctx.lent)
                     .filter(|c| self.is_in(*c, Zone::Exile))
                     .collect();
                 ctx.created = self
@@ -1796,7 +1796,7 @@ impl GameState {
             }
             P::UnplayedToGraveyard => {
                 let cards: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_by(ctx.source, ctx.lent)
                     .filter(|c| self.is_in(*c, Zone::Exile))
                     .collect();
                 for c in cards {
@@ -1833,7 +1833,7 @@ impl GameState {
                 }
             }
             P::AesirReturn => {
-                let mut both: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let mut both: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 both.retain(|c| self.is_in(*c, Zone::Exile));
                 if self.is_in(ctx.source, Zone::Battlefield) {
                     both.push(ctx.source);
@@ -1843,7 +1843,7 @@ impl GameState {
             // Two or more cards, the first chapter copied: what is asked of
             // "the exiled card" is asked of all of them (CR 607.3).
             P::TurnExiledUpLoseLife => {
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let cards: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 let (mut creature, mut total) = (false, 0);
                 for c in cards {
                     let o = &mut self.objects[c];
@@ -1858,7 +1858,7 @@ impl GameState {
                 }
             }
             P::ExiledCreatureOrHand => {
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let cards: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 // Face down in exile a card has no characteristics (CR
                 // 406.3a), so it isn't a creature card.
                 let creature = cards.iter().any(|c| self.card_chars(*c).is_creature());

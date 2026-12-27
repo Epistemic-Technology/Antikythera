@@ -504,7 +504,7 @@ impl Effect {
             | Effect::ExileRandomFromHand { .. }
             | Effect::RollDie { .. }
             | Effect::FlipCoin { .. }
-            | Effect::FlipCoins(..)
+            | Effect::FlipCoins { .. }
             | Effect::FlipUntilLose
             | Effect::DestroyOnTails { .. }
             | Effect::ScrambleControl { .. }
@@ -599,7 +599,7 @@ impl Effect {
             | Effect::PayEnergy(..)
             | Effect::PayEnergyCount(..)
             | Effect::PayAnyLife
-            | Effect::BecomeStage(..)
+            | Effect::BecomeStage { .. }
             | Effect::BecomeMonarch { .. }
             | Effect::TakeInitiative { .. }
             | Effect::IncreaseSpeed

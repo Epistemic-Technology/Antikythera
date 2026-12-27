@@ -1,0 +1,98 @@
+# CR 702.140e, 730.2a, 730.3: abilities of the cards under a merged
+# permanent's top one, and what happens to those cards as it leaves.
+
+scenario "730.2d Kiki-Jiki's token under a card: its haste is an ability of the merged permanent" {
+  # "a copy ..., except it has haste": part of the token's copiable values (707.9a), so one of its abilities (702.140e).
+  battlefield A: 4 "Island", "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting newest A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Dreamtail Heron" haste
+}
+
+scenario "730.2a devoid under the top card: the merged permanent has no color" {
+  # Devoid is a characteristic-defining ability (702.114a); 702.140e gives the permanent all abilities of each card.
+  battlefield A: 4 "Island", "Vestige of Emrakul"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Vestige of Emrakul"
+  run_to turn 1 postcombat_main
+  assert is not "Dreamtail Heron" blue
+  assert is not "Dreamtail Heron" red
+  assert has "Dreamtail Heron" trample
+}
+
+scenario "730.3d Void Maw: a merged creature is exiled whole, and each card can pay for its ability" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 3 "Swamp", "Void Maw"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Murder" targeting "Dreamtail Heron"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: check exile A count 2
+  turn 1 begin_combat B: activate "Void Maw"
+  turn 1 begin_combat B: activate "Void Maw"
+  run_to turn 1 postcombat_main
+  assert pt "Void Maw" 8 9
+  assert graveyard A count 2
+}
+
+scenario "730.3d a disturbed creature with a card over it is exiled whole" {
+  # Waildrifter's "If Waildrifter would be put into a graveyard from anywhere, exile it instead" is an ability of the merged permanent.
+  battlefield A: 9 "Island", "Goblin Bombardment"
+  graveyard A: "Galedrifter"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Galedrifter" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Waildrifter"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert exile A contains "Dreamtail Heron"
+  assert exile A contains "Galedrifter"
+}
+
+scenario "730.2a a copy of a merged permanent has the haste a copy exception gave the token under it" {
+  # The haste is part of the token's copiable values (707.9a), and so of the merged permanent's.
+  battlefield A: 7 "Island", "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  hand A: "Dreamtail Heron", "Cackling Counterpart"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting newest A "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dreamtail Heron"
+  assert has oldest A "Dreamtail Heron" haste
+  assert has newest A "Dreamtail Heron" haste
+}
+
+scenario "730.2a Sludge Crawler under the top card: devoid makes the merged permanent colorless" {
+  battlefield A: 4 "Island", "Sludge Crawler"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Sludge Crawler"
+  run_to turn 1 postcombat_main
+  assert is not "Dreamtail Heron" blue
+  assert is not "Dreamtail Heron" black
+}
+
+scenario "730.3 a merged creature that has lost its abilities goes to the graveyard whole" {
+  # Deep Freeze takes the ability that would exile it (613.1f), whichever card gave it.
+  battlefield A: 12 "Island", "Goblin Bombardment"
+  graveyard A: "Galedrifter"
+  hand A: "Dreamtail Heron", "Deep Freeze"
+  turn 1 A: cast "Galedrifter" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Waildrifter"
+  turn 1 A: wait
+  turn 1 A: cast "Deep Freeze" targeting "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Galedrifter"
+}

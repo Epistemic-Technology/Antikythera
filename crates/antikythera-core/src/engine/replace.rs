@@ -256,6 +256,15 @@ impl Enter {
         self
     }
 
+    /// `n` of the `kind` counters it would enter with, not after all.
+    fn remove_counters(&mut self, kind: CounterKind, n: u32) {
+        let at = self.slots().position(|s| s.is_some_and(|(k, _)| k == kind));
+        if let Some(i) = at {
+            let s = self.slot_mut(i);
+            *s = s.and_then(|(k, m)| Some((k, m.checked_sub(n).filter(|m| *m > 0)?)));
+        }
+    }
+
     fn slots(&self) -> impl Iterator<Item = Option<(CounterKind, u32)>> + '_ {
         std::iter::once(self.counters).chain(self.more.iter().copied())
     }
@@ -636,6 +645,10 @@ impl GameState {
             self.add_departed(&mut candidates, &mut others, applied);
             let redirects = candidates.len() > 1 && self.keep_one_redirect(&ev, &mut candidates);
             if candidates.is_empty() {
+                if let Some(instead) = self.sorcery_back_up(&ev) {
+                    ev = instead;
+                    continue;
+                }
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
                     && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
@@ -881,12 +894,48 @@ impl GameState {
             return false;
         };
         let def = self.daybound_entering(o.def, o.card, self.daybound_lost(obj, controller));
-        if def == o.def {
+        // A copy shows the same with its own card's back face up (CR 712.9;
+        // `move_object_now`).
+        if def == o.def || self.is_copy(obj) {
             return false;
         }
         self.objects[obj].def = def;
         self.cbump();
         true
+    }
+
+    /// CR 712.13a: a double-faced spell that would enter with its back face
+    /// up, an instant or sorcery face, is put into its owner's graveyard
+    /// instead: Invasion of Kylem entering at night as a copy of Bird
+    /// Admirer, which has daybound (Mystic Reflection).
+    fn sorcery_back_up(&self, ev: &Proposed) -> Option<Proposed> {
+        let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            controller,
+            ..
+        } = *ev
+        else {
+            return None;
+        };
+        if self.desig.day_night != crate::state::DayNight::Night {
+            return None;
+        }
+        let o = self.objects.get(obj)?;
+        if o.zone != Zone::Stack
+            || !self.is_copy(obj)
+            || self.pool.permanent_back(o.card).is_some()
+            || self.daybound_entering(o.def, o.card, self.daybound_lost(obj, controller)) == o.def
+        {
+            return None;
+        }
+        Some(Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller: o.owner,
+            enter: Enter::default(),
+        })
     }
 
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
@@ -1487,7 +1536,7 @@ impl GameState {
         };
         o.kind == crate::state::ObjKind::Card
             && o.owner == p
-            && !self.pool.get(o.def).graveyard_exile
+            && !self.has_graveyard_exile(o)
             && !(o.zone == Zone::Battlefield
                 && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
             && !(o.zone == Zone::Hand
@@ -4634,7 +4683,9 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let me = self.base_characteristics(&self.objects[obj]);
+                // As it will be on the battlefield (CR 614.12: a Bear too
+                // under Xenograft naming Bear).
+                let me = self.characteristics_entering_with(obj, controller, &enter);
                 let mut cands: Vec<ObjId> = self
                     .player(controller)
                     .hand
@@ -4855,12 +4906,17 @@ impl GameState {
                     },
                     _ => there(c.source),
                 };
-                if let Proposed::ZoneChange { obj, .. } = ev
+                let mut ev = ev;
+                if let Proposed::ZoneChange { obj, enter, .. } = &mut ev
                     && let Some((of, t)) = of
-                    && of != obj
+                    && of != *obj
                 {
+                    let obj = *obj;
                     let (def, except, sized) = (t.def, t.except, t.sized);
                     let def = self.undesignated_def(def, Some(obj));
+                    for (k, n) in self.drop_copy_extras(obj) {
+                        enter.remove_counters(k, n);
+                    }
                     self.emit(Event::Replaced { by: c.def });
                     self.mark_copy(obj);
                     if self.pool.is_face_down(self.objects[obj].def) {

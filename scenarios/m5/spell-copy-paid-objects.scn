@@ -1,0 +1,44 @@
+# CR 707.10: "If an effect of the copy refers to objects used to pay its
+# costs, it uses the objects used to pay the costs of the original spell".
+
+scenario "707.10 a copy of a convoked spell uses the creatures that convoked the original" {
+  # "If an effect of the copy refers to objects used to pay its costs, it uses the objects used to pay the costs of the original spell".
+  battlefield A: 5 "Savannah Lions", 5 "Island"
+  hand A: "Reflections of Littjara", "Venerated Loxodon"
+  turn 1 A: cast "Reflections of Littjara"
+  turn 1 A: choose Elephant
+  turn 1 A: wait
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Venerated Loxodon"
+  assert pt all "Savannah Lions" 4 3
+}
+
+scenario "707.10 delve: Murktide Regent's copy counts the cards exiled for the original" {
+  # Objects used to pay the original spell's costs are used by the copy.
+  battlefield A: 9 "Island"
+  graveyard A: "Shock", "Lightning Bolt", "Giant Growth"
+  hand A: "Murktide Regent", "Reflections of Littjara"
+  turn 1 A: cast "Reflections of Littjara"
+  turn 1 A: choose Dragon
+  turn 1 A: wait
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 end
+  assert exile A count 3
+  assert counters newest A "Murktide Regent" +1/+1 3
+  assert counters oldest A "Murktide Regent" +1/+1 3
+}
+
+scenario "707.10 Ancient Imperiosaur's copy counts the creatures that convoked the original" {
+  battlefield A: 7 "Grizzly Bears", 5 "Island"
+  hand A: "Reflections of Littjara", "Ancient Imperiosaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflections of Littjara"
+  turn 1 A: choose Dinosaur
+  turn 1 A: wait
+  turn 1 A: cast "Ancient Imperiosaur"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Ancient Imperiosaur"
+  assert counters oldest A "Ancient Imperiosaur" +1/+1 14
+  assert counters newest A "Ancient Imperiosaur" +1/+1 14
+}

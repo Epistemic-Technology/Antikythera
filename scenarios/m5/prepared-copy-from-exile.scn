@@ -1,0 +1,99 @@
+# The copy of a prepared permanent's prepare spell is cast from exile
+# (CR 722.3c).
+
+scenario "722.3c Aven Interrupter: the opponent's copy cast from exile costs {2} more" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Aven Interrupter"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "722.3c a copy of a creature without a prepare spell: phasing in prepared makes no copy" {
+  # "As a permanent with a prepare spell ... phases in prepared, its
+  # controller creates a copy": Infinite Reflection has made it a Hill Giant,
+  # which has none.
+  battlefield A: 5 "Forest", 8 "Island", "Hill Giant"
+  hand A: "Studious First-Year", "Reality Ripple", "Infinite Reflection"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Infinite Reflection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hill Giant"
+  turn 1 A: cast "Reality Ripple" targeting newest A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  turn 3 A: check cannot_cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "722.3c Doc Aurlock: the copy cast from exile costs {2} less" {
+  battlefield A: "Doc Aurlock, Grizzled Genius", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "722.3c Hoarding Broodlord: the copy cast from exile has convoke" {
+  battlefield A: "Hoarding Broodlord", "Grizzly Bears", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "722.3c Party Thrasher: the noncreature copy cast from exile has convoke" {
+  battlefield A: "Party Thrasher", "Grizzly Bears", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: decline "Party Thrasher"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "722.3c Fist of Suns: the copy may be cast for {W}{U}{B}{R}{G}" {
+  # CR 118.9, 722.3c: the player casts the copy, a spell like any other;
+  # "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
+  # cast." Awaken the Ages costs {5}{R}.
+  battlefield A: "Fist of Suns", "Forest", "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Strife Scholar"
+  turn 1 A: cast "Strife Scholar"
+  turn 3 A: cast "Awaken the Ages" any_cost
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+}
+
+# With another copy of the card in the hand.
+scenario "722.3c the prepared permanent's spell with the same card in hand" {
+  battlefield A: 6 "Forest"
+  hand A: 2 "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+# Aven Interrupter with the {2} more paid.
+scenario "722.3c Aven Interrupter: the copy is cast for {3}{G}" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Aven Interrupter"
+  hand A: "Studious First-Year"
+  turn 3 A: cast "Studious First-Year"
+  turn 3 A: wait
+  turn 5 A: cast "Rampant Growth"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 1 "Studious First-Year"
+  assert battlefield A contains "Plains"
+}

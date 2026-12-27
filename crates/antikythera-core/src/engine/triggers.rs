@@ -210,21 +210,8 @@ impl GameState {
                         None => continue,
                     }
                 }
-                // "For as long as Lwaxana Troi remains tapped, if a
-                // triggered ability of that creature triggers, that ability
-                // triggers an additional time." (CR 603.2d).
                 if !self.trigger_again_links.is_empty() && !w.in_graveyard && !w.in_exile {
-                    copies += self
-                        .trigger_again_links
-                        .iter()
-                        .filter(|(src, of)| {
-                            *of == w.source
-                                && self
-                                    .objects
-                                    .get(*src)
-                                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
-                        })
-                        .count();
+                    copies += self.linked_trigger_copies(w.source);
                 }
                 // CR 603.2c: "one or more ... enter", once per batch.
                 let batch = once_per_batch(&t.trigger);
@@ -1343,6 +1330,51 @@ impl GameState {
             }
         }
         Some(n)
+    }
+
+    /// How many times a triggered mana ability of the permanent `source`,
+    /// with the characteristics `chars`, triggers as `tapped` is tapped for
+    /// mana (CR 603.2d, 605.4).
+    pub(super) fn mana_trigger_copies(
+        &self,
+        source: ObjId,
+        chars: &Characteristics,
+        tapped: ObjId,
+    ) -> usize {
+        if self.player_static_sources == 0 && self.trigger_again_links.is_empty() {
+            return 1;
+        }
+        let o = &self.objects[source];
+        let watcher = Watcher {
+            source,
+            controller: o.controller,
+            tapped: o.tapped,
+            chars: *chars,
+            in_graveyard: false,
+            in_exile: false,
+            delayed: false,
+        };
+        let event = Event::TappedForMana { obj: tapped };
+        let more = self
+            .extra_triggers(&watcher, &event, &TriggerSpec::Dies(TriggerObj::This))
+            .unwrap_or(0);
+        1 + more + self.linked_trigger_copies(source)
+    }
+
+    /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
+    /// of that creature triggers, that ability triggers an additional
+    /// time." (CR 603.2d): how many more for one of `source`.
+    fn linked_trigger_copies(&self, source: ObjId) -> usize {
+        self.trigger_again_links
+            .iter()
+            .filter(|(src, of)| {
+                *of == source
+                    && self
+                        .objects
+                        .get(*src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+            })
+            .count()
     }
 
     /// Whether `cond` must hold for every object of a batched trigger
@@ -4502,7 +4534,11 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z && !(*or_hand && *z == Zone::Hand)) || (*not_battlefield && *z == Zone::Battlefield) {
+                // The other cards of a melded or merged permanent, held out
+                // of every zone while it was there, are put there from the
+                // battlefield (CR 712.21, 730.3).
+                let z = if *z == Zone::PhasedOut { Zone::Battlefield } else { *z };
+                if from.is_some_and(|f| f != z && !(*or_hand && z == Zone::Hand)) || (*not_battlefield && z == Zone::Battlefield) {
                     return None;
                 }
                 // CR 603.6c: "from anywhere" is no leaves-the-battlefield
@@ -5233,14 +5269,16 @@ impl GameState {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Exhaust)
                     }
                     crate::card::ActivationKind::Loyalty => ab.is_loyalty(),
-                    // CR 606.4: the loyalty counters removed to pay the cost.
+                    // CR 606.4: the loyalty counters removed to pay the
+                    // cost, with what is added to it (CR 606.5; Carth).
                     crate::card::ActivationKind::LoyaltyRemoving(n) => {
-                        let removed = if ab.cost.loyalty_x {
-                            self.x_of(*obj)
+                        let cost = if ab.cost.loyalty_x {
+                            -i32::try_from(self.x_of(*obj)).unwrap_or(i32::MAX)
                         } else {
-                            u32::try_from(-ab.cost.loyalty).unwrap_or(0)
+                            ab.cost.loyalty
                         };
-                        removed >= u32::from(*n)
+                        let add = self.loyalty_cost_add(activator, *source);
+                        cost + i32::from(add) <= -i32::from(*n)
                     }
                     crate::card::ActivationKind::Ninjutsu => {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Ninjutsu)
@@ -5914,6 +5952,7 @@ impl GameState {
             },
             x,
             counts: self.pool.counts_owner(sa.ability),
+            lent: self.lent(sa.source, sa.ability),
             source_left: !self.objects.contains_key(sa.source)
                 && match self.moved_source_known.iter().position(|o| *o == id) {
                     Some(i) => {
@@ -5980,20 +6019,24 @@ impl GameState {
         );
         // CR 607.2a: what this ability exiles is linked to its source if
         // the source's card refers to "cards exiled with" it.
-        let links = self
-            .objects
-            .get(sa.source)
-            .map(|o| o.def)
-            .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
-            .is_some_and(|d| self.pool.get(d).links_exile)
-            // "has all activated abilities of ...": a borrowed pair of
-            // linked abilities is linked on the borrower.
-            || self.pool.ability_links_exile(sa.ability);
+        // "has all activated abilities of ...": a borrowed pair of linked
+        // abilities is linked on the borrower, and one borrowed alone to
+        // nothing (CR 607.5).
+        let links_for = self.links_for(&sa);
+        let links = self.pool.ability_links_exile(sa.ability)
+            || links_for.is_none()
+                && self
+                    .objects
+                    .get(sa.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
+                    .is_some_and(|d| self.pool.get(d).links_exile);
         let outer_linking = if links {
             self.linking.replace(sa.source)
         } else {
             self.linking.take()
         };
+        let outer_for = std::mem::replace(&mut self.linking_for, links_for);
         let group = self
             .delayed_groups
             .iter()
@@ -6030,6 +6073,7 @@ impl GameState {
         }
         self.resolving_group = outer_group;
         self.linking = outer_linking;
+        self.linking_for = outer_for;
         self.resolution_number = outer_number;
         self.doing_once = doing;
         self.end_this_way(outer);

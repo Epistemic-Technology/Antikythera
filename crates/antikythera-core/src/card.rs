@@ -8460,7 +8460,12 @@ pub enum Effect {
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
-    FlipCoins(u8),
+    FlipCoins {
+        n: u8,
+        /// "For each flip you win, ..." (Goblin Traprunner): each flip is
+        /// called, so it is won or lost (CR 705.2).
+        called: bool,
+    },
     /// "Flip a coin until you lose a flip." (Mirror March; CR 705): the
     /// controller calls each flip; the flips won are counted for
     /// `CountExpr::CoinsHeads` ("for each flip you won").
@@ -10072,7 +10077,12 @@ pub enum Effect {
     /// CR 719.3a: stage 1): the source becomes that stage of its card
     /// (`CardDef::stages`) if it is at an earlier one, gaining the
     /// abilities the stage adds (CR 716.2b, 719.3b).
-    BecomeStage(u8),
+    BecomeStage {
+        stage: u8,
+        /// A Case's "solved", not a Class's level: designations apart, and
+        /// the source may be neither card by now (CR 716.2b, 719.3b).
+        case: bool,
+    },
     /// "You become the monarch" (CR 725): `You`, or for the monarch's own
     /// combat-damage trigger `TriggeringController` (CR 725.2).
     BecomeMonarch {
@@ -16778,7 +16788,7 @@ impl SpendWays {
         if ab.is_equip() {
             w.0 |= Self::EQUIP;
         }
-        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage(_))) {
+        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage { .. })) {
             w.0 |= Self::CLASS_LEVEL;
         }
         w
@@ -17380,6 +17390,11 @@ pub struct CopyExcept {
     /// prototype face's when cast prototyped, CR 718.3b).
     #[serde(default)]
     pub own_pt: bool,
+    /// "and, if it's a creature, it ... has changeling" (Moritte of the
+    /// Frost; CR 707.9f): `keywords` only if the copy would be a creature
+    /// by its copiable values.
+    #[serde(default)]
+    pub creature_keywords: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -19707,6 +19722,8 @@ pub struct CardPool {
     /// (`CardDef::links_exile`): borrowed by another permanent, it is
     /// linked there too (CR 607.2a; Robaran Mercenaries' ruling).
     links_exile: Vec<bool>,
+    /// Per ability: the definition it is printed on (`ability_owner`).
+    owner: Vec<Option<CardRef>>,
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
@@ -20023,6 +20040,7 @@ impl CardPool {
             counts_owner: Vec::new(),
             names_granter: Vec::new(),
             links_exile: Vec::new(),
+            owner: Vec::new(),
             keeps_batch: Vec::new(),
             granter_abilities: false,
             history: 0,
@@ -20528,6 +20546,7 @@ impl CardPool {
         self.names_granter.push(facts.names_granter);
         self.keeps_batch.push(facts.keeps_batch);
         self.links_exile.push(false);
+        self.owner.push(None);
         self.abilities.push(a);
         self.counts_owner.push(None);
         id
@@ -20537,6 +20556,13 @@ impl CardPool {
     /// it, whichever card that is.
     pub fn ability_links_exile(&self, id: AbilityId) -> bool {
         self.links_exile[id.0 as usize]
+    }
+
+    /// The definition ability `id` is printed on, also when another object
+    /// has it ("has all activated abilities of ..."); `None` for one an
+    /// effect grants, and one whose text is changed.
+    pub fn ability_owner(&self, id: AbilityId) -> Option<CardRef> {
+        self.owner.get(id.0 as usize).copied().flatten()
     }
 
     /// Whether batched ability `id` names its batch's objects
@@ -21185,6 +21211,9 @@ impl CardPool {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
         }
+        for a in &def.ability_ids {
+            self.owner[a.0 as usize] = Some(r);
+        }
         if def.links_exile {
             for a in &def.ability_ids {
                 self.links_exile[a.0 as usize] = true;
@@ -21324,6 +21353,16 @@ impl CardPool {
     /// transform (CR 712.2, 712.3): not a meld card.
     pub fn is_double_faced(&self, def: CardRef) -> bool {
         matches!(self.get(def).layout, Layout::Transform | Layout::ModalDfc)
+    }
+
+    /// The back face the double-faced card `card` has on the battlefield
+    /// when it is put there transformed (CR 712.14a), modal or not. `None`
+    /// for a card with no back face, or with an instant or sorcery there
+    /// (a Siege's), which can't be on the battlefield (CR 400.4a).
+    pub fn permanent_back(&self, card: CardRef) -> Option<CardRef> {
+        let back = *self.get(card).faces.first()?;
+        let d = self.get(back);
+        (self.is_double_faced(card) && !d.is_instant() && !d.is_sorcery()).then_some(back)
     }
 
     /// The definition a card not yet compiled will have, for a card that

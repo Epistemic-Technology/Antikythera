@@ -790,6 +790,7 @@ impl GameState {
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
             copy_counters: Vec::new(),
+            except_counters: Vec::new(),
             token_counters: None,
             trigger_again_links: Vec::new(),
             resolution_number: 0,
@@ -900,6 +901,7 @@ impl GameState {
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
+            falling_life: (0, smallvec::SmallVec::new()),
             trigger_rounds: (0, 0),
             next_spell_less: [0; 4],
             next_spell_free: Vec::new(),
@@ -1119,6 +1121,8 @@ impl GameState {
             delve_exiled: Vec::new(),
             melded: Vec::new(),
             merged: Vec::new(),
+            designated: Vec::new(),
+            doors_kept: Vec::new(),
             merged_left: Vec::new(),
             merged_leaving: false,
             prepared_spells: Vec::new(),
@@ -1126,6 +1130,7 @@ impl GameState {
             counter_cap: None,
             except_pairs: Vec::new(),
             linking: None,
+            linking_for: None,
             spent_mana: Vec::new(),
             convoked: Vec::new(),
             distributing: Vec::new(),
@@ -3679,7 +3684,12 @@ impl GameState {
             (Flow::Priority, Choice::CastFace { card, .. })
                 if self.objects[card].zone == Zone::Battlefield =>
             {
-                self.cast_prepared(player, card);
+                self.cast_prepared(player, card, crate::state::AltCast::None);
+            }
+            (Flow::Priority, Choice::CastFaceAlt { card, face: 0 })
+                if self.objects[card].zone == Zone::Battlefield =>
+            {
+                self.cast_prepared(player, card, crate::state::AltCast::Granted);
             }
             (Flow::Priority, Choice::CastFace { card, face })
                 if self.land_face(card, face).is_some() =>
@@ -5090,7 +5100,7 @@ impl GameState {
         let Some(r) = self.restart.take() else {
             return;
         };
-        let crate::state::Restart { by, keep, stay } = *r;
+        let crate::state::Restart { by, keep } = *r;
         let n = self.players.len();
         let mut decks: Vec<Vec<CardRef>> = vec![Vec::new(); n];
         let mut kept: Vec<(PlayerId, CardRef)> = Vec::new();
@@ -5101,7 +5111,7 @@ impl GameState {
             {
                 continue;
             }
-            if (keep.contains(&id) || stay.contains(&id)) && o.zone == Zone::Exile {
+            if keep.contains(&id) && o.zone == Zone::Exile {
                 continue;
             }
             if let Some(d) = decks.get_mut(usize::from(o.owner.0)) {
@@ -5116,12 +5126,6 @@ impl GameState {
                 kept.push((o.owner, o.card));
             }
         }
-        let stayed: Vec<(PlayerId, CardRef)> = stay
-            .iter()
-            .filter_map(|id| self.objects.get(*id))
-            .filter(|o| o.zone == Zone::Exile)
-            .map(|o| (o.owner, o.card))
-            .collect();
         let sideboards: Vec<Vec<CardRef>> = self
             .players
             .iter_mut()
@@ -5165,12 +5169,6 @@ impl GameState {
         }
         if !back.is_empty() {
             self.restart_return = Some((by, back));
-        }
-        // The other cards the effect exempted remain in exile, new
-        // objects of the new game (CR 727.5).
-        for (owner, def) in stayed {
-            let id = self.new_object(def, owner, Zone::Exile);
-            self.player_mut(owner).exile.push(id);
         }
         self.emit(Event::GameStart {
             starting_player: by,
@@ -5781,7 +5779,7 @@ impl GameState {
     /// CR 722.3c: the copy of a prepared permanent's prepare spell is
     /// made in exile and cast from there; the permanent stops being
     /// prepared as it is cast (CR 601.2i).
-    fn cast_prepared(&mut self, player: PlayerId, perm: ObjId) {
+    fn cast_prepared(&mut self, player: PlayerId, perm: ObjId, alt: crate::state::AltCast) {
         let Some(face) = self.prepare_spell(perm) else {
             return;
         };
@@ -5789,10 +5787,7 @@ impl GameState {
         let copy = self.new_object(face, player, Zone::Exile);
         self.objects[copy].cast = self.objects[copy].cast.copied();
         self.player_mut(player).exile.push(copy);
-        let spell = self.begin_way(
-            player,
-            cast_way::CastWay::new(copy, crate::state::AltCast::None),
-        );
+        let spell = self.begin_way(player, cast_way::CastWay::new(copy, alt));
         // What makes it a "prepared spell" (Codie, Ravenous Codex).
         self.objects[spell].attached_to = Some(perm);
     }
@@ -6030,6 +6025,17 @@ impl GameState {
             self.effects.retain(|e| !over(e));
             self.cbump();
             self.sba_touch();
+        }
+    }
+
+    /// "assigns no combat damage this combat", "blocks it this combat if
+    /// able": over with the combat phase.
+    fn end_this_combat(&mut self) {
+        if !self.no_combat_damage.is_empty() {
+            self.no_combat_damage.retain(|(_, combat)| !combat);
+        }
+        if !self.block_demands.is_empty() {
+            self.block_demands.retain(|(_, _, combat)| !combat);
         }
     }
 
@@ -6876,10 +6882,7 @@ impl GameState {
             self.uncounterable_spells.clear();
         }
         if self.step == Step::EndOfCombat {
-            // "assigns no combat damage this combat" ends.
-            if !self.no_combat_damage.is_empty() {
-                self.no_combat_damage.retain(|(_, combat)| !combat);
-            }
+            self.end_this_combat();
             if self.combat.take().is_some() {
                 // Filters on attacking and blocking creatures see the change.
                 self.combat_bump();

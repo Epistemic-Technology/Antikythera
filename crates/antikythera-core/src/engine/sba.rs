@@ -978,11 +978,39 @@ impl GameState {
                 characteristics: self.characteristics(*id)?,
                 except: o.except,
                 granted,
-                graveyard_exile_lost: self.pool.get(o.def).graveyard_exile
+                graveyard_exile_lost: self.has_graveyard_exile(o)
                     && self.printed_abilities_lost(*id),
             })
         }));
         out
+    }
+
+    /// One more spell or ability resolves this turn. At the cap, another
+    /// 500 may if a player in the game has less life than at any count
+    /// before (CR 104.4b: only a loop that can't end is a draw). One at 0
+    /// or less who hasn't lost (Platinum Angel) won't lose by falling
+    /// further.
+    pub(super) fn count_resolution(&mut self) {
+        use crate::state::{MAX_CAP_EXTENSIONS, MAX_RESOLUTIONS_PER_TURN};
+        const HALF: u32 = MAX_RESOLUTIONS_PER_TURN / 2;
+        self.resolutions_this_turn += 1;
+        if self.resolutions_this_turn == HALF {
+            self.falling_life = (0, self.players.iter().map(|p| p.life).collect());
+        } else if self.resolutions_this_turn == MAX_RESOLUTIONS_PER_TURN
+            && self.falling_life.0 < MAX_CAP_EXTENSIONS
+        {
+            let mut fell = false;
+            for (low, p) in self.falling_life.1.iter_mut().zip(&self.players) {
+                if p.lost.is_none() && p.life > 0 && p.life < *low {
+                    *low = p.life;
+                    fell = true;
+                }
+            }
+            if fell {
+                self.falling_life.0 += 1;
+                self.resolutions_this_turn = HALF;
+            }
+        }
     }
 
     pub(super) fn check_game_over(&mut self) -> Option<GameResult> {

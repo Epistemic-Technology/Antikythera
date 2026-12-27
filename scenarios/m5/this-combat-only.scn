@@ -1,0 +1,31 @@
+# "Blocks it this combat if able" (provoke, CR 702.39a) ends with the combat.
+
+scenario "R12 702.39a the requirement is for this combat only" {
+  # Relentless Assault: untap the attackers, another combat. The second time provoke is declined.
+  battlefield A: "Krosan Vorine", 4 "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Krosan Vorine"
+  turn 1 A: trigger "Krosan Vorine" targeting "Wall of Stone"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Krosan Vorine"
+  turn 1 declare_attackers combat 2 A: decline "Krosan Vorine"
+  run_to turn 1 end
+  assert life B 17
+}
+
+# "blocks it this combat if able" (Avalanche Tusker) ends with the combat too.
+scenario "Avalanche Tusker's requirement is for this combat only" {
+  battlefield A: "Avalanche Tusker", 4 "Mountain"
+  battlefield B: "Wall of Stone", "Horned Turtle"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Avalanche Tusker"
+  turn 1 A: trigger "Avalanche Tusker" targeting "Wall of Stone"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Avalanche Tusker"
+  turn 1 declare_attackers combat 2 A: trigger "Avalanche Tusker" targeting "Horned Turtle"
+  illegal turn 1 declare_blockers combat 2 B: block "Avalanche Tusker" with "Wall of Stone"
+  run_to turn 1 end
+  assert battlefield B contains "Wall of Stone"
+  assert graveyard B contains "Horned Turtle"
+}

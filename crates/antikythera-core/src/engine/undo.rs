@@ -100,6 +100,8 @@ impl GameState {
                 _ => None,
             },
             Choice::CastFace { card, face } if self.land_face(card, face).is_none() => Some(true),
+            // One of a permanent is its prepare spell (CR 722.3c).
+            Choice::CastFaceAlt { .. } => Some(true),
             _ => self.spell_cast_by(choice).map(|_| true),
         }
     }
