@@ -13779,11 +13779,16 @@ impl Compiler<'_> {
             Trigger::SacrificedCastingEmerge => TriggerSpec::SacrificedCastingEmerge,
             Trigger::ScriesToBottom => TriggerSpec::ScriesToBottom,
             Trigger::SourceDealsDamage {
-                from, to, combat, ..
+                from,
+                source,
+                to,
+                combat,
+                ..
             } => TriggerSpec::SourceDealsDamage {
                 from: self.filter(from),
                 to: *to,
                 combat: *combat,
+                permanent: !*source,
             },
             Trigger::YouOrYoursTargeted {
                 whose,

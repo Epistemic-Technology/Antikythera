@@ -3644,7 +3644,12 @@ impl GameState {
                 }
             }
             (
-                TriggerSpec::SourceDealsDamage { from, to, combat },
+                TriggerSpec::SourceDealsDamage {
+                    from,
+                    to,
+                    combat,
+                    permanent,
+                },
                 Event::Damage {
                     source,
                     target,
@@ -3677,7 +3682,7 @@ impl GameState {
                     ) => true,
                     _ => false,
                 };
-                if !damaged {
+                if !damaged || (*permanent && self.permanent_characteristics(*source).is_none()) {
                     return None;
                 }
                 // "a source of the chosen color" (Circle of Affliction).
@@ -3865,9 +3870,19 @@ impl GameState {
                 {
                     return None;
                 }
-                let c = self
+                let mut c = self
                     .characteristics(*spell)
                     .or_else(|| self.pool.get(*def).printed)?;
+                // "Whenever you cast a spell that has convoke": also one it
+                // was given ("Artifact spells you cast have convoke").
+                // Not every keyword: "as though it had flash" gives none.
+                if filter.keywords.contains(crate::card::Keyword::Convoke)
+                    && self.pool.stack_grants
+                    && self.cost_change_sources > 0
+                    && self.stack_spell_keywords(*spell).contains(crate::card::Keyword::Convoke)
+                {
+                    c.keywords = c.keywords.with(crate::card::Keyword::Convoke);
+                }
                 // "Whenever you cast a spell of the chosen color" (Diamond
                 // Mare): what the source chose as it entered.
                 let mut filter = self.with_source_chosen(filter, w.source);
@@ -5199,9 +5214,7 @@ impl GameState {
                 if *loyalty && !ab.is_loyalty() {
                     return None;
                 }
-                let c = self
-                    .characteristics(*source)
-                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                let c = self.permanent_characteristics(*source)?;
                 let ok = c.has_subtype(*sub)
                     && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker));
                 ok.then_some((Some(*obj), Some(activator)))
@@ -5216,9 +5229,7 @@ impl GameState {
                 },
                 Event::PaidByManaAbility { player, source },
             ) => {
-                let c = self
-                    .characteristics(*source)
-                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                let c = self.permanent_characteristics(*source)?;
                 (whose_ok(*whose, *player)
                     && c.has_subtype(*sub)
                     && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker)))
@@ -5292,16 +5303,9 @@ impl GameState {
                     }
                     // A creature is a permanent (CR 109.2): not a creature
                     // card cycled from a hand.
-                    crate::card::ActivationKind::OfCreature => match self.objects.get(*source) {
-                        Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
-                        Some(_) => None,
-                        None => self
-                            .lki
-                            .get(source)
-                            .filter(|l| l.object.zone == Zone::Battlefield)
-                            .map(|l| l.characteristics),
-                    }
-                    .is_some_and(|c| c.is_creature()),
+                    crate::card::ActivationKind::OfCreature => self
+                        .permanent_characteristics(*source)
+                        .is_some_and(|c| c.is_creature()),
                     // "Whenever you activate an ability that targets a
                     // creature or player, copy that ability.": the ability.
                     crate::card::ActivationKind::TargetsCreatureOrPlayer => {
@@ -5469,7 +5473,10 @@ impl GameState {
                             .ability
                             .is_some_and(|a| a.ability == ability && a.source == id)
                     });
-                if waiting || !self.condition_for(self.pool.condition(cond), o.controller, id, None)
+                let cond = self.pool.condition(cond);
+                if waiting
+                    || !self.condition_for(cond, o.controller, id, None)
+                    || (o.chosen == crate::state::Chosen::None && cond.asks_chosen())
                 {
                     continue;
                 }
@@ -5503,6 +5510,21 @@ impl GameState {
         for mut t in fired {
             t.timestamp = self.tick();
             self.pending_triggers.push(t);
+        }
+    }
+
+    /// The characteristics of the permanent `id`, as it last existed if it
+    /// has left the battlefield; `None` for a card or spell, which "a
+    /// creature" and "an Elemental" don't mean (CR 109.2).
+    fn permanent_characteristics(&self, id: ObjId) -> Option<crate::state::Characteristics> {
+        match self.objects.get(id) {
+            Some(o) if o.zone == Zone::Battlefield => self.characteristics(id),
+            Some(_) => None,
+            None => self
+                .lki
+                .get(&id)
+                .filter(|l| l.object.zone == Zone::Battlefield)
+                .map(|l| l.characteristics),
         }
     }
 

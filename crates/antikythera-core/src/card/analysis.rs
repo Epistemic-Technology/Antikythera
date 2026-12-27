@@ -2196,6 +2196,7 @@ impl CardPool {
                 Keyword::Wither,
                 Keyword::SplitSecond,
                 Keyword::Rebound,
+                Keyword::Convoke,
             ]))))
         });
 

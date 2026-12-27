@@ -15713,6 +15713,9 @@ pub enum TriggerSpec {
         from: ObjFilter,
         to: DamageVictim,
         combat: bool,
+        /// "a permanent", "a creature" rather than "a source": on the
+        /// battlefield, or last known there (CR 109.2).
+        permanent: bool,
     },
     /// "Whenever this Equipment becomes attached to a creature"
     /// (`attached`), "Whenever this Equipment becomes unattached from a
