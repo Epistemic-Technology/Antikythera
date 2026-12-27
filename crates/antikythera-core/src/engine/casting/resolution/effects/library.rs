@@ -538,18 +538,6 @@ impl GameState {
         // "You may put it on the bottom of its owner's library. If you do,
         // ..." (Neera, Wild Mage): not if it had gone (CR 608.2c).
         if !any {
-            // CR 701.24c: the library is shuffled even if what was to be
-            // shuffled into it isn't where it is expected to be.
-            if place == LibraryPlace::Shuffle
-                && what == Recipient::Source
-                && let Some(owner) = self
-                    .objects
-                    .get(ctx.source)
-                    .map(|o| o.owner)
-                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.owner))
-            {
-                self.shuffle_library(owner);
-            }
             ctx.nothing_done();
         }
     }
