@@ -1605,9 +1605,10 @@ impl GameState {
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
                 && old.alt == AltCast::AltCost
-                && self.pool.get(def).blitz
+                && self.pool.get(old.card).blitz
             {
-                // CR 702.152a: cast for its blitz cost.
+                // CR 702.152a: cast for its blitz cost, whatever it enters
+                // as a copy of.
                 AltCast::Blitz
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
@@ -1966,7 +1967,7 @@ impl GameState {
             && old.zone == Zone::Stack
             && (matches!(old.alt, AltCast::Dash | AltCast::Warp)
                 || cleanup
-                || old.alt == AltCast::AltCost && self.pool.get(def).blitz)
+                || old.alt == AltCast::AltCost && self.pool.get(old.card).blitz)
         {
             // CR 702.185a: a warped permanent is exiled at the next end
             // step.
@@ -1979,8 +1980,11 @@ impl GameState {
             } else {
                 crate::card::Builtin::DashReturn
             });
+            // CR 603.7d, 608.3g: its controller is the spell's, though the
+            // permanent entered under another player's control (Gather
+            // Specimens): that player can't sacrifice it (CR 701.21a).
             self.delayed_triggers.push(crate::state::DelayedTrigger {
-                controller,
+                controller: old.controller,
                 ability: crate::state::StackAbility {
                     ability,
                     source: new,

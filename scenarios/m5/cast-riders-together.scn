@@ -1,0 +1,75 @@
+# What a permanent spell's alternative cost and the effect it was cast by do as
+# it enters (CR 608.3a, 608.3g): all of it, together.
+
+# CR 608.3g, 603.7d, 701.21a: the delayed sacrifice trigger is given to the player the
+# permanent enters under, who sacrifices it (and draws). It belongs to whoever controlled the
+# spell as it resolved, who can't sacrifice another player's permanent: it stays.
+scenario "608.3g Gather Specimens on a blitzed creature: the caster can't sacrifice it (CR 701.21a)" {
+  battlefield A: 4 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Riveteers Decoy"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  turn 1 B: cast "Gather Specimens" in response to "Riveteers Decoy"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Riveteers Decoy"
+}
+
+# CR 608.3g, 702.152a: nothing is sacrificed. The resolving spell makes the delayed
+# trigger whatever the permanent enters as (dash and warp do it right).
+scenario "608.3g blitzed, it enters as Essence of the Wild: still sacrificed, no card" {
+  battlefield A: 4 "Forest", "Essence of the Wild"
+  hand A: "Riveteers Decoy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Essence of the Wild"
+  assert graveyard A contains "Riveteers Decoy"
+  assert hand A count 0
+}
+
+# CR 702.176a: the finality counter is put on it but no time counters.
+scenario "608.3a an impending spell cast from the graveyard with a finality rider has both kinds of counters" {
+  battlefield A: "Osteomancer Adept", 5 "Swamp", 3 "Food"
+  graveyard A: "Overlord of the Balemurk"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Osteomancer Adept"
+  turn 1 A: wait
+  turn 1 A: cast "Overlord of the Balemurk" from graveyard impending
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Overlord of the Balemurk"
+  assert counters "Overlord of the Balemurk" finality 1
+  assert counters "Overlord of the Balemurk" time 5
+}
+
+# CR 608.3a, 614.12: the sneaked creature enters without the additional +1/+1 counter
+# (cast the plain way it has it).
+scenario "608.3a Kumano Faces Kakkazan II: a creature spell cast for its sneak cost enters with the counter" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, "Grizzly Bears", 4 "Swamp", 4 "Plains"
+  hand A: "Turncoat Kunoichi"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Turncoat Kunoichi" sneaked sacrificing "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert counters "Turncoat Kunoichi" +1/+1 1
+}
+
+# CR 608.3a, 702.190b: it enters untapped and not attacking (CR 702.190b): the branch
+# for the permission's finality counter is taken instead of the sneak one.
+scenario "608.3a Splinter cast from the graveyard for his sneak cost through Leonardo enters with a finality counter, tapped and attacking" {
+  battlefield A: "Leonardo, Sewer Samurai", "Grizzly Bears", 4 "Swamp"
+  graveyard A: "Splinter, Hamato Yoshi"
+  start turn 1 A
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Splinter, Hamato Yoshi"
+  assert counters "Splinter, Hamato Yoshi" finality 1
+  assert tapped "Splinter, Hamato Yoshi"
+  assert life B 19
+}

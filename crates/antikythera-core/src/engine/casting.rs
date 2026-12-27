@@ -11827,92 +11827,55 @@ impl GameState {
                 let tapped = self.exile_casts.as_ref().is_some_and(|e| {
                     e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.tapped)
                 });
-                let with_extra = |mut e: super::replace::Enter| {
-                    e.tapped |= tapped;
-                    if extra > 0 {
-                        e.add_counters(CounterKind::PlusOnePlusOne, extra)
-                    } else {
-                        e
-                    }
+                // Every way it was cast has its say in how it enters (CR
+                // 608.3a, 614.1c): the counters of the permission, those of
+                // impending, sneak's "tapped and attacking".
+                let mut enter = super::replace::Enter {
+                    tapped,
+                    counters,
+                    ..Default::default()
                 };
-                if counters.is_some() {
-                    // "that creature enters with a finality counter on it"
-                    // (the permission it was cast from a graveyard by).
-                    let new = self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            counters,
-                            ..Default::default()
-                        }),
-                    );
-                    if let Some(t) = added_type
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let timestamp = self.tick();
-                        self.effects.push(ContinuousEffect {
-                            source: Some(new),
-                            controller: obj.controller,
-                            timestamp,
-                            duration: Duration::Permanent,
-                            affected: Affected::Objects(smallvec::smallvec![new]),
-                            parts: smallvec::smallvec![Modification::AddSubtype(t)],
-                        });
-                        self.cbump();
-                    }
-                } else if (extra > 0 || tapped)
-                    && obj.alt != AltCast::Sneak
-                    && obj.alt != AltCast::Impending
-                {
-                    let finality = self
+                // "If you cast a spell this way, that creature enters with
+                // a finality counter on it." (CR 122.1h).
+                if counters.is_none()
+                    && self
                         .exile_casts
                         .as_ref()
-                        .is_some_and(|e| e.finality.contains(&spell));
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            counters: finality.then_some((CounterKind::Finality, 1)),
-                            ..Default::default()
-                        }),
-                    );
-                } else if obj.alt == AltCast::Sneak {
-                    self.enter_sneaking(spell, obj.controller);
-                } else if obj.alt == AltCast::Impending
-                    && let Some(n) = def.impending.as_deref().map(|i| i.0)
+                        .is_some_and(|e| e.finality.contains(&spell))
+                {
+                    enter = enter.add_counters(CounterKind::Finality, 1);
+                }
+                if obj.alt == AltCast::Impending
+                    && let Some(i) = def.impending.as_deref()
                 {
                     // CR 702.176a: "it enters with N time counters".
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            tapped: false,
-                            counters: Some((CounterKind::Time, n)),
-                            haste: false,
-                            prepared: false,
-                            ..Default::default()
-                        }),
-                    );
-                } else if self
-                    .exile_casts
-                    .as_ref()
-                    .is_some_and(|e| e.finality.contains(&spell))
+                    enter = enter.add_counters(CounterKind::Time, i.0);
+                }
+                if obj.alt == AltCast::Sneak {
+                    enter.tapped = true;
+                    enter.attacking_at = self.sneaking_at(spell);
+                }
+                let new = self.put_onto_battlefield_with(
+                    spell,
+                    obj.controller,
+                    enter.add_counters(CounterKind::PlusOnePlusOne, extra),
+                );
+                if let Some(t) = added_type
+                    && self
+                        .objects
+                        .get(new)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
                 {
-                    // "If you cast a spell this way, that creature enters
-                    // with a finality counter on it." (CR 122.1h).
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        super::replace::Enter {
-                            counters: Some((CounterKind::Finality, 1)),
-                            ..Default::default()
-                        },
-                    );
-                } else {
-                    self.put_onto_battlefield(spell, obj.controller);
+                    let timestamp = self.tick();
+                    self.effects.push(ContinuousEffect {
+                        source: Some(new),
+                        controller: obj.controller,
+                        timestamp,
+                        duration: Duration::Permanent,
+                        affected: Affected::Objects(smallvec::smallvec![new]),
+                        parts: smallvec::smallvec![Modification::AddSubtype(t)],
+                    });
+                    self.cbump();
                 }
                 if let Some(outer) = paid_outer {
                     self.end_this_way(outer);
@@ -12161,21 +12124,9 @@ impl GameState {
     /// tapped and attacking what the returned creature was attacking.
     #[cold]
     #[inline(never)]
-    fn enter_sneaking(&mut self, spell: ObjId, controller: PlayerId) {
-        let at = self
-            .ninjutsu
-            .iter()
-            .position(|(s, _)| *s == spell)
-            .map(|i| self.ninjutsu.remove(i).1);
-        self.put_onto_battlefield_with(
-            spell,
-            controller,
-            super::replace::Enter {
-                tapped: true,
-                attacking_at: at,
-                ..Default::default()
-            },
-        );
+    fn sneaking_at(&mut self, spell: ObjId) -> Option<Target> {
+        let i = self.ninjutsu.iter().position(|(s, _)| *s == spell)?;
+        Some(self.ninjutsu.remove(i).1)
     }
 
     /// CR 702.96a: an overloaded spell's effects, once for each object
