@@ -29316,15 +29316,31 @@ impl P {
 
     /// The row of a table whose words are next, the longest that fits.
     fn seat_words<T: Copy>(&mut self, rows: &[T], words: fn(T) -> &'static str) -> Option<T> {
+        // Nearly every row is told apart by its first two words.
+        let word = |i| match self.peek_at(i) {
+            Some(Tok::Word(w)) => Some(w.as_str()),
+            _ => None,
+        };
+        let begins = (word(0), word(1));
+        let may_fit = |row: &str| {
+            let Some(rest) = begins.0.map_or(Some(""), |w| row.strip_prefix(w)) else {
+                return false;
+            };
+            match (rest.strip_prefix(' '), begins.1) {
+                (Some(rest), Some(w)) => rest.starts_with(w),
+                _ => true,
+            }
+        };
         let fits = |p: &Self, row: T| {
-            words(row)
-                .split(' ')
-                .enumerate()
-                .all(|(i, w)| match p.peek_at(i) {
-                    Some(Tok::Word(x)) => x == w,
-                    Some(Tok::Num(n)) => n.to_string() == w,
-                    _ => false,
-                })
+            may_fit(words(row))
+                && words(row)
+                    .split(' ')
+                    .enumerate()
+                    .all(|(i, w)| match p.peek_at(i) {
+                        Some(Tok::Word(x)) => x == w,
+                        Some(Tok::Num(n)) => n.to_string() == w,
+                        _ => false,
+                    })
         };
         let row = rows
             .iter()
