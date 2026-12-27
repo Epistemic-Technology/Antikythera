@@ -389,7 +389,7 @@ impl GameState {
     /// day each with nightbound: at once, not as a state-based action, so
     /// one that turned in the untap step has its other face's abilities as
     /// the upkeep begins. Whether any did.
-    fn turn_day_and_nightbound(&mut self) -> bool {
+    pub(super) fn turn_day_and_nightbound(&mut self) -> bool {
         let wrong = match self.desig.day_night {
             DayNight::Neither => return false,
             DayNight::Night => Marks::DAYBOUND,

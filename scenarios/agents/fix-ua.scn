@@ -24,6 +24,21 @@ scenario "fix-ua Leeching Lurker: phasing in by day" {
   assert life A 18
 }
 
+# CR 502.1, 502.2: it phases in by day and turns over; then night falls, as
+# no spell was cast on turn 2, and it turns back.
+scenario "fix-ua Leeching Lurker: phasing in by day as night falls" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  hand A: "Slip Out the Back", "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 end A: choose "player A"
+  run_to turn 3 draw
+  assert daynight night
+  assert battlefield A contains "Leeching Lurker"
+  assert life A 20
+}
+
 scenario "fix-ua Leeching Lurker: phasing in by an instant" {
   battlefield A: "Leeching Lurker", 3 "Island", "Mountain"
   hand A: "Slip Out the Back", "Shock", "Time and Tide"
@@ -127,4 +142,41 @@ scenario "fix-ua Leeching Lurker: merged under another creature" {
   assert daynight day
   assert battlefield A contains "Dreamtail Heron"
   assert life B 18
+}
+
+# ---- Phasing in with the wrong face up (CR 502.1, 702.145c, f) ----
+
+# CR 702.145f: "This happens immediately and isn't a state-based action.": in
+# the untap step, so the Curse's trigger is there as the upkeep begins.
+scenario "fix-ua Leeching Lurker: phasing in by day, its trigger that upkeep" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  battlefield B: "Mountain", "Leyline of Punishment"
+  hand A: "Slip Out the Back", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 end A: choose "player A"
+  run_to turn 3 draw
+  assert battlefield A contains "Curse of Leeches"
+  # Shock, then the trigger: with the Leyline A gains nothing.
+  assert life A 17
+}
+
+# CR 702.145c: phased out by day and in by night, it is the creature as the
+# upkeep begins: no trigger.
+scenario "fix-ua Curse of Leeches: phasing in by night, no trigger that upkeep" {
+  battlefield A: 6 "Plains", 3 "Swamp"
+  battlefield B: "The Celestus", 3 "Island", "Leyline of Punishment"
+  hand A: "Curse of Leeches", "Teferi's Protection"
+  turn 1 A: cast "Curse of Leeches" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Teferi's Protection"
+  turn 2 B: check daynight day
+  turn 2 B: activate "The Celestus"
+  run_to turn 3 draw
+  assert daynight night
+  assert battlefield A contains "Leeching Lurker"
+  assert life A 20
 }
