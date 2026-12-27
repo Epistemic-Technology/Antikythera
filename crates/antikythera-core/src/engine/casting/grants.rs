@@ -1897,6 +1897,34 @@ impl GameState {
         });
     }
 
+    /// The options to activate an ability of a spell on the stack ("Any
+    /// player may activate this ability but only if Lightning Storm is on
+    /// the stack."), whoever controls the spell.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn stack_ability_options(
+        &self,
+        p: PlayerId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        for id in self.stack.iter().copied() {
+            let o = &self.objects[id];
+            if o.kind != crate::state::ObjKind::Card || !self.flags_of(o).has_activated() {
+                continue;
+            }
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::Activated(ab) = self.pool.ability(*a)
+                    && ab.keyword == Some(ActivatedKeyword::OnStack)
+                    && (ab.activators.is_some() || o.controller == p)
+                {
+                    self.graveyard_ability_options(p, id, *a, ab, sorcery_timing, sources, options);
+                }
+            }
+        }
+    }
+
     /// The options to activate `ab` (ability `a`) of the card `id` in
     /// `p`'s graveyard (CR 702.84a and friends: unearth).
     #[inline]
@@ -1911,7 +1939,9 @@ impl GameState {
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
-        if !((ab.from_graveyard || ab.from_exile)
+        if !((ab.from_graveyard
+            || ab.from_exile
+            || ab.keyword == Some(ActivatedKeyword::OnStack))
             && self.activation_permitted(p, id, a, ab, sorcery_timing)
             // CR 119.4, 119.8, 602.2b: life the player can pay.
             && (ab.cost.life == 0

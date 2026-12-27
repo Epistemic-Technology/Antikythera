@@ -7,6 +7,7 @@ use super::{
     WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_COUNTERS, WATCH_DAMAGE, WATCH_DRAW,
     WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN, WATCH_TARGETED, WATCH_TRIGGERED,
 };
+use crate::mana::Color;
 use serde::{Deserialize, Serialize};
 
 const WATCH_CAST_ACT: u32 = WATCH_CAST | WATCH_ACT;
@@ -109,6 +110,12 @@ one_offs! {
     /// Quicksilver Fountain: judged again as it resolves
     /// (`Procedure::DrainFloods`, CR 603.4).
     AllLandsIslands: "at beginning of each end step while all lands are Islands" => "at the beginning of each end step, if all lands on the battlefield are Islands", WATCH_STEP_BEGIN;
+    /// The same with its land type word changed (CR 612.1;
+    /// `OneOffTrigger::with_land`).
+    AllLandsPlains: "at beginning of each end step while all lands are Plains" => "at the beginning of each end step, if all lands on the battlefield are Plains", WATCH_STEP_BEGIN;
+    AllLandsSwamps: "at beginning of each end step while all lands are Swamps" => "at the beginning of each end step, if all lands on the battlefield are Swamps", WATCH_STEP_BEGIN;
+    AllLandsMountains: "at beginning of each end step while all lands are Mountains" => "at the beginning of each end step, if all lands on the battlefield are Mountains", WATCH_STEP_BEGIN;
+    AllLandsForests: "at beginning of each end step while all lands are Forests" => "at the beginning of each end step, if all lands on the battlefield are Forests", WATCH_STEP_BEGIN;
 }
 
 macro_rules! one_off_statics {
@@ -161,4 +168,43 @@ impl OneOffTrigger {
                 | OneOffTrigger::CastsThatCard
         )
     }
+}
+
+/// Triggers that are the same but for the basic land type they name, by its
+/// color's place in `Color::ALL`.
+const BY_LAND: [[OneOffTrigger; 5]; 1] = [[
+    OneOffTrigger::AllLandsPlains,
+    OneOffTrigger::AllLandsIslands,
+    OneOffTrigger::AllLandsSwamps,
+    OneOffTrigger::AllLandsMountains,
+    OneOffTrigger::AllLandsForests,
+]];
+
+impl OneOffTrigger {
+    /// The basic land type a text-changing effect can replace in it (CR
+    /// 612.1), by its color.
+    #[must_use]
+    pub fn land(self) -> Option<Color> {
+        BY_LAND.iter().find_map(|row| land_in(row, self))
+    }
+
+    /// The same naming the land type of `to`.
+    #[must_use]
+    pub fn with_land(self, to: Color) -> Self {
+        with_land_in(&BY_LAND, self, to)
+    }
+}
+
+/// The color of the land type `x` names, its place in `row`.
+pub(super) fn land_in<T: Copy + PartialEq>(row: &[T; 5], x: T) -> Option<Color> {
+    let i = row.iter().position(|y| *y == x)?;
+    Color::ALL.get(i).copied()
+}
+
+/// What stands for `to`'s land type in the row of `rows` that has `x`; `x`
+/// itself if none does.
+pub(super) fn with_land_in<T: Copy + PartialEq>(rows: &[[T; 5]], x: T, to: Color) -> T {
+    let row = rows.iter().find(|r| r.contains(&x));
+    let i = Color::ALL.iter().position(|c| *c == to);
+    row.zip(i).map_or(x, |(r, i)| r[i])
 }

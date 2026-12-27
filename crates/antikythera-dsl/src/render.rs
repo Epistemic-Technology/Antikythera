@@ -11666,6 +11666,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             // "the number of +1/+1 counters on him" (Red Hulk).
             let on = if *it {
                 it_obj(card).to_string()
+            // A spell's own counters (Lightning Storm).
+            } else if card.types.contains(&CardType::Instant)
+                || card.types.contains(&CardType::Sorcery)
+            {
+                short_name(card).to_string()
             } else {
                 this_ref(card)
             };
@@ -46165,6 +46170,16 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
     }
     // CR 602.1.
     match cost.activators {
+        // "... but only if Lightning Storm is on the stack."
+        Some(Who::Any)
+            if cost.keyword == Some(antikythera_core::card::ActivatedKeyword::OnStack) =>
+        {
+            let _ = write!(
+                out,
+                " Any player may activate this ability but only if {} is on the stack.",
+                short_name(card)
+            );
+        }
         // "Any player may activate this ability but only during any upkeep
         // step." (Infinite Hourglass).
         Some(Who::Any)
@@ -47238,6 +47253,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             Target::Spec(s) => format!("Enchant {}", target_phrase(*s).sub("target ", "")),
             Target::CreatureOfSubtype(sub) => format!("Enchant {sub} creature"),
+            Target::GraveyardCard { filter, .. } => {
+                let mut f = filter.clone();
+                f.in_zone = false;
+                format!("Enchant {} in a graveyard", cards_phrase(&f, card, false))
+            }
             Target::Filter(f)
             | Target::Spell(f)
             | Target::SpellOrAbility(f)
@@ -47246,7 +47266,6 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             | Target::PermanentOrSuspended(f)
             | Target::PermanentOrGraveyard(f)
             | Target::GraveyardOrExile { grave: f, .. }
-            | Target::GraveyardCard { filter: f, .. }
             | Target::ExileCard { filter: f, .. } => {
                 format!("Enchant {}", filter_phrase(f, card, false))
             }
@@ -47674,7 +47693,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let mut text = format!("{c}: {body}");
             // CR 702.142, 702.177, 702.193: the keyword prints before the
             // cost and its rules are reminder text.
-            if let Some(k) = cost.keyword {
+            if let Some(k) = cost.keyword.filter(|k| !k.name().is_empty()) {
                 text = format!("{} — {text}", k.name());
             }
             text.push_str(&reduce_text(cost, card));
@@ -52190,6 +52209,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
                     | antikythera_core::card::ActivatedKeyword::ReturnRogue => "Ninjutsu abilities",
                     antikythera_core::card::ActivatedKeyword::OwnManaValue => "Equip abilities",
+                    antikythera_core::card::ActivatedKeyword::OnStack => "Abilities",
                 },
                 AbilityClass::Equip => "Equip abilities",
                 AbilityClass::Loyalty => "Loyalty abilities",

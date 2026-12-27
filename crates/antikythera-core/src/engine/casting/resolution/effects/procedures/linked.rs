@@ -362,7 +362,8 @@ impl GameState {
     pub(in crate::engine) fn note_returning(&mut self, caster: PlayerId, spell: ObjId) {
         let o = &self.objects[spell];
         let types = self.pool.get(o.def).types;
-        let from_hand = o.cast.cast_from() == Some(Zone::Hand);
+        // "from your hand": not from an opponent's (Sen Triplets).
+        let from_hand = o.cast.cast_from() == Some(Zone::Hand) && o.owner == caster;
         if !from_hand
             || o.cast.copy()
             || !(types.contains(CardType::Instant) || types.contains(CardType::Sorcery))

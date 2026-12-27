@@ -521,9 +521,8 @@ impl GameState {
             return Vec::new();
         };
         let controller = self.objects[aura].controller;
-        self.battlefield
-            .iter()
-            .copied()
+        self.aura_places(spec)
+            .into_iter()
             .filter(|id| *id != aura && self.could_enchant(aura, spec, *id, controller))
             .collect()
     }

@@ -2023,6 +2023,7 @@ pool_caps! {
     exhaust_again,
     mana_for_life,
     foreign_activated,
+    stack_activated,
 }
 
 impl CardPool {
@@ -2177,6 +2178,10 @@ impl CardPool {
                     Modification::AddAbility(id)
                         if self.abilities.get(id.0 as usize).is_some_and(foreign))))
         });
+        let stack_activated = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Activated(ab)
+                if ab.keyword == Some(crate::card::ActivatedKeyword::OnStack))
+        });
         let spend_grants = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.spend != SpendAs::Normal))
@@ -2276,6 +2281,7 @@ impl CardPool {
             exhaust_again,
             mana_for_life,
             foreign_activated,
+            stack_activated,
         }
     }
 

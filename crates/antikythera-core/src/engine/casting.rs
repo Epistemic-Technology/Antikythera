@@ -317,6 +317,11 @@ impl GameState {
         if !self.exile_abilities.is_empty() {
             self.exile_ability_options(p, sorcery_timing, &sources, &mut options);
         }
+        // Abilities of a spell, activated while it is on the stack
+        // (Lightning Storm).
+        if self.pool.stack_activated && !self.stack.is_empty() {
+            self.stack_ability_options(p, sorcery_timing, &sources, &mut options);
+        }
         // CR 715.3d: a card on an adventure may be cast from exile (its
         // main face).
         if ps.adventures_in_exile > 0 {
@@ -12217,6 +12222,27 @@ impl GameState {
         let Some(e) = self.exile_casts.as_mut() else {
             return false;
         };
+        if let Some((aura, host, controller)) = e.then_move_aura.take() {
+            if self.stack.last() == Some(&id) {
+                // The copy wasn't cast after all (CR 733.1), and ceases to
+                // exist (CR 704.5e).
+                let left: Vec<ObjId> = self
+                    .player(controller)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|c| self.objects[*c].cast.copy())
+                    .collect();
+                for c in left {
+                    self.remove_from_game(c);
+                }
+            } else {
+                self.move_volute(aura, host, controller);
+            }
+        }
+        let Some(e) = self.exile_casts.as_mut() else {
+            return false;
+        };
         if let Some((source, controller, effects)) = e.then_return.take() {
             let outer = self.begin_this_way(id);
             let mut ctx = EffectCtx::new(source, controller);
@@ -12513,6 +12539,84 @@ impl GameState {
             .is_none()
         {
             self.remove_from_game(copy);
+        }
+    }
+
+    /// Spellweaver Volute: copy the card `aura` enchants, in the graveyard,
+    /// and `p` may cast the copy without paying its mana cost; if they do,
+    /// the rest waits until it has been cast (`move_volute`).
+    #[cold]
+    pub(super) fn cast_enchanted_copy(&mut self, aura: ObjId, p: PlayerId) {
+        // As it last existed on the battlefield, if it has left (CR 608.2h).
+        // One that left because its card had gone enchants nothing (ruling).
+        let host = match self.objects.get(aura) {
+            Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+            _ => self
+                .lki
+                .get(&aura)
+                .and_then(|l| l.object.attached_to)
+                .filter(|h| !self.unattached_from.contains(&(aura, *h))),
+        };
+        // The card may itself have left its graveyard since.
+        let Some((host, def)) = host.and_then(|h| {
+            self.objects
+                .get(h)
+                .or_else(|| self.lki.get(&h).map(|l| &l.object))
+                .map(|o| (h, o.def))
+        }) else {
+            return;
+        };
+        let copy = self.new_object(def, p, Zone::Graveyard);
+        self.objects[copy].cast = self.objects[copy].cast.copied();
+        self.player_mut(p).graveyard.push(copy);
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .shown
+            .push((copy, host));
+        if self.offer_exile_cast_shown(copy, AltCast::Free, p, host) {
+            if let Some(e) = self.exile_casts.as_mut() {
+                e.then_move_aura = Some((aura, host, p));
+            }
+        } else {
+            self.remove_from_game(copy);
+        }
+    }
+
+    /// Spellweaver Volute's copy has been cast: exile `host`, the card
+    /// `aura` enchanted, and attach the Aura to another its controller
+    /// chooses. With none it is left attached to nothing, for the
+    /// state-based actions (CR 704.5m).
+    #[cold]
+    fn move_volute(&mut self, aura: ObjId, host: ObjId, p: PlayerId) {
+        if self
+            .objects
+            .get(host)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+        {
+            self.move_object(host, Zone::Exile, true);
+        }
+        let Some(o) = self
+            .objects
+            .get(aura)
+            .filter(|o| o.zone == Zone::Battlefield)
+        else {
+            return;
+        };
+        let Some(spec) = self.pool.get(o.def).enchant() else {
+            return;
+        };
+        let options: Vec<Choice> = self
+            .aura_hosts(aura, spec, o.controller)
+            .into_iter()
+            .filter(|t| *t != Target::Object(host))
+            .map(Choice::Target)
+            .collect();
+        if options.is_empty() {
+            return;
+        }
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+        if let Some(Choice::Target(Target::Object(to))) = options.get(k) {
+            self.attach(aura, *to);
         }
     }
 
@@ -18393,9 +18497,8 @@ impl GameState {
         // Not a permanent entering at the same time (CR 303.4f: one on
         // the battlefield; Living End returning an Aura with creatures).
         let together = self.entering_together();
-        self.battlefield
-            .iter()
-            .copied()
+        self.aura_places(spec)
+            .into_iter()
             .filter(|h| self.could_enchant(card, spec, *h, p))
             .filter(|h| !together || !self.entered_together(*h))
             .map(Target::Object)

@@ -13896,6 +13896,9 @@ fn cost_text(c: &Cost) -> String {
         parts.push(format!("{} times per turn", c.per_turn));
     }
     match c.activators {
+        Some(Who::Any) if c.keyword == Some(antikythera_core::card::ActivatedKeyword::OnStack) => {
+            parts.push("any player while on stack".to_string());
+        }
         Some(Who::Any) => parts.push("any player".to_string()),
         Some(Who::Opponents) => parts.push("opponents only".to_string()),
         _ => {}
@@ -15582,6 +15585,11 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             let phrase = match t.base() {
                 Target::Spec(s) => target_phrase(*s).replace("target ", ""),
                 Target::CreatureOfSubtype(sub) => format!("{sub} creature"),
+                Target::GraveyardCard { filter: f, .. } => {
+                    let mut f = f.clone();
+                    f.in_zone = false;
+                    format!("{} card in a graveyard", filter(&f))
+                }
                 Target::Filter(f)
                 | Target::Spell(f)
                 | Target::SpellOrAbility(f)
@@ -15590,7 +15598,6 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 | Target::PermanentOrSuspended(f)
                 | Target::PermanentOrGraveyard(f)
                 | Target::GraveyardOrExile { grave: f, .. }
-                | Target::GraveyardCard { filter: f, .. }
                 | Target::ExileCard { filter: f, .. } => filter(f),
                 Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             };
@@ -15826,7 +15833,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
                     | antikythera_core::card::ActivatedKeyword::ReturnRogue
                     // Bludgeon Brawl's equip {X}: compiled only.
-                    | antikythera_core::card::ActivatedKeyword::OwnManaValue,
+                    | antikythera_core::card::ActivatedKeyword::OwnManaValue
+                    // Written with who may activate it.
+                    | antikythera_core::card::ActivatedKeyword::OnStack,
                 )
                 | None => "activated",
             };
@@ -18157,6 +18166,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
                     | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu abilities",
                     antikythera_core::card::ActivatedKeyword::OwnManaValue => "equip abilities",
+                    antikythera_core::card::ActivatedKeyword::OnStack => "abilities",
                 },
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
@@ -18889,6 +18899,7 @@ pub fn activated_keyword_word(k: antikythera_core::card::ActivatedKeyword) -> &'
         antikythera_core::card::ActivatedKeyword::Ninjutsu
         | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu",
         antikythera_core::card::ActivatedKeyword::OwnManaValue => "equip",
+        antikythera_core::card::ActivatedKeyword::OnStack => "activated",
     }
 }
 

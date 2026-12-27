@@ -1,0 +1,261 @@
+# Spellweaver Volute: "Enchant instant card in a graveyard" and "Whenever
+# you cast a sorcery spell, copy the enchanted instant card. You may cast
+# the copy without paying its mana cost. If you do, exile the enchanted card
+# and attach this Aura to another instant card in a graveyard."
+
+# CR 303.4a: the Aura spell targets an instant card in a graveyard.
+scenario "Spellweaver Volute: copies the enchanted instant, exiles it, moves to another" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+  assert battlefield A contains "Spellweaver Volute"
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+scenario "Spellweaver Volute: an instant only, in a graveyard" {
+  battlefield A: 5 "Island"
+  hand A: "Spellweaver Volute"
+  graveyard A: "Duress"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spellweaver Volute"
+  run_to turn 1 begin_combat
+  assert hand A contains "Spellweaver Volute"
+}
+
+# With several instants there the player chooses which it moves to.
+scenario "Spellweaver Volute: the player chooses the new host, in any graveyard" {
+  battlefield A: 6 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Giant Growth"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert attached "Spellweaver Volute" to "Shock"
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Giant Growth"
+}
+
+# A second sorcery copies the new one, and with none left the Aura is
+# attached to nothing and goes (ruling; CR 704.5m).
+scenario "Spellweaver Volute: the next sorcery copies the next card; with none left it goes" {
+  battlefield A: 5 "Island", 2 "Swamp"
+  hand A: "Spellweaver Volute", 2 "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: check attached "Spellweaver Volute" to "Shock"
+  turn 1 A: cast "Duress" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert exile A contains "Shock"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# "If you don't, the copy ... ceases to exist": nothing is exiled or moved.
+scenario "Spellweaver Volute: the copy not cast, the card stays enchanted" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+  assert exile A count 0
+  assert attached "Spellweaver Volute" to "Lightning Bolt"
+  assert graveyard A count 3
+}
+
+# Not an instant, not a creature spell; and only your own.
+scenario "Spellweaver Volute: only a sorcery you cast" {
+  battlefield A: 5 "Island", "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Spellweaver Volute", "Shock"
+  hand B: "Duress"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Duress" targeting player A
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert life A 20
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Ruling: the enchanted card changes zones, and the Aura goes to its
+# owner's graveyard.
+scenario "Spellweaver Volute: the enchanted card exiled, the Aura falls off" {
+  battlefield A: 5 "Island"
+  battlefield B: "Swamp"
+  hand A: "Spellweaver Volute"
+  hand B: "Cremate"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 begin_combat B: cast "Cremate" targeting "Lightning Bolt"
+  run_to turn 1 end_combat
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# Ruling: exiled in response to the trigger, the Aura enchanted nothing as
+# it last existed, so no copy is made.
+scenario "Spellweaver Volute: the card exiled in response, no copy" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Cremate"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 B: cast "Cremate" targeting "Lightning Bolt" in response to trigger "Spellweaver Volute"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# Ruling: the Volute leaves in response, and then the card does: the card
+# it enchanted as it last existed is copied all the same.
+scenario "Spellweaver Volute: the Aura gone first, then the card, the copy is still made" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: 2 "Plains", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  hand B: "Disenchant", "Cremate"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  turn 3 B: cast "Disenchant" targeting "Spellweaver Volute" in response to trigger "Spellweaver Volute"
+  turn 3 B: wait one
+  turn 3 B: cast "Cremate" targeting "Lightning Bolt" in response to trigger "Spellweaver Volute"
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert graveyard A contains "Spellweaver Volute"
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+}
+
+# The copy is cast from the graveyard (ruling), which Grafdigger's Cage
+# forbids (CR 101.2).
+scenario "Spellweaver Volute: Grafdigger's Cage stops the copy being cast" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+  assert attached "Spellweaver Volute" to "Lightning Bolt"
+}
+
+# CR 303.4f: put onto the battlefield without being cast, its controller
+# chooses an instant card in a graveyard; CR 303.4g: with none it stays.
+scenario "Spellweaver Volute: put onto the battlefield, it enchants a card its controller chooses" {
+  battlefield A: 4 "Plains"
+  hand A: "Replenish"
+  graveyard A: "Spellweaver Volute", "Lightning Bolt"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert attached "Spellweaver Volute" to "Shock"
+}
+
+scenario "Spellweaver Volute: put onto the battlefield with no instant card, it stays" {
+  battlefield A: 4 "Plains"
+  hand A: "Replenish"
+  graveyard A: "Spellweaver Volute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replenish"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Spellweaver Volute"
+}
+
+# Two triggers: the second copies the card the Aura enchants by then.
+scenario "Spellweaver Volute: two sorceries on the stack, each copies another card" {
+  battlefield A: 5 "Island", "Swamp", "Leyline of Anticipation", "Swamp"
+  hand A: "Spellweaver Volute", 2 "Duress"
+  graveyard A: "Lightning Bolt", "Shock"
+  graveyard B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  turn 3 A: cast "Duress" targeting player B in response to "Duress"
+  target A: player B
+  target A: player B
+  turn 3 A: choose "Shock"
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+  assert attached "Spellweaver Volute" to "Giant Growth"
+}
+
+# The copy resolves like any spell and ceases to exist (CR 707.10a); an
+# opponent's card is copied and exiled as well.
+scenario "Spellweaver Volute: an opponent's card, the copy cast by the Aura's controller" {
+  battlefield A: 5 "Island", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Lightning Bolt"
+  turn 3 A: cast "Duress" targeting player B
+  target A: "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert exile B contains "Lightning Bolt"
+  assert graveyard A contains "Spellweaver Volute"
+  assert graveyard A count 2
+}
+
+# The copy can't be cast without a legal target (CR 601.2c): nothing else
+# happens.
+scenario "Spellweaver Volute: no target for the copy, so it isn't cast" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Spellweaver Volute", "Duress"
+  graveyard A: "Giant Growth", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spellweaver Volute" targeting "Giant Growth"
+  turn 3 A: cast "Duress" targeting player B
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Giant Growth"
+  assert attached "Spellweaver Volute" to "Giant Growth"
+}

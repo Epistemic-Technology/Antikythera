@@ -1,0 +1,198 @@
+# Lightning Storm: "Lightning Storm deals X damage to any target, where X is
+# 3 plus the number of charge counters on Lightning Storm." and "Discard a
+# land card: Put two charge counters on Lightning Storm. You may choose a new
+# target for it. Any player may activate this ability but only if Lightning
+# Storm is on the stack."
+
+scenario "Lightning Storm: three damage with no counters" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Lightning Storm"
+}
+
+scenario "Lightning Storm: its caster discards a land for two counters and keeps the target" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert life A 20
+  assert graveyard A contains "Forest"
+}
+
+scenario "Lightning Storm: an opponent activates it too, and may choose the new target" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "player A"
+  run_to turn 1 begin_combat
+  assert life A 15
+  assert life B 20
+  assert graveyard B contains "Island"
+}
+
+# The damage is counted as the spell resolves; each activation resolves in
+# turn, the last first (CR 608.2).
+scenario "Lightning Storm: both players activate it, one in response to the other" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: activate A "Lightning Storm" in response to trigger "Lightning Storm"
+  turn 1 B: choose "player A"
+  turn 1 A: choose "player B"
+  run_to turn 1 begin_combat
+  assert life B 13
+  assert life A 20
+}
+
+# Ruling: the spell has a chance again only once something else is on the
+# stack; after the ability resolves the active player has priority.
+scenario "Lightning Storm: activated again after the first ability has resolved" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 13
+  assert graveyard A contains "Swamp"
+}
+
+scenario "Lightning Storm: only a land card is discarded for it" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  illegal turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Lightning Storm: not from the hand or a graveyard" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", 2 "Forest"
+  graveyard B: "Lightning Storm"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lightning Storm"
+  illegal turn 1 upkeep 2 B: activate A "Lightning Storm"
+  illegal turn 2 B: activate A "Lightning Storm"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+# The counters are on the spell, not on a permanent (CR 110.1).
+scenario "Lightning Storm: Doubling Season doesn't double counters on a spell" {
+  battlefield A: 3 "Mountain", "Doubling Season"
+  hand A: "Lightning Storm", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# CR 115.7d: a new target is legal for the spell, as its controller's.
+scenario "Lightning Storm: the new target is judged as the spell's controller's" {
+  battlefield A: 3 "Mountain", "Slippery Bogle"
+  hand A: "Lightning Storm"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: choose "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Slippery Bogle"
+  assert life B 20
+}
+
+# Ruling: with no other legal target the target stays, though illegal; the
+# spell then doesn't resolve (CR 608.2b).
+scenario "Lightning Storm: an illegal target stays when there is no other" {
+  battlefield A: 3 "Mountain", "Ivory Mask"
+  battlefield B: "Leyline of Sanctity", "Grizzly Bears", "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting "Grizzly Bears"
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to trigger "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains "Lightning Storm"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Lightning Storm: countered in response, the ability does nothing" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Storm", "Forest"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 B: cast "Counterspell" targeting "Lightning Storm" in response to trigger "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 20
+  assert graveyard A contains "Lightning Storm"
+}
+
+# CR 707.10: a copy has none of the original's counters.
+scenario "Lightning Storm: a copy has no counters" {
+  battlefield A: 3 "Mountain", 2 "Mountain"
+  hand A: "Lightning Storm", "Forest", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: cast "Reverberate" targeting "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 12
+}
+
+# CR 702.61a: split second stops an ability that isn't a mana ability.
+scenario "Lightning Storm: not while a spell with split second is on the stack" {
+  battlefield A: 3 "Mountain", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Storm", "Forest", "Sudden Shock"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: cast "Sudden Shock" targeting "Grizzly Bears" in response to "Lightning Storm"
+  illegal turn 1 B: activate A "Lightning Storm" in response to "Sudden Shock"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand B contains "Island"
+}
+
+# The copy has the ability too (CR 707.10), and its counters are its own.
+scenario "Lightning Storm: the ability of a copy" {
+  battlefield A: 3 "Mountain", 2 "Mountain"
+  hand A: "Lightning Storm", "Forest", "Reverberate"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Storm" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 1 A: wait one
+  turn 1 A: activate "Lightning Storm" in response to "Lightning Storm"
+  run_to turn 1 begin_combat
+  assert life B 12
+  assert graveyard A contains "Forest"
+}

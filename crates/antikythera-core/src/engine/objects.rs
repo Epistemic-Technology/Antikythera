@@ -1322,6 +1322,12 @@ impl GameState {
         }
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
+        // From here the battlefield is without it: what is read before the
+        // bump that ends the move (whether graveyards are bare,
+        // `text_moved`) can't come from caches filled with it there.
+        if old.zone == Zone::Battlefield {
+            self.cbump();
+        }
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
             self.face_down_count = self.face_down_count.saturating_sub(1);
         }
@@ -5102,7 +5108,8 @@ impl GameState {
     /// plays, and in the turn log if not from their hand.
     pub(super) fn land_played(&mut self, player: PlayerId, land: ObjId, from: Zone) {
         self.player_mut(player).lands_played_this_turn += 1;
-        if from != Zone::Hand {
+        // An opponent's hand isn't theirs (Sen Triplets).
+        if from != Zone::Hand || self.objects.get(land).is_some_and(|o| o.owner != player) {
             self.log_event(TurnEvent::PlayedNotFromHand, player, 1);
         }
         if from == Zone::Exile {

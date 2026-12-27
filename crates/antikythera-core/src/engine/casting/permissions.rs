@@ -368,7 +368,7 @@ impl GameState {
             return self.prohibited(p, pro, &Choice::Cast(*id));
         }
         let objects = &self.objects;
-        let in_hand = |id: &ObjId| objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
+        let in_hand = |id: &ObjId| self.in_own_hand(*id, p);
         // A "can't" effect on `p` this turn: land plays ("can't play
         // lands", CR 305.1) and casting creature spells ("can't cast
         // creature spells"; a face-down spell is a creature spell, CR
@@ -478,17 +478,12 @@ impl GameState {
         // (CR 601.3, 305.1).
         if pro.hand_ban || pro.other_ban {
             let (hand, other) = (pro.hand_ban, pro.other_ban);
-            let banned = |id: &ObjId| {
-                objects
-                    .get(*id)
-                    .is_some_and(|o| if o.zone == Zone::Hand { hand } else { other })
-            };
+            let banned =
+                |id: &ObjId| objects.contains_key(*id) && if in_hand(id) { hand } else { other };
             let allowed = match c {
-                Choice::PlayLand(id) => {
-                    !(hand && objects.get(*id).is_some_and(|o| o.zone == Zone::Hand))
-                }
+                Choice::PlayLand(id) => !(hand && in_hand(id)),
                 Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
-                    !(hand && objects.get(*card).is_some_and(|o| o.zone == Zone::Hand))
+                    !(hand && in_hand(card))
                 }
                 Choice::Cast(id)
                 | Choice::CastEvoke(id)
@@ -3198,6 +3193,9 @@ impl GameState {
         }
         // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
         // its cost, a creature to return. Equip {X} is any equip ability.
+        if k == ActivatedKeyword::OnStack {
+            return self.is_in(id, Zone::Stack);
+        }
         if k.returns_attacker() || k == ActivatedKeyword::OwnManaValue {
             return true;
         }

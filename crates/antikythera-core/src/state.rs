@@ -501,6 +501,11 @@ pub struct ExileCasts {
     /// How many times each spell the unfinished resolution cast is copied
     /// once they are on the stack (Finale of Promise).
     pub then_copy: u32,
+    /// "If you do, exile the enchanted card and attach this Aura to another
+    /// instant card in a graveyard.", once the copy has been cast
+    /// (Spellweaver Volute): the Aura, the card it enchanted, and the
+    /// ability's controller.
+    pub then_move_aura: Option<(ObjId, ObjId, PlayerId)>,
     /// "Until end of turn, you may cast instant and sorcery spells from any
     /// graveyard." (The Great Work): the player and the source; cards put
     /// into a graveyard later in the turn too.
@@ -5816,14 +5821,22 @@ impl GameState {
         (hand, other)
     }
 
+    /// Whether card `id` is in `p`'s own hand, "your hand": a card `p` may
+    /// play from another player's (Sen Triplets, Silent-Blade Oni) is
+    /// "anywhere other than your hand".
+    pub(crate) fn in_own_hand(&self, id: ObjId, p: PlayerId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Hand && o.owner == p)
+    }
+
     /// Whether `p` can't cast card `id` from the zone it's in
     /// (`play_from_bans`).
     pub fn play_from_banned(&self, id: ObjId, p: PlayerId) -> bool {
-        self.player_static_sources > 0
-            && self.objects.get(id).is_some_and(|o| {
-                let (hand, other) = self.play_from_bans(p);
-                if o.zone == Zone::Hand { hand } else { other }
-            })
+        self.player_static_sources > 0 && self.objects.contains_key(id) && {
+            let (hand, other) = self.play_from_bans(p);
+            if self.in_own_hand(id, p) { hand } else { other }
+        }
     }
 
     /// Whether `p` can't play lands: "You can't play lands." (CR 305.1).
@@ -7515,7 +7528,8 @@ impl GameState {
     /// hands." (`hand_only_casts`).
     pub fn cast_from_hand_only(&self, id: ObjId, p: PlayerId) -> bool {
         !self.hand_only_casts.is_empty()
-            && self.objects.get(id).is_some_and(|o| o.zone != Zone::Hand)
+            && self.objects.contains_key(id)
+            && !self.in_own_hand(id, p)
             && self.hand_only_casts.iter().any(|q| *q != p)
     }
 
@@ -10877,10 +10891,7 @@ impl GameState {
             Zone::Battlefield if o.prepared() => Some(Zone::Exile),
             z => Some(z),
         });
-        if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {
-            return from != SpellFrom::Hand && (from == SpellFrom::NotHand || from.allows(zone));
-        }
-        from.allows(zone)
+        from.allows_of(zone, o.is_none_or(|o| o.owner == p))
     }
 
     /// `protected_attachment` for an Aura or Equipment with the
@@ -11038,6 +11049,20 @@ impl GameState {
         let Some(obj) = self.objects.get(target) else {
             return false;
         };
+        // "Enchant instant card in a graveyard" (Spellweaver Volute): a card
+        // in any graveyard, so not a copy or token there (CR 111.8, 707.10a).
+        if let TargetSpec::GraveyardCard { filter, .. } = spec {
+            return obj.zone == Zone::Graveyard
+                && obj.kind == ObjKind::Card
+                && !obj.cast.copy()
+                && self.pool.filter(filter).matches(
+                    target,
+                    obj.owner,
+                    &self.zone_characteristics(target, obj),
+                    None,
+                    controller,
+                );
+        }
         if obj.zone != Zone::Battlefield {
             return false;
         }
@@ -11150,9 +11175,23 @@ impl GameState {
                 })
             }
             _ => self
-                .battlefield
+                .aura_places(spec)
+                .into_iter()
+                .any(|h| self.could_enchant(card, spec, h, p)),
+        }
+    }
+
+    /// Where the objects an Aura with the enchant ability `spec` could be
+    /// attached to are: the battlefield, or every graveyard ("Enchant
+    /// instant card in a graveyard").
+    pub(crate) fn aura_places(&self, spec: crate::card::TargetSpec) -> Vec<ObjId> {
+        if spec.is_graveyard() {
+            self.players
                 .iter()
-                .any(|h| self.could_enchant(card, spec, *h, p)),
+                .flat_map(|p| p.graveyard.iter().copied())
+                .collect()
+        } else {
+            self.battlefield.clone()
         }
     }
 
@@ -11183,6 +11222,7 @@ impl GameState {
             .objects
             .get(host)
             .is_some_and(|h| h.zone == Zone::Battlefield)
+            || spec.is_graveyard()
         {
             return self.could_enchant(card, spec, host, p);
         }

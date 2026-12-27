@@ -91,6 +91,7 @@ impl GameState {
             | P::TopCardForThreeMana => self.singles_procedure(ctx, what, &named),
             // `last.rs`.
             P::NoteTrained
+            | P::ChargeSpell
             | P::BothDrawHalf
             | P::ExiledOntoBattlefield
             | P::ChosenDamageToBoth
@@ -335,7 +336,15 @@ impl GameState {
             | P::CastOpponentsTops
             | P::RefinedCast
             | P::FloodThatLand
+            | P::FloodIntoPlains
+            | P::FloodIntoSwamp
+            | P::FloodIntoMountain
+            | P::FloodIntoForest
             | P::DrainFloods
+            | P::DrainFloodsPlains
+            | P::DrainFloodsSwamps
+            | P::DrainFloodsMountains
+            | P::DrainFloodsForests
             | P::CastOneMilled
             | P::BaseSpellsYouOwn => self.graveyards_procedure(ctx, what, &named),
             P::CreaturesOutOfTime
@@ -432,6 +441,7 @@ impl GameState {
             | P::PlayExiledFree
             | P::PlayTopWithinDamage
             | P::ShuffleInOutside
+            | P::CopyEnchantedCard
             | P::CopyThoseTwice => self.casts_procedure(ctx, what),
             P::NameThenReveal => self.name_then_reveal(ctx),
             P::ExtraTurnContest => self.extra_turn_contest(),

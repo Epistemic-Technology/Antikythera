@@ -370,8 +370,10 @@ pub enum Action {
         /// `dividing 5, 3`: each target's share of a divided amount (CR
         /// 602.2b, 601.2d), in target order.
         divide: Vec<u32>,
-        /// `in response to "X"`: only while that spell is on the stack.
-        respond_to: Option<String>,
+        /// `in response to "X"`: only while that spell is on the stack;
+        /// with `true` (`in response to trigger "X"`), an ability of a
+        /// source of that name.
+        respond_to: Option<(String, bool)>,
     },
     /// `keep oldest|newest "Name"`: under the legend rule (CR 704.5j), keep
     /// the oldest or newest of the player's legendary permanents of that

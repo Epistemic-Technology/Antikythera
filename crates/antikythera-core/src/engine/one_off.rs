@@ -235,8 +235,16 @@ impl GameState {
                 (chosen.player() == Some(*player) && self.has_chosen_name(*card, chosen))
                     .then_some((Some(*card), Some(*player)))
             }
-            (T::AllLandsIslands, Event::StepBegin { step: Step::End }) => self
-                .all_lands_islands()
+            (
+                T::AllLandsIslands
+                | T::AllLandsPlains
+                | T::AllLandsSwamps
+                | T::AllLandsMountains
+                | T::AllLandsForests,
+                Event::StepBegin { step: Step::End },
+            ) => t
+                .land()
+                .is_some_and(|c| self.all_lands_are(c))
                 .then_some((None, Some(self.active_player))),
             (T::AttacksWithOneOther, Event::Attack { attacker, .. }) => {
                 if *attacker != source {
@@ -258,12 +266,13 @@ impl GameState {
         }
     }
 
-    /// "all lands on the battlefield are Islands" (Quicksilver Fountain).
-    pub(super) fn all_lands_islands(&self) -> bool {
+    /// "all lands on the battlefield are Islands" (Quicksilver Fountain):
+    /// of the basic land type of `kind`.
+    pub(super) fn all_lands_are(&self, kind: crate::mana::Color) -> bool {
+        let kind = crate::card::Subtype::basic(kind);
         self.battlefield.iter().all(|id| {
-            self.characteristics(*id).is_none_or(|c| {
-                !c.is_land() || c.has_subtype(crate::card::Subtype::basic(crate::mana::Color::Blue))
-            })
+            self.characteristics(*id)
+                .is_none_or(|c| !c.is_land() || c.has_subtype(kind))
         })
     }
 

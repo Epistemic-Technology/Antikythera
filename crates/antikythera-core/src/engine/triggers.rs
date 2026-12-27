@@ -3465,7 +3465,11 @@ impl GameState {
                     land,
                     from: z,
                 },
-            ) => (whose_ok(*whose, *player) && from.allows(Some(*z)))
+            ) => (whose_ok(*whose, *player)
+                && from.allows_of(
+                    Some(*z),
+                    self.objects.get(*land).is_none_or(|o| o.owner == *player),
+                ))
                 .then_some((Some(*land), Some(*player))),
             // "Whenever you play an Island": the land as it is on the
             // battlefield.

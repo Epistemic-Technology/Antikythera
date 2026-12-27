@@ -19,6 +19,15 @@ impl GameState {
         use Procedure as P;
         let me = ctx.controller;
         match what {
+            P::ChargeSpell => {
+                // Counters on a spell: what doubles or forbids counters
+                // speaks of permanents.
+                if self.is_in(ctx.source, Zone::Stack) {
+                    self.objects[ctx.source].add_counters(CounterKind::Charge, 2);
+                    self.cbump();
+                    self.choose_new_targets(ctx.source, me, false);
+                }
+            }
             P::NoteTrained => {
                 if ctx.did && self.is_in(ctx.source, Zone::Battlefield) {
                     self.emit(Event::Acted {

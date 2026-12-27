@@ -3143,8 +3143,15 @@ impl GameState {
         } else {
             Some(o.zone)
         };
+        // "your hand" isn't another player's, whose cards only the player
+        // who shares that hand can cast (Sen Triplets).
+        let own = if o.zone == Zone::Stack {
+            o.owner == o.controller
+        } else {
+            !self.hand_shared(o.owner)
+        };
         match from {
-            Some(Zone::Hand) => w.0 |= SpendWays::FROM_HAND,
+            Some(Zone::Hand) if own => w.0 |= SpendWays::FROM_HAND,
             Some(Zone::Graveyard) => {
                 w.0 |= SpendWays::FROM_GRAVEYARD | SpendWays::NOT_FROM_HAND;
                 // "Spend this mana only to cast spells with flashback from

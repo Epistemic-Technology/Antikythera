@@ -377,17 +377,6 @@ what to build next.
   of each color; same name; six card types; all colors; {W}{U} spent. Cards:
   Spirit of Resistance; Sceptre of Eternal Glory; Jenson Carthalion, Druid
   Exile.
-- **Statics and grants for cards in graveyards.** [1] Abilities granted to
-  cards in graveyards, characteristics read from them, and
-  "enchant card in a graveyard" (a type added in your graveyard only exists:
-  `only in your graveyard`). Cards: Spellweaver Volute (enchant
-  card in a graveyard: `attached_to` and the Aura check of `sba.rs` know
-  permanents and players only. The Aura needs an "enchant instant card in a
-  graveyard" target spec, that check to accept a host in a graveyard while it
-  is an instant card there, and the host remembered as it last was for a
-  Volute that has left. The trigger's copy is made in the graveyard, as
-  `cast_hand_copy_for_less` makes one in a hand; exiling the card and
-  attaching to another wait until the copy has been cast).
 - **Conditions on attachments.** [1] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped` and
   `if count 2 each Aura attached to this`, "if this creature is enchanted by
@@ -750,14 +739,6 @@ what to build next.
   its power.** [1] `each opponent exiles 1 creature with greatest power per
   player` prints "they control" before the comparison, and the damage equal to
   the exiled creature's power is missing. Cards: Olórin's Searing Light.
-- **An ability of a spell activated while it is on the stack.** [1] Cards:
-  Lightning Storm (not tried: the activated abilities offered in
-  `engine/casting.rs` are those of permanents and of cards in hand, graveyard
-  and exile, so a scan of the stack is needed, behind a pool flag, for the
-  player with priority, whoever controls the spell. `add_counters` in
-  `engine/objects.rs` refuses anything off the battlefield. The new target is
-  `choose_new_targets` in `effects/retarget.rs`, asked of the
-  ability's controller, and the damage counts the spell's own counters).
 
 ## Wording families and the rest
 
