@@ -1,0 +1,183 @@
+# An ability a permanent has from another card is linked only to others from
+# that card, and one it had before it became a copy to those it had then
+# (CR 607.2a, 607.5, 607.5a).
+
+# Dark Impostor's own {4}{B}{B} is linked to 'exiled with this creature', the
+# exile ability it has from Deathrite Shaman isn't (607.2a, 607.5).
+scenario "607.2a Dark Impostor: a card exiled with Deathrite Shaman's borrowed ability isn't exiled with it" {
+  battlefield A: "Dark Impostor", 6 "Swamp", "Forest", "Deathrite Shaman"
+  graveyard B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dark Impostor" ability 1 targeting "Deathrite Shaman"
+  turn 1 A: wait
+  turn 1 A: activate "Dark Impostor" ability 4 targeting "Prodigal Sorcerer"
+  turn 3 A: check cannot_activate "Dark Impostor" ability 5
+  run_to turn 3 begin_combat
+}
+
+scenario "607.2a Patchwork Crawler: a card exiled with Deathrite Shaman's borrowed ability isn't exiled with it" {
+  battlefield A: "Patchwork Crawler", 3 "Island", "Forest"
+  graveyard A: "Deathrite Shaman", "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Patchwork Crawler" ability 1 targeting "Deathrite Shaman"
+  turn 1 A: wait
+  turn 1 A: activate "Patchwork Crawler" ability 4 targeting "Prodigal Sorcerer"
+  illegal turn 3 A: activate "Patchwork Crawler" targeting player B
+  run_to turn 3 begin_combat
+  assert life A 22
+}
+
+scenario "607.2a Myr Welder: an artifact card exiled with Scrabbling Claws's borrowed ability isn't exiled with it" {
+  battlefield A: "Myr Welder", 4 "Wastes"
+  graveyard A: "Scrabbling Claws"
+  graveyard B: "Rod of Ruin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Myr Welder" ability 1 targeting "Scrabbling Claws"
+  turn 3 A: activate "Myr Welder" ability 2 targeting player B
+  turn 5 A: check cannot_activate "Myr Welder" ability 4
+  run_to turn 5 begin_combat
+  assert exile B contains "Rod of Ruin"
+}
+
+scenario "607.5 Mirage Mirror: a card exiled while it was a Mimic Vat isn't exiled with it as Agatha's Soul Cauldron" {
+  battlefield A: "Mirage Mirror", 3 "Mountain", "Grizzly Bears" with 1 +1/+1, "Prodigal Sorcerer"
+  battlefield B: "Agatha's Soul Cauldron", "Mimic Vat"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Mimic Vat"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 1 B: decline "Mimic Vat"
+  turn 1 A: accept "Mimic Vat"
+  turn 3 A: activate "Mirage Mirror" targeting "Agatha's Soul Cauldron"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert exile A contains "Prodigal Sorcerer"
+}
+
+# 607.5a's second example: a choice made for one ability isn't the choice of
+# another.
+scenario "607.5a example: a creature that chose red as Voice of All makes no mana as Quirion Elves" {
+  battlefield A: 4 "Plains", 3 "Tropical Island"
+  battlefield B: "Quirion Elves"
+  hand A: "Voice of All", "Cytoshape", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voice of All"
+  turn 1 A: choose red
+  turn 3 A: cast "Cytoshape" targeting "Voice of All"
+  turn 3 A: choose "Quirion Elves"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Raging Goblin"
+  run_to turn 3 begin_combat
+}
+
+# 607.2a: the ability on the stack is Dark Impostor's own, whatever the
+# Impostor has become as it resolves; the card it exiles is exiled with it.
+scenario "607.2a Dark Impostor a Grizzly Bears as its ability resolves: itself again, it has the exiled card's ability" {
+  battlefield A: "Dark Impostor", 6 "Swamp", 3 "Tropical Island", "Prodigal Sorcerer", "Grizzly Bears"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dark Impostor" targeting "Prodigal Sorcerer"
+  turn 1 A: cast "Cytoshape" targeting "Dark Impostor"
+  turn 1 A: choose "Grizzly Bears"
+  turn 3 A: check exile A contains "Prodigal Sorcerer"
+  turn 3 A: activate "Dark Impostor" ability 2 targeting player B
+  run_to turn 3 begin_combat
+  assert life B 19
+}
+
+# 607.2a: Synod Sanctum's second ability returns only its own exiles; a card
+# Mirage Mirror exiled as something else stays.
+scenario "607.5 Mirage Mirror: a card exiled while it was a Mimic Vat isn't returned by it as Synod Sanctum" {
+  battlefield A: "Mirage Mirror", 6 "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Synod Sanctum", "Mimic Vat"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Mimic Vat"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 1 B: decline "Mimic Vat"
+  turn 1 A: accept "Mimic Vat"
+  turn 3 A: activate "Mirage Mirror" targeting "Synod Sanctum"
+  turn 3 A: wait
+  turn 3 A: activate "Synod Sanctum" ability 2
+  run_to turn 3 begin_combat
+  assert exile A contains "Prodigal Sorcerer"
+  assert battlefield A lacks "Prodigal Sorcerer"
+}
+
+# 607.5a: Agatha's Soul Cauldron gives Quirion Elves's mana ability to a
+# Voice of All; the color the Voice chose isn't that ability's.
+scenario "607.5a Agatha's Soul Cauldron: Voice of All's own chosen color isn't the borrowed mana ability's" {
+  battlefield A: 4 "Plains", "Agatha's Soul Cauldron"
+  graveyard A: "Quirion Elves"
+  hand A: "Voice of All", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voice of All"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Quirion Elves"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Voice of All"
+  turn 3 A: check counters "Voice of All" +1/+1 1
+  turn 3 A: check cannot_cast "Raging Goblin"
+  run_to turn 3 begin_combat
+}
+
+# 607.5: an ability borrowed without its pair is linked to nothing.
+scenario "607.5 Myr Welder with Isochron Scepter's ability: the card the Welder exiled isn't 'the exiled card'" {
+  battlefield A: "Myr Welder", 4 "Wastes"
+  graveyard A: "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Myr Welder" targeting "Isochron Scepter"
+  turn 3 A: activate "Myr Welder" ability 2
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Isochron Scepter"
+  assert battlefield A count 5
+}
+
+scenario "607.5 Myr Welder with Soul Foundry's ability has no 'exiled card' to copy" {
+  battlefield A: "Myr Welder", 4 "Wastes"
+  graveyard A: "Soul Foundry", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Myr Welder" targeting "Ornithopter"
+  turn 3 A: activate "Myr Welder" targeting "Soul Foundry"
+  turn 5 A: check cannot_activate "Myr Welder" ability 2
+  run_to turn 5 begin_combat
+  assert battlefield A lacks "Ornithopter"
+}
+
+scenario "607.5 Myr Welder with Chrome Mox's ability makes no mana of a card its own ability exiled" {
+  battlefield A: "Myr Welder", "Wastes"
+  graveyard A: "Chrome Mox", "Vedalken Archmage", "Esperzoa"
+  hand A: "Fugitive Wizard"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Myr Welder" targeting "Esperzoa"
+  turn 3 A: activate "Myr Welder" targeting "Chrome Mox"
+  turn 5 A: check cannot_cast "Fugitive Wizard"
+  run_to turn 5 begin_combat
+  assert exile A count 2
+}
+
+scenario "607.5 Patchwork Crawler with Elite Arcanist's ability: the Arcanist card isn't 'the exiled card'" {
+  battlefield A: "Patchwork Crawler", 7 "Island"
+  graveyard A: "Elite Arcanist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Patchwork Crawler" targeting "Elite Arcanist"
+  turn 3 A: check cannot_activate "Patchwork Crawler" ability 2
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Elite Arcanist"
+}
+
+scenario "607.5 Territory Forge with Isochron Scepter's ability: the Scepter card isn't 'the exiled card'" {
+  battlefield A: 5 "Mountain", "Isochron Scepter", 2 "Wastes"
+  hand A: "Territory Forge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Territory Forge"
+  turn 1 A: trigger "Territory Forge" targeting "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Territory Forge"
+  run_to turn 1 begin_combat
+  assert exile A contains "Isochron Scepter"
+  assert battlefield A lacks "Isochron Scepter"
+}

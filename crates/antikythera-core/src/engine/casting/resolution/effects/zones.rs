@@ -78,7 +78,7 @@ impl GameState {
                         crate::card::Recipient::CreatedObject
                             | crate::card::Recipient::SameObject
                     )
-                    && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
+                    && self.linked_exiles.iter().any(|l| l.card == id && l.is_of(ctx.source, ctx.lent)))
                 // "Search your library for a card, exile it ...
                 // Any opponent may have you put that card into
                 // your hand." (Distant Memories): the card this
@@ -949,11 +949,7 @@ impl GameState {
                     cards.push(new);
                     for c in cards {
                         self.link_exile(ctx.source, c, false);
-                        if let Some(l) = self
-                            .linked_exiles
-                            .iter_mut()
-                            .find(|l| l.source == ctx.source && l.card == c)
-                        {
+                        if let Some(l) = self.linked_exiles.iter_mut().rfind(|l| l.card == c) {
                             l.host = Some(h);
                         }
                     }

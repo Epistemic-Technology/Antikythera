@@ -2503,15 +2503,27 @@ impl GameState {
     /// Link `card`, in exile, to the permanent `source` (CR 607.2a), or
     /// mark an existing link as lasting until it leaves (CR 610.3).
     pub(super) fn link_exile(&mut self, source: ObjId, card: ObjId, until: bool) {
+        // By an ability it has from another card, or had before it became
+        // a copy: linked to none of those it has now.
+        let shelved = self
+            .linking_for
+            .filter(|(s, ..)| *s == source)
+            .map(|(s, def, _)| (s, Some(def)));
+        let lent = self.linking_for.is_some_and(|f| f.2) && shelved.is_some();
+        let source_now = if shelved.is_some() {
+            ObjId::default()
+        } else {
+            source
+        };
         if let Some(l) = self
             .linked_exiles
             .iter_mut()
-            .find(|l| l.source == source && l.card == card)
+            .find(|l| l.source == source_now && l.shelved == shelved && l.card == card)
         {
             l.until |= until;
         } else {
             self.linked_exiles.push(crate::state::LinkedExile {
-                source,
+                source: source_now,
                 card,
                 until,
                 to_hand: false,
@@ -2520,7 +2532,8 @@ impl GameState {
                 turn: self.turn_number,
                 on_return: None,
                 host: None,
-                shelved: None,
+                shelved,
+                lent,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -2781,7 +2794,12 @@ impl GameState {
 
     /// Whether a card outside the battlefield matches `f` (all do without
     /// one), judged by its card's characteristics.
-    fn card_matches(&self, id: ObjId, f: Option<&crate::card::ObjFilter>, you: PlayerId) -> bool {
+    pub(in crate::engine) fn card_matches(
+        &self,
+        id: ObjId,
+        f: Option<&crate::card::ObjFilter>,
+        you: PlayerId,
+    ) -> bool {
         f.is_none_or(|f| {
             let o = &self.objects[id];
             let c = self.zone_characteristics(id, o);
@@ -2862,10 +2880,20 @@ impl GameState {
 
     /// The cards `source` exiled that are still in exile (CR 607.2a).
     pub(crate) fn exiled_with(&self, source: ObjId) -> impl Iterator<Item = ObjId> + '_ {
+        self.exiled_by(source, None)
+    }
+
+    /// `exiled_with` for an ability `source` has from the card `lent`
+    /// (`lent`): what that card's abilities exiled there (CR 607.5).
+    pub(crate) fn exiled_by(
+        &self,
+        source: ObjId,
+        lent: Option<CardRef>,
+    ) -> impl Iterator<Item = ObjId> + '_ {
         self.linked_exiles
             .iter()
             .filter(move |l| {
-                l.source == source
+                l.is_of(source, lent)
                     && self
                         .objects
                         .get(l.card)
@@ -2880,19 +2908,104 @@ impl GameState {
     /// a copy of that creature until end of turn. Return the exiled card ...
     /// at the beginning of the next end step", Identity Thief; Valki, God of
     /// Lies activated twice, his ruling).
-    pub(in crate::engine) fn exiled_with_or_before(&self, source: ObjId) -> Vec<ObjId> {
-        let own: Vec<ObjId> = self.exiled_with(source).collect();
-        if !own.is_empty() {
+    pub(in crate::engine) fn exiled_with_or_before(
+        &self,
+        source: ObjId,
+        lent: Option<CardRef>,
+    ) -> Vec<ObjId> {
+        let own: Vec<ObjId> = self.exiled_by(source, lent).collect();
+        if !own.is_empty() || lent.is_some() {
             return own;
         }
         self.linked_exiles
             .iter()
             .filter(|l| {
-                l.shelved.is_some_and(|s| s.0 == source && s.1.is_some())
+                !l.lent
+                    && l.shelved.is_some_and(|s| s.0 == source && s.1.is_some())
                     && self.is_in(l.card, Zone::Exile)
             })
             .map(|l| l.card)
             .collect()
+    }
+
+    /// The card `source` has `ability` from, if it is none of its own ("has
+    /// all activated abilities of ..."): it is linked to no ability of
+    /// `source` but others from that card (CR 607.5), and to no choice made
+    /// for them (CR 607.5a).
+    pub(in crate::engine) fn lent(&self, source: ObjId, ability: AbilityId) -> Option<CardRef> {
+        let owner = self.pool.ability_owner(ability)?;
+        let o = match self.objects.get(source) {
+            Some(o) => o,
+            // The components of a merged permanent that has left aren't known
+            // here, and what lends its triggered abilities hardly exists.
+            None if matches!(
+                self.pool.ability(ability),
+                crate::card::AbilityDef::Triggered(_)
+            ) =>
+            {
+                return None;
+            }
+            None => &self.lki.get(&source)?.object,
+        };
+        if o.def == owner {
+            return None;
+        }
+        self.lent_far(source, o, owner)
+    }
+
+    /// `lent` for an ability its source's definition doesn't have.
+    #[cold]
+    #[inline(never)]
+    fn lent_far(
+        &self,
+        source: ObjId,
+        o: &crate::state::GameObject,
+        owner: CardRef,
+    ) -> Option<CardRef> {
+        let owner = self.pool.unchanged_text(owner);
+        // One card's faces, flipped half, levels and states share what they
+        // exiled.
+        let same = |d: CardRef| {
+            let d = self.pool.unchanged_text(d);
+            let def = self.pool.get(d);
+            d == owner
+                || def.faces.contains(&owner)
+                || def.stages.contains(&owner)
+                || self.pool.get(owner).faces.contains(&d)
+                || self.pool.flip_card(d) == Some(owner)
+        };
+        let own = same(o.def)
+            || same(o.card)
+            || self.excepts(o.except).any(same)
+            || self
+                .temp_copies
+                .iter()
+                .any(|t| t.obj == source && (same(t.def) || self.excepts(t.except).any(same)))
+            || self
+                .merged
+                .iter()
+                .any(|m| m.perm == source && m.defs.iter().any(|d| same(*d)));
+        (!own).then_some(owner)
+    }
+
+    /// `linking_for` as `sa` begins to resolve.
+    pub(in crate::engine) fn links_for(
+        &self,
+        sa: &crate::state::StackAbility,
+    ) -> Option<(ObjId, CardRef, bool)> {
+        if let Some(card) = self.lent(sa.source, sa.ability) {
+            return Some((sa.source, card, true));
+        }
+        // CR 607.2a: its own ability, but it has become a copy of something
+        // else since: linked once it is itself again.
+        if self.temp_copies.is_empty() || !self.pool.ability_links_exile(sa.ability) {
+            return None;
+        }
+        let owner = self.pool.ability_owner(sa.ability)?;
+        let now = self.objects.get(sa.source)?;
+        let before = |t: &crate::state::TempCopy| t.obj == sa.source && t.def == owner;
+        (now.def != owner && sa.def == owner && self.temp_copies.iter().any(before))
+            .then_some((sa.source, owner, false))
     }
 
     /// CR 610.3, 610.4: what lasted "until this leaves the battlefield" for

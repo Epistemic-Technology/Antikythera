@@ -279,7 +279,7 @@ impl GameState {
         // the rest (CR 727.2; Karn Liberated's ruling: "Only non-Aura
         // permanent cards ... will remain in exile").
         let keep: Vec<ObjId> = self
-            .exiled_with(ctx.source)
+            .exiled_by(ctx.source, ctx.lent)
             .filter(|id| self.objects[*id].kind == ObjKind::Card)
             .filter(|id| {
                 let d = self.pool.get(self.objects[*id].card);

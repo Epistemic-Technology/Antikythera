@@ -282,7 +282,7 @@ impl GameState {
                     return;
                 };
                 let others: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_by(ctx.source, ctx.lent)
                     .filter(|c| *c != card)
                     .collect();
                 let owner = self.objects[card].owner;

@@ -79,6 +79,10 @@ pub(in crate::engine) struct EffectCtx {
     /// source's: an ability another card granted it (Galuf's Final Act's
     /// "equal to its power"), or a spliced card.
     pub counts: Option<crate::card::CardRef>,
+    /// The card the source has the ability from, when it is none of its own
+    /// (`GameState::lent`): "the exiled card" and "the chosen color" are
+    /// that card's abilities' (CR 607.5).
+    pub lent: Option<crate::card::CardRef>,
     /// The ability's source left its zone before the ability began to
     /// resolve, other than by a move the ability can follow
     /// (`GameState::moved_source_known`): "this" is a new object the
@@ -165,6 +169,7 @@ impl EffectCtx {
             chosen: Chosen::None,
             couldnt: 0,
             counts: None,
+            lent: None,
             source_left: false,
             object_left: false,
             cast_left: false,

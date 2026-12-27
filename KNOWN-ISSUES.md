@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 107 |
+| 2. Wrong in a specific interaction | 108 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
 | 6. Card-language traps | 158 |
-| 7. Tools and performance | 62 |
+| 7. Tools and performance | 61 |
 
 ## 1. Wrong in ordinary play
 
@@ -448,6 +448,12 @@ touch the most played cards come first.
   others) matches any linked card, and a card links its exiles by a text test
   ("as the exiled card", "with the exiled card") rather than by the linked
   ability.
+- **A borrowed ability's cost, and choices other than a color, read the
+  borrower's own.** A permanent with another card's activated ability (Myr
+  Welder, Necrotic Ooze) keeps "the exiled card" and "the chosen color" of that
+  ability apart from its own (CR 607.5), but a cost that puts away "a card
+  exiled with" it, and a chosen creature type, name or player, are still the
+  borrower's. Read in the code, not tested.
 - **"Each player puts any number ... from hand onto the battlefield" enters
   player by player.** Worlds Within Worlds: each player's cards enter as that
   player finishes choosing, in turn order, not all together after the choices
@@ -1824,8 +1830,6 @@ wrong. What the runner can't express is here too, not in the backlog.
   and `activate` takes it.
 - **Scenario runner: `x N` on a spell cast by a trigger isn't passed on.** No
   corpus card pays X for such a cast.
-- **Cost reductions on a prepared spell copy have no scenario.** The path is
-  untested.
 - **Base power is worked out by its own layer pass on every call.**
   `layers::base_power` (Kutzil, Malamet Exemplar; Sovereign Okinec Ahau) is
   not cached: a board full of them in a combat-damage trigger runs one layer

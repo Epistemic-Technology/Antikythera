@@ -1,0 +1,55 @@
+# "Triggers an additional time" doubles triggered mana abilities (CR 605.4,
+# 603.2d).
+
+# 605.4: triggered mana abilities follow the rules for other triggered
+# abilities, so "triggers an additional time" gives one more mana.
+scenario "605.4 Roaming Throne (Spirit) doubles Crypt Ghast's triggered mana ability: two Swamps make six" {
+  battlefield A: "Crypt Ghast", 2 "Swamp"
+  hand A: "Roaming Throne", "Sengir Vampire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Spirit
+  turn 1 A: wait
+  turn 3 A: check can_cast "Sengir Vampire"
+  run_to turn 3 begin_combat
+}
+
+scenario "605.4 Annie Joins Up doubles Kinnan's triggered mana ability: Llanowar Elves makes {G}{G}{G}" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Annie Joins Up", "Llanowar Elves"
+  hand A: "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Centaur Courser"
+}
+
+scenario "605.4 Echoes of Eternity and Forsaken Monument: the Monument's triggered mana ability triggers twice" {
+  battlefield A: "Echoes of Eternity", "Forsaken Monument", "Wastes"
+  hand A: "Worn Powerstone"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Worn Powerstone"
+  run_to turn 1 begin_combat
+}
+
+scenario "605.4 Roaming Throne (Vampire) doubles Nirkana Revenant's triggered mana ability" {
+  battlefield A: "Nirkana Revenant", 2 "Swamp"
+  hand A: "Roaming Throne", "Phyrexian Rager", "Vampire Nighthawk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Vampire
+  turn 1 A: wait
+  turn 3 A: cast "Phyrexian Rager"
+  turn 3 A: cast "Vampire Nighthawk"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Phyrexian Rager"
+  assert battlefield A contains "Vampire Nighthawk"
+}
+
+# Harmonic Prodigy: a Vampire Shade is no Shaman or Wizard.
+scenario "605.4 Harmonic Prodigy leaves Nirkana Revenant's triggered mana ability alone" {
+  battlefield A: "Nirkana Revenant", "Harmonic Prodigy", "Swamp"
+  hand A: "Phyrexian Rager"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Phyrexian Rager"
+  run_to turn 1 begin_combat
+}

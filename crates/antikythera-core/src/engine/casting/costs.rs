@@ -1052,11 +1052,15 @@ impl GameState {
         floor
     }
 
-    /// The loyalty counters added to the cost of each loyalty ability `p`
-    /// activates ("cost an additional [+1]", Carth the Lion).
+    /// The loyalty counters added to the cost of a loyalty ability of
+    /// `source` as `p` activates it ("Planeswalkers' loyalty abilities you
+    /// activate cost an additional [+1]", Carth the Lion).
     #[cold]
     #[inline(never)]
-    pub(super) fn loyalty_cost_add(&self, p: PlayerId) -> u8 {
+    pub(in crate::engine) fn loyalty_cost_add(&self, p: PlayerId, source: ObjId) -> u8 {
+        if !self.is_planeswalker(source) {
+            return 0;
+        }
         self.player_statics_of()
             .map(|(who, kind, _)| match kind {
                 crate::card::PlayerStaticKind::LoyaltyCostAdd { n } if who == p => n,

@@ -16,10 +16,19 @@ scenario "Solemnity and Luxior: Jace Beleren, a creature, can't pay [+2]" {
   run_to turn 1 end
 }
 
+# Opalescence and Enchanted Evening make Jura a creature that is still a planeswalker.
 scenario "Solemnity and Carth: Jura's [0] costs [+1], which a creature can't pay" {
-  battlefield A: "Gideon Jura", "Luxior, Giada's Gift" on "Gideon Jura", "Carth the Lion", "Solemnity"
+  battlefield A: "Gideon Jura", "Enchanted Evening", "Opalescence", "Carth the Lion", "Solemnity"
   start turn 1 A precombat_main
   turn 1 A: check cannot_activate "Gideon Jura" ability 3
+  run_to turn 1 end
+}
+
+# CR 606.2: with Luxior, Jura is no planeswalker, and Carth adds to "planeswalkers' loyalty abilities" only.
+scenario "Solemnity, Carth and Luxior: Jura's [0] costs nothing" {
+  battlefield A: "Gideon Jura", "Luxior, Giada's Gift" on "Gideon Jura", "Carth the Lion", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Gideon Jura" ability 3
   run_to turn 1 end
 }
 
