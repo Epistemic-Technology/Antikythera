@@ -6,8 +6,8 @@ run agents through Python, or let language models play through the Model
 Context Protocol (MCP).
 
 <!-- generated: summary -->
-- **29,837 cards available** in the engine.
-- **146,360 rules-test scenarios** pass, including tests converted from
+- **29,839 cards available** in the engine.
+- **146,600 rules-test scenarios** pass, including tests converted from
   [XMage](https://github.com/magefree/mage).
 <!-- end generated -->
 - **About 3,800 games per second per core** with random agents on simple
@@ -41,11 +41,11 @@ Share of cards legal in each format that are available in the engine:
 | Standard | 5,460 of 5,460 | 100% |
 | Pauper | 10,857 of 10,987 | 98.8% |
 | Pioneer | 15,377 of 15,378 | 99.9% |
-| Modern | 23,008 of 23,010 | 99.9% |
+| Modern | 23,010 of 23,010 | 100% |
 | Historic | 15,520 of 16,359 | 94.9% |
 | Timeless | 15,595 of 16,443 | 94.8% |
-| Legacy | 29,805 of 32,425 | 91.9% |
-| Vintage | 29,836 of 32,495 | 91.8% |
+| Legacy | 29,807 of 32,425 | 91.9% |
+| Vintage | 29,838 of 32,495 | 91.8% |
 <!-- end generated -->
 
 Alchemy's digital-only mechanics, Un-sets, and Conspiracy's draft
@@ -60,7 +60,7 @@ been there to test another card.
 <!-- generated: evidence -->
 | Best evidence in a passing scenario | Cards | |
 |---|---:|---:|
-| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 24,971 | 87.7% |
+| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 24,973 | 87.7% |
 | On the battlefield only | 3,406 | 12.0% |
 | Named only | 63 | 0.2% |
 | Not in any scenario | 40 | 0.1% |
@@ -159,11 +159,11 @@ been there to test another card.
 | Morningtide | MOR | 2008-02 | 150 of 150 | 100% |
 | Lorwyn | LRW | 2007-10 | 286 of 286 | 100% |
 | Tenth Edition | 10E | 2007-07 | 368 of 368 | 100% |
-| Future Sight | FUT | 2007-05 | 179 of 180 | 99.4% |
+| Future Sight | FUT | 2007-05 | 180 of 180 | 100% |
 | Planar Chaos | PLC | 2007-02 | 165 of 165 | 100% |
 | Time Spiral | TSP | 2006-10 | 285 of 286 | 99.7% |
 | Time Spiral Timeshifted | TSB | 2006-10 | 121 of 121 | 100% |
-| Coldsnap | CSP | 2006-07 | 154 of 155 | 99.4% |
+| Coldsnap | CSP | 2006-07 | 155 of 155 | 100% |
 | Dissension | DIS | 2006-05 | 180 of 180 | 100% |
 | Guildpact | GPT | 2006-02 | 165 of 165 | 100% |
 | Ravnica: City of Guilds | RAV | 2005-10 | 291 of 291 | 100% |
