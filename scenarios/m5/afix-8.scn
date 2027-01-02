@@ -1,0 +1,105 @@
+# ---- counters of a copy effect's exception
+
+# CR 707.9e: "Some replacement effects that generate copy effects include an
+# exception that's an additional effect rather than a modification of the
+# affected object's characteristics. If another copy effect is applied to that
+# object after applying the copy effect with that exception, the exception's
+# effect doesn't happen." Nor is it a copiable value (CR 707.2).
+scenario "707.9e Clever Impersonator copying a Spark Double has no counter, and isn't legendary" {
+  battlefield A: 8 "Island", "Isamaru, Hound of Konda"
+  hand A: "Spark Double", "Clever Impersonator"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Isamaru, Hound of Konda" +1/+1 1
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy newest "Isamaru, Hound of Konda"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Isamaru, Hound of Konda"
+  assert counters newest A "Isamaru, Hound of Konda" +1/+1 0
+}
+
+scenario "707.9e Clone copying a Moritte of the Frost: legendary, no counters" {
+  battlefield A: 7 "Island", 2 "Forest", "Hill Giant"
+  hand A: "Moritte of the Frost", "Clone"
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Hill Giant" +1/+1 2
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Hill Giant"
+  turn 1 A: keep newest "Hill Giant"
+  run_to turn 1 begin_combat
+  assert is newest A "Hill Giant" legendary
+  assert has newest A "Hill Giant" changeling
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "707.9e Clone copying an Altered Ego: no counters" {
+  battlefield A: 8 "Island", 3 "Forest", "Hill Giant"
+  hand A: "Altered Ego", "Clone"
+  turn 1 A: cast "Altered Ego" x 3
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Hill Giant" +1/+1 3
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "707.9e Clone copying Littjara Mirrorlake's token: no counter" {
+  battlefield A: 8 "Island", 2 "Forest", "Hill Giant", "Littjara Mirrorlake"
+  hand A: "Clone"
+  turn 1 A: activate "Littjara Mirrorlake" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Hill Giant" +1/+1 1
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "707.9e Spark Double copying a Spark Double: one counter of its own" {
+  battlefield A: 8 "Island", "Hill Giant"
+  hand A: 2 "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters newest A "Hill Giant" +1/+1 1
+}
+
+scenario "707.9e Spark Double copying a Clone, then a creature: the first exception's counter doesn't happen" {
+  battlefield A: 4 "Island", "Glorious Anthem", "Clone", "Hill Giant"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "614.1c the exception's counters are replaced like any it enters with" {
+  battlefield A: 4 "Island", "Doubling Season", "Hill Giant"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters newest A "Hill Giant" +1/+1 2
+}
+
+scenario "614.1c under Solemnity the exception's counter isn't put on" {
+  battlefield A: 4 "Island", "Solemnity", "Hill Giant"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 0
+}

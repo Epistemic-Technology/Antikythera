@@ -6014,7 +6014,7 @@ impl GameState {
     /// Whether condition `k` of how `obj` enters under `controller` holds
     /// ("unless you control a Mountain"): judged before it is on the
     /// battlefield, so without what enters at the same time (CR 614.12).
-    fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
+    pub(super) fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
         let cond = self.pool.condition(k);
         // "if it's a creature" (Spark Double): the permanent as it would
         // exist on the battlefield, its own static abilities applied (a

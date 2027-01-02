@@ -3372,8 +3372,7 @@ impl GameState {
         let copy_back = status.filter(|s| s.copy).map(|s| s.back_up);
         let single =
             status.is_some_and(|s| s.single) || !self.pool.is_double_faced(self.objects[of].card);
-        let x = self.except_over(except, was);
-        let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
+        let new = self.create_token_copy_of((def, front), (except, was), sized, controller, tapped);
         self.copy_maker(of, new);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
@@ -3405,17 +3404,19 @@ impl GameState {
         .then_some(o.card)
     }
 
-    /// A token copy of the definition `def` with the copy exceptions of
-    /// `x` (CR 707.2, 707.9b): what `create_token_copy` makes, also from
-    /// an object's last known information.
+    /// A token copy of the definition `def` with the copy exceptions `was`
+    /// of what it copies and over them those of `own` (CR 707.2, 707.9b):
+    /// what `create_token_copy` makes, also from an object's last known
+    /// information.
     pub(super) fn create_token_copy_of(
         &mut self,
         (def, front): (CardRef, Option<CardRef>),
-        x: Option<CardRef>,
+        (own, was): (Option<CardRef>, Option<CardRef>),
         sized: crate::state::TokenSize,
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
+        let x = self.except_over(own, was);
         let def = self.undesignated_def(def, None);
         // CR 303.4f: a token copy of an Aura enters attached to an object
         // or player its controller chooses that it could enchant (Yenna,
@@ -3441,6 +3442,9 @@ impl GameState {
         // double-faced too, and enters with its back face up.
         if let Some(front) = front {
             self.objects[id].card = front;
+        }
+        if let Some(own) = own {
+            self.note_except_counters(id, controller, own, 0);
         }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
