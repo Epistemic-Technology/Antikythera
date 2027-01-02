@@ -70,3 +70,14 @@ scenario "off the battlefield: Sutured Ghoul counts an exiled Dungrove Elder by 
   assert power "Sutured Ghoul" 5
   assert toughness "Sutured Ghoul" 5
 }
+
+# CR 709.4b: a split card's mana cost is the two halves' combined; the
+# ruling: Fire // Ice's is "the same as the mana cost of Ral's Outburst".
+scenario "mana costs: a split card's equals the same cost printed whole" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Fire // Ice", "Ral's Outburst", "Shock"
+  hand A: "Embodiment of Agonies"
+  turn 1 A: cast "Embodiment of Agonies"
+  run_to turn 1 end
+  assert power "Embodiment of Agonies" 2
+}

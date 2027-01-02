@@ -384,11 +384,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **A split card's combined mana cost isn't equal to the same cost printed
-  whole.** "Different mana costs" compares symbols as they are listed, so
-  Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
-  (CR 709.4b makes them the same). Embodiment of Agonies.
-  `EmbodimentOfAgoniesTest`.
 - **A blocking rule written `static <group>: has ability { can't block ... }`
   stops applying to a creature that loses all abilities.** "Cowards can't
   block Warriors" is a rule the source makes, not an ability of each Coward
