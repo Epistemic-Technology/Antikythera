@@ -1955,13 +1955,17 @@ impl GameState {
             {
                 // "When you cast this spell while you control a creature":
                 // judged as it triggers (CR 603.2). So is an intervening
-                // "if" (CR 603.4: "if it was kicked with its {G} kicker",
-                // Wastescape Battlemage): false, the ability doesn't
-                // trigger, and asks for no target.
-                if let Some(crate::card::Condition::While(i) | crate::card::Condition::Static(i)) =
-                    t.condition
-                    && !self.condition_for(self.pool.condition(i), player, spell, Some(spell))
-                {
+                // "if", whatever it asks (CR 603.4: "if it was kicked",
+                // Sowing Mycospawn): false, the ability doesn't trigger,
+                // and asks for no target.
+                let holds = match t.condition {
+                    None => true,
+                    Some(Condition::While(i)) => {
+                        self.condition_for(self.pool.condition(i), player, spell, Some(spell))
+                    }
+                    Some(c) => self.condition_holds(c, player, spell, Some(spell), Some(player)),
+                };
+                if !holds {
                     continue;
                 }
                 for _ in 0..again {
