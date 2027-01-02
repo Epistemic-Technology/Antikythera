@@ -2114,14 +2114,13 @@ impl GameState {
                     let mut options = Vec::new();
                     let basis = self.open_basis(spell, 0, false, 0);
                     let req = self.cost_of(&basis, &self.cost_changers());
-                    let ps = self.player(player);
-                    if self.payable(
+                    if self.payable_tapping_for(
                         player,
                         &self.spell_sources(spell),
-                        &ps.mana_pool,
                         &req,
-                        ps.life,
-                        None,
+                        &[],
+                        0,
+                        Some(casting::Paying::Spell(spell)),
                     ) {
                         options.push(Choice::Done);
                     }
@@ -2821,8 +2820,17 @@ impl GameState {
                         // so the mana is judged only where it can be paid.)
                         let req = self.cast_requirements(spell, None);
                         let sources = self.spell_sources(spell);
-                        let pays =
-                            |life| self.payable_tapping(caster, &sources, &req, &[], owed + life);
+                        let paying = Some(casting::Paying::Spell(spell));
+                        let pays = |life| {
+                            self.payable_tapping_for(
+                                caster,
+                                &sources,
+                                &req,
+                                &[],
+                                owed + life,
+                                paying,
+                            )
+                        };
                         let judged = pays(self.targets_life(spell, None));
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
@@ -4518,7 +4526,8 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.open_requirements(spell, 0);
-        self.payable_tapping(p, &sources, &req, &[], 0)
+        let paying = Some(casting::Paying::Spell(spell));
+        self.payable_tapping_for(p, &sources, &req, &[], 0, paying)
     }
 
     fn linked_cost_options(&self, spell: ObjId) -> Vec<Choice> {

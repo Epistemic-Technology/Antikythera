@@ -469,20 +469,18 @@ hand first.
   (K'rrik's life and a compleated card's {B/P} are one question: how many are
   paid with life. K'rrik's {B} is taken to be paid with it first, which
   leaves the most loyalty.)
-- **Payment never activates most restricted or rider mana abilities; the
-  player must activate them by hand first.** Payment uses only `{T}: add
-  {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
-  mana it doesn't need stays in the pool) and abilities that tap other
-  permanents (Springleaf Drum, Urza, Lord High Artificer, Heritage Druid).
-  Not used: an `add` with `only to ...` or `spent on ...` giving mana of any
-  color, with a cost besides {T} or with a count (Castle Garenbrig, Arena of
-  Glory); a mana ability with a rider the planner doesn't know
+- **Payment never activates some mana abilities; the player must activate
+  them by hand first.** Abilities whose mana is restricted or has a rider
+  (Great Hall of the Biblioplex, Castle Garenbrig) and those that tap or
+  sacrifice other permanents (Gene Pollinator, Springleaf Drum) are used
+  where nothing else pays. Not used: one that exerts its source (Arena of
+  Glory, which makes no more mana than its plain {R}: for the haste it must
+  be activated by hand); restricted mana for a special action, foretelling or
+  a cost paid as a spell or ability resolves; restricted mana under a mana
+  multiplier; a mana ability that does something more the planner doesn't know
   (`rest_ok`: Twitching Doll, Pyramid of the Pantheon, Redshift, Rocketeer
   Chief, Temple of Cyclical Time); "Choose a player. That player adds ..."
-  (Spectral Searchlight, Valleymaker); a granted `activated {T}: add {G}{G}`; a
-  granted mana ability with a spend restriction (Clement, the Worrywort's
-  Frogs; Tazri, Stalwart Survivor). Authors: prefer the `mana {U} or {R} only to ...` line form over
-  `activated {T}: add ... only to ...` for plain restricted mana.
+  (Spectral Searchlight, Valleymaker).
 - **Payment never activates Doubling Cube or Titans' Nest.** A spell that
   needs the mana of Doubling Cube or of Titans' Nest's graveyard ability isn't
   offered; the player must activate them first (paying by hand, they may do

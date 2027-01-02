@@ -261,6 +261,10 @@ pub(super) struct AbilityMana {
     /// for the ones in `whole`, whose own mana sacrifices them.
     gives_up: bool,
     whole: SmallVec<[ObjId; 2]>,
+    /// Its mana is restricted to what is being paid for, or has a rider
+    /// (CR 106.6): what isn't spent is kept apart in the pool
+    /// (`Activation::spare`), and it pays for no other mana ability.
+    apart: bool,
     /// How many times it may be activated now.
     times: u8,
     /// The mana it adds, by the kinds each may be.
@@ -312,6 +316,10 @@ pub(super) struct Activation {
     pub boosted: bool,
     /// How many entries of `mana` are its own (`AbilityMana::own`).
     pub own: usize,
+    /// Its own mana is restricted or has a rider (`AbilityMana::apart`), and
+    /// this much of it isn't spent.
+    pub apart: bool,
+    pub spare: SmallVec<[(Mana, u32); 2]>,
 }
 
 /// A payment that activates mana abilities: tap `taps` (as in the plain
@@ -401,6 +409,15 @@ impl GameState {
                 if leaves_as_cost(ab) && self.to_leave(id, barred) {
                     continue;
                 }
+                // "all activated abilities of that card" (Conspicuous Snoop):
+                // none of the library's top card once it is being cast.
+                if let Some(top) = exclude
+                    && self.is_in(top, Zone::Library)
+                    && self.own_abilities(top).contains(a)
+                    && !self.own_abilities(id).contains(a)
+                {
+                    continue;
+                }
                 // The source of the ability being paid for pays with no
                 // ability that takes it, but may tap others (Urza, Lord
                 // High Artificer's {5}).
@@ -408,7 +425,7 @@ impl GameState {
                 if Some(id) == exclude && (!others || ab.cost.tap || leaves_as_cost(ab)) {
                     continue;
                 }
-                if let Some(mut m) = self.usable_mana_ability(p, id, *a, ab) {
+                if let Some(mut m) = self.usable_mana_ability(p, id, *a, ab, barred) {
                     if others && !self.tappable_for(p, &mut m, ab, barred) {
                         continue;
                     }
@@ -435,7 +452,7 @@ impl GameState {
                     if let AbilityDef::Activated(ab) = self.pool.ability(*a)
                         && ab.from_hand
                         && ab.cost.exile_hand
-                        && let Some(m) = self.usable_mana_ability(p, id, *a, ab)
+                        && let Some(m) = self.usable_mana_ability(p, id, *a, ab, barred)
                     {
                         out.push(m);
                     }
@@ -705,6 +722,7 @@ impl GameState {
                 may_tap: SmallVec::new(),
                 gives_up: false,
                 whole: SmallVec::new(),
+                apart: false,
                 times: 1,
                 out: runs,
                 tie,
@@ -1826,8 +1844,30 @@ impl GameState {
         id: ObjId,
         a: AbilityId,
         ab: &ActivatedAbility,
+        barred: Barred<'_>,
     ) -> Option<AbilityMana> {
         let cost = &ab.cost;
+        // Mana only for some things, or with a rider on what it is spent on
+        // (CR 106.6). One that is listed as a plain source isn't here too.
+        let (effects, apart) = match ab.effects.as_slice() {
+            [
+                Effect::SpendOnly {
+                    effects,
+                    restriction,
+                },
+            ] => {
+                if ab.plain_tap_restricted().is_some() || !self.pays_for(id, restriction, barred) {
+                    return None;
+                }
+                (effects, true)
+            }
+            [Effect::SpendRider { effects, .. }] => (effects, true),
+            _ => (&ab.effects, false),
+        };
+        // A multiplier's extra mana is restricted as well: not planned.
+        if apart && cost.tap && self.mana_trigger_sources > 0 && self.mana_boosts(id).1 != 1 {
+            return None;
+        }
         if !ab.is_mana_ability()
             || (ab.from_hand && !(cost.exile_hand && self.objects[id].zone == crate::state::Zone::Hand))
             || ab.from_graveyard
@@ -1842,6 +1882,8 @@ impl GameState {
                 .remove_counters
                 .is_some_and(|(k, n)| self.objects[id].counters(k) < n)
             || cost.energy > 0
+            // Arena of Glory's {R}{R} for {R} and its tap is never more mana
+            // than its plain {R}: only its player can want the haste.
             || cost.exert
             || cost.discard_hand
             || cost.sacrifice_all.is_some()
@@ -1937,7 +1979,7 @@ impl GameState {
             }
             _ => times,
         };
-        let (mut out, mut tie, rest) = self.mana_made(p, id, a, &ab.effects)?;
+        let (mut out, mut tie, rest) = self.mana_made(p, id, a, effects)?;
         // "If a land is tapped for two or more mana, it produces {C}
         // instead" (Damping Sphere): one {C}, before any multiplier.
         if cost.tap && amount(&out) >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
@@ -2011,6 +2053,7 @@ impl GameState {
             also: 0,
             may_tap: SmallVec::new(),
             gives_up: cost.sacrifices_chosen(),
+            apart,
             whole: SmallVec::new(),
             times,
             out,
@@ -2960,7 +3003,10 @@ fn matching(
             for _ in 0..(run.n as usize).min(syms.len()) {
                 units.push(Unit {
                     kinds: run.kinds,
-                    cost_kinds: if feed && !(k == 0 && acts[ai].ability == RESTRICTED_TAP) {
+                    cost_kinds: if feed
+                        && !(k == 0 && acts[ai].ability == RESTRICTED_TAP)
+                        && !(acts[ai].apart && k < acts[ai].own)
+                    {
                         run.kinds
                     } else {
                         0
@@ -3084,6 +3130,8 @@ fn matching(
             mana: SmallVec::new(),
             boosted: a.boosted,
             own: 0,
+            apart: a.apart,
+            spare: SmallVec::new(),
         })
         .collect();
     // The mana the plan spends of each activation's, by its run.
@@ -3141,7 +3189,11 @@ fn matching(
                 }
             }
             if left > 0 {
-                act.mana.push((some_mana(run.kinds), left));
+                let m = some_mana(run.kinds);
+                act.mana.push((m, left));
+                if act.apart && k < acts[ai].own {
+                    act.spare.push((m, left));
+                }
             }
         }
         if runs <= acts[ai].own {

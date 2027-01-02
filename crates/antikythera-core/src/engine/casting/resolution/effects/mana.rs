@@ -428,6 +428,28 @@ impl GameState {
             made.push(Mana::Colorless);
         }
         self.player_mut(p).mana_pool = before.min_each(&after);
+        let (any, rider) = self.rider_mana(ctx.source, spells, ability, at_once);
+        for mana in made {
+            self.restricted_pool.push(crate::state::RestrictedMana {
+                player: p,
+                mana,
+                restriction: any.clone(),
+                rider: Some(rider.clone()),
+                turn: false,
+            });
+        }
+        self.bump();
+    }
+
+    /// The restriction and the rider of mana `Effect::SpendRider` of
+    /// `source` adds.
+    pub(in crate::engine::casting) fn rider_mana(
+        &self,
+        source: ObjId,
+        spells: &ObjFilter,
+        ability: AbilityId,
+        at_once: bool,
+    ) -> (Box<ManaRestriction>, Box<crate::state::ManaRider>) {
         // Spendable on anything: a restriction that bars no spell, and so
         // no cost of anything else.
         let any = Box::new(crate::card::ManaRestriction {
@@ -444,25 +466,16 @@ impl GameState {
         });
         let def = self
             .objects
-            .get(ctx.source)
+            .get(source)
             .map_or(crate::card::CardRef(0), |o| o.def);
         let rider = Box::new(crate::state::ManaRider {
             at_once,
             spells: (*spells).clone(),
             ability,
-            source: ctx.source,
+            source,
             def,
         });
-        for mana in made {
-            self.restricted_pool.push(crate::state::RestrictedMana {
-                player: p,
-                mana,
-                restriction: any.clone(),
-                rider: Some(rider.clone()),
-                turn: false,
-            });
-        }
-        self.bump();
+        (any, rider)
     }
 
     /// `Effect::KeepMana`.
@@ -506,7 +519,7 @@ impl GameState {
 impl GameState {
     /// The chosen values in `r` filled in from `source` ("a creature spell
     /// of the chosen type").
-    fn filled_restriction(
+    pub(in crate::engine::casting) fn filled_restriction(
         &self,
         r: &crate::card::ManaRestriction,
         source: ObjId,

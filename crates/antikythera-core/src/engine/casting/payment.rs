@@ -174,7 +174,7 @@ pub(super) const fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
 
 /// What mana is being spent on, for restricted mana (CR 106.6).
 #[derive(Copy, Clone)]
-pub(super) enum Spend<'a> {
+pub(in crate::engine) enum Spend<'a> {
     /// Casting a spell with these characteristics: the card (or the spell
     /// on the stack) `.1`, for where it is cast from and how
     /// (`GameState::spell_ways`), for a cost with the symbols `.2`
@@ -293,6 +293,24 @@ pub(in crate::engine) struct Barred<'a> {
     /// "Spend only mana produced by creatures to cast this spell." (CR
     /// 106.6): whose mana abilities may be activated for it.
     pub only: Option<&'a crate::card::ObjFilter>,
+    /// What is paid for, where a mana ability whose mana may be spent only
+    /// on some things (Castle Garenbrig) may be activated for it (CR
+    /// 106.6). `None`: such an ability isn't.
+    pub paying: Option<Paying<'a>>,
+}
+
+/// What a payment pays for (`Barred::paying`), looked into only where an
+/// activated mana ability restricts what its mana may be spent on.
+#[derive(Copy, Clone)]
+pub(in crate::engine) enum Paying<'a> {
+    /// Casting a card this way, not begun.
+    Offer(&'a CostBasis<'a>),
+    /// The spell being cast.
+    Spell(ObjId),
+    /// Activating this ability of this card or permanent.
+    Ability(ObjId, &'a ActivatedAbility),
+    /// As restricted mana in the pool is judged.
+    Spend(Spend<'a>),
 }
 
 impl Barred<'_> {
@@ -321,6 +339,15 @@ impl Held {
             tapped: &self.tapped,
             life: self.life,
             only: None,
+            paying: None,
+        }
+    }
+
+    /// `barred` for casting `spell`, on the stack.
+    pub(in crate::engine) fn barred_for(&self, spell: ObjId) -> Barred<'_> {
+        Barred {
+            paying: Some(Paying::Spell(spell)),
+            ..self.barred(None)
         }
     }
 }
@@ -1100,7 +1127,10 @@ impl GameState {
     ) -> bool {
         let ps = self.player(p);
         let pays = |held: &Held| {
-            let barred = held.barred(Some(spell));
+            let barred = Barred {
+                paying: Some(Paying::Spell(spell)),
+                ..held.barred(Some(spell))
+            };
             self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
         };
         let held = Held {
@@ -1193,7 +1223,8 @@ impl GameState {
             && c.sacrifice_any == 0
         {
             let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                self.payable_tapping(p, sources, &req, picks, life + c.life)
+                let paying = Some(Paying::Spell(id));
+                self.payable_tapping_for(p, sources, &req, picks, life + c.life, paying)
             };
             let Some(picks) =
                 self.tap_picks_where(p, f, id, false, c.chosen_count(), None, sources, pays)
@@ -1202,7 +1233,8 @@ impl GameState {
             };
             return pays(&picks);
         }
-        self.payable_tapping(p, sources, &req, &[], life + c.life)
+        let paying = Some(Paying::Spell(id));
+        self.payable_tapping_for(p, sources, &req, &[], life + c.life, paying)
             && self.chosen_cost_leaves_mana(p, c, id, sources, &req, None, life)
     }
 
@@ -1592,7 +1624,8 @@ impl GameState {
             .into_iter()
             .filter(|c| {
                 let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                    self.payable_tapping(p, &sources, &req, picks, life)
+                    let paying = Some(Paying::Spell(spell));
+                    self.payable_tapping_for(p, &sources, &req, picks, life, paying)
                 };
                 self.tap_picks_where(p, f, spell, false, n, Some(*c), &sources, pays)
                     .is_some_and(|picks| pays(&picks))
@@ -2133,6 +2166,7 @@ impl GameState {
                     source: Some(spell),
                     leaving: &[*c],
                     life,
+                    paying: Some(Paying::Spend(spend.paying(&req))),
                     ..Barred::default()
                 };
                 let from = all.as_ref().unwrap_or(sources);
@@ -2326,7 +2360,15 @@ impl GameState {
         };
         let req = self.cost_of(&b, &self.cost_changers());
         let sources = self.spell_sources(spell);
-        self.payable_tapping(o.controller, &sources, &req, &[], self.spell_life(spell))
+        let paying = Some(Paying::Spell(spell));
+        self.payable_tapping_for(
+            o.controller,
+            &sources,
+            &req,
+            &[],
+            self.spell_life(spell),
+            paying,
+        )
     }
 
     /// Whether the permission `spell` is cast by makes its cost depend on
@@ -2379,7 +2421,15 @@ impl GameState {
         };
         let req = self.cost_of(&b, &self.cost_changers());
         let sources = self.spell_sources(spell);
-        self.payable_tapping(o.controller, &sources, &req, &[], self.spell_life(spell))
+        let paying = Some(Paying::Spell(spell));
+        self.payable_tapping_for(
+            o.controller,
+            &sources,
+            &req,
+            &[],
+            self.spell_life(spell),
+            paying,
+        )
     }
 
     /// Untapped mana sources `p` controls, as (object, mana produced): one
@@ -2802,13 +2852,66 @@ impl GameState {
         tapped: &[ObjId],
         life: u32,
     ) -> bool {
+        self.payable_tapping_for(p, sources, req, tapped, life, None)
+    }
+
+    /// `payable_tapping` for what `paying` says.
+    pub(in crate::engine) fn payable_tapping_for(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+        tapped: &[ObjId],
+        life: u32,
+        paying: Option<Paying<'_>>,
+    ) -> bool {
         let ps = self.player(p);
         let barred = Barred {
             tapped,
             life,
+            paying,
             ..Barred::default()
         };
         self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
+    }
+
+    /// Whether mana restricted by `r`, an ability of the permanent `id`,
+    /// may be spent on what `barred` pays for (CR 106.6).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn pays_for(
+        &self,
+        id: ObjId,
+        r: &crate::card::ManaRestriction,
+        barred: Barred<'_>,
+    ) -> bool {
+        let Some(paying) = barred.paying else {
+            return false;
+        };
+        let filled = self.chosen_restriction(&self.objects[id], r);
+        let r = filled.as_ref().unwrap_or(r);
+        match paying {
+            Paying::Offer(b) => b.def.printed.is_some_and(|mut c| {
+                self.add_zone_types_for(b.p, &mut c);
+                self.spend_allowed(r, Spend::Spell(&c, b.id, self.basis_cost_ways(b)))
+            }),
+            Paying::Spell(spell) => self.characteristics(spell).is_some_and(|c| {
+                // A card not cast yet, for the rest of whose cost the mana
+                // is judged: its way is judged by itself (`Offer`).
+                let ways = if self.objects[spell].zone == Zone::Stack {
+                    self.spell_cost_ways(spell)
+                } else {
+                    crate::card::SpendWays::default()
+                };
+                self.spend_allowed(r, Spend::Spell(&c, spell, ways))
+            }),
+            Paying::Ability(source, ab) => {
+                let c = self.characteristics(source);
+                let ways = self.ability_ways(source, ab);
+                self.spend_allowed(r, Spend::Ability(c.as_ref(), ways))
+            }
+            Paying::Spend(spend) => self.spend_allowed(r, spend),
+        }
     }
 
     /// Untapped sources of restricted mana `p` controls (CR 106.6) whose
@@ -3594,13 +3697,18 @@ impl GameState {
         spend: Spend,
         life: u32,
     ) -> bool {
-        if !self.restricted_mana_possible() {
-            return self.payable_tapping(p, sources, req, &[], life);
+        // The payment of a special action or of foretelling activates no
+        // restricted mana ability.
+        let paying = match spend {
+            Spend::Special(_) | Spend::Foretell => None,
+            _ => Some(Paying::Spend(spend.paying(req))),
+        };
+        if self.restricted_mana_possible()
+            && let Some(all) = self.with_restricted(p, sources, spend.paying(req))
+        {
+            return self.payable_tapping_for(p, &all, req, &[], life, paying);
         }
-        match self.with_restricted(p, sources, spend.paying(req)) {
-            Some(all) => self.payable_tapping(p, &all, req, &[], life),
-            None => self.payable_tapping(p, sources, req, &[], life),
-        }
+        self.payable_tapping_for(p, sources, req, &[], life, paying)
     }
 
     /// Whether `p` could pay `req` for `spell`, being cast, from `sources`
@@ -5985,6 +6093,56 @@ impl GameState {
         }
     }
 
+    /// Of the mana `act` added, restricted or with a rider (CR 106.6), what
+    /// the payment leaves goes into the restricted pool; what it spends
+    /// brings its rider along (`fire_mana_riders`).
+    #[cold]
+    fn set_spare_apart(&mut self, p: PlayerId, act: &crate::engine::ability_mana::Activation) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let AbilityDef::Activated(ab) = pool.ability(act.ability) else {
+            return;
+        };
+        let (restriction, rider) = match ab.effects.as_slice() {
+            [crate::card::Effect::SpendOnly { restriction, .. }] => {
+                (Box::new(self.filled_restriction(restriction, act.id)), None)
+            }
+            [
+                crate::card::Effect::SpendRider {
+                    spells,
+                    ability,
+                    at_once,
+                    ..
+                },
+            ] => {
+                let (any, rider) = self.rider_mana(act.id, spells, *ability, *at_once);
+                (any, Some(rider))
+            }
+            _ => return,
+        };
+        for &(mana, n) in &act.spare {
+            let mut one = crate::mana::ManaPool::default();
+            one.add_n(mana, n);
+            let ps = self.player_mut(p);
+            ps.mana_pool = less_pool(&ps.mana_pool, &one);
+            for _ in 0..n {
+                self.restricted_pool.push(crate::state::RestrictedMana {
+                    player: p,
+                    mana,
+                    restriction: restriction.clone(),
+                    rider: rider.clone(),
+                    turn: false,
+                });
+            }
+        }
+        if let Some(r) = rider {
+            let own = act.mana.iter().take(act.own).map(|(_, n)| n).sum::<u32>();
+            let spare = act.spare.iter().map(|(_, n)| n).sum::<u32>();
+            for _ in spare..own {
+                self.spent_riders.push((p, (*r).clone()));
+            }
+        }
+    }
+
     /// Whether a mana ability of a permanent of its controller's could
     /// sacrifice `id` ("{T}, Sacrifice a creature: Add {B}{B}.").
     fn altar_takes(&self, id: ObjId) -> bool {
@@ -6069,6 +6227,9 @@ impl GameState {
             let restricted = self.restricted_pool.len();
             for &(m, n) in &act.mana {
                 self.player_mut(p).mana_pool.add_n(m, n);
+            }
+            if act.apart {
+                self.set_spare_apart(p, act);
             }
             // What the payment leaves of it stays in the pool, still from
             // a Treasure.

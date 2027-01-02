@@ -247,3 +247,95 @@ scenario "Mana Leak's {3} is paid with Skirk Prospector's sacrifices" {
   assert graveyard A contains "Goblin Guide"
   assert graveyard B contains "Mana Leak"
 }
+
+scenario "Great Hall of the Biblioplex's mana pays for an instant" {
+  battlefield A: "Great Hall of the Biblioplex"
+  battlefield B: "Grizzly Bears"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 19
+}
+
+scenario "Great Hall of the Biblioplex's mana doesn't pay for a creature" {
+  battlefield A: 2 "Great Hall of the Biblioplex"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Great Hall of the Biblioplex's mana pays beside another cost" {
+  battlefield A: "Great Hall of the Biblioplex", "Grizzly Bears"
+  hand A: "Village Rites"
+  turn 1 A: cast "Village Rites" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Village Rites"
+  assert life A 19
+}
+
+scenario "Castle Garenbrig and four Forests pay for a six-mana creature" {
+  battlefield A: "Castle Garenbrig", 4 "Forest"
+  hand A: "Carnage Tyrant"
+  turn 1 A: cast "Carnage Tyrant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Carnage Tyrant"
+}
+
+scenario "Castle Garenbrig's six mana pay for no enchantment" {
+  battlefield A: "Castle Garenbrig", 4 "Forest"
+  hand A: "Primeval Bounty"
+  illegal turn 1 A: cast "Primeval Bounty"
+  run_to turn 1 begin_combat
+}
+
+scenario "Gene Pollinators make the mana No More Lies asks for" {
+  battlefield A: 3 "Gene Pollinator", 3 "Clue", "Swamp", "Forest"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Witherbloom Charm"
+  hand B: "No More Lies"
+  turn 1 A: cast "Witherbloom Charm" mode 2
+  turn 1 B: cast "No More Lies" targeting "Witherbloom Charm" in response to "Witherbloom Charm"
+  turn 1 A: accept "No More Lies"
+  run_to turn 1 end
+  assert life A 25
+}
+
+scenario "Gene Pollinator and a Clue pay for a two-drop" {
+  battlefield A: "Gene Pollinator", "Swamp", "Clue"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: cast "Umbral Collar Zealot"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Umbral Collar Zealot"
+  assert tapped_count "Clue" 1
+}
+
+scenario "a granted {T}: Add {G}{G} pays for a spell" {
+  battlefield A: "Sachi, Daughter of Seshiro", "Llanowar Elves", "Orochi Sustainer", "Forest"
+  hand A: "Grizzly Bears", "Trained Armodon"
+  turn 1 A: cast "Trained Armodon"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Trained Armodon"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Clement's Frogs make mana for a creature spell, not for an instant" {
+  battlefield A: "Clement, the Worrywort"
+  hand A: "Llanowar Elves", "Giant Growth"
+  illegal turn 1 A: cast "Giant Growth" targeting "Clement, the Worrywort"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Tazri's creatures make mana only for creatures' abilities" {
+  battlefield A: "Tazri, Stalwart Survivor", "Prodigal Pyromancer", "Goblin Balloon Brigade", "Goblin Medics"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Goblin Balloon Brigade"
+  run_to turn 1 begin_combat
+  assert has "Goblin Balloon Brigade" flying
+}

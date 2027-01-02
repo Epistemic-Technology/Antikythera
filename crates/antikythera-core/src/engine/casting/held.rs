@@ -11,7 +11,7 @@
 
 use smallvec::SmallVec;
 
-use super::payment::{Barred, CrewWay, Held};
+use super::payment::{Barred, CrewWay, Held, Paying};
 use super::{CostBasis, Sources, Spend};
 use crate::card::{AbilityDef, ActivatedAbility, Cost, PaidFor, SacCost};
 use crate::ids::{ObjId, PlayerId};
@@ -249,7 +249,10 @@ impl GameState {
     ) -> bool {
         let ps = self.player(p);
         let pays = |held: &Held| {
-            let barred = held.barred(Some(source));
+            let barred = Barred {
+                paying: Some(Paying::Ability(source, ab)),
+                ..held.barred(Some(source))
+            };
             self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
         };
         self.ability_held(p, source, ab, x, chosen, &pays)
@@ -327,6 +330,7 @@ impl GameState {
             tapped: &tapped,
             life: ab.cost.life,
             only: None,
+            paying: Some(Paying::Ability(source, ab)),
         };
         self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
     }
@@ -344,7 +348,14 @@ impl GameState {
         let p = self.objects[spell].controller;
         let ps = self.player(p);
         let pays = |held: &Held| {
-            self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, held.barred(None))
+            self.payable_barred(
+                p,
+                sources,
+                &ps.mana_pool,
+                req,
+                ps.life,
+                held.barred_for(spell),
+            )
         };
         pays(&self.spell_held(spell, x, chosen, &pays))
     }
@@ -378,10 +389,15 @@ impl GameState {
             let pool = self.pool_only_from(p, from);
             let barred = Barred {
                 only: Some(from),
+                paying: Some(Paying::Spell(spell)),
                 ..barred
             };
             return self.payable_barred(p, &only, &pool, req, ps.life, barred);
         }
+        let barred = Barred {
+            paying: Some(Paying::Spell(spell)),
+            ..barred
+        };
         self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
     }
 
@@ -511,6 +527,7 @@ impl GameState {
                 tapped,
                 life,
                 only: None,
+                paying: Some(Paying::Spell(spell)),
             };
             self.payable_barred(p, &sources, &ps.mana_pool, req, ps.life, barred)
         };

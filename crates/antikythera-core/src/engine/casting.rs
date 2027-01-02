@@ -16,7 +16,7 @@ mod targets;
 mod ways;
 use super::replace::OwnWay;
 use costs::adjust_generic;
-pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
+pub(super) use payment::{Barred, Paying, Sources, generic_mana, leaves_as_cost, pool_unit_index};
 use payment::{
     CrewWay, Held, LazySources, Spend, cost_pick_choice, cost_spend, payment_plan_from, without,
 };
@@ -8050,7 +8050,12 @@ impl GameState {
                     if self.target_reduces(&free) {
                         req = self.cheapest_target_mana(p, id, &free, req);
                     }
-                    if self.payable(p, source_sources, &pool, &req, life, Some(id))
+                    let barred = Barred {
+                        source: Some(id),
+                        paying: Some(Paying::Ability(id, &free)),
+                        ..Barred::default()
+                    };
+                    if self.payable_barred(p, source_sources, &pool, &req, life, barred)
                         && self.free_targets_available(
                             p,
                             &free.targets,
@@ -8136,11 +8141,18 @@ impl GameState {
                 let least_x = u32::from(ab.cost.x_not_zero);
                 let payable = if req.total() > 0 && ab.cost.takes_beside_mana() {
                     self.ability_rest_payable(p, id, ab, least_x, (None, None), sources, &req)
-                } else if ab.cost.tap {
-                    let rest = without(sources, &[id]);
-                    self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
-                    self.payable(p, sources, &pool, &req, life, Some(id))
+                    let barred = Barred {
+                        source: Some(id),
+                        paying: Some(Paying::Ability(id, ab)),
+                        ..Barred::default()
+                    };
+                    if ab.cost.tap {
+                        let rest = without(sources, &[id]);
+                        self.payable_barred(p, &rest, &pool, &req, life, barred)
+                    } else {
+                        self.payable_barred(p, sources, &pool, &req, life, barred)
+                    }
                 };
                 if !payable {
                     continue;
@@ -9270,7 +9282,8 @@ impl GameState {
                         self.tap_cost_pays(caster, a, s, sources, &req, picks)
                     } else {
                         let life = self.spell_life_at(spell, x);
-                        self.payable_tapping(caster, sources, &req, picks, life)
+                        let paying = Some(Paying::Spell(spell));
+                        self.payable_tapping_for(caster, sources, &req, picks, life, paying)
                     }
                 };
                 return self
@@ -9833,14 +9846,13 @@ impl GameState {
                     let req = self.open_requirements_as(spell, other, mode);
                     // As the offer judged it (`basis_payable`): mana from
                     // activated mana abilities counts.
-                    let ps = self.player(o.controller);
-                    self.payable(
+                    self.payable_tapping_for(
                         o.controller,
                         &self.spell_sources(spell),
-                        &ps.mana_pool,
                         &req,
-                        ps.life,
-                        None,
+                        &[],
+                        0,
+                        Some(Paying::Spell(spell)),
                     )
                 })
                 .map(|i| Choice::Mode(*i))
@@ -10112,7 +10124,10 @@ impl GameState {
         if req.total() > 0 && ab.cost.takes_beside_mana() {
             let ps = self.player(controller);
             let pays = |held: &Held| {
-                let barred = held.barred(Some(sa.source));
+                let barred = Barred {
+                    paying: Some(Paying::Ability(sa.source, ab)),
+                    ..held.barred(Some(sa.source))
+                };
                 self.payable_barred(controller, &sources, &ps.mana_pool, &req, ps.life, barred)
             };
             held = self
@@ -10130,7 +10145,10 @@ impl GameState {
         if self.pays_by_hand(controller) {
             held.leaving.extend(sacrifice.into_iter().chain(discard));
         }
-        let barred = held.barred(Some(sa.source));
+        let barred = Barred {
+            paying: Some(Paying::Ability(sa.source, ab)),
+            ..held.barred(Some(sa.source))
+        };
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
@@ -10670,7 +10688,7 @@ impl GameState {
         // nor the life another part takes (`spell_held`).
         let held = {
             let sources = self.spell_sources(spell);
-            let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred(None));
+            let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred_for(spell));
             let mut held = self.spell_held(spell, self.x_of(spell), (sacrifice, discard), &pays);
             if !pays(&held) {
                 self.undo_cast(spell, false);
@@ -10681,7 +10699,7 @@ impl GameState {
             held.leaving.extend(sacrifice.into_iter().chain(discard));
             held
         };
-        let barred = held.barred(None);
+        let barred = held.barred_for(spell);
         // CR 601.2b: how the Phyrexian symbols are paid is announced
         // before the total cost is paid.
         if req.phyrexian_count() > 0 {
@@ -10779,7 +10797,10 @@ impl GameState {
                     n,
                     sacrifice,
                     &sources,
-                    |st, picks| st.payable_tapping(caster, &sources, &req, picks, held.life),
+                    |st, picks| {
+                        let paying = Some(Paying::Spell(spell));
+                        st.payable_tapping_for(caster, &sources, &req, picks, held.life, paying)
+                    },
                 );
                 for c in picks {
                     self.tap(c);
