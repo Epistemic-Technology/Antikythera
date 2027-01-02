@@ -12023,14 +12023,6 @@ impl GameState {
                 }
             });
         }
-        // "If it entered under your control" (Phelia, Exuberant Shepherd):
-        // the returned card, as the object it became.
-        if *cond == crate::card::StaticCondition::ItEnteredUnderYourControl {
-            return trigger_obj
-                .and_then(|t| self.current_object(t))
-                .and_then(|t| self.objects.get(t))
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you);
-        }
         // "if you're the defending player": the triggering attacker's
         // (CR 506.2), also once it has left combat (CR 508.5, 603.4).
         if *cond == crate::card::StaticCondition::YouDefending {
@@ -12700,7 +12692,8 @@ impl GameState {
                 }
             }
             // Judged by `condition_for`, which knows the triggering spell;
-            // the vote is the resolution's (`IfCondition` reads it).
+            // the vote and "if it entered under your control" are the
+            // resolution's (`IfCondition` reads them).
             // `NotTheirTurn` is judged by `condition_about` (it knows
             // "they"), `TriggerIs` by `condition_for` (the triggering
             // object).

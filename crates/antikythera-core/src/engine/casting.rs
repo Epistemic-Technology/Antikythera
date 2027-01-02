@@ -5345,19 +5345,15 @@ impl GameState {
                 });
                 self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
             }
-            // "Exile target nonlegendary creature, then return it to the
-            // battlefield under its owner's control. If it entered under
-            // your control, ..." (Hallowed Respite): a spell's target, as
-            // the object it became (CR 400.7).
-            crate::card::StaticCondition::ItEnteredUnderYourControl
-                if ctx.trigger_obj.is_none() =>
-            {
-                let t = ctx.targets.iter().find_map(|t| match t {
-                    Target::Object(id) => Some(*id),
-                    Target::Player(_) => None,
-                });
-                self.condition_about(&c, ctx.controller, ctx.source, t, None)
-            }
+            // "Return that card to the battlefield under its owner's
+            // control. If it entered under your control, ..." (Phelia,
+            // Exuberant Shepherd; Hallowed Respite): what this resolution
+            // returned. A card that left exile on its own before then is a
+            // new object (CR 400.7), which didn't enter this way.
+            crate::card::StaticCondition::ItEnteredUnderYourControl => ctx
+                .created
+                .and_then(|id| self.objects.get(id))
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == ctx.controller),
             // "Then if that player has more cards in hand than
             // you": the player the ability triggered for, else the
             // spell's targeted player.
