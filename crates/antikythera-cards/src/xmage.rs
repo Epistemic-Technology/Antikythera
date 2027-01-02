@@ -293,10 +293,37 @@ pub struct Corpus {
     /// Oracle text by card and face name, for matching the ability text a
     /// test quotes.
     oracle: HashMap<String, String>,
+    /// Mana cost and type line by card and face name.
+    prints: HashMap<String, (String, String)>,
+    /// Names by their `folded` form: XMage writes "Oath of Lim-Dul".
+    folded: HashMap<String, String>,
+    /// The faces of a card, by its name and by each of theirs.
+    faces: HashMap<String, Vec<String>>,
+}
+
+/// A name without diacritics or capitals.
+fn folded(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ñ' => 'n',
+            c => c,
+        })
+        .collect()
 }
 
 impl Corpus {
-    pub fn new(cards: &[Card], known: HashSet<String>, oracle: HashMap<String, String>) -> Self {
+    pub fn new(
+        cards: &[Card],
+        known: HashSet<String>,
+        oracle: HashMap<String, String>,
+        prints: HashMap<String, (String, String)>,
+    ) -> Self {
         let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
         let mut activated = HashMap::new();
         for c in cards {
@@ -330,11 +357,26 @@ impl Corpus {
                 }
             }
         }
+        let folded = known
+            .iter()
+            .chain(&names)
+            .map(|n| (folded(n), n.clone()))
+            .collect();
+        let mut faces: HashMap<String, Vec<String>> = HashMap::new();
+        for c in cards.iter().filter(|c| c.name.contains(" // ")) {
+            let all: Vec<String> = c.name.split(" // ").map(str::to_string).collect();
+            for n in all.iter().chain([&c.name]) {
+                faces.entry(n.clone()).or_insert_with(|| all.clone());
+            }
+        }
         Corpus {
             names,
             known,
             activated,
             oracle,
+            prints,
+            folded,
+            faces,
         }
     }
 }
@@ -609,7 +651,7 @@ fn keyword_name(class: &str) -> Option<&'static str> {
 
 /// A way of casting that XMage's tests write after the card's name
 /// ("Dreamtail Heron using Mutate"), and the scenario word for it.
-const CAST_SUFFIXES: [(&str, &str); 17] = [
+const CAST_SUFFIXES: [(&str, &str); 22] = [
     (" using mutate", "mutated"),
     (" using morph", "face_down"),
     (" using disguise", "face_down"),
@@ -627,7 +669,47 @@ const CAST_SUFFIXES: [(&str, &str); 17] = [
     (" with retrace", "from graveyard"),
     (" with escape", "from graveyard"),
     (" with flashback", "from graveyard"),
+    (" with mayhem", "from graveyard"),
+    (" with sneak", "sneaked"),
+    (" with spectacle", "alternative"),
+    (" with surge", "alternative"),
+    (" with emerge", "alternative"),
 ];
+
+/// A name without the "[only copy]" or "[no copy]" XMage's tests put after
+/// it, and that suffix.
+fn copy_suffix(name: &str) -> (&str, &str) {
+    for suffix in ["[only copy]", "[no copy]"] {
+        if let Some(n) = name.strip_suffix(suffix) {
+            return (n, suffix);
+        }
+    }
+    (name, "")
+}
+
+/// The keyword an ability's text begins with, without its cost or number.
+fn keyword_word(lower: &str) -> &str {
+    lower
+        .split_once(|c: char| c == '{' || c.is_ascii_digit())
+        .map_or(lower, |(w, _)| w)
+        .trim_end()
+}
+
+/// A mana cost with {2} less generic mana: what Dream Devourer's foretell
+/// costs.
+fn two_less(cost: &str) -> String {
+    let (mut generic, mut rest) = (0u32, String::new());
+    for symbol in cost.split_inclusive('}') {
+        match symbol.trim_matches(['{', '}']).parse::<u32>() {
+            Ok(n) => generic += n,
+            Err(_) => rest.push_str(symbol),
+        }
+    }
+    match generic.saturating_sub(2) {
+        0 => rest,
+        n => format!("{{{n}}}{rest}"),
+    }
+}
 
 /// Lowercase, with the card's own name and "this creature" as `~`.
 fn norm_ability(text: &str, card: &str) -> String {
@@ -906,7 +988,15 @@ impl Conv<'_> {
             };
             Some(format!("{} {kind}", &c[2]))
         });
-        (tapped, counters)
+        // A Saga's first lore counter (CR 714.3a).
+        let saga = || {
+            self.corpus
+                .prints
+                .get(name)
+                .is_some_and(|t| t.1.contains("Saga"))
+                .then(|| "1 lore".to_string())
+        };
+        (tapped, counters.or_else(saga))
     }
 
     fn player(expr: &str) -> Result<char, String> {
@@ -1009,10 +1099,595 @@ impl Conv<'_> {
             return Ok(token.to_string());
         }
         if self.corpus.known.contains(name) {
-            Err(format!("uncovered card: {name}"))
-        } else {
-            Err(format!("unknown name: {name}"))
+            return Err(format!("uncovered card: {name}"));
         }
+        // "Lim-Dul" for "Lim-Dûl", "swamp" for "Swamp".
+        if let Some(real) = self.corpus.folded.get(&folded(name))
+            && real != name
+        {
+            return self.require_card(real);
+        }
+        // "Human Token:1", the second of two: a block line for each picks
+        // a different one.
+        if let Some((n, i)) = name.rsplit_once(':')
+            && !i.is_empty()
+            && i.chars().all(|c| c.is_ascii_digit())
+        {
+            return self.require_card(n);
+        }
+        // A name an effect of a card here gives ("a legendary creature
+        // named Mileva, the Stalwart").
+        let given = format!("named {name}");
+        if !name.is_empty()
+            && self
+                .zones
+                .iter()
+                .any(|(_, _, c)| self.oracle_of(c).any(|t| t.contains(&given)))
+        {
+            return Ok(name.to_string());
+        }
+        Err(format!("unknown name: {name}"))
+    }
+
+    /// The Oracle text of each face of a card.
+    fn oracle_of(&self, card: &str) -> impl Iterator<Item = &String> {
+        self.corpus
+            .faces
+            .get(card)
+            .map_or_else(|| vec![card.to_string()], Clone::clone)
+            .into_iter()
+            .filter_map(move |f| self.corpus.oracle.get(&f))
+    }
+
+    /// The faces of a card, itself when it has one.
+    fn faces_of(&self, card: &str) -> Vec<String> {
+        self.corpus
+            .faces
+            .get(card)
+            .map_or_else(|| vec![card.to_string()], Clone::clone)
+    }
+
+    /// Every card the test set up: player, zone, name.
+    fn all_cards(&self) -> Vec<(char, &'static str, String)> {
+        let mut out = self.zones.clone();
+        for p in ['A', 'B'] {
+            for name in self.library_added.get(&p).into_iter().flatten() {
+                out.push((p, "library", name.clone()));
+            }
+        }
+        out
+    }
+
+    /// The card a name in "Cast X" means. XMage looks for an ability whose
+    /// text begins so: "Cast Silvercoat" is Silvercoat Lion's.
+    fn card_starting(&self, p: char, name: &str) -> Result<String, String> {
+        let exact = self.require_card(name);
+        if exact.is_ok() || name.is_empty() {
+            return exact;
+        }
+        for mine in [true, false] {
+            let mut found: Vec<String> = Vec::new();
+            for (q, _, card) in self.all_cards() {
+                if (q == p) != mine {
+                    continue;
+                }
+                for f in self.faces_of(&card) {
+                    if f.starts_with(name) && !found.contains(&f) {
+                        found.push(f);
+                    }
+                }
+            }
+            if let [one] = found.as_slice() {
+                return Ok(one.clone());
+            }
+        }
+        exact
+    }
+
+    /// "Dreamtail Heron using Mutate": the card's name, and the scenario
+    /// words for the way it is cast.
+    fn cast_way(name: &str) -> (String, &'static str) {
+        let lower = name.to_lowercase();
+        for (suffix, word) in CAST_SUFFIXES {
+            if lower.ends_with(suffix) {
+                let word = if suffix == " using plot" {
+                    "from exile"
+                } else {
+                    word
+                };
+                return (name[..name.len() - suffix.len()].to_string(), word);
+            }
+        }
+        let whole = name.strip_prefix("fused ").unwrap_or(name);
+        (whole.to_string(), "")
+    }
+
+    /// The source of an ability a test quotes as it stands on the stack
+    /// ("Whenever a Mountain"): the one card with that text.
+    fn stack_source(&self, quoted: &str) -> Result<String, String> {
+        let text = quoted.strip_prefix("stack ability").unwrap_or(quoted);
+        let text = text.trim_start().trim_start_matches('(');
+        let unknown = || format!("unknown name: {quoted}");
+        if text.trim().is_empty() {
+            return Err(unknown());
+        }
+        for at_start in [true, false] {
+            let mut found: Vec<String> = Vec::new();
+            for (_, _, card) in self.all_cards() {
+                for f in self.faces_of(&card) {
+                    let Some(oracle) = self.corpus.oracle.get(&f) else {
+                        continue;
+                    };
+                    let want = norm_ability(text, &f);
+                    for line in oracle.lines() {
+                        let line = norm_ability(line, &f);
+                        let Some(at) = line.find(&want) else { continue };
+                        // After an ability word, still its beginning.
+                        if at_start && at > 0 && !line[..at].ends_with("\u{2014} ") {
+                            continue;
+                        }
+                        // In quotation marks: an ability given to what the
+                        // card was aimed at.
+                        let source = if line[..at].matches('"').count() % 2 == 1 {
+                            let cast = format!(": cast \"{card}\"");
+                            self.actions
+                                .iter()
+                                .filter(|l| l.contains(&cast))
+                                .find_map(|l| l.split_once("targeting any ")?.1.split('"').nth(1))
+                                .map(str::to_string)
+                                // ("~ has "When ~ dies, ..."".)
+                                .or_else(|| line[..at].contains("~ has").then(|| f.clone()))
+                        } else {
+                            Some(f.clone())
+                        };
+                        if let Some(s) = source
+                            && !found.contains(&s)
+                        {
+                            found.push(s);
+                        }
+                    }
+                }
+            }
+            match found.as_slice() {
+                [one] => return Ok(one.clone()),
+                [] => {}
+                // Both faces of one card have it: the front's.
+                [front, back] if self.faces_of(front) == self.faces_of(back) => {
+                    return Ok(self.faces_of(front)[0].clone());
+                }
+                _ => break,
+            }
+        }
+        Err(unknown())
+    }
+
+    fn is_spell_card(&self, name: &str) -> bool {
+        self.corpus
+            .prints
+            .get(name)
+            .is_some_and(|p| p.1.contains("Instant") || p.1.contains("Sorcery"))
+    }
+
+    /// " ability 2" when a card has several triggered abilities and the
+    /// quoted text is the second's.
+    fn which_trigger(&self, source: &str, quoted: &str) -> String {
+        let Some(oracle) = self.corpus.oracle.get(source) else {
+            return String::new();
+        };
+        let want = norm_ability(quoted, source);
+        let triggers: Vec<String> = oracle
+            .lines()
+            .map(|l| norm_ability(l, source))
+            .filter(|l| {
+                let rest = l.split_once(" \u{2014} ").map_or(l.as_str(), |(_, r)| r);
+                ["when ", "whenever ", "at the beginning "]
+                    .iter()
+                    .any(|w| rest.starts_with(w))
+            })
+            .collect();
+        let hits: Vec<usize> = (0..triggers.len())
+            .filter(|i| triggers[*i].contains(&want))
+            .collect();
+        match hits.as_slice() {
+            [i] if triggers.len() > 1 => format!(" ability {}", i + 1),
+            _ => String::new(),
+        }
+    }
+
+    /// The end of a `cast` or `activate` line for XMage's condition on the
+    /// stack: a spell ("Lightning Bolt", "Cast Lightning Bolt") or an
+    /// ability by its text, there or not there.
+    fn on_stack(&mut self, expr: &str, clause: Option<&str>) -> Result<String, String> {
+        let text = self.string(expr)?;
+        if clause == Some("TOP") {
+            let source = self
+                .require_card(&text)
+                .or_else(|_| self.stack_source(&text))?;
+            return Ok(format!(" in response to top \"{source}\""));
+        }
+        let (not, copy) = match clause.map(|c| c.trim().trim_start_matches("StackClause.")) {
+            None | Some("WHILE_ON_STACK") => ("", ""),
+            Some("WHILE_NOT_ON_STACK") => ("not ", ""),
+            Some("WHILE_COPY_ON_STACK") => ("", "copy "),
+            Some(other) => return Err(format!("stack clause: {other}")),
+        };
+        // ("persist" is the keyword, not the card.)
+        if text.starts_with(|c: char| c.is_uppercase())
+            && let Ok(name) = self.require_card(&text)
+        {
+            return Ok(format!(" {not}in response to {copy}\"{name}\""));
+        }
+        if let Some(spell) = text.strip_prefix("Cast ") {
+            let (name, _) = Self::cast_way(spell);
+            let name = self.require_card(&name)?;
+            return Ok(format!(" {not}in response to {copy}\"{name}\""));
+        }
+        if self.corpus.known.contains(&text) || !copy.is_empty() {
+            return self.require_card(&text);
+        }
+        let source = self.stack_source(&text)?;
+        // A spell by its text ("{this} deals 4 damage").
+        if self.is_spell_card(&source) {
+            return Ok(format!(" {not}in response to \"{source}\""));
+        }
+        let which = self.which_trigger(&source, &text);
+        Ok(format!(" {not}in response to trigger \"{source}\"{which}"))
+    }
+
+    /// The player's card with a keyword ability a test writes as an action
+    /// ("Flashback {1}{R}"): one that has it, else one that can be given it
+    /// (by Snapcaster Mage, Dream Devourer). The face is the half the cost
+    /// belongs to.
+    #[allow(clippy::too_many_lines)] // one way after another to find it
+    fn keyword_card(&self, p: char, keyword: &str, prefix: &str) -> Option<String> {
+        let cost: String = prefix.chars().skip_while(|c| *c != '{').collect();
+        let types = |name: &str| {
+            self.corpus
+                .prints
+                .get(name)
+                .map_or(String::new(), |t| t.1.clone())
+        };
+        let home = match keyword {
+            "flashback" | "harmonize" | "beam me up" => "graveyard",
+            _ => "hand",
+        };
+        let cards = self.all_cards();
+        let mine: Vec<&(char, &str, String)> = cards.iter().filter(|(q, ..)| *q == p).collect();
+        let printed = |name: &str| {
+            self.corpus
+                .oracle
+                .get(name)
+                .is_some_and(|t| t.to_lowercase().lines().any(|l| l.starts_with(keyword)))
+        };
+        let given = |name: &str| {
+            let t = types(name);
+            match keyword {
+                "flashback" => t.contains("Instant") || t.contains("Sorcery"),
+                "foretell" | "plot" => !t.contains("Land"),
+                _ => false,
+            }
+        };
+        let pick = |f: &dyn Fn(&(char, &str, String)) -> bool| {
+            let mut found: Vec<String> =
+                mine.iter().filter(|c| f(c)).map(|c| c.2.clone()).collect();
+            found.dedup();
+            found
+        };
+        // "Suspend 5" is the one with that line.
+        let whole = prefix.to_lowercase();
+        let exactly = |name: &str| {
+            whole.len() > keyword.len()
+                && self
+                    .corpus
+                    .oracle
+                    .get(name)
+                    .is_some_and(|t| t.to_lowercase().lines().any(|l| l.starts_with(&whole)))
+        };
+        let any_face =
+            |name: &str, f: &dyn Fn(&str) -> bool| self.faces_of(name).iter().any(|n| f(n));
+        // (XMage's own check that a card of the other player's isn't offered.)
+        let theirs: Vec<String> = cards
+            .iter()
+            .filter(|c| c.0 != p && any_face(&c.2, &exactly))
+            .map(|c| c.2.clone())
+            .collect();
+        let tries = [
+            pick(&|c| any_face(&c.2, &exactly)),
+            theirs,
+            pick(&|c| c.1 == home && any_face(&c.2, &printed)),
+            pick(&|c| any_face(&c.2, &printed)),
+            pick(&|c| c.1 == home && given(&c.2)),
+            pick(&|c| c.1 != "battlefield" && given(&c.2)),
+        ];
+        let found = tries.into_iter().find(|t| !t.is_empty())?;
+        let card = match found.as_slice() {
+            [one] => one.clone(),
+            several => {
+                // The one of that cost, or the one a target names.
+                let of_cost: Vec<&String> = several
+                    .iter()
+                    .filter(|n| {
+                        !cost.is_empty() && self.corpus.prints.get(*n).is_some_and(|c| c.0 == cost)
+                    })
+                    .collect();
+                let named: Vec<&String> = several
+                    .iter()
+                    .filter(|n| {
+                        self.actions
+                            .iter()
+                            .any(|l| *l == format!("target {p}: \"{n}\""))
+                    })
+                    .collect();
+                match (of_cost.as_slice(), named.as_slice()) {
+                    ([one], _) | (_, [one]) => (*one).clone(),
+                    _ => {
+                        // The one the test hasn't used yet.
+                        let mut left = several.iter().filter(|n| {
+                            !self.actions.iter().any(|l| {
+                                [": cast", ": suspend", ": foretell", ": plot"]
+                                    .iter()
+                                    .any(|v| l.contains(&format!("{p}{v} \"{n}\"")))
+                            })
+                        });
+                        let (one, None) = (left.next()?, left.next()) else {
+                            return None;
+                        };
+                        one.clone()
+                    }
+                }
+            }
+        };
+        let faces = self.faces_of(&card);
+        if faces.len() > 1 && !cost.is_empty() {
+            let halves: Vec<&String> = faces
+                .iter()
+                .filter(|f| {
+                    self.corpus
+                        .prints
+                        .get(*f)
+                        .is_some_and(|c| c.0 == cost || two_less(&c.0) == cost)
+                })
+                .collect();
+            if let [one] = halves.as_slice() {
+                return Some((*one).clone());
+            }
+        }
+        Some(card)
+    }
+
+    /// The card "{4}{G}: Turn this face-down permanent face up." turns up:
+    /// the one with that morph or disguise cost, the one of that mana cost
+    /// (manifested), or the only one that can be face down.
+    fn face_down_card(&self, p: char, prefix: &str) -> Option<String> {
+        let cost = prefix.split(':').next()?;
+        let cards = self.all_cards();
+        let morphs = |text: &str| -> Option<String> {
+            text.lines().find_map(|l| {
+                let rest = l
+                    .strip_prefix("Morph")
+                    .or_else(|| l.strip_prefix("Megamorph"))
+                    .or_else(|| l.strip_prefix("Disguise"))?;
+                Some(rest.trim().split(' ').next()?.to_string())
+            })
+        };
+        let pick = |f: &dyn Fn(&str) -> bool| -> Option<String> {
+            for mine in [true, false] {
+                let mut found: Vec<&String> = cards
+                    .iter()
+                    .filter(|(q, _, n)| (*q == p) == mine && f(n))
+                    .map(|c| &c.2)
+                    .collect();
+                found.dedup();
+                if let [one] = found.as_slice() {
+                    return Some((*one).clone());
+                }
+            }
+            None
+        };
+        let own = |n: &str| self.corpus.oracle.get(n).and_then(|t| morphs(t));
+        let face_down = |n: &str| {
+            let line = format!(": cast \"{n}\"");
+            self.actions
+                .iter()
+                .any(|l| l.contains(&line) && l.contains(" face_down"))
+        };
+        pick(&|n| own(n).is_some_and(|c| c == cost))
+            .or_else(|| pick(&|n| face_down(n) && own(n).is_some_and(|c| c == cost)))
+            .or_else(|| pick(&|n| self.corpus.prints.get(n).is_some_and(|c| c.0 == cost)))
+            .or_else(|| pick(&|n| own(n).is_some()))
+    }
+
+    /// The door "{4}{U}: Unlock the right half." opens.
+    fn door(&self, p: char, prefix: &str) -> Option<String> {
+        let right = match prefix.split_once(": Unlock the ")?.1 {
+            s if s.starts_with("left half") => 0,
+            s if s.starts_with("right half") => 1,
+            _ => return None,
+        };
+        let cost = prefix.split(':').next()?;
+        let mut rooms: Vec<String> = Vec::new();
+        for (q, _, card) in self.all_cards() {
+            let door = self.faces_of(&card).get(right).cloned();
+            if let Some(door) = door
+                && q == p
+                && self
+                    .corpus
+                    .prints
+                    .get(&door)
+                    .is_some_and(|c| c.1.contains("Room"))
+                && !rooms.contains(&door)
+            {
+                rooms.push(door);
+            }
+        }
+        if rooms.len() > 1 {
+            rooms.retain(|d| self.corpus.prints.get(d).is_some_and(|c| c.0 == cost));
+        }
+        match rooms.as_slice() {
+            [one] => Some(one.clone()),
+            _ => None,
+        }
+    }
+
+    /// What `checkPlayableAbility` asks when no permanent of the player's
+    /// has the ability: a way of casting, a special action, an ability by
+    /// its text.
+    fn playable(&mut self, p: char, text: &str, can: &str) -> Result<String, String> {
+        let want = can == "can";
+        let quoted = || format!("{can}_activate ability \"{}\"", text.replace('"', "\\\""));
+        if text.contains(": Turn this") || text.ends_with(": Turn ") {
+            return self
+                .face_down_card(p, text)
+                .map(|c| format!("{can}_unmorph \"{c}\""))
+                .ok_or_else(|| format!("unknown name: {text}"));
+        }
+        if text.contains(": Unlock the ") {
+            return self
+                .door(p, text)
+                .map(|c| format!("{can}_unlock \"{c}\""))
+                .ok_or_else(|| format!("unknown name: {text}"));
+        }
+        let lower = text.to_lowercase();
+        let word = keyword_word(&lower);
+        let keyword = match word {
+            "fore" | "foretell" => "foretell",
+            "susp" | "suspend" => "suspend",
+            "flashback" | "plot" | "beam me up" => word,
+            _ => "",
+        };
+        if !keyword.is_empty() {
+            let Some(card) = self.keyword_card(p, keyword, text) else {
+                return Err(format!("unknown name: {text}"));
+            };
+            // Foretold already, "Foretell {1}{U}" casts it for that cost.
+            let foretold = text.contains('{')
+                && keyword == "foretell"
+                && self.actions.iter().any(|l| {
+                    l.split_once(&format!("{p}: foretell \""))
+                        .is_some_and(|(_, c)| {
+                            self.faces_of(c.trim_end_matches('"')).contains(&card)
+                        })
+                });
+            return Ok(if matches!(keyword, "flashback" | "beam me up") {
+                format!("{can}_cast \"{card}\" from graveyard")
+            } else if foretold {
+                format!("{can}_cast \"{card}\" from exile")
+            } else if keyword == "plot" && lower.contains('{') {
+                // Which of two plot costs: not asked here.
+                return Err(format!("unknown name: {text}"));
+            } else {
+                format!("{can}_{keyword} \"{card}\"")
+            });
+        }
+        // A card's bare name begins no ability's text, so XMage's check
+        // that none does always passes; its author meant the card.
+        if !want {
+            let (name, _) = Self::cast_way(text);
+            if let Ok(card) = self.require_card(&name) {
+                return Ok(format!("cannot_cast \"{card}\""));
+            }
+        }
+        Ok(quoted())
+    }
+
+    /// `activateAbility` of what isn't an activated ability here: a cast or
+    /// a land play written as an ability, or a special action. Whether it
+    /// was one.
+    fn special_activation(
+        &mut self,
+        when: &str,
+        p: char,
+        prefix: &str,
+        targets: &str,
+        java: &[String],
+    ) -> Result<bool, String> {
+        if let Some(land) = prefix.strip_prefix("Play ") {
+            let land = self.require_card(land)?;
+            self.actions.push(format!("{when}: play \"{land}\""));
+            return Ok(true);
+        }
+        if let Some(name) = prefix.strip_prefix("Cast ") {
+            let (way, how) = Self::cast_way(name);
+            if how == "disturbed" {
+                // XMage names the back face, the scenario the card.
+                let back = self.require_card(&way)?;
+                let front = self.faces_of(&back)[0].clone();
+                self.actions.push(format!(
+                    "{when}: cast \"{front}\" disturbed targeting {targets}"
+                ));
+                return Ok(true);
+            }
+            let mut call = vec![
+                java[0].clone(),
+                java[1].clone(),
+                java[2].clone(),
+                format!("\"{name}\""),
+            ];
+            call.extend(java[4..].iter().cloned());
+            self.statement(&format!("castSpell({})", call.join(", ")))?;
+            return Ok(true);
+        }
+        if prefix.starts_with('{') && prefix.contains(": Turn") && !prefix.contains(": Turn target")
+        {
+            let Some(card) = self.face_down_card(p, prefix) else {
+                return Ok(false);
+            };
+            self.actions.push(format!("{when}: unmorph \"{card}\""));
+            return Ok(true);
+        }
+        if let Some(door) = self.door(p, prefix) {
+            self.actions.push(format!("{when}: unlock \"{door}\""));
+            return Ok(true);
+        }
+        let lower = prefix.to_lowercase();
+        let word = keyword_word(&lower);
+        // "{5}{R}:" alone may be a disguise cost.
+        if prefix.starts_with('{')
+            && prefix.ends_with(':')
+            && self.actions.iter().any(|l| l.contains(" face_down"))
+            && let Some(card) = self.face_down_card(p, prefix)
+            && self.corpus.oracle.get(&card).is_some_and(|t| {
+                let cost = prefix.trim_end_matches(':');
+                ["Morph", "Megamorph", "Disguise"]
+                    .iter()
+                    .any(|k| t.contains(&format!("{k} {cost}")))
+            })
+        {
+            self.actions.push(format!("{when}: unmorph \"{card}\""));
+            return Ok(true);
+        }
+        let keyword = match word {
+            "fore" | "foretell" => "foretell",
+            "susp" | "suspend" => "suspend",
+            "flashback" | "harmonize" | "beam me up" | "plot" => word,
+            _ => return Ok(false),
+        };
+        let Some(card) = self.keyword_card(p, keyword, prefix) else {
+            return Ok(false);
+        };
+        // With a plot cost of its own and one given to it, which is meant.
+        if keyword == "plot"
+            && prefix.contains('{')
+            && self.oracle_of(&card).any(|t| t.contains("Plot {"))
+        {
+            return Ok(false);
+        }
+        let foretold = |l: &String| {
+            l.split_once(&format!("{p}: foretell \""))
+                .is_some_and(|(_, c)| self.faces_of(c.trim_end_matches('"')).contains(&card))
+        };
+        let line = match keyword {
+            "flashback" | "beam me up" => {
+                format!("{when}: cast \"{card}\" from graveyard targeting {targets}")
+            }
+            "harmonize" => format!("{when}: cast \"{card}\" harmonized targeting {targets}"),
+            "foretell" if prefix.contains('{') && self.actions.iter().any(foretold) => {
+                format!("{when}: cast \"{card}\" from exile targeting {targets}")
+            }
+            _ => format!("{when}: {keyword} \"{card}\""),
+        };
+        self.actions.push(line);
+        Ok(true)
     }
 
     /// A card name as a scenario object reference, qualified by controller
@@ -1127,6 +1802,15 @@ impl Conv<'_> {
         }
     }
 
+    /// One check in the middle of the game.
+    fn push_check(&mut self, turn: i64, step: &str, p: char, check: &str) {
+        if self.executed {
+            self.unrun.push(self.actions.len());
+        }
+        self.actions
+            .push(format!("turn {turn} {step} {p}: check {check}"));
+    }
+
     /// A target argument: a player or a `^`-separated list of card names.
     fn targets(&mut self, expr: &str) -> Result<Vec<String>, String> {
         if let Ok(p) = Self::player(expr) {
@@ -1152,12 +1836,40 @@ impl Conv<'_> {
         };
         let s = self.string(expr)?;
         let mut out = Vec::new();
+        // "mode=2Wall of Air" is a target of that mode: the scenario gives
+        // them in the modes' order, as the tests do.
+        let mut last_mode = '0';
         for (i, part) in s.split('^').enumerate() {
-            if part == "playerA" || part == "playerB" {
+            let part = match part.strip_prefix("mode=") {
+                Some(rest) => {
+                    let mode = rest.chars().next().unwrap_or('0');
+                    if !mode.is_ascii_digit() || mode < last_mode {
+                        return Err(format!("unknown name: {part}"));
+                    }
+                    last_mode = mode;
+                    &rest[1..]
+                }
+                None => part,
+            };
+            let part = part.strip_prefix("targetPlayer=").unwrap_or(part);
+            if matches!(part, "playerA" | "playerB" | "PlayerA" | "PlayerB") {
                 out.push(format!("player {}", &part[6..]));
                 continue;
             }
-            let part = &self.require_card(part)?;
+            let (name, copy) = copy_suffix(part);
+            let found = match self.require_card(name) {
+                Err(e) if e.starts_with("unknown name") => {
+                    if name.starts_with("stack ability") {
+                        self.stack_source(name)?
+                    } else if let Some(spell) = name.strip_prefix("Cast ") {
+                        self.require_card(&Self::cast_way(spell).0)?
+                    } else {
+                        return Err(e);
+                    }
+                }
+                other => other?,
+            };
+            let part = &format!("{found}{copy}");
             // XMage takes the first legal target of that name.
             match owners.get(i).copied().flatten() {
                 Some(owner) => out.push(format!("any {owner} \"{part}\"")),
@@ -1427,7 +2139,13 @@ impl Conv<'_> {
                 let zone = a[0].trim().strip_prefix("Zone.").unwrap_or("");
                 let p = Self::player(&a[1])?;
                 let name = self.string(&a[2])?;
-                let name = self.require_card(&name)?;
+                // XMage's own cards (its Star Wars set), and set codes before
+                // a name, which only its loader reads.
+                let name = self.require_card(&name).map_err(|e| {
+                    e.strip_prefix("unknown name: ")
+                        .filter(|n| !n.is_empty())
+                        .map_or(e.clone(), |n| format!("internals: not a Magic card: {n}"))
+                })?;
                 let count = if a.len() > 3 { self.int(&a[3])? } else { 1 };
                 let tapped = a.len() > 4 && a[4].trim() == "true";
                 let zone_word = match zone {
@@ -1494,17 +2212,21 @@ impl Conv<'_> {
                 if wait {
                     a.pop();
                 }
-                if a.len() == 7 && a[6].trim() == "StackClause.WHILE_ON_STACK" {
-                    a.pop();
-                }
+                let clause = if a.len() == 7 && a[6].trim().starts_with("StackClause.") {
+                    a.pop()
+                } else if a.len() == 7 && a[5].trim() == "null" {
+                    // (..., spell on the stack, spell on top of it.)
+                    a.remove(5);
+                    Some("TOP".to_string())
+                } else {
+                    None
+                };
                 if a.len() < 4 || a.len() > 6 {
                     return Self::fail("castSpell form");
                 }
                 let respond = if a.len() == 6 {
-                    let on_stack = self.string(&a[5])?;
-                    let on_stack = self.require_card(&on_stack)?;
-                    a.pop();
-                    format!(" in response to \"{on_stack}\"")
+                    let on_stack = a.pop().unwrap_or_default();
+                    self.on_stack(&on_stack, clause.as_deref())?
                 } else {
                     String::new()
                 };
@@ -1523,6 +2245,10 @@ impl Conv<'_> {
                         how = word;
                     }
                 }
+                // "fused Wear // Tear": both halves, the card's whole name.
+                if let Some(whole) = name.strip_prefix("fused ") {
+                    name = whole.to_string();
+                }
                 let name = self.require_card(&name)?;
                 self.mutating = (how == "mutated").then_some(p);
                 // A card the test put only in the graveyard is cast from
@@ -1539,6 +2265,12 @@ impl Conv<'_> {
                     // By a permission to cast it from there (Brokkos, Apex
                     // of Forever).
                     " from graveyard mutated".to_string()
+                } else if matches!(how, "sneaked" | "bestowed" | "face_down")
+                    && in_zone("graveyard")
+                    && !in_zone("hand")
+                {
+                    // (Ninja Teen; Detective's Phoenix.)
+                    format!(" from graveyard {how}")
                 } else if how == "from graveyard" || (in_zone("graveyard") && !in_zone("hand")) {
                     " from graveyard any_cost".to_string()
                 } else if how.is_empty() {
@@ -1547,8 +2279,17 @@ impl Conv<'_> {
                 } else {
                     format!(" {how}")
                 };
+                // Targets by mode ("mode=2Wall of Air") are asked for once the
+                // modes, which the test answers after the cast, are chosen.
+                let mut by_mode = Vec::new();
                 let ts = if a.len() == 5 {
-                    self.targets(&a[4])?.join(", ")
+                    let ts = self.targets(&a[4])?;
+                    if a[4].contains("mode=") {
+                        by_mode = ts;
+                        "auto".to_string()
+                    } else {
+                        ts.join(", ")
+                    }
                 } else {
                     "auto".to_string()
                 };
@@ -1558,6 +2299,10 @@ impl Conv<'_> {
                 self.actions.push(format!(
                     "turn {turn} {step} {p}: cast \"{name}\"{from} targeting {ts}{respond}"
                 ));
+                for t in by_mode {
+                    let t = t.strip_prefix("any ").unwrap_or(&t);
+                    self.actions.push(format!("target {p}: {t}"));
+                }
                 if wait {
                     self.actions.push(format!("turn {turn} {step} A: wait"));
                     self.actions.push(format!("turn {turn} {step} B: wait"));
@@ -1578,14 +2323,19 @@ impl Conv<'_> {
                 // (turn, step, player, ability[, target[, spell on the
                 // stack[, WHILE_ON_STACK]]]).
                 let mut a = a;
-                if a.len() == 7 && a[6].trim() == "StackClause.WHILE_ON_STACK" {
-                    a.pop();
-                }
+                let java = a.clone();
+                let clause = if a.len() == 7 && a[6].trim().starts_with("StackClause.") {
+                    a.pop()
+                } else {
+                    None
+                };
                 let respond = if a.len() == 6 {
-                    let on_stack = self.string(&a[5])?;
-                    let on_stack = self.require_card(&on_stack)?;
-                    a.pop();
-                    format!(" in response to \"{on_stack}\"")
+                    let on_stack = a.pop().unwrap_or_default();
+                    if on_stack.trim() == "\"\"" {
+                        String::new()
+                    } else {
+                        self.on_stack(&on_stack, clause.as_deref())?
+                    }
                 } else {
                     String::new()
                 };
@@ -1668,7 +2418,57 @@ impl Conv<'_> {
                         return Ok(());
                     }
                 }
-                let (source, index) = self.ability_source(p, &prefix)?;
+                let when = format!("turn {turn} {step} {p}");
+                // A land's "{T}: Add {U}", printed on it in parentheses.
+                let plain = |this: &Self| {
+                    let color = tap_color(&prefix)?;
+                    let text = format!("({}.)", prefix.trim_end_matches('.'));
+                    let (_, _, land) = this.zones.iter().find(|(q, z, n)| {
+                        *q == p
+                            && *z == "battlefield"
+                            && this.corpus.oracle.get(n).is_some_and(|t| *t == text)
+                    })?;
+                    Some(format!("{when}: tap \"{land}\" for {color}"))
+                };
+                let (source, index) = match self.ability_source(p, &prefix) {
+                    // Activated before, it may have another name now
+                    // (Tenth District Hero).
+                    Ok((source, _))
+                        if self
+                            .corpus
+                            .oracle
+                            .get(&source)
+                            .is_some_and(|t| t.contains("legendary creature named "))
+                            && self
+                                .actions
+                                .iter()
+                                .any(|l| l.contains(&format!("activate \"{source}\""))) =>
+                    {
+                        self.actions.push(format!(
+                            "{when}: activate ability \"{prefix}\" targeting {targets}{respond}"
+                        ));
+                        return Ok(());
+                    }
+                    Ok(found) => found,
+                    Err(_) if a.len() == 4 && plain(self).is_some() => {
+                        self.actions.extend(plain(self));
+                        return Ok(());
+                    }
+                    Err(_) if self.special_activation(&when, p, &prefix, &targets, &java)? => {
+                        return Ok(());
+                    }
+                    // By its text: a token's, another face's, a granted one.
+                    Err(_) => {
+                        let text = match prefix.strip_suffix(": Equip") {
+                            Some(cost) => format!("Equip {cost}"),
+                            None => prefix.replace('"', "\\\""),
+                        };
+                        self.actions.push(format!(
+                            "{when}: activate ability \"{text}\" targeting {targets}{respond}"
+                        ));
+                        return Ok(());
+                    }
+                };
                 let mut line = format!(
                     "turn {turn} {step} {p}: activate {}",
                     self.obj_ref(&source, Some(p))
@@ -1741,6 +2541,29 @@ impl Conv<'_> {
                 let p = Self::player(&a[0])?;
                 let times = if a.len() == 3 { self.int(&a[2])? } else { 1 };
                 let v = a[1].trim();
+                // Whether a harmonized spell taps a creature, and which: on
+                // the cast here.
+                let mine = format!(" {p}: cast ");
+                if let Some(line) = self.actions.last_mut()
+                    && line.contains(&mine)
+                    && line.contains(" harmonized")
+                {
+                    let tapping = line.contains(" tapping ");
+                    if matches!(v, "true" | "false") && !tapping {
+                        if v == "true" {
+                            *line = line.replacen(" harmonized", " harmonized tapping ?", 1);
+                        }
+                        return Ok(());
+                    }
+                    if tapping {
+                        let text = self.string(v)?;
+                        let name = self.require_card(&text)?;
+                        if let Some(line) = self.actions.last_mut() {
+                            *line = line.replacen("tapping ?", &format!("tapping \"{name}\""), 1);
+                        }
+                        return Ok(());
+                    }
+                }
                 // XMage asks whether a mutating creature goes under; the
                 // engine, whether it goes over.
                 let under = matches!(v, "true" | "false") && self.mutating == Some(p);
@@ -1829,14 +2652,41 @@ impl Conv<'_> {
                                 }
                                 return Ok(());
                             }
-                            let text = text.strip_suffix(" Token").unwrap_or(&text);
+                            // (An Incubator's other face is a "Phyrexian
+                            // Token" here too.)
+                            let text = if self.corpus.names.contains(&text) {
+                                text.as_str()
+                            } else {
+                                text.strip_suffix(" Token").unwrap_or(&text)
+                            };
+                            // A Saga's chapter among triggers to order.
+                            let chapter = regex(r"^[IVX]+ - ").is_ok_and(|r| r.is_match(text));
+                            let text = if chapter {
+                                &self.stack_source(&text.replace(" - ", " \u{2014} "))?
+                            } else {
+                                text
+                            };
                             // An ability word is italic in XMage's texts.
                             let text = text.replace("<i>", "").replace("</i>", "");
                             format!("\"{}\"", without_set(&text))
                         }
                     }
                 };
+                // "From artifacts or from the color of your choice" (Apostle's
+                // Blessing): the colour is the second mode here.
+                let or_color = matches!(
+                    item.as_str(),
+                    "\"White\"" | "\"Blue\"" | "\"Black\"" | "\"Red\"" | "\"Green\""
+                ) && self.all_cards().iter().any(|(q, _, name)| {
+                    *q == p
+                        && self.corpus.oracle.get(name).is_some_and(|t| {
+                            t.contains("from artifacts or from the color of your choice")
+                        })
+                });
                 for _ in 0..times {
+                    if or_color {
+                        self.actions.push(format!("answer {p}: \"2\""));
+                    }
                     self.actions.push(format!("answer {p}: {item}"));
                 }
                 Ok(())
@@ -2008,8 +2858,12 @@ impl Conv<'_> {
                         _ => return Err(format!("{call} form")),
                     };
                     let name = this.string(name)?;
-                    let name = this.require_card(&name)?;
                     let n = this.int(count)?;
+                    let name = match this.require_card(&name) {
+                        // None of a name that is no card's (mistyped).
+                        Err(e) if n == 0 && e.starts_with("unknown name") => name,
+                        found => found?,
+                    };
                     Ok(vec![if n == 0 {
                         format!("{zone} {who} lacks \"{name}\"")
                     } else {
@@ -2098,11 +2952,34 @@ impl Conv<'_> {
                             } else {
                                 "cannot"
                             };
+                            // ("CastMage Duel", mistyped.)
                             let card = text
                                 .strip_prefix("Cast ")
-                                .or_else(|| text.strip_prefix("Play "));
+                                .or_else(|| text.strip_prefix("Play "))
+                                .or_else(|| {
+                                    text.strip_prefix("Cast")
+                                        .filter(|t| t.starts_with(|c: char| c.is_uppercase()))
+                                });
                             if let Some(card) = card {
-                                let card = self.require_card(card)?;
+                                let (card, how) = Self::cast_way(card);
+                                let exact = self.require_card(&card).is_ok();
+                                let card = self.card_starting(p, &card)?;
+                                // XMage words a foretold card's cast
+                                // "Foretell", so its "Cast Lone" is another.
+                                if !exact
+                                    && can == "cannot"
+                                    && self
+                                        .actions
+                                        .iter()
+                                        .any(|l| l.ends_with(&format!("{p}: foretell \"{card}\"")))
+                                {
+                                    return Self::fail("cast of a foretold card another way");
+                                }
+                                if !how.is_empty() {
+                                    let check = format!("{can}_cast \"{card}\" {how}");
+                                    self.push_check(turn, step, p, &check);
+                                    return Ok(());
+                                }
                                 // "Play": the land play, not a cast of the
                                 // same card (face down, CR 702.37c).
                                 let verb = if text.starts_with("Play ") {
@@ -2114,7 +2991,18 @@ impl Conv<'_> {
                             } else {
                                 // Which ability, where the permanent has
                                 // several: a test may ask about each.
-                                let (source, index) = self.ability_source(p, &text)?;
+                                let Ok((source, index)) = self.ability_source(p, &text) else {
+                                    let check = self.playable(p, &text, can)?;
+                                    // Taps are offered to who pays by hand.
+                                    let by_hand = format!("pay_by_hand {p}");
+                                    if text.starts_with("{T}: Add ")
+                                        && !self.setup.contains(&by_hand)
+                                    {
+                                        self.setup.push(by_hand);
+                                    }
+                                    self.push_check(turn, step, p, &check);
+                                    return Ok(());
+                                };
                                 let several = self
                                     .corpus
                                     .activated
@@ -2161,6 +3049,23 @@ impl Conv<'_> {
                     Some(p) if p.starts_with("player") => ("wait", 1),
                     Some(n) => ("wait one", self.int(n)?),
                 };
+                // `castSpell(..., true)` holds back only its caster: the other
+                // player's wait written for it goes, this one (which XMage
+                // ends with that spell) doing for both.
+                if word == "wait one" && who.len() == 2 {
+                    for p in &who {
+                        let own = format!("turn {turn} {step} {p}: ");
+                        let caster = self
+                            .actions
+                            .iter()
+                            .rev()
+                            .find(|l| l.starts_with("turn ") && l.contains(": cast "))
+                            .is_some_and(|l| l.starts_with(&own));
+                        if !caster {
+                            self.drop_wait_before_response(&format!("{own}wait"));
+                        }
+                    }
+                }
                 for _ in 0..times {
                     for p in &who {
                         self.actions.push(format!("turn {turn} {step} {p}: {word}"));
@@ -2486,6 +3391,13 @@ fn convert_file(
             .collect();
         helpers.insert(name, (params, body.to_string()));
     }
+    // What the class does before each of its tests (`@Before`).
+    let set_up: Vec<String> =
+        regex(r"@Before\b(?:\s*@\w+)*\s*public\s+void\s+\w+\s*\(\s*\)[^{]*\{")
+            .unwrap()
+            .find(src)
+            .and_then(|m| brace_body(&src[m.end()..]))
+            .map_or_else(Vec::new, statements);
     for m in method_re.captures_iter(src) {
         let method = m[3].to_string();
         let whole = m.get(0).unwrap();
@@ -2532,6 +3444,11 @@ fn convert_file(
         // order of the converter's work both depend on all of them.
         let mut reasons: Vec<String> = Vec::new();
         let mut note = |r: String| {
+            // (Ignored stays the class of an ignored test.)
+            let r = match r.strip_prefix("internals: not a Magic card: ") {
+                Some(n) if ignored => format!("unknown name: {n}"),
+                _ => r,
+            };
             if !reasons.contains(&r) {
                 reasons.push(r);
             }
@@ -2549,8 +3466,8 @@ fn convert_file(
         if let Err(r) = &base {
             note(r.clone());
         } else {
-            for st in statements(body) {
-                if let Err(e) = conv.statement(&st) {
+            for st in set_up.iter().chain(&statements(body)) {
+                if let Err(e) = conv.statement(st) {
                     note(e);
                 }
             }

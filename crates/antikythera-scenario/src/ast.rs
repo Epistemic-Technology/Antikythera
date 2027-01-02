@@ -141,6 +141,34 @@ pub enum Queued {
     Target(TargetRef),
 }
 
+/// Before the source of an `activate` line that names an ability by its text
+/// instead (`activate ability "{2}: Draw"`).
+pub const BY_TEXT: &str = "ability: ";
+
+/// `in response to "X"` and its variants: when a `cast` or `activate` line
+/// may fire.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub struct Response {
+    pub name: String,
+    pub what: RespondTo,
+    /// `not in response to`: only while there is none on the stack.
+    pub not: bool,
+    /// `trigger "X" ability 2`: the second of its triggered abilities.
+    pub nth: Option<usize>,
+}
+
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum RespondTo {
+    /// An object of that name.
+    Any,
+    /// `trigger "X"`: an ability of a source of that name.
+    Trigger,
+    /// `copy "X"`: a copy of a spell of that name.
+    Copy,
+    /// `top "X"`: an object of that name on top of the stack.
+    Top,
+}
+
 /// A reference to an object by name, optionally qualified by controller
 /// and, where several match, by age (`oldest "X"` / `newest "X"`).
 #[derive(Clone, Debug)]
@@ -216,7 +244,7 @@ pub enum Action {
         /// the stack; `in response to trigger "X"`, only while an ability
         /// of a source named X is (the creature spell X has resolved and
         /// its enters trigger waits).
-        respond_to: Option<(String, bool)>,
+        respond_to: Option<Response>,
         /// `face_down`: cast face down for {3} (morph, CR 702.37c).
         face_down: bool,
         /// `evoked`: cast for the evoke cost (CR 702.74).
@@ -373,7 +401,7 @@ pub enum Action {
         /// `in response to "X"`: only while that spell is on the stack;
         /// with `true` (`in response to trigger "X"`), an ability of a
         /// source of that name.
-        respond_to: Option<(String, bool)>,
+        respond_to: Option<Response>,
     },
     /// `keep oldest|newest "Name"`: under the legend rule (CR 704.5j), keep
     /// the oldest or newest of the player's legendary permanents of that
@@ -585,6 +613,23 @@ pub enum Assertion {
     /// a `check`.
     CanPlay(String, bool),
     CanActivate(String, bool, Option<usize>),
+    /// `can_activate ability "{2}: Draw"`: whether the player may activate
+    /// an ability whose text begins so, whatever has it.
+    CanActivateText(String, bool),
+    /// `can_cast "X" overloaded`: whether the player may cast the card that
+    /// way (the words of a `cast` line, or `from graveyard`, `from exile`).
+    CanCastAs {
+        name: String,
+        how: String,
+        want: bool,
+    },
+    /// `can_unmorph "X"`, `can_unlock`, `can_suspend`, `can_foretell`,
+    /// `can_plot`: whether the player may take the special action.
+    CanSpecial {
+        verb: String,
+        name: String,
+        want: bool,
+    },
     /// `tapped_count "X" 2` / `untapped_count "X" 2`: how many permanents
     /// named X are tapped (untapped).
     TappedCount(String, bool, usize),

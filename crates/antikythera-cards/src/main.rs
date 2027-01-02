@@ -1258,6 +1258,10 @@ fn run() -> Result<ExitCode> {
             // outside the corpus is either an uncovered card or not a card.
             let mut known = std::collections::HashSet::new();
             let mut oracle = std::collections::HashMap::new();
+            let mut prints = std::collections::HashMap::new();
+            // A token may have the name of a card (an embalmed Sacred Cat):
+            // the card's own text counts.
+            let mut tokens = Vec::new();
             for card in antikythera_cards::scryfall::read_cards(&data.scryfall_bulk("oracle_cards"))
                 .context("reading the Scryfall snapshot")?
             {
@@ -1267,6 +1271,25 @@ fn run() -> Result<ExitCode> {
                 if card.layout == "art_series" {
                     continue;
                 }
+                if matches!(
+                    card.layout.as_str(),
+                    "token" | "double_faced_token" | "emblem"
+                ) {
+                    tokens.push(card);
+                    continue;
+                }
+                let print = |cost: &Option<String>, types: &Option<String>| {
+                    (
+                        cost.clone().unwrap_or_default(),
+                        types.clone().unwrap_or_default(),
+                    )
+                };
+                for f in &card.card_faces {
+                    prints.insert(f.name.clone(), print(&f.mana_cost, &f.type_line));
+                }
+                prints
+                    .entry(card.name.clone())
+                    .or_insert_with(|| print(&card.mana_cost, &card.type_line));
                 let mut whole = card.oracle_text.clone().unwrap_or_default();
                 for f in &card.card_faces {
                     known.insert(f.name.clone());
@@ -1280,7 +1303,19 @@ fn run() -> Result<ExitCode> {
                 oracle.entry(card.name.clone()).or_insert(whole);
                 known.insert(card.name);
             }
-            let corpus = xmage::Corpus::new(&cards, known, oracle);
+            for card in tokens {
+                for f in &card.card_faces {
+                    known.insert(f.name.clone());
+                    oracle
+                        .entry(f.name.clone())
+                        .or_insert_with(|| f.oracle_text.clone().unwrap_or_default());
+                }
+                oracle
+                    .entry(card.name.clone())
+                    .or_insert_with(|| card.oracle_text.clone().unwrap_or_default());
+                known.insert(card.name);
+            }
+            let corpus = xmage::Corpus::new(&cards, known, oracle, prints);
             let report = xmage::convert_dir(&root, &corpus)?;
             let verdicts = match &out {
                 Some(out) => read_verdicts(&out.join("VERDICTS.tsv"))?,

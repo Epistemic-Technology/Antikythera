@@ -6,9 +6,9 @@ use antikythera_core::turn::Step;
 use thiserror::Error;
 
 use crate::ast::{
-    Action, Assertion, CardSpec, ObjRef, PaySource, PayStep, Pick, Position, Queued, RunTarget,
-    Scenario, ScriptedAction, SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name,
-    zone_by_name,
+    Action, Assertion, BY_TEXT, CardSpec, ObjRef, PaySource, PayStep, Pick, Position, Queued,
+    RespondTo, Response, RunTarget, Scenario, ScriptedAction, SetupSpec, Statement, TargetRef,
+    ZoneSpec, step_by_name, zone_by_name,
 };
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -274,6 +274,88 @@ impl Line {
             return self.fail("modes are numbered from 1");
         }
         Ok(Some(n))
+    }
+
+    /// `in response to "X"`, `... to trigger "X"`, `... to copy "X"`, each
+    /// perhaps after `not`.
+    fn response(&mut self) -> Result<Option<Response>, ParseError> {
+        let not = self.peek_ident("not");
+        if not {
+            self.pos += 1;
+        } else if !self.peek_ident("in") {
+            return Ok(None);
+        }
+        self.keyword("in")?;
+        self.keyword("response")?;
+        self.keyword("to")?;
+        let what = if self.peek_ident("trigger") {
+            RespondTo::Trigger
+        } else if self.peek_ident("copy") {
+            RespondTo::Copy
+        } else if self.peek_ident("top") {
+            RespondTo::Top
+        } else {
+            RespondTo::Any
+        };
+        if what != RespondTo::Any {
+            self.pos += 1;
+        }
+        let name = self.string()?;
+        let mut nth = None;
+        if what == RespondTo::Trigger && self.peek_ident("ability") {
+            self.pos += 1;
+            let n = self.count()?;
+            if n == 0 {
+                return self.fail("abilities are numbered from 1");
+            }
+            nth = Some(n);
+        }
+        Ok(Some(Response {
+            name,
+            what,
+            not,
+            nth,
+        }))
+    }
+
+    /// The way of casting after `can_cast "X"`, as a `cast` line has it.
+    fn cast_way(&mut self) -> Result<Option<String>, ParseError> {
+        const WAYS: [&str; 17] = [
+            "face_down",
+            "evoked",
+            "dashed",
+            "warped",
+            "blitzed",
+            "sneaked",
+            "webslung",
+            "impending",
+            "alternative",
+            "bestowed",
+            "mutated",
+            "overloaded",
+            "awakened",
+            "disturbed",
+            "harmonized",
+            "prototyped",
+            "free",
+        ];
+        if self.peek_ident("from") {
+            self.pos += 1;
+            for zone in ["graveyard", "exile"] {
+                if self.peek_ident(zone) {
+                    self.pos += 1;
+                    return Ok(Some(format!("from {zone}")));
+                }
+            }
+            return self.fail("expected `graveyard` or `exile`");
+        }
+        for way in WAYS {
+            if self.peek_ident(way) {
+                self.pos += 1;
+                return Ok(Some(way.to_string()));
+            }
+        }
+        Ok(None)
     }
 
     /// `dividing 2, 1`: each target's share of a divided amount, if
@@ -993,18 +1075,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 }
             }
             let divide = line.dividing()?;
-            let respond_to = if line.peek_ident("in") {
-                line.pos += 1;
-                line.keyword("response")?;
-                line.keyword("to")?;
-                let trigger = line.peek_ident("trigger");
-                if trigger {
-                    line.pos += 1;
-                }
-                Some((line.string()?, trigger))
-            } else {
-                None
-            };
+            let respond_to = line.response()?;
             (
                 Action::Cast {
                     name,
@@ -1210,7 +1281,13 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             } else {
                 None
             };
-            let source = line.string()?;
+            // `activate ability "{2}: Draw"`: by its text, whatever has it.
+            let source = if line.peek_ident("ability") {
+                line.pos += 1;
+                format!("{BY_TEXT}{}", line.string()?)
+            } else {
+                line.string()?
+            };
             let ability = if line.peek_ident("ability") {
                 line.pos += 1;
                 let n = line.count()?;
@@ -1259,18 +1336,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 }
             }
             let divide = line.dividing()?;
-            let respond_to = if line.peek_ident("in") {
-                line.pos += 1;
-                line.keyword("response")?;
-                line.keyword("to")?;
-                let trigger = line.peek_ident("trigger");
-                if trigger {
-                    line.pos += 1;
-                }
-                Some((line.string()?, trigger))
-            } else {
-                None
-            };
+            let respond_to = line.response()?;
             (
                 Action::Activate {
                     of,
@@ -1476,8 +1542,27 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
             let r = line.obj_ref()?;
             Assertion::Damage(r, line.unsigned()?)
         }
-        "can_cast" | "cannot_cast" => Assertion::CanCast(line.string()?, what == "can_cast"),
+        "can_cast" | "cannot_cast" => {
+            let name = line.string()?;
+            let want = what == "can_cast";
+            match line.cast_way()? {
+                Some(how) => Assertion::CanCastAs { name, how, want },
+                None => Assertion::CanCast(name, want),
+            }
+        }
+        "can_unmorph" | "cannot_unmorph" | "can_unlock" | "cannot_unlock" | "can_suspend"
+        | "cannot_suspend" | "can_foretell" | "cannot_foretell" | "can_plot" | "cannot_plot" => {
+            Assertion::CanSpecial {
+                verb: what.split_once('_').map_or("", |(_, v)| v).to_string(),
+                name: line.string()?,
+                want: what.starts_with("can_"),
+            }
+        }
         "can_play" | "cannot_play" => Assertion::CanPlay(line.string()?, what == "can_play"),
+        "can_activate" | "cannot_activate" if line.peek_ident("ability") => {
+            line.pos += 1;
+            Assertion::CanActivateText(line.string()?, what == "can_activate")
+        }
         "can_activate" | "cannot_activate" => {
             let source = line.string()?;
             let nth = if line.peek_ident("ability") {
