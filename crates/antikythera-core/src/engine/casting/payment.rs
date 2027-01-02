@@ -4231,10 +4231,19 @@ impl GameState {
         picks
     }
 
-    /// Remember a permanent tapped to pay a cost, for "the tapped
-    /// creature's power" as the ability resolves, or by a resolving
-    /// "tap any number of ..." (`ThisWay::Tapped`).
+    /// Note that `p` activated a mana ability of `id`: for "if you
+    /// activated an ability of an artifact this turn", and for "target
+    /// planeswalker that was activated this turn" (Cut Short).
     pub(super) fn note_artifact_ability(&mut self, p: PlayerId, id: ObjId) {
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| !self.pool.get(o.def).is_land())
+            && !self.walkers_activated.contains(&id)
+            && self.is_planeswalker(id)
+        {
+            self.walkers_activated.push(id);
+        }
         let bit = 1u8 << p.index().min(7);
         if self.artifact_ability_used & bit == 0
             && self
@@ -4245,6 +4254,9 @@ impl GameState {
         }
     }
 
+    /// Remember a permanent tapped to pay a cost, for "the tapped
+    /// creature's power" as the ability resolves, or by a resolving
+    /// "tap any number of ..." (`ThisWay::Tapped`).
     pub(super) fn note_tapped_for_cost(&mut self, id: ObjId) {
         let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
             return;

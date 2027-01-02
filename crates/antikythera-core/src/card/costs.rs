@@ -857,6 +857,17 @@ impl Cost {
             && !self.sacrifice_sets_x()
     }
 
+    /// "{X}, Discard a card with mana value X" (Knollspine Invocation): the
+    /// mana paid and the card discarded have the same X.
+    pub fn discards_mana_value_x(&self) -> bool {
+        self.mana.has_x()
+            && self.discard == 1
+            && self
+                .discard_filter
+                .as_ref()
+                .is_some_and(|f| f.status.mana_value_x)
+    }
+
     /// Whether the permanents chosen for `sacrifice` leave the battlefield:
     /// sacrificed, returned or exiled.
     pub fn gives_up_chosen(&self) -> bool {

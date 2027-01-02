@@ -191,9 +191,14 @@ impl GameState {
             }
             Choice::CastFaceAlt { card, face } => {
                 let main = def_of(card);
+                let alt = if self.top_face_for_life(player, card, face) {
+                    AltCast::PayLife
+                } else {
+                    AltCast::Granted
+                };
                 CastWay {
                     adventure: matches!(main.layout, Layout::Adventure | Layout::Omen),
-                    ..CastWay::new(card, AltCast::Granted)
+                    ..CastWay::new(card, alt)
                 }
                 .face(main.faces.get(usize::from(face)).copied())
             }
@@ -757,21 +762,6 @@ impl GameState {
             // (CR 708.4).
             Choice::CastFaceDown(id) if self.objects[id].zone == Zone::Library => {
                 let perms = self.top_permissions_as(player, id, Some(self.pool.face_down(false)));
-                if !perms.iter().any(|t| !t.once)
-                    && let Some((src, a)) = perms.first().and_then(|t| t.src)
-                {
-                    self.activated_once.push((src, a));
-                }
-            }
-            // The same for its Adventure or other half.
-            Choice::CastFace { card, face } if self.objects[card].zone == Zone::Library => {
-                let f = self
-                    .pool
-                    .get(self.objects[card].def)
-                    .faces
-                    .get(usize::from(face))
-                    .copied();
-                let perms = self.top_permissions_as(player, card, f);
                 if !perms.iter().any(|t| !t.once)
                     && let Some((src, a)) = perms.first().and_then(|t| t.src)
                 {

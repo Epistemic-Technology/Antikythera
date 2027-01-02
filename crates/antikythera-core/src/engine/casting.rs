@@ -945,6 +945,27 @@ impl GameState {
                             face: u8::try_from(i).unwrap_or(0),
                         });
                     }
+                    // Beside that, by the permission paying life (CR 601.3),
+                    // as for the card itself above.
+                    if perms.iter().any(|t| t.life)
+                        && perms.iter().any(|t| !t.life)
+                        && self.as_face(top, *f, || {
+                            self.top_life_castable(
+                                p,
+                                top,
+                                &perms,
+                                Some(*f),
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
+                    {
+                        options.push(Choice::CastFaceAlt {
+                            card: top,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
                 }
             }
         }
@@ -8126,7 +8147,9 @@ impl GameState {
                 }
                 let rest_pays =
                     |chosen| self.ability_rest_payable(p, id, ab, least_x, chosen, sources, &req);
-                if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None) {
+                if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)
+                    || !self.ability_x_available(p, id, ab)
+                {
                     continue;
                 }
                 // A modal ability needs a mode it can choose (CR 700.2).
@@ -8347,6 +8370,16 @@ impl GameState {
                                     .iter()
                                     .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
                             })
+                        });
+                    }
+                    // "{X}, Discard a card with mana value X": X of the
+                    // mana has to be payable too.
+                    if ab.cost.discards_mana_value_x() {
+                        c.retain(|cand| {
+                            let about = Some((id, ab));
+                            !self
+                                .x_options_for(id, p, about, &ab.targets, (None, *cand))
+                                .is_empty()
                         });
                     }
                     // Nor can a card exiled for its mana be discarded
@@ -8783,16 +8816,13 @@ impl GameState {
 
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
-    #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
-        const MAX_X: u32 = MAX_X_TRIED;
         if self.objects[spell].alt.x_is_zero()
             && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
         {
             return vec![Choice::X(0)];
         }
-        let caster = self.objects[spell].controller;
         // An activated ability's X (CR 602.2b): its cost, from the sources
         // that may pay for its source's abilities.
         let ability =
@@ -8802,6 +8832,34 @@ impl GameState {
                     AbilityDef::Activated(a) => Some((sa.source, a)),
                     _ => None,
                 });
+        // What was chosen already for the rest of the cost.
+        let chosen = match self.flow {
+            crate::state::Flow::ChoosingX {
+                spell: s,
+                sacrifice,
+                discard,
+            } if s == spell => (sacrifice, discard),
+            _ => (None, None),
+        };
+        let caster = self.objects[spell].controller;
+        self.x_options_for(spell, caster, ability, self.targets_of(spell), chosen)
+    }
+
+    /// `x_options` of the spell `spell`, or of `caster` activating
+    /// `ability` (its source and the ability), with the targets `targets`
+    /// and what was `chosen` already for its cost (to sacrifice, to
+    /// discard). An ability may be asked about before it is on the stack:
+    /// `spell` is its source then.
+    #[allow(clippy::too_many_lines)] // one cap per kind of X cost
+    fn x_options_for(
+        &self,
+        spell: ObjId,
+        caster: PlayerId,
+        ability: Option<(ObjId, &crate::card::ActivatedAbility)>,
+        targets: &[TargetSpec],
+        chosen: (Option<ObjId>, Option<ObjId>),
+    ) -> Vec<Choice> {
+        const MAX_X: u32 = MAX_X_TRIED;
         let sources = match ability {
             Some((source, a)) => {
                 let mut s = self.ability_sources(caster, source, a);
@@ -8819,15 +8877,6 @@ impl GameState {
             }
             None => self.spell_sources(spell),
         };
-        // What was chosen already for the rest of the cost.
-        let chosen = match self.flow {
-            crate::state::Flow::ChoosingX {
-                spell: s,
-                sacrifice,
-                discard,
-            } if s == spell => (sacrifice, discard),
-            _ => (None, None),
-        };
         // Mana for "spells with mana value 4 or greater" pays only for an X
         // that makes it so great (CR 202.3e, 601.2b): the sources for each
         // X, the last for any greater one too.
@@ -8840,7 +8889,7 @@ impl GameState {
         let pool = self.player(caster).mana_pool;
         // "X target creatures": X can't exceed the creatures there are to
         // target (CR 601.2c).
-        let max_x = match self.targets_of(spell).last() {
+        let max_x = match targets.last() {
             Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
                 // "X target creatures of the creature type of your choice"
                 // (Selective Snare): as many as share one.
@@ -9111,22 +9160,10 @@ impl GameState {
         };
         // "with mana value X": only an X some object fits (the targets
         // that follow must be chosen, CR 601.2c).
-        let x_specs: SmallVec<[TargetSpec; 2]> = self
-            .targets_of(spell)
+        let x_specs: SmallVec<[TargetSpec; 2]> = targets
             .iter()
             .copied()
-            .filter(|s| {
-                !matches!(s, TargetSpec::UpTo(_))
-                    && match self.pool.base_spec(*s) {
-                        TargetSpec::Filtered(f)
-                        | TargetSpec::SpellFiltered(f)
-                        | TargetSpec::GraveyardCard { filter: f, .. }
-                        | TargetSpec::ExileCard { filter: f, .. } => {
-                            self.pool.filter(f).status.mana_value_x
-                        }
-                        _ => false,
-                    }
-            })
+            .filter(|s| self.asks_x(*s))
             .collect();
         // "Tap X untapped artifacts you control", "tap any number of
         // untapped creatures you control": X of them tapped before the mana
@@ -9274,6 +9311,16 @@ impl GameState {
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
             .filter(|x| totals.is_none_or(|t| t & (1u64 << *x) != 0))
+            // "{X}, Discard a card with mana value X" (Knollspine
+            // Invocation): X is the card's.
+            .filter(|x| {
+                ability.is_none_or(|(_, a)| {
+                    !a.cost.discards_mana_value_x()
+                        || chosen
+                            .1
+                            .is_none_or(|c| self.mana_value(&self.objects[c]) == *x)
+                })
+            })
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
