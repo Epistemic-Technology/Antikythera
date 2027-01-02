@@ -1,0 +1,297 @@
+# afix-6: what a card is off the battlefield (CR 113.6b, 604.3), judged as a
+# spell or a card by what bans, taxes, discounts and watches it; abilities
+# graveyard cards were given and Yixlid Jailer (CR 613.7).
+
+# CR 613.7a: a static ability's effect has its object's timestamp; the Jailer's "lose all abilities" is newer, so the retrace Six gave (layer 6) is removed.
+scenario "Six older than Yixlid Jailer: permanent cards in the graveyard have no retrace" {
+  battlefield A: "Six", 3 "Forest"
+  hand A: "Forest"
+  graveyard A: "Young Wolf"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Young Wolf"
+  run_to turn 1 begin_combat
+}
+
+# The same with Underworld Breach's escape.
+scenario "Underworld Breach older than Yixlid Jailer: cards in the graveyard have no escape" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", 3 "Forest"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+# Grist's ruling: "Anywhere but on the battlefield, Grist is a Legendary
+# Planeswalker Creature — Grist Insect." A creature spell, so none of these may
+# see a noncreature one.
+scenario "Thalia, Guardian of Thraben doesn't tax Grist, a creature spell" {
+  battlefield A: 2 "Overgrown Tomb", "Forest"
+  hand A: "Grist, the Hunger Tide"
+  battlefield B: "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "Deafening Silence: after a noncreature spell Grist, a creature spell, may still be cast" {
+  battlefield A: 2 "Overgrown Tomb", "Forest", "Swamp"
+  hand A: "Grist, the Hunger Tide", "Fatal Push"
+  battlefield B: "Deafening Silence", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "Prowess doesn't trigger for Grist, a creature spell" {
+  battlefield A: 2 "Overgrown Tomb", "Forest", "Monastery Swiftspear"
+  hand A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert pt "Monastery Swiftspear" 1 2
+}
+
+# Ruling (Cage): "Look at the card as it exists in your graveyard": Grist is a creature card there and in the library.
+scenario "Grafdigger's Cage: Grist can't enter from the library by Green Sun's Zenith" {
+  battlefield A: 4 "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Grist, the Hunger Tide", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Grist, the Hunger Tide"
+}
+
+scenario "Grafdigger's Cage: Grist can't enter from the graveyard by Unearth" {
+  battlefield A: "Swamp"
+  hand A: "Unearth"
+  graveyard A: "Grist, the Hunger Tide"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearth" targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grist, the Hunger Tide"
+}
+
+# "Players can't cast noncreature spells from graveyards or exile."
+scenario "Soulless Jailer: Grist exiled by Ragavan is a creature spell and may be cast" {
+  battlefield A: 2 "Overgrown Tomb", "Forest", "Ragavan, Nimble Pilferer"
+  library B: "Grist, the Hunger Tide", "Plains"
+  battlefield B: "Soulless Jailer" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main  A: cast "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# "Creature spells you cast cost {1} less to cast."
+scenario "Nylea, Keen-Eyed makes Grist cost {B}{G}" {
+  battlefield A: "Overgrown Tomb", "Forest", "Nylea, Keen-Eyed"
+  hand A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "Urza's Incubator naming Insect makes Grist cheaper" {
+  battlefield A: "Overgrown Tomb", "Forest"
+  hand A: "Urza's Incubator", "Grist, the Hunger Tide"
+  battlefield A: "Black Lotus"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Black Lotus"
+  turn 1 A: choose green
+  turn 1 A: cast "Urza's Incubator"
+  answer A: "Insect"
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# CR 702.73a, 604.3: changeling works in every zone.
+scenario "Urza's Incubator naming Goblin makes a changeling cheaper" {
+  battlefield A: "Plains", "Black Lotus"
+  hand A: "Urza's Incubator", "Mirror Entity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Black Lotus"
+  turn 1 A: choose green
+  turn 1 A: cast "Urza's Incubator"
+  answer A: "Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Mirror Entity"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mirror Entity"
+}
+
+# Ruling (Yixlid Jailer): "If a card with changeling is in a graveyard, it
+# still has all creature types."
+scenario "A changeling in a graveyard under Yixlid Jailer is still a Goblin card" {
+  battlefield A: "Swamp"
+  battlefield B: "Yixlid Jailer"
+  hand A: "Boggart Birth Rite"
+  graveyard A: "Changeling Outcast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Birth Rite" targeting "Changeling Outcast"
+  run_to turn 1 begin_combat
+  assert hand A contains "Changeling Outcast"
+}
+
+# CR 702.114a: devoid works everywhere.
+scenario "Ruby Medallion doesn't make a devoid card cheaper" {
+  battlefield A: 2 "Mountain", "Ruby Medallion"
+  hand A: "Ghostfire Slice"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Ghostfire Slice"
+  run_to turn 1 begin_combat
+}
+
+# CR 604.3: Tarmogoyf is 4/5 here: artifact, creature, land, planeswalker.
+scenario "Goreclaw makes a Tarmogoyf with power 4 cheaper, Grist a creature card among the types" {
+  battlefield A: "Forest", "Goreclaw, Terror of Qal Sisma"
+  hand A: "Tarmogoyf"
+  graveyard A: "Grist, the Hunger Tide", "Forest", "Mox Emerald"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarmogoyf"
+  run_to turn 1 begin_combat
+  assert pt "Tarmogoyf" 4 5
+}
+
+# "Creature cards in graveyards and libraries can't enter the battlefield."
+scenario "Grafdigger's Cage: Dryad Arbor, a creature card, can't enter from the library" {
+  battlefield A: "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Dryad Arbor", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 0
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Dryad Arbor"
+}
+
+# CR 105.2, 204: its color indicator makes it green in the library.
+scenario "Green Sun's Zenith finds Dryad Arbor by its color indicator" {
+  battlefield A: "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Dryad Arbor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dryad Arbor"
+}
+
+# "You may cast creature spells as though they had flash."
+scenario "Vivien, Champion of the Wilds lets Grist be cast on the opponent's turn" {
+  battlefield A: 2 "Overgrown Tomb", "Forest", "Vivien, Champion of the Wilds"
+  hand A: "Grist, the Hunger Tide"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Grist, the Hunger Tide"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# "... or a creature card leaves your graveyard": what it was there.
+scenario "Syr Konrad sees Grist leave the graveyard as a creature card" {
+  battlefield A: "Swamp", "Syr Konrad, the Grim"
+  hand A: "Unearth"
+  graveyard A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearth" targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+# "If a card has multiple permanent types, choose one as you play it."
+scenario "Muldrotha: after a planeswalker spell Grist is cast as the creature spell" {
+  battlefield A: 2 "Overgrown Tomb", 2 "Forest", "Black Lotus", "Muldrotha, the Gravetide"
+  graveyard A: "Grist, the Hunger Tide", "Garruk Wildspeaker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Black Lotus"
+  turn 1 A: choose green
+  turn 1 A: cast "Garruk Wildspeaker" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# CR 613.7a the other way round: the newer grant stays.
+scenario "Six newer than Yixlid Jailer: a permanent card in the graveyard has retrace" {
+  battlefield A: "Yixlid Jailer", "Six", 3 "Forest"
+  hand A: "Forest"
+  graveyard A: "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Young Wolf"
+  run_to turn 1 begin_combat
+}
+
+# CR 601.3: a permission to cast a card is no ability of the card.
+scenario "Yixlid Jailer doesn't stop Muldrotha's permission" {
+  battlefield A: "Muldrotha, the Gravetide", "Forest"
+  graveyard A: "Young Wolf"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Young Wolf"
+  run_to turn 1 begin_combat
+}
+
+# CR 611.2c, 613.7b: Snapcaster Mage's effect has the time it was made.
+scenario "Yixlid Jailer takes the flashback Snapcaster Mage gave before it entered, until it leaves" {
+  battlefield A: 3 "Island", 2 "Swamp", 2 "Mountain"
+  hand A: "Snapcaster Mage", "Yixlid Jailer", "Shock"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Lightning Bolt"
+  turn 1 A: cast "Yixlid Jailer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting "Yixlid Jailer"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+scenario "Flashback Snapcaster Mage gives with Yixlid Jailer there stays" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Lightning Bolt"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# The runner: the line's own X comes before a queued number.
+scenario "x on the cast line is taken before a queued number" {
+  battlefield A: 3 "Mountain", 3 "Plains"
+  hand A: "Blaze", "Sanctum Prelate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Sanctum Prelate"
+  answer A: "1"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# CR 113.12: what an effect says about an object is no ability of it.
+scenario "An artifact without abilities has none under Collector Ouphe" {
+  battlefield A: "Phyrexian Walker"
+  battlefield B: "Collector Ouphe"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert no_abilities "Phyrexian Walker"
+}

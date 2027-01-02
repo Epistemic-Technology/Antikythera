@@ -1369,7 +1369,7 @@ impl GameState {
                 }
                 f.is_none_or(|f| {
                     mv_fits(f, d.mana_cost.mana_value())
-                        && f.matches(id, p, &s.printed(*face), Some(ctx.source), Some(p))
+                        && f.matches(id, p, &s.spell_chars(*face, p), Some(ctx.source), Some(p))
                 })
             });
             faces

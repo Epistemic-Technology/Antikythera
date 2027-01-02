@@ -618,7 +618,7 @@ impl GameState {
                 // beside it (CR 601.2b).
                 let cast = if o.zone == Zone::Graveyard
                     && !self.grave_way_open(pe.card, def)
-                    && !self.granted_graveyard_cast.contains(&pe.card)
+                    && !self.given_graveyard_cast(pe.card)
                 {
                     Choice::CastPermitted(pe.card)
                 } else {
@@ -792,7 +792,7 @@ impl GameState {
             && sorcery_timing
             && self.may_play_another_land(p)
         {
-            for id in &self.granted_graveyard_play {
+            for id in self.still_given(&self.granted_graveyard_play) {
                 if self
                     .objects
                     .get(*id)
@@ -965,7 +965,7 @@ impl GameState {
         }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
-        for id in &self.granted_flashback {
+        for id in self.still_given(&self.granted_flashback) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -1008,7 +1008,7 @@ impl GameState {
         // "Creature cards in your graveyard gain \"You may cast this card
         // from your graveyard\" until end of turn.": for its costs, with its
         // usual timing (CR 601.3).
-        for id in &self.granted_graveyard_cast {
+        for id in self.still_given(&self.granted_graveyard_cast) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -1029,7 +1029,7 @@ impl GameState {
         }
         // CR 702.180a: a card given harmonize, its harmonize cost its mana
         // cost.
-        for id in &self.granted_harmonize {
+        for id in self.still_given(&self.granted_harmonize) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -1050,7 +1050,7 @@ impl GameState {
         if !self.granted_embalm.is_empty() {
             let a = self.pool.embalm_grant();
             if let AbilityDef::Activated(ab) = self.pool.ability(a) {
-                for id in &self.granted_embalm {
+                for id in self.still_given(&self.granted_embalm) {
                     if self
                         .objects
                         .get(*id)
@@ -9162,7 +9162,7 @@ impl GameState {
         // CR 702.119a: a granted emerge's cost has the mana cost's {X}
         // (CR 107.3a), lowered by the creature that will be sacrificed.
         let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
-            .then(|| self.printed(self.objects[spell].def));
+            .then(|| self.printed_elsewhere(self.objects[spell].def));
         let pays_at = |x: u32| {
             let sources = by_x.get(x as usize).or(by_x.last()).unwrap_or(&sources);
             let req = match ability {
@@ -9542,8 +9542,10 @@ impl GameState {
             def: crate::card::CardRef,
         }
         let p = ctx.controller;
-        let fits =
-            |d: &crate::card::CardDef| !legendary_creature || (d.is_creature() && d.is_legendary());
+        let fits = |d: &crate::card::CardDef| {
+            !legendary_creature
+                || (d.types_elsewhere().contains(CardType::Creature) && d.is_legendary())
+        };
         // CR 723.4: none from outside the game for a controlled player.
         let outside = !self.outside_hidden(p);
         let mut cands: Vec<Cand> = self
@@ -9696,7 +9698,7 @@ impl GameState {
         // game.
         let outside = !self.outside_hidden(p);
         for (i, d) in self.player(p).sideboard.iter().enumerate() {
-            let c = self.printed(*d);
+            let c = self.printed_elsewhere(*d);
             if outside && fits(ObjId::default(), &c) {
                 options.push(Choice::Discard {
                     card: ObjId::default(),
@@ -13876,7 +13878,7 @@ impl GameState {
                         for f in card {
                             let d = self.pool.get(f);
                             if !d.name.is_empty()
-                                && allowed(d.types, d.supertypes)
+                                && allowed(d.types_elsewhere(), d.supertypes)
                                 && !seen.iter().any(|(n, _, _)| *n == d.name)
                             {
                                 seen.push((d.name.as_str(), id, f));
@@ -13907,7 +13909,7 @@ impl GameState {
                                 && !d.emblem
                                 && d.has_one_name()
                                 && !self.pool.is_nameless(f)
-                                && allowed(d.types, d.supertypes)
+                                && allowed(d.types_elsewhere(), d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
                                 known.push((own, d.name.as_str(), f));
@@ -19121,7 +19123,7 @@ impl GameState {
                 .map(|l| l.card)
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
-                        o.zone == Zone::Exile && self.pool.get(o.card).is_creature()
+                        o.zone == Zone::Exile && self.card_types(o).contains(CardType::Creature)
                     })
                 })
                 .collect(),

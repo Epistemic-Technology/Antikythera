@@ -1198,11 +1198,12 @@ impl GameState {
         let keywords = self.spell_keywords(p, def, b.id).0;
         let bend = Self::bend_cap(def, b.cast, b.x, b.alt);
         let helped = Keyword::helps_pay(keywords) || bend > 0;
-        let restricted = match (self.restricted_mana_possible(), def.printed) {
+        let restricted = match (self.restricted_mana_possible(), def.printed_elsewhere()) {
             (false, _) | (_, None) => None,
             // "Spend this mana only to cast Dragon spells" with Leyline of
             // Transformation: the type the spell has.
-            (true, Some(mut c)) => {
+            (true, Some(c)) => {
+                let mut c = c.into_owned();
                 self.add_zone_types_for(p, &mut c);
                 self.with_restricted(p, sources, Spend::Spell(&c, b.id, self.basis_cost_ways(b)))
             }
@@ -1349,7 +1350,7 @@ impl GameState {
         // CR 702.119a: emerge, reduced by the mana value of the creature
         // sacrificed: some creature must leave the rest payable.
         if let Some(f) = self.emerge_filter(b, def)
-            && let Some(printed) = &def.printed
+            && let Some(printed) = def.printed_elsewhere()
         {
             let pays = |b: &CostBasis, c: &Cost| {
                 !self
@@ -1358,7 +1359,7 @@ impl GameState {
                         changers,
                         &f,
                         srcs,
-                        Spend::Spell(printed, id, crate::card::SpendWays::default()),
+                        Spend::Spell(&printed, id, crate::card::SpendWays::default()),
                         life + c.life,
                     )
                     .is_empty()

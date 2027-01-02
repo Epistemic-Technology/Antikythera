@@ -388,7 +388,10 @@ impl GameState {
                             if face == o.def {
                                 self.card_types(o).contains(crate::card::CardType::Creature)
                             } else {
-                                self.pool.get(face).is_creature()
+                                self.pool
+                                    .get(face)
+                                    .types_elsewhere()
+                                    .contains(crate::card::CardType::Creature)
                             }
                         }))
                 }
@@ -2430,10 +2433,10 @@ impl GameState {
         let AbilityDef::CostChange(cc) = self.pool.ability(a) else {
             return false;
         };
-        def.printed.as_ref().is_some_and(|c| {
+        def.printed_elsewhere().is_some_and(|c| {
             cc.spells.mana_value.is_none_or(|(cmp, n)| {
                 cmp.holds(self.pool.mana_value_cost(def).mana_value(), u32::from(n))
-            }) && cc.spells.matches(id, p, c, None, Some(p))
+            }) && cc.spells.matches(id, p, &c, None, Some(p))
         })
     }
 

@@ -3285,6 +3285,10 @@ pub struct GameState {
     /// mana cost (CR 702.128a; `CardPool::embalm_grant`), while they stay
     /// there.
     pub granted_embalm: Vec<ObjId>,
+    /// When each graveyard card was given one of those abilities, this turn:
+    /// "Cards in graveyards lose all abilities." takes away what an older
+    /// effect gave (CR 613.7; `given_ability_lost`).
+    pub grave_grant_times: Vec<(ObjId, Timestamp)>,
     /// The spells cast this turn, by caster ("if you've cast a noncreature
     /// spell this turn"); inline, so copying the state rarely allocates.
     /// Read through `casts_this_turn`, which adds `cast_as`.
@@ -4404,11 +4408,7 @@ impl GameState {
                     && o.controller == you
                     && o.zone == Zone::Battlefield
                     && o.timestamp >= self.turn_started_at
-                    && {
-                        let mut c = self.printed(o.def);
-                        self.add_zone_types_for(you, &mut c);
-                        matches(&c, self.mana_value(o))
-                    }
+                    && { matches(&self.spell_chars(o.def, you), self.mana_value(o)) }
             })
     }
 
@@ -7445,7 +7445,7 @@ impl GameState {
     /// ones, with the colors and types that spells are given (Painter's
     /// Servant, Encroaching Mycosynth; CR 105.3, 601.3e).
     pub(crate) fn spell_chars(&self, def: crate::card::CardRef, p: PlayerId) -> Characteristics {
-        let mut c = self.printed(def);
+        let mut c = self.printed_elsewhere(def);
         self.add_zone_types_for(p, &mut c);
         c
     }
@@ -7462,12 +7462,12 @@ impl GameState {
         self.chars_match(spells, &self.spell_chars(def, p), mv, src)
     }
 
-    /// Whether card `def`'s printed characteristics match the pooled
+    /// Whether card `def`'s characteristics off the battlefield match the pooled
     /// filter `spells`, with source `src`'s choices filled in (a ban's
     /// filter: the mana value from the printed cost, X as 0 off the stack,
     /// CR 202.3e; the filter's other alternatives whole).
     fn printed_matches(&self, spells: u16, def: crate::card::CardRef, src: ObjId, mv: u32) -> bool {
-        self.chars_match(spells, &self.printed(def), mv, src)
+        self.chars_match(spells, &self.printed_elsewhere(def), mv, src)
     }
 
     /// `printed_matches` for characteristics `c` with mana value `mv` (a
@@ -8577,7 +8577,7 @@ impl GameState {
         use crate::card::{CardType, TypeSet};
         let several = |d: &crate::card::CardDef| {
             !d.is_land()
-                && d.types
+                && d.types_elsewhere()
                     .intersection(TypeSet::of([
                         CardType::Artifact,
                         CardType::Enchantment,
@@ -9148,6 +9148,15 @@ impl GameState {
         n
     }
 
+    /// `CardDef::printed_elsewhere` of `def`.
+    pub fn printed_elsewhere(&self, def: CardRef) -> Characteristics {
+        self.pool
+            .get(def)
+            .printed_elsewhere()
+            .expect("definitions in a pool have printed characteristics")
+            .into_owned()
+    }
+
     /// Printed characteristics of a card, before any effect.
     pub fn printed(&self, def: CardRef) -> Characteristics {
         self.pool
@@ -9227,9 +9236,8 @@ impl GameState {
         if self.off_battlefield_cards > 0
             && o.zone != Zone::Battlefield
             && matches!(o.kind, ObjKind::Card | ObjKind::Token)
-            && d.off_battlefield.is_some()
         {
-            d.types.with(crate::card::CardType::Creature)
+            d.types_elsewhere()
         } else {
             d.types
         }
@@ -9267,23 +9275,23 @@ impl GameState {
         if self.zone_type_sources > 0 {
             self.add_zone_types(o, &mut c);
         }
-        // "As long as Grist isn't on the battlefield, it's a 1/1 Insect
-        // creature in addition to its other types." (CR 113.6): a card or
-        // spell anywhere else.
-        if off_battlefield
-            && self.off_battlefield_cards > 0
+        if off_battlefield {
+            self.add_off_battlefield(o, &mut c);
+        }
+        c
+    }
+
+    /// "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+    /// creature in addition to its other types." (CR 113.6b): a card or
+    /// spell anywhere else.
+    fn add_off_battlefield(&self, o: &GameObject, c: &mut Characteristics) {
+        if self.off_battlefield_cards > 0
             && o.zone != Zone::Battlefield
             && matches!(o.kind, ObjKind::Card | ObjKind::Token)
             && let Some(ob) = self.pool.get(o.def).off_battlefield
         {
-            c.types = c.types.with(crate::card::CardType::Creature);
-            if !c.subtypes.contains(&ob.subtype) {
-                c.subtypes.push(ob.subtype);
-            }
-            c.power = ob.power;
-            c.toughness = ob.toughness;
+            ob.add_to(c);
         }
-        c
     }
 
     /// CR 702.140e, 730.2a: a merged permanent (or a copy of one) has the
@@ -9538,6 +9546,7 @@ impl GameState {
         if self.zone_type_sources > 0 {
             self.add_zone_types(o, &mut c);
         }
+        self.add_off_battlefield(o, &mut c);
         c
     }
 
@@ -14800,7 +14809,7 @@ impl GameState {
     /// the face a card is being judged as cast as (`casting_face`).
     pub(crate) fn source_characteristics(&self, id: ObjId) -> Option<Characteristics> {
         match self.casting_face.get() {
-            Some((card, face)) if card == id => Some(self.printed(face)),
+            Some((card, face)) if card == id => Some(self.printed_elsewhere(face)),
             _ => self.characteristics_or_lki(id),
         }
     }

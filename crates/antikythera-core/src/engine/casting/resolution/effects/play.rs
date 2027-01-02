@@ -280,6 +280,8 @@ impl GameState {
                     .get(id)
                     .is_some_and(|o| o.zone == Zone::Graveyard)
             {
+                let now = self.tick();
+                self.grave_grant_times.push((id, now));
                 if embalm {
                     self.granted_embalm.push(id);
                 } else if harmonize {
@@ -319,6 +321,9 @@ impl GameState {
                 )
             })
             .collect();
+        let now = self.tick();
+        self.grave_grant_times
+            .extend(cards.iter().map(|id| (*id, now)));
         if matches!(effect, Effect::GrantFlashbackAll(_)) {
             self.granted_flashback.extend(cards);
         } else if matches!(effect, Effect::GrantGraveyardPlay(_)) {
@@ -1475,7 +1480,7 @@ impl GameState {
             if let Some(f) = filter {
                 if !(mv_fits(f, mv)
                     && crate::card::generic_cost_fits(f, &fd.mana_cost)
-                    && f.matches(id, p, &st.printed(face), Some(source), Some(p)))
+                    && f.matches(id, p, &st.spell_chars(face, p), Some(source), Some(p)))
                 {
                     return false;
                 }
@@ -1884,7 +1889,7 @@ impl GameState {
                 let chars = if own {
                     st.card_characteristics(o)
                 } else {
-                    st.printed(face)
+                    st.spell_chars(face, p)
                 };
                 if !(mv_fits(f, mv)
                     && crate::card::generic_cost_fits(f, &st.pool.get(face).mana_cost)

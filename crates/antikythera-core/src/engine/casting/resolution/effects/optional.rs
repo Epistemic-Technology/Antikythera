@@ -73,7 +73,7 @@ impl GameState {
                     f.matches(
                         ObjId::default(),
                         p,
-                        &self.printed(*d),
+                        &self.printed_elsewhere(*d),
                         Some(ctx.source),
                         Some(p),
                     )
