@@ -4,7 +4,6 @@
 
 scenario "HallOfTheBanditLordTest.testGainsHaste" {
   # from cards/watchers/HallOfTheBanditLordTest.java
-  lenient targets
   battlefield A: 2 "Mountain"
   battlefield A: "Hall of the Bandit Lord" tapped
   hand A: "Goblin Roughrider"
@@ -29,7 +28,6 @@ scenario "HallOfTheBanditLordTest.testNotGainsHaste" {
 
 scenario "HallOfTheBanditLordTest.testGainsHasteCopied" {
   # from cards/watchers/HallOfTheBanditLordTest.java
-  lenient targets
   battlefield A: "Mountain"
   hand A: "Mountain"
   battlefield A: "Hall of the Bandit Lord" tapped

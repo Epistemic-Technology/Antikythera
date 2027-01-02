@@ -1451,7 +1451,7 @@ internals	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaPro
 internals	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.tryToCastImperiosaurAgain	internals: raw Java; unsupported: catch
 internals	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.imperiosaurManamorphose	unsupported: setChoiceAmount; internals: raw Java; unsupported: catch
 internals	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.tryToCastMyrSuperion	internals: raw Java; unsupported: catch
-known-issue	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.castMyrSuperion	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source (ran: cast "Myr Superion" is not legal for A at turn 1 precombat_main; legal options: [activate "Palladium Myr"; pass])
+pass	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.castMyrSuperion	
 pass	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.castMyrSuperionWithConvoke	
 internals	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.tryToCastMyrSuperionWithConvoke	internals: raw Java; unsupported: catch
 pass	cards/abilities/mana/SpendOnlyManaProducedByTest.java	SpendOnlyManaProducedByTest.castSecurityRhox	without prompts the engine doesn't show
@@ -2459,7 +2459,7 @@ pass	cards/cost/additional/CollectEvidenceTest.java	CollectEvidenceTest.testCons
 internals	cards/cost/additional/CollectEvidenceTest.java	CollectEvidenceTest.testNonDirectConditionalOnStack	internals: raw Java
 pass	cards/cost/additional/DefilersTest.java	DefilersTest.testRegularAccept	without prompts the engine doesn't show
 pass	cards/cost/additional/DefilersTest.java	DefilersTest.testRegularDecline	
-known-issue	cards/cost/additional/DefilersTest.java	DefilersTest.testDoubleReduceOne	Life for colored mana is paid only when the mana falls short (ran: life of A is 18, expected 16)
+known-issue	cards/cost/additional/DefilersTest.java	DefilersTest.testDoubleReduceOne	A second Defiler's life can't be paid where it takes nothing off (ran: life of A is 18, expected 16)
 pass	cards/cost/additional/DefilersTest.java	DefilersTest.testDoubleReduceBoth	without prompts the engine doesn't show
 pass	cards/cost/additional/DefilersTest.java	DefilersTest.testTwoColors	without prompts the engine doesn't show
 pass	cards/cost/additional/LivingDestinyTest.java	LivingDestinyTest.testCard	
@@ -3054,7 +3054,7 @@ internals	cards/mana/ManaPoolTest.java	ManaPoolTest.test_ConditionalMana_OneXAbi
 internals	cards/mana/ManaPoolTest.java	ManaPoolTest.test_MultipleMana_OneXPart	internals: card built in Java; internals: raw Java; unsupported: checkManaPool
 internals	cards/mana/ManaPoolTest.java	ManaPoolTest.test_ConditionalMana_OneXPart	internals: card built in Java; internals: raw Java; unsupported: checkManaPool
 internals	cards/mana/ManaSourceTest.java	ManaSourceTest.testCantCastWithCreatureCard	unsupported: activateManaAbility; internals: raw Java; unsupported: catch
-known-issue	cards/mana/MultipleTimesUsableActivatedManaAbilitiesTest.java	MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector	Payment never activates most restricted or rider mana abilities; the player must activate them by hand first (ran: cast "Leatherback Baloth" is not legal for A at turn 1 precombat_main; legal options: [activate "Seton, Krosan Protector" sacrificing "Seton, Krosan Protector"; activate "Seton, Krosan Protector" sacrificing "Citanul Druid"; activate "Seton, Krosan Protector" sacrificing "Citanul Druid"; activate "Seton, Krosan Protector" sacrificing "Citanul Druid"; pass])
+pass	cards/mana/MultipleTimesUsableActivatedManaAbilitiesTest.java	MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector	
 pass	cards/mana/MycosynthLatticeTest.java	MycosynthLatticeTest.testMycoSynthLatticeNormal	
 uncovered	cards/mana/MycosynthLatticeTest.java	MycosynthLatticeTest.testMycoSynthLatticeWithCrystallineCrawler	uncovered card: Mycosynth Lattice
 internals	cards/mana/MycosynthLatticeTest.java	MycosynthLatticeTest.testColorsWithDifferentCardTypes	uncovered card: Mycosynth Lattice; internals: raw Java
@@ -3161,7 +3161,7 @@ pass	cards/mana/conditional/CrypticTrilobiteTest.java	CrypticTrilobiteTest.testC
 internals	cards/mana/conditional/TitansNestTest.java	TitansNestTest.testTitansNest	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testNoManaToCast	number: playerA.getLife(); number: playerA.getHand().size(); internals: raw Java
 pass	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testKrrikOnlyUsableByController	without prompts the engine doesn't show
-known-issue	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testKrrikTriggeredAbility	K'rrik's life can't pay a cost paid as a spell or ability resolves (ran: life of A is 17, expected 15)
+pass	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testKrrikTriggeredAbility	
 pass	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testKrrikActivatedAbility	
 pass	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testKrrikTrinispherePostPay	
 pass	cards/mana/phyrexian/PhyrexianManaTest.java	PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana	without prompts the engine doesn't show
@@ -3908,7 +3908,7 @@ internals	cards/single/blb/BelloBardOfTheBramblesTest.java	BelloBardOfTheBramble
 internals	cards/single/blb/BelloBardOfTheBramblesTest.java	BelloBardOfTheBramblesTest.testBelloLessThanFourCmcEnchantment	uncovered card: Bello, Bard of the Brambles; internals: card built in Java
 internals	cards/single/blb/BelloBardOfTheBramblesTest.java	BelloBardOfTheBramblesTest.testBelloLessThanFourCmcArtifact	uncovered card: Bello, Bard of the Brambles; internals: card built in Java
 pass	cards/single/blb/CamelliaTheSeedmiserTest.java	CamelliaTheSeedmiserTest.TestTokensAreCreated	
-known-issue	cards/single/blb/CamelliaTheSeedmiserTest.java	CamelliaTheSeedmiserTest.TestTokensAreCreatedForGildedGoose	A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food (ran: activating "ability: {2}, {T}, Sacrifice" is not legal for A at turn 3 upkeep; legal options: [activate "Cauldron Familiar" sacrificing "Food"; activate "Cauldron Familiar" sacrificing "Food"; activate "Witch's Oven" sacrificing "Camellia, the Seedmiser"; activate "Witch's Oven" sacrificing "Gilded Goose"; activate "Gilded Goose" sacrificing "Food"; activate "Gilded Goose" sacrificing "Food"; pass])
+known-issue	cards/single/blb/CamelliaTheSeedmiserTest.java	CamelliaTheSeedmiserTest.TestTokensAreCreatedForGildedGoose	A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food (ran: copies of "Squirrel" in A's Battlefield is 1, expected 2)
 pass	cards/single/blb/CamelliaTheSeedmiserTest.java	CamelliaTheSeedmiserTest.TestOneTokenForSimultaneousFoodSacrifice	
 pass	cards/single/blb/DriftgloomCoyoteTest.java	DriftgloomCoyoteTest.test_ExiledCreatureHadPowerTwo	
 pass	cards/single/blb/DriftgloomCoyoteTest.java	DriftgloomCoyoteTest.test_ExiledCreatureHadPowerThree	
@@ -4235,7 +4235,7 @@ pass	cards/single/dis/MagewrightStoneTest.java	MagewrightStoneTest.untapRosheenM
 pass	cards/single/dis/OccularHaloTest.java	OccularHaloTest.test_Vigilance	
 pass	cards/single/dka/AlphaBrawlTest.java	AlphaBrawlTest.testCard	
 pass	cards/single/dka/AlphaBrawlTest.java	AlphaBrawlTest.testCardWithInfect	
-pass	cards/single/dka/AltarOfTheLostTest.java	AltarOfTheLostTest.testFlashback	
+pass	cards/single/dka/AltarOfTheLostTest.java	AltarOfTheLostTest.testFlashback	without prompts the engine doesn't show
 pass	cards/single/dka/AltarOfTheLostTest.java	AltarOfTheLostTest.testCantCastFromHand	
 internals	cards/single/dka/ArchangelsLightTest.java	ArchangelsLightTest.testCard	internals: raw Java
 pass	cards/single/dka/ClingingMistsTest.java	ClingingMistsTest.testCard	

@@ -4,7 +4,6 @@
 
 scenario "BolgsCompanyTest.test_PaysWhileCastingASpell" {
   # from cards/single/hob/BolgsCompanyTest.java
-  lenient targets
   battlefield A: "Bolg's Company"
   battlefield A: "Goblin Piker"
   battlefield B: "Grizzly Bears"

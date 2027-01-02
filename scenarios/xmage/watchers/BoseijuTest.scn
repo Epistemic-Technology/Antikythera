@@ -4,7 +4,6 @@
 
 scenario "BoseijuTest.testCantCounter" {
   # from cards/watchers/BoseijuTest.java
-  lenient targets
   battlefield A: 4 "Island"
   battlefield A: "Boseiju, Who Shelters All" tapped
   battlefield B: 2 "Island"

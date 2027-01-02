@@ -22,7 +22,7 @@ scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
 }
 
 scenario "CamelliaTheSeedmiserTest.TestTokensAreCreatedForGildedGoose" {
-  skip "known issue: A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food (ran: activating 'ability: {2}, {T}, Sacrifice' is not legal for A at turn 3 upkeep; legal options: [activate 'Cauldron Familiar' sacrificing 'Food'; activate 'Cauldron Familiar' sacrificing 'Food'; activate 'Witch's Oven' sacrificing 'Camellia, the Seedmiser'; activate 'Witch's Oven' sacrifi"
+  skip "known issue: A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food (ran: copies of 'Squirrel' in A's Battlefield is 1, expected 2)"
   # from cards/single/blb/CamelliaTheSeedmiserTest.java
   battlefield A: "Camellia, the Seedmiser"
   battlefield A: "Witch's Oven"

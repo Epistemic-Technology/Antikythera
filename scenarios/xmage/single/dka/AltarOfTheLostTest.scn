@@ -3,16 +3,16 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AltarOfTheLostTest.testFlashback" {
+  # Not asked here: payment activates the Altar for the {1}{B} by itself, so nothing asks how much of its mana is of each color (the test's X answers)
   # from cards/single/dka/AltarOfTheLostTest.java
-  lenient targets
   battlefield A: "Altar of the Lost" tapped
   graveyard A: "Lingering Souls"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  answer A: x 0
-  answer A: x 0
-  answer A: x 2
-  answer A: done
+  # XMage asks: answer A: x 0
+  # XMage asks: answer A: x 0
+  # XMage asks: answer A: x 2
+  # XMage asks: answer A: done
   turn 3 precombat_main A: cast "Lingering Souls" from graveyard targeting auto
   run_through turn 3 begin_combat
   assert battlefield A contains 2 "Spirit"

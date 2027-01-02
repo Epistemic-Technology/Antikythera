@@ -44,7 +44,6 @@ scenario "ConditionalManaTest.testWorkingWithReflectingPool" {
 
 scenario "ConditionalManaTest.testPayColorlessWithConditionalMana" {
   # from cards/mana/conditional/ConditionalManaTest.java
-  lenient targets
   battlefield A: "Shrine of the Forsaken Gods"
   battlefield A: 8 "Plains"
   hand A: "Kozilek, the Great Distortion"

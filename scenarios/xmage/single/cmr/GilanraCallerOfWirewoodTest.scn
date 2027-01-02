@@ -19,7 +19,6 @@ scenario "GilanraCallerOfWirewoodTest.test_EffectMustBeDiscardedOnNextTurn_Singl
 
 scenario "GilanraCallerOfWirewoodTest.test_EffectMustBeDiscardedOnNextTurn_SinglePlay_FromAutoPay" {
   # from cards/single/cmr/GilanraCallerOfWirewoodTest.java
-  lenient targets
   battlefield A: "Gilanra, Caller of Wirewood"
   hand A: "Angel of Deliverance"
   battlefield A: 7 "Plains"

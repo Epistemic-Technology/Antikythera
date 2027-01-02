@@ -945,7 +945,7 @@ impl GameState {
                                 &perms,
                                 Some(*f),
                                 sorcery_timing,
-                                &sources,
+                                sources,
                                 &changers,
                             )
                         })
