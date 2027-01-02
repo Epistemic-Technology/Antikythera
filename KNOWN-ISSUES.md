@@ -170,32 +170,11 @@ touch the most played cards come first.
   Elf as the only land, Lightning Bolt isn't offered, though the land could be
   tapped for restricted {R} and the Wake's extra {R}, which nothing
   restricts, pays for it.
-- **Mana for "costs that contain {X}" doesn't pay an attack or block tax, nor
-  a cost asked for as one of several parts.** Rosheen Meanderer's mana is
-  refused for "can't attack you unless their controller pays {X}" (Sphere of
-  Safety, Collective Restraint), counted as plain generic mana, and for an
-  "unless" cost paid through `Effect::UnlessPaysCost`, which spends no
-  restricted mana at all.
-- **Rider mana can't pay a cost an effect asks for.** Mana with "When you
-  spend this mana to cast ..." is not usable for ward, "unless its controller
-  pays" or cumulative upkeep.
-- **Blue mana doesn't pay every colored symbol for Quicksilver Elemental.**
-  `ManaRequirement::spend_too` turns a symbol of one color into a hybrid with
-  blue; a hybrid symbol of two other colors stays as it is, since no
-  requirement names three. An ability gained with {R/G} in its cost can't be
-  paid for in blue at that symbol.
-- **Under Celestial Dawn, mana of other colors doesn't pay {C}.** "You may
-  spend other mana only as though it were colorless mana", so {R} should pay
-  a {C} symbol. `ManaRequirement::spend_only` leaves {C} to colorless mana.
-- **"Spend mana as though it were mana of any type" leaves Phyrexian symbols
-  as they are, and misses costs added during the cast.** It does not reach a
-  kicker or buyback cost added during the cast.
-- **Chromatic Orrery covers spells and activated abilities only.** Not ward,
-  echo or "unless its controller pays".
-- **Mana kept "until end of turn" and firebending's mana assume the player's
-  other mana is spent first.** `PlayerState::turn_mana`, `combat_mana`:
-  spending the kept mana in an earlier step leaves other mana in the pool to
-  be kept instead.
+- **Mana for "costs that contain {X}" doesn't pay an attack or block tax.**
+  Rosheen Meanderer's mana is refused for "can't attack you unless their
+  controller pays {X}" (Sphere of Safety, Collective Restraint): the taxes are
+  added up as plain generic mana (`combat_tax`), which doesn't say that one of
+  them was printed with {X}.
 - **The first of several casts from one effect can strand the next by its land
   choice.** "You may cast that card" / "You may cast any number of the copies"
   queue in `ExileCasts::pending` and are cast one after another, each offered

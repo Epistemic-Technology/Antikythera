@@ -608,7 +608,7 @@ impl GameState {
         if self.can_do(ctx, effect) {
             let p = ctx.controller;
             let req = mana.requirements(0);
-            let mut sources = self.mana_sources(p);
+            let mut sources = self.sources_for(p, &req);
             sources.extend(self.waterbend_sources(p, req.generic, None));
             self.pay_from(p, &req, &sources, None);
             self.note_bend(p, crate::card::KeywordAction::Waterbend);
@@ -959,7 +959,7 @@ impl GameState {
             // "Ward—Waterbend {4}": artifacts and creatures tapped
             // for the generic mana (CR 701.67a).
             let bend = waterbend.then(|| {
-                let mut sources = self.mana_sources(p);
+                let mut sources = self.sources_for(p, &req);
                 sources.extend(self.waterbend_sources(p, req.generic, None));
                 sources
             });
@@ -1594,14 +1594,6 @@ impl GameState {
                 .energy
                 .saturating_add(a.energy_count.map_or(0, |n| s.eval_num(n, ctx)))
         };
-        let sources_of = |s: &Self, a: &crate::card::UnlessCost| {
-            let mut sources = s.mana_sources(p);
-            if a.cost.waterbend {
-                let req = a.cost.mana.requirements(0);
-                sources.extend(s.waterbend_sources(p, req.generic, None));
-            }
-            sources
-        };
         // "unless you pay its mana cost" (Disruption Aura's granted
         // trigger): the source's mana cost, X 0 (CR 107.3).
         let req_of = |s: &Self, a: &crate::card::UnlessCost| {
@@ -1611,7 +1603,15 @@ impl GameState {
             {
                 req.add(&s.mana_cost_of(o).requirements(0));
             }
-            req
+            s.spent_freely(p, &req)
+        };
+        let sources_of = |s: &Self, a: &crate::card::UnlessCost| {
+            let req = req_of(s, a);
+            let mut sources = s.sources_for(p, &req);
+            if a.cost.waterbend {
+                sources.extend(s.waterbend_sources(p, req.generic, None));
+            }
+            sources
         };
         // CR 118.6: an object with no mana cost has an unpayable one.
         let no_cost = |s: &Self, a: &crate::card::UnlessCost| {
