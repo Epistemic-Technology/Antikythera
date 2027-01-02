@@ -7746,6 +7746,12 @@ pub enum Recipient {
     /// other creature you control that shares a creature type with it"
     /// (Holy Frazzle-Cannon). The group is judged as the effect happens.
     TriggeringAndGroup(u16),
+    /// The source and every battlefield object matching the pool's `g`th
+    /// filter ("Put this creature and each creature it's blocking on top of
+    /// their owners' libraries", Gomazoa): the source whether or not it is
+    /// still there, its owner's library being shuffled all the same (CR
+    /// 701.24c).
+    SourceAndGroup(u16),
     /// The controller and every battlefield object matching the pool's
     /// `n`th interned filter: "You and permanents you control gain
     /// hexproof until end of turn." (Dawn's Truce).

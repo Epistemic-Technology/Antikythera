@@ -2214,7 +2214,12 @@ impl GameState {
     /// flash."), not only lets it be cast as though it had flash.
     #[cold]
     #[inline(never)]
-    fn card_given_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+    pub(in crate::engine::casting) fn card_given_flash(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
         self.flash_by(p, def, id, true)
     }
 

@@ -8951,20 +8951,20 @@ impl Compiler<'_> {
             }
             // "Put this creature and each creature it's blocking on top of
             // their owners' libraries, then those players shuffle."
-            // (Gomazoa): the group first, while its combat relation to
-            // the source still restricts it (CR 113.7a), then the source.
+            // (Gomazoa): one instruction, with one shuffle for each owner.
             Effect::PutInLibrary {
                 what: Recipient::SourceAnd(g),
                 place,
                 ..
             } => {
-                for what in [r(Recipient::Group(*g)), CoreRecipient::Source] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                let CoreRecipient::Group(g) = r(Recipient::Group(*g)) else {
+                    unreachable!("a group compiles to a group")
+                };
+                out.push(CoreEffect::PutInLibrary {
+                    what: CoreRecipient::SourceAndGroup(g),
+                    place: *place,
+                    by: None,
+                });
             }
             Effect::PutInGraveyard(what, _) => {
                 out.push(CoreEffect::PutInGraveyard { what: r(*what) });
