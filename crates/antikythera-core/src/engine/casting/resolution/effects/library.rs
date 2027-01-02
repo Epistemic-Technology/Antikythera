@@ -2286,10 +2286,14 @@ impl GameState {
                     if variant {
                         c.keywords = c.keywords.with(crate::card::Keyword::Hexproof);
                     }
+                    let flash = self.given_flash_sought(filter, *id);
+                    if flash {
+                        c.keywords = c.keywords.with(Keyword::Flash);
+                    }
                     let card_name = &self.pool.get(o.def).name;
                     if filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                         // (`status_ok` would read the card's own keywords.)
-                        && (variant || self.status_ok(filter, *id))
+                        && (variant || flash || self.status_ok(filter, *id))
                         // "When that creature dies this turn, search your
                         // library for a creature card with lesser mana
                         // value" (Rushed Rebirth): than the triggering
@@ -2777,6 +2781,20 @@ impl GameState {
                     crate::card::AbilityDef::HexproofFrom(_)
                 )
             })
+    }
+
+    /// Whether the search of `filter` is for a card with flash and a static
+    /// ability gives the card `id` flash where it is ("Creature cards you
+    /// own that aren't on the battlefield have flash."; Teferi, Mage of
+    /// Zhalfir).
+    fn given_flash_sought(&self, filter: &ObjFilter, id: ObjId) -> bool {
+        self.cost_change_sources > 0
+            && std::iter::successors(Some(filter), |f| f.or.as_deref())
+                .any(|f| f.keywords.contains(Keyword::Flash))
+            && self
+                .objects
+                .get(id)
+                .is_some_and(|o| self.card_given_flash(o.owner, self.pool.get(o.def), id))
     }
 
     /// `Effect::Piles` (CR 700.3): the separator puts cards in the first

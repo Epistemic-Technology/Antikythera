@@ -6129,9 +6129,11 @@ pub enum Trigger {
         or_copy: bool,
     },
     BecomesTarget(TriggerObj),
-    /// Ward's trigger: "becomes the target of a spell or ability an
-    /// opponent controls".
+    /// "becomes the target of a spell or ability an opponent controls".
     TargetedByOpponent,
+    /// The same as a ward ability's trigger (CR 702.21a), which the compiler
+    /// makes of `Mechanic::Ward` and its kin; no card's text has it.
+    Ward,
     /// `whenever a player or permanent becomes targeted by your ability`:
     /// "Whenever a player or permanent becomes the target of an ability
     /// you control" (Loki, God of Mischief).

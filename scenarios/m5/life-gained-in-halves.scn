@@ -3,7 +3,6 @@
 # trigger just once.").
 
 scenario "Dawnglow Infusion with both colors spent is one life gain" {
-  skip "known issue: Dawnglow Infusion gains life twice when both colors were spent"
   battlefield A: 2 "Forest", 2 "Plains", "Ajani's Pridemate"
   hand A: "Dawnglow Infusion"
   start turn 1 A precombat_main

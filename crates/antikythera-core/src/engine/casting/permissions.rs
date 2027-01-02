@@ -1052,7 +1052,7 @@ impl GameState {
         let targets_ok = match def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.mode_targets_available(p, m, Some(id))),
+                .any(|m| self.as_spell(Some(id), || self.mode_targets_available(p, m, Some(id)))),
             None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
         };
         if !targets_ok {
@@ -2283,7 +2283,12 @@ impl GameState {
     /// flash."), not only lets it be cast as though it had flash.
     #[cold]
     #[inline(never)]
-    fn card_given_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+    pub(in crate::engine::casting) fn card_given_flash(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
         self.flash_by(p, def, id, true)
     }
 
@@ -2644,7 +2649,7 @@ impl GameState {
         match def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.mode_targets_available(p, m, Some(id))),
+                .any(|m| self.as_spell(Some(id), || self.mode_targets_available(p, m, Some(id)))),
             None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
         }
     }
@@ -2819,6 +2824,23 @@ impl GameState {
                 offer(choice, face, Some(i));
             }
         }
+        // CR 718.3: or as a prototyped spell, for {2} (airbent) or nothing
+        // (plotted) all the same (CR 118.9).
+        if let Some(face) = def.prototype_face {
+            let free = Choice::CastFreePrototyped(card);
+            match alt(self.pool.get(face)) {
+                AltCast::Airbend => offer(
+                    Choice::CastFaceAlt {
+                        card,
+                        face: GRANTED_PROTOTYPED,
+                    },
+                    face,
+                    None,
+                ),
+                AltCast::Free => offer(free, face, None),
+                _ => {}
+            }
+        }
     }
 
     /// The faces of an exiled card but its front that `pe` lets `p` cast
@@ -2900,9 +2922,9 @@ impl GameState {
             return false;
         }
         let targets_ok = match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.mode_targets_available(p, m, Some(card))),
+            Some(modes) => modes.iter().any(|m| {
+                self.as_spell(Some(card), || self.mode_targets_available(p, m, Some(card)))
+            }),
             None => self.spell_targets_available(&self.offer_basis(p, card, def, alt)),
         };
         if !targets_ok {

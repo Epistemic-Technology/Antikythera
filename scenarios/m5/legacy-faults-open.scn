@@ -1,10 +1,8 @@
 # Faults found by auditing Legacy cards, still open. Each scenario is skipped
 # with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
 
-# CR 702.22c. DefFlags::BANDING is set only from a card's printed keywords, so
-# GameState::banding_sources is 0 and FormBands is skipped for granted banding.
+# CR 702.22c: a creature that has gained banding can lead a band.
 scenario "Helm of Chatzuk grants banding for a band" {
-  skip "known issue: Banding gained from an effect can't form a band"
   battlefield A: "Helm of Chatzuk", "Goblin Piker", "Hill Giant", "Plains"
   battlefield B: "Craw Wurm"
   turn 1 A: activate "Helm of Chatzuk" targeting "Goblin Piker"
@@ -21,9 +19,8 @@ scenario "Helm of Chatzuk grants banding for a band" {
 }
 
 # CR 509.1a; abilities that let a creature block an additional creature are cumulative
-# (rulings: Act of Heroism, Echo Circlet, High Ground). block_capacity reads one keyword: always 2.
+# (rulings: Act of Heroism, Echo Circlet, High Ground).
 scenario "Anurid Swarmsnapper activated twice blocks three" {
-  skip "known issue: 'Can block an additional creature' doesn't add up"
   battlefield A: "Anurid Swarmsnapper", 4 "Forest"
   battlefield B: "Suntail Hawk", "Fugitive Wizard", "Llanowar Elves"
   start turn 2 B
@@ -53,7 +50,6 @@ scenario "Blind Seer recolours a creature spell and the creature it becomes" {
 
 # as Helm of Chatzuk above; a sister card.
 scenario "Icatian Infantry gains banding and leads a band" {
-  skip "known issue: Banding gained from an effect can't form a band"
   battlefield A: "Icatian Infantry", "Hill Giant", "Plains"
   battlefield B: "Craw Wurm"
   turn 1 A: activate "Icatian Infantry" ability 2
