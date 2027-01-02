@@ -251,7 +251,8 @@ impl GameState {
             if let Target::Object(id) = t
                 && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
             {
-                self.spell_bloodthirst.push((id, n));
+                let at = self.tick();
+                self.spell_bloodthirst.push((id, n, at));
             }
         }
     }

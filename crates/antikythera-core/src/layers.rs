@@ -571,22 +571,6 @@ pub(crate) fn compute_battlefield_noting(state: &GameState) -> (Derived, bool) {
 }
 
 thread_local! {
-    /// Set by a pass for an entering object: whether it would become a
-    /// basic land type and so lose its rules text (CR 305.7).
-    static ENTERING_LOST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// Whether `obj` entering under `controller` would lose the abilities of
-/// its rules text (CR 305.7, 614.12): Vesuva under Blood Moon or
-/// Harbinger of the Seas enters as a land with no abilities, so its
-/// "enter as a copy" doesn't apply.
-pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
-    ENTERING_LOST.with(|f| f.set(false));
-    let _ = compute_entering(state, obj, controller);
-    ENTERING_LOST.with(std::cell::Cell::get)
-}
-
-thread_local! {
     /// The entering object a pass is asked about by
     /// `entering_loses_granted`, and its answer.
     static LOSS_OF: std::cell::Cell<Option<Loss>> = const { std::cell::Cell::new(None) };
@@ -1005,12 +989,6 @@ fn pass(
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
-    if let Some((e, _)) = entering
-        && let Some(i) = work.ids.iter().position(|id| *id == e)
-    {
-        let lost = work.lost_printed[i];
-        ENTERING_LOST.with(|f| f.set(lost));
-    }
     (
         Derived::Battlefield(crate::state::CharMap::new(work.ids, work.chars)),
         again,

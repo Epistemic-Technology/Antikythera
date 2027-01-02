@@ -12057,17 +12057,26 @@ impl GameState {
                     n
                 };
                 // A gained bloodthirst (CR 702.54a): if an opponent was
-                // dealt damage this turn as it enters.
+                // dealt damage this turn as it enters, and no later
+                // "Creatures lose all abilities." takes it (CR 614.12).
                 let extra = if self.spell_bloodthirst.is_empty() {
                     extra
                 } else {
                     let n = self
                         .spell_bloodthirst
                         .iter()
-                        .filter(|(s, _)| *s == spell)
-                        .map(|(_, n)| *n)
+                        .filter(|(s, _, at)| {
+                            *s == spell
+                                && !crate::layers::entering_loses_granted(
+                                    self,
+                                    spell,
+                                    obj.controller,
+                                    *at,
+                                )
+                        })
+                        .map(|(_, n, _)| *n)
                         .sum::<u32>();
-                    self.spell_bloodthirst.retain(|(s, _)| *s != spell);
+                    self.spell_bloodthirst.retain(|(s, ..)| *s != spell);
                     let damaged = n > 0 && {
                         let c = crate::card::StaticCondition::happened(
                             crate::card::TurnEvent::Damaged,
@@ -12101,6 +12110,10 @@ impl GameState {
                 }
                 if obj.alt == AltCast::Impending
                     && let Some(i) = def.impending.as_deref()
+                    // Before it has them it is a creature, and under
+                    // "Creatures lose all abilities." it hasn't the ability
+                    // that gives them (CR 614.12).
+                    && !crate::layers::entering_loses_printed(self, spell, obj.controller)
                 {
                     // CR 702.176a: "it enters with N time counters".
                     enter = enter.add_counters(CounterKind::Time, i.0);
@@ -14128,13 +14141,17 @@ impl GameState {
             }
             under
         };
-        // A land that would enter as a basic land type has no rules text
-        // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
-        // untapped, as a Mountain.
-        if self.pool.get(card).is_land()
-            && self.type_static_sources > 0
-            && crate::layers::entering_loses_rules_text(self, obj, controller)
-        {
+        // CR 614.12: whether the ability applies is judged by what the
+        // permanent would be on the battlefield. Under "Creatures lose all
+        // abilities." (Dress Down, Humility) a Clone enters as itself, and
+        // under Blood Moon Vesuva as an untapped Mountain (CR 305.7). Each
+        // thing it becomes in turn is judged anew.
+        let lost = if self.is_in(obj, Zone::Battlefield) {
+            self.printed_abilities_lost(obj)
+        } else {
+            crate::layers::entering_loses_printed(self, obj, controller)
+        };
+        if lost {
             return None;
         }
         // "Raid — If you attacked this turn, you may have ..." (Protean

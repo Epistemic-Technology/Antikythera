@@ -1,3 +1,292 @@
+# How a permanent enters, judged by what it would be on the battlefield.
+#
+# CR 614.12: "To determine which replacement effects apply and how they apply,
+# check the characteristics of the permanent as it would exist on the
+# battlefield, taking into account replacement effects that have already
+# modified how it enters the battlefield (see rule 616.1), continuous effects
+# from the permanent's own static abilities that would apply to it once it's on
+# the battlefield, and continuous effects that already exist and would apply to
+# the permanent." Blood Moon's ruling: "If a nonbasic land has an ability that
+# causes it to enter the battlefield tapped, it will lose that ability before it
+# can apply. The same is also true of any other abilities that modify how a land
+# enters the battlefield or apply 'as' a land enters the battlefield".
+
+# ---- "enter as a copy"
+
+scenario "614.12 Clone under Humility enters as itself, a 1/1" {
+  battlefield A: 4 "Island", "Humility"
+  battlefield B: "Serra Angel"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Clone"
+  assert pt "Clone" 1 1
+}
+
+scenario "614.12 Phantasmal Image under Dress Down enters as itself and dies" {
+  battlefield A: 2 "Island", "Dress Down", "Hill Giant"
+  hand A: "Phantasmal Image"
+  turn 1 A: cast "Phantasmal Image"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "614.12 Spark Double under Humility has neither copy nor counter" {
+  battlefield A: 4 "Island", "Hill Giant", "Humility"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Spark Double"
+  assert counters "Spark Double" +1/+1 0
+}
+
+scenario "614.12 Superior Spider-Man under Humility copies no card and exiles none" {
+  battlefield A: 4 "Island", 4 "Swamp", "Humility"
+  graveyard A: "Hill Giant"
+  hand A: "Superior Spider-Man"
+  turn 1 A: cast "Superior Spider-Man"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Superior Spider-Man"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "614.12 a Clone put onto the battlefield from a graveyard under Humility enters as itself" {
+  battlefield A: 7 "Swamp", "Humility", "Hill Giant"
+  graveyard A: "Clone"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Clone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "614.12 a token copy of a Clone that copied nothing enters as itself under Humility" {
+  battlefield A: 6 "Island", 2 "Forest", "Humility", "Clone", "Hill Giant", "Littjara Mirrorlake"
+  turn 1 A: activate "Littjara Mirrorlake" targeting "Clone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+  # CR 707.9e: the counter is the ability's effect, no ability of the token.
+  assert counters newest A "Clone" +1/+1 1
+}
+
+scenario "614.12 Cursed Mirror copies a Clone under Humility: then a creature, it copies nothing further" {
+  battlefield A: 3 "Mountain", "Humility", "Clone", "Hill Giant"
+  hand A: "Cursed Mirror"
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy "Clone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "614.12 Clone copies with Humility gone again" {
+  battlefield A: 4 "Island", 2 "Plains", "Humility", "Hill Giant"
+  hand A: "Disenchant", "Clone"
+  turn 1 A: cast "Disenchant" targeting "Humility"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "614.12 Vesuva under Blood Sun copies nothing and enters untapped" {
+  battlefield A: "Blood Sun", "Simic Growth Chamber"
+  hand A: "Vesuva"
+  turn 1 A: play "Vesuva"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vesuva"
+  assert untapped "Vesuva"
+}
+
+# ---- the other ways a permanent's own ability has it enter
+
+scenario "614.12 Headless Skaab under Humility enters untapped" {
+  battlefield A: 3 "Island", "Humility"
+  graveyard A: "Hill Giant"
+  hand A: "Headless Skaab"
+  turn 1 A: cast "Headless Skaab"
+  run_to turn 1 begin_combat
+  assert untapped "Headless Skaab"
+}
+
+scenario "614.12 Preyseizer Dragon under Humility devours nothing" {
+  battlefield A: 6 "Mountain", "Humility", "Hill Giant"
+  hand A: "Preyseizer Dragon"
+  turn 1 A: cast "Preyseizer Dragon"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert counters "Preyseizer Dragon" +1/+1 0
+}
+
+scenario "614.12 Oracle of Bones under Humility: no tribute" {
+  battlefield A: 4 "Mountain", "Humility"
+  hand A: "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  run_to turn 1 begin_combat
+  assert pt "Oracle of Bones" 1 1
+}
+
+scenario "614.12 Suncrusher under Humility: no sunburst" {
+  battlefield A: 5 "Mountain", 4 "Island", "Humility"
+  hand A: "Suncrusher"
+  turn 1 A: cast "Suncrusher"
+  run_to turn 1 begin_combat
+  assert counters "Suncrusher" +1/+1 0
+}
+
+scenario "614.12 Zombie Brute under Humility: no amplify" {
+  battlefield A: 7 "Swamp", "Humility"
+  hand A: "Zombie Brute", "Embalmed Brawler"
+  turn 1 A: cast "Zombie Brute"
+  run_to turn 1 begin_combat
+  assert counters "Zombie Brute" +1/+1 0
+}
+
+scenario "614.12 Grim Roustabout and Zhur-Taa Goblin under Dress Down: no unleash, no riot" {
+  battlefield A: 3 "Swamp", 2 "Mountain", 2 "Forest", "Dress Down"
+  hand A: "Grim Roustabout", "Zhur-Taa Goblin"
+  turn 1 A: cast "Grim Roustabout"
+  turn 1 A: wait
+  turn 1 A: cast "Zhur-Taa Goblin"
+  run_to turn 1 begin_combat
+  assert counters "Grim Roustabout" +1/+1 0
+  assert counters "Zhur-Taa Goblin" +1/+1 0
+}
+
+scenario "614.12 Flycatcher Giraffid under Humility chooses no counter" {
+  battlefield A: 6 "Forest", "Humility"
+  hand A: "Flycatcher Giraffid"
+  turn 1 A: cast "Flycatcher Giraffid"
+  run_to turn 1 begin_combat
+  assert counters "Flycatcher Giraffid" reach 0
+  assert counters "Flycatcher Giraffid" vigilance 0
+}
+
+scenario "614.12 Primal Plasma under Humility becomes none of its choices" {
+  battlefield A: 4 "Island", "Humility"
+  hand A: "Primal Plasma"
+  turn 1 A: cast "Primal Plasma"
+  run_to turn 1 begin_combat
+  assert pt "Primal Plasma" 1 1
+  assert has not "Primal Plasma" flying
+}
+
+scenario "614.12 Sutured Ghoul under Humility exiles nothing" {
+  battlefield A: 7 "Swamp", "Humility"
+  graveyard A: "Hill Giant"
+  hand A: "Sutured Ghoul"
+  turn 1 A: cast "Sutured Ghoul"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert pt "Sutured Ghoul" 1 1
+}
+
+scenario "614.12 Abby, Merciless Soldier under Humility enters under her controller's control" {
+  battlefield A: "Mountain", 2 "Forest", "Humility"
+  hand A: "Abby, Merciless Soldier"
+  turn 1 A: cast "Abby, Merciless Soldier"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Abby, Merciless Soldier"
+}
+
+scenario "614.12 Phoenix of Ash escaped under Humility has no counter" {
+  battlefield A: 4 "Mountain", "Humility"
+  graveyard A: "Phoenix of Ash", 3 "Shock"
+  turn 1 A: cast "Phoenix of Ash" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phoenix of Ash"
+  assert counters "Phoenix of Ash" +1/+1 0
+}
+
+scenario "614.12 Breeding Pool under Blood Moon: untapped, and no life paid" {
+  battlefield A: "Blood Moon"
+  hand A: "Breeding Pool"
+  turn 1 A: play "Breeding Pool"
+  run_to turn 1 begin_combat
+  assert untapped "Breeding Pool"
+  assert life A 20
+}
+
+# CR 702.176a: "If you chose to pay this permanent's impending cost, it enters
+# with N time counters on it" is an ability of the permanent. Without those
+# counters it is a creature (the third ability needs one), so Humility has
+# taken it.
+scenario "614.12 an Overlord cast for impending under Humility is a creature without time counters" {
+  battlefield A: 4 "Plains", "Humility"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 1 begin_combat
+  assert is "Overlord of the Mistmoors" creature
+  assert counters "Overlord of the Mistmoors" time 0
+  assert pt "Overlord of the Mistmoors" 1 1
+  assert battlefield A lacks "Insect"
+}
+
+# ---- an ability given to it
+
+scenario "613.7 bloodthirst Bloodlord of Vaasgoth gave is lost to a later Dress Down" {
+  battlefield A: 5 "Swamp", 2 "Island", "Mountain", "Bloodlord of Vaasgoth"
+  hand A: "Shock", "Vampire Interloper", "Dress Down"
+  library A: 5 "Swamp"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Interloper"
+  turn 1 A: wait one
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vampire Interloper"
+  assert counters "Vampire Interloper" +1/+1 0
+}
+
+scenario "702.54a without Dress Down the bloodthirst counts" {
+  battlefield A: 5 "Swamp", "Mountain", "Bloodlord of Vaasgoth"
+  hand A: "Shock", "Vampire Interloper"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Interloper"
+  run_to turn 1 begin_combat
+  assert counters "Vampire Interloper" +1/+1 3
+}
+
+# ---- "enters untapped" and "enters tapped"
+
+# CR 616.1e and Spelunking's ruling: "If a land has an ability that says it
+# enters the battlefield tapped, you choose the order in which that ability's
+# effect and Spelunking's effect apply. This means you can choose to have the
+# land enter tapped or untapped."
+scenario "616.1 Spelunking: the controller is asked about a bounce land, and may have it enter tapped" {
+  battlefield A: "Spelunking", "Island"
+  hand A: "Simic Growth Chamber"
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: decline "Spelunking"
+  turn 1 A: wait
+  turn 1 A: check tapped "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+}
+
+scenario "616.1 Spelunking: or untapped" {
+  battlefield A: "Spelunking", "Island"
+  hand A: "Simic Growth Chamber"
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: accept "Spelunking"
+  turn 1 A: wait
+  turn 1 A: check untapped "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+}
+
+# CR 616.1c: the copy effect, its "enter tapped" included, comes before
+# Spelunking's, so nothing is left to order.
+scenario "616.1c Spelunking: Vesuva as a copy of a Forest enters untapped" {
+  battlefield A: "Spelunking", "Forest"
+  hand A: "Vesuva"
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Forest"
+  run_to turn 1 begin_combat
+  assert untapped_count "Forest" 2
+}
+
 # ---- counters of a copy effect's exception
 
 # CR 707.9e: "Some replacement effects that generate copy effects include an

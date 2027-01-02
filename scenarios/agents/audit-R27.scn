@@ -1225,9 +1225,11 @@ scenario "R27 702.176a taken by the opponent, it counts down at the end of the n
 }
 
 scenario "R27 702.176a Humility: an impending permanent isn't a creature, keeps its abilities, and once a creature is a bare 1/1" {
-  battlefield A: 5 "Plains", "Humility", "Vampire Hexmage"
-  hand A: "Overlord of the Mistmoors"
+  battlefield A: 8 "Plains", "Vampire Hexmage"
+  hand A: "Overlord of the Mistmoors", "Humility"
   turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
   turn 1 A: wait
   turn 1 A: check is not "Overlord of the Mistmoors" creature
   turn 1 A: check battlefield A contains 2 "Insect"
