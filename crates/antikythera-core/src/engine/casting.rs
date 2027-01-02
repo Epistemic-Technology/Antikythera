@@ -17826,10 +17826,10 @@ impl GameState {
             Effect::SacrificeParts { who, parts } => {
                 self.sacrifice_parts_effect(ctx, *who, parts);
             }
-            Effect::SacrificeChosen { who, filter, count }
-            | Effect::ReturnChosen { who, filter, count }
-            | Effect::ExileChosen { who, filter, count } => {
-                self.sacrifice_chosen_effect(ctx, *who, filter, *count, effect);
+            Effect::SacrificeChosen { who, filter, .. }
+            | Effect::ReturnChosen { who, filter, .. }
+            | Effect::ExileChosen { who, filter, .. } => {
+                self.sacrifice_chosen_effect(ctx, *who, filter, effect);
             }
             Effect::ExileLibrary { who, keep, face } => {
                 self.exile_library_effect(ctx, *who, *keep, *face);
