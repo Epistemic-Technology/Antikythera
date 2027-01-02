@@ -3768,7 +3768,11 @@ impl Runner {
                             Some(id) if self.in_hand(a.line, whose, name).is_err() => {
                                 Choice::CastFaceDown(id)
                             }
-                            _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
+                            // Or a card in the sideboard, likewise.
+                            _ => Choice::CastFaceDown(
+                                self.in_hand(a.line, whose, name)
+                                    .or_else(|e| self.outside_card(whose, name).ok_or(e))?,
+                            ),
                         }
                     } else if *evoked {
                         Choice::CastEvoke(self.own_way_card(
@@ -3837,7 +3841,7 @@ impl Runner {
                         // using their sneak abilities." (Ninja Teen).
                         Choice::CastSneak(self.in_graveyard(a.line, whose, name)?)
                     } else if *sneaked {
-                        Choice::CastSneak(self.in_hand(a.line, whose, name)?)
+                        Choice::CastSneak(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *impending {
                         Choice::CastImpending(self.own_way_card(
                             a.line,
@@ -3947,7 +3951,8 @@ impl Runner {
                         // mana cost.
                         match (
                             self.in_hand_or_playable(a.line, whose, name),
-                            self.face_in_hand(whose, name),
+                            self.face_in_hand(whose, name)
+                                .or_else(|| self.outside_face(whose, name)),
                         ) {
                             // A half or an Adventure, by its own name.
                             (Err(_), Some(Choice::CastFace { card, face })) => {
@@ -4037,6 +4042,7 @@ impl Runner {
                                 // by a permission (Valgavoth, Terror
                                 // Eater; Reno and Rude).
                                 .or_else(|| self.offered_face(d, name))
+                                .or_else(|| self.outside_face(whose, name))
                             {
                                 Some(c) => c,
                                 None => Choice::Cast(
@@ -6003,6 +6009,19 @@ impl Runner {
             .find(|id| st.name_of(*id) == name)
     }
 
+    /// A face of this name of a card in `p`'s sideboard, offered or not.
+    fn outside_face(&self, p: PlayerId, name: &str) -> Option<Choice> {
+        let st = self.state();
+        st.player(p).outside.iter().find_map(|id| {
+            let faces = &st.pool.get(st.objects[*id].def).faces;
+            let i = faces.iter().position(|f| st.pool.get(*f).name == name)?;
+            Some(Choice::CastFace {
+                card: *id,
+                face: u8::try_from(i).unwrap_or(0),
+            })
+        })
+    }
+
     /// A card of this name on an adventure in `p`'s exile (CR 715.3d).
     fn on_adventure(&self, p: PlayerId, name: &str) -> Option<ObjId> {
         let st = self.state();
@@ -6089,12 +6108,13 @@ impl Runner {
         }
     }
 
-    /// A card in `p`'s hand, else an exiled card they may play or the top
-    /// card of their library: what an alternative cost casts.
+    /// A card in `p`'s hand, else an exiled card they may play, the top
+    /// card of their library or a card in their sideboard: what an alternative cost casts.
     fn in_hand_or_playable(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
         self.in_hand(line, p, name).or_else(|e| {
             self.playable_in_exile(p, name, false)
                 .or_else(|| self.top_of_library(p, name))
+                .or_else(|| self.outside_card(p, name))
                 .ok_or(e)
         })
     }

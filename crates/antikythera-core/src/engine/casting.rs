@@ -976,76 +976,13 @@ impl GameState {
                 continue;
             }
             self.graveyard_face_down_option(p, *id, def, sorcery_timing, &sources, &mut options);
-            if def.is_land() {
-                continue;
-            }
-            // CR 715.3, 709.3, 712.11: the permission is to cast the card,
-            // so also as its Adventure, a half, or its back face: only that
-            // face's characteristics say whether it can be cast (715.3a).
-            if matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
-                for (i, f) in def.faces.iter().enumerate() {
-                    let face = self.pool.get(*f);
-                    let way = Choice::CastFace {
-                        card: *id,
-                        face: u8::try_from(i).unwrap_or(0),
-                    };
-                    // An aftermath half has its own way (CR 702.127a);
-                    // fused halves only from a hand (CR 702.102a).
-                    if face.keywords.contains(Keyword::Aftermath)
-                        || (def.layout == Layout::Split && i >= 2)
-                        || options.contains(&way)
-                    {
-                        continue;
-                    }
-                    if self.as_face(*id, *f, || {
-                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
-                    }) {
-                        options.push(way);
-                    }
-                }
-            }
-            if def.layout == Layout::ModalDfc
-                && let Some(&back) = def.faces.first()
-                && !self.pool.get(back).is_land()
-                && !options.contains(&Choice::CastFace { card: *id, face: 0 })
-            {
-                self.back_face_option(
-                    p,
-                    *id,
-                    back,
-                    sorcery_timing,
-                    &sources,
-                    &changers,
-                    &mut options,
-                );
-            }
-            if def.layout != Layout::Split
-                && !options.contains(&Choice::Cast(*id))
-                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::Cast(*id));
-            }
-            // CR 118.9a: for an alternative cost too, a permanent's or its
-            // own ("You may also pay alternative costs", Kethis's ruling).
-            if self.pool.alt_grants && !changers.is_empty() {
-                self.granted_alt_options(
-                    p,
-                    def,
-                    *id,
-                    sorcery_timing,
-                    &sources,
-                    &changers,
-                    |_| true,
-                    &mut options,
-                );
-            }
-            self.own_way_options(
+            self.every_way_options(
                 p,
                 *id,
-                false,
                 sorcery_timing,
                 &sources,
                 &changers,
+                |_| true,
                 &mut options,
             );
         }

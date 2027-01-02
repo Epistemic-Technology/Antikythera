@@ -1579,7 +1579,8 @@ impl GameState {
     /// `card_grant_options` for `p`'s cards outside the game (CR 400.11a;
     /// `PlayerState::outside`): "you may play a permanent card you own
     /// from outside the game" (The Holodeck), a land with a land play, a
-    /// spell for its costs, each with its usual timing (CR 305.1, 601.3).
+    /// spell any way it can be cast (`every_way_options`), each with its
+    /// usual timing (CR 305.1, 601.3).
     pub(in crate::engine) fn outside_options(
         &self,
         p: PlayerId,
@@ -1595,37 +1596,49 @@ impl GameState {
         }
         for id in &self.player(p).outside {
             let id = *id;
-            if self.outside_permission(p, id).is_none() && !self.outside_plays.contains(&p) {
-                continue;
-            }
-            let def = self.pool.get(self.objects[id].def);
+            let any = self.outside_plays.contains(&p);
+            let allows = |face| any || self.outside_permission(p, id, face).is_some();
             if sorcery_timing && self.may_play_another_land(p) {
-                self.land_plays_of(id, options);
+                let mut lands = Vec::new();
+                self.land_plays_of(id, &mut lands);
+                lands.retain(|c| {
+                    let back = matches!(c, Choice::CastFace { .. });
+                    !options.contains(c) && allows(self.land_back(id).filter(|_| back))
+                });
+                options.append(&mut lands);
             }
-            if !def.is_land()
-                && !options.contains(&Choice::Cast(id))
-                && self.castable(p, def, id, sorcery_timing, sources, changers)
+            // CR 702.37c, 708.4: face down, from any zone it may be cast
+            // from, judged as the 2/2 it would be.
+            if self.pool.get(self.objects[id].def).morph.is_some()
+                && !options.contains(&Choice::CastFaceDown(id))
+                && allows(Some(self.pool.face_down(false)))
             {
-                options.push(Choice::Cast(id));
+                self.face_down_option(p, id, sorcery_timing, sources, options);
             }
+            self.every_way_options(p, id, sorcery_timing, sources, changers, allows, options);
         }
     }
 
     /// The permission (its source and the source's ability) that lets `p`
     /// play `card`, one of their cards outside the game
     /// (`GraveRider::outside`), if any: its "Once during each of your
-    /// turns" still open.
+    /// turns" still open. Judged as the spell or land it would be, `face`
+    /// (CR 601.3e), `None` for the card's own characteristics.
     pub(in crate::engine) fn outside_permission(
         &self,
         p: PlayerId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> Option<(ObjId, AbilityId)> {
         let o = self.objects.get(card)?;
         if o.owner != p || o.zone != Zone::Command {
             return None;
         }
-        let chars = self.zone_characteristics(card, o);
-        let def = self.pool.get(o.def);
+        let chars = match face {
+            Some(f) => self.spell_chars(f, p),
+            None => self.zone_characteristics(card, o),
+        };
+        let def = self.pool.get(face.unwrap_or(o.def));
         self.card_grants_in_force()
             .find(|(src, who, a, g)| {
                 *who == p
@@ -1645,16 +1658,21 @@ impl GameState {
             .map(|(src, _, a, _)| (src, a))
     }
 
-    /// `p` plays (casts, or plays as a land) `card`, one of their cards
-    /// outside the game: it leaves the sideboard, and the permission's
+    /// `p` plays (casts, or plays as a land) `card`, as its face `face` if
+    /// any, one of their cards outside the game: it leaves the sideboard, and the permission's
     /// "Once during each of your turns" is used. Nothing for any other
     /// card.
-    pub(in crate::engine) fn take_from_outside(&mut self, p: PlayerId, card: ObjId) {
+    pub(in crate::engine) fn take_from_outside(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) {
         let Some(i) = self.player(p).outside.iter().position(|c| *c == card) else {
             return;
         };
         // A permanent's permission first; else a "this turn" one (Wish).
-        if let Some(key) = self.outside_permission(p, card) {
+        if let Some(key) = self.outside_permission(p, card, face) {
             self.activated_once.push(key);
         } else if let Some(w) = self.outside_plays.iter().position(|x| *x == p) {
             self.outside_plays.remove(w);

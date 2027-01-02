@@ -775,8 +775,9 @@ impl GameState {
             }
             // CR 400.11a: a card cast from outside the game leaves the
             // sideboard, its permission used (The Holodeck).
-            Choice::Cast(id) if self.objects[id].zone == Zone::Command => {
-                self.take_from_outside(player, id);
+            // However it is cast: every way goes by that permission.
+            _ if from == Zone::Command => {
+                self.take_from_outside(player, way.card, way.face);
             }
             _ => {}
         }

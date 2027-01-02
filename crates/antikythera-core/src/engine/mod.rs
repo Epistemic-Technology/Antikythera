@@ -5072,7 +5072,7 @@ impl GameState {
         // CR 400.11a: a land played from outside the game leaves
         // the sideboard (The Holodeck).
         if from == Zone::Command {
-            self.take_from_outside(player, id);
+            self.take_from_outside(player, id, None);
         }
         // "Each land played this way enters tapped." (a
         // permission's rider, CR 614.1c).
