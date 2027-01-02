@@ -3409,6 +3409,25 @@ impl GameState {
         }
     }
 
+    /// Whether `p` could pay `req` for `spell`, being cast, from `sources`
+    /// and mana only for some spells (CR 106.6).
+    pub(in crate::engine) fn payable_for_spell(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> bool {
+        let life = self.spell_life(spell);
+        match self.characteristics(spell) {
+            Some(c) => {
+                let spend = Spend::Spell(&c, spell, crate::card::SpendWays::default());
+                self.payable_for_with(p, sources, req, spend, life)
+            }
+            None => self.payable_tapping(p, sources, req, &[], life),
+        }
+    }
+
     /// `spell_life` of a spell being cast; 0 for a card not cast yet.
     fn cast_life(&self, card: ObjId) -> u32 {
         if self
@@ -5212,6 +5231,19 @@ impl GameState {
         });
         if let Some(m) = fits {
             self.tap_for_plan(p, &smallvec::smallvec![(c, m)]);
+            *sources = rest;
+        } else if let Some((_, ability)) =
+            self.settled_tappers(p).into_iter().find(|(id, _)| *id == c)
+        {
+            // "{T}: For each color among permanents you control, add one
+            // mana of that color." (Bloom Tender): all of it, to the pool.
+            let activate = Choice::Activate {
+                source: c,
+                ability,
+                sacrifice: None,
+                discard: None,
+            };
+            self.activate_mid_payment(p, &activate, Vec::new());
             *sources = rest;
         }
     }

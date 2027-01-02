@@ -647,6 +647,19 @@ impl GameState {
             {
                 self.alternative_permission(player, way.card, way.face)
             }
+            // Without paying its mana cost by a permission that names no
+            // zone (Fires of Invention), not by an effect's for this card.
+            Choice::CastFree(c)
+            | Choice::CastFreePrototyped(c)
+            | Choice::CastFaceFree { card: c, .. }
+                if !self.exile_casts.as_ref().is_some_and(|e| {
+                    e.playable
+                        .iter()
+                        .any(|pe| pe.card == *c && pe.player == player)
+                }) =>
+            {
+                self.alternative_permission(player, way.card, way.face)
+            }
             // Not by a grant that is about sneak itself (Ninja Teen).
             Choice::CastSneak(c) if self.granted_sneak(*c).is_none() => {
                 self.alternative_permission(player, way.card, way.face)
@@ -703,6 +716,14 @@ impl GameState {
         {
             self.activated_once.push(used);
         }
+        // Free by one permission, from the top of the library by another:
+        // that one is used as by any cast from there.
+        let free_top = from == Zone::Library
+            && way.alt == AltCast::Free
+            && matches!(
+                self.free_cast_permission(player, card, way.face),
+                Some(super::casting::FreeUse::Elsewhere)
+            );
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
@@ -712,7 +733,9 @@ impl GameState {
                 card,
                 how: AltCast::Free,
             }
-            | Choice::CastFaceFree { card, .. } => {
+            | Choice::CastFaceFree { card, .. }
+                if !free_top =>
+            {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
                     self.free_cast_permission(player, card, way.face)
                 {

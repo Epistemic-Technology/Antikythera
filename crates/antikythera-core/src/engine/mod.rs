@@ -4631,7 +4631,7 @@ impl GameState {
         let mut basis = self.open_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
         basis.cast = cast;
         let req = self.cost_of(&basis, &self.cost_changers());
-        self.payable_tapping(o.controller, &sources, &req, &[], self.spell_life(spell))
+        self.payable_for_spell(o.controller, spell, &sources, &req)
     }
 
     fn after_optional_cost(&self, spell: ObjId) -> Flow {

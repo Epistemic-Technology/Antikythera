@@ -3805,6 +3805,14 @@ impl Runner {
                         }
                     } else if *free
                         && !*alternative
+                        && let Some(c) = self.offered_free_elsewhere(d, name)
+                    {
+                        // From exile, a graveyard or the library, by a
+                        // permission that names no zone (Fires of
+                        // Invention).
+                        c
+                    } else if *free
+                        && !*alternative
                         && let Some(Choice::CastFace { card, face }) =
                             self.face_in_hand(whose, name)
                     {
@@ -6020,6 +6028,27 @@ impl Runner {
                     && st.name_of(*id) == name
             })
             .or_else(|| self.playable_in_exile(p, name, false))
+    }
+
+    /// The free cast offered of a card that isn't in a hand, by the name of
+    /// the card or of its face.
+    fn offered_free_elsewhere(&self, d: &Decision, name: &str) -> Option<Choice> {
+        let st = self.state();
+        let found = d.options.iter().find(|c| {
+            let (Choice::CastFree(id) | Choice::CastFaceFree { card: id, .. }) = c else {
+                return false;
+            };
+            let o = &st.objects[*id];
+            let named = match c {
+                Choice::CastFaceFree { face, .. } => {
+                    let f = st.pool.get(o.def).faces[usize::from(*face)];
+                    st.pool.get(f).name == name
+                }
+                _ => st.name_of(*id) == name,
+            };
+            o.zone != Zone::Hand && named
+        });
+        found.cloned()
     }
 
     /// An exiled card `p` may play (impulse draw); failing that, with

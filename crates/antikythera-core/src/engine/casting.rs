@@ -71,7 +71,7 @@ impl GameState {
         let ps = self.player(p);
         let sources = LazySources::new(self, p);
         let changers = self.cost_changers();
-        let free_from_hand = (self.static_in_play(crate::state::StaticKinds::CAST_FREE)
+        let free_casts = (self.static_in_play(crate::state::StaticKinds::CAST_FREE)
             && self.may_cast_free(p))
             || self.next_spell_free.iter().any(|(who, ..)| *who == p);
         for id in &ps.hand {
@@ -97,7 +97,7 @@ impl GameState {
             }
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience): the card's other faces.
-            if free_from_hand && !def.faces.is_empty() {
+            if free_casts && !def.faces.is_empty() {
                 self.free_face_options(p, *id, sorcery_timing, &mut options);
             }
             // CR 712.11b, 712.12: a modal double-faced card's back face is
@@ -191,7 +191,7 @@ impl GameState {
             }
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience), with the usual timing.
-            if free_from_hand && self.timing_ok(p, def, *id, sorcery_timing) {
+            if free_casts && self.timing_ok(p, def, *id, sorcery_timing) {
                 self.free_cast_options(p, *id, &mut options);
             }
             // CR 118.9: an alternative cost a permanent gives the spells
@@ -275,13 +275,22 @@ impl GameState {
             for id in &ps.exile {
                 let o = &self.objects[*id];
                 let def = self.pool.get(o.def);
-                if def.exile_cast
-                    && o.kind == crate::state::ObjKind::Card
-                    && !o.exiled_face_down()
-                    && !options.contains(&Choice::Cast(*id))
-                    && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                if def.exile_cast && o.kind == crate::state::ObjKind::Card && !o.exiled_face_down()
                 {
-                    options.push(Choice::Cast(*id));
+                    if !options.contains(&Choice::Cast(*id))
+                        && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    if free_casts {
+                        self.free_elsewhere_options(
+                            p,
+                            *id,
+                            sorcery_timing,
+                            |face| face.is_none(),
+                            &mut options,
+                        );
+                    }
                 }
             }
         }
@@ -397,6 +406,15 @@ impl GameState {
                 }
                 if self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
                     options.push(Choice::Cast(*id));
+                }
+                if free_casts {
+                    self.free_elsewhere_options(
+                        p,
+                        *id,
+                        sorcery_timing,
+                        |face| face.is_none(),
+                        &mut options,
+                    );
                 }
                 // CR 118.9: or for an alternative cost a permanent gives a
                 // spell cast from exile (another Tlincalli Hunter).
@@ -583,6 +601,15 @@ impl GameState {
                 if !either && pe.alternative(def) != AltCast::None {
                     continue;
                 }
+                if free_casts && !either {
+                    self.free_elsewhere_options(
+                        p,
+                        pe.card,
+                        sorcery_timing,
+                        |face| pe.allows_face(face) && !(pe.adventure && face.is_none()),
+                        &mut options,
+                    );
+                }
                 if !def.faces.is_empty()
                     && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
                 {
@@ -738,6 +765,20 @@ impl GameState {
                     if ok {
                         options.push(choice);
                     }
+                }
+                if free_casts && more.alternative() == AltCast::None {
+                    let faces = &self.pool.get(main).faces;
+                    self.free_elsewhere_options(
+                        p,
+                        card,
+                        timing,
+                        |face| {
+                            perm.faces.contains(
+                                &face.map_or(main, |i| faces.get(i).copied().unwrap_or(main)),
+                            )
+                        },
+                        &mut options,
+                    );
                 }
                 // CR 118.9a, 601.3e: for an alternative cost of its own.
                 if more.alternative() == AltCast::None {
@@ -910,7 +951,7 @@ impl GameState {
         // "Once during each of your turns, you may cast a spell from your
         // hand or the top of your library without paying its mana cost."
         // (One with the Multiverse), with the usual timing.
-        if free_from_hand && let Some(&top) = ps.library.last() {
+        if free_casts && let Some(&top) = ps.library.last() {
             let def = self.pool.get(self.objects[top].def);
             if !def.faces.is_empty() {
                 self.free_face_options(p, top, sorcery_timing, &mut options);
@@ -1024,6 +1065,9 @@ impl GameState {
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
             {
                 options.push(Choice::Cast(*id));
+            }
+            if free_casts {
+                self.free_elsewhere_options(p, *id, sorcery_timing, |_| true, &mut options);
             }
             // CR 118.9a: for an alternative cost too, a permanent's or its
             // own ("You may also pay alternative costs", Kethis's ruling).
@@ -1203,7 +1247,9 @@ impl GameState {
                 // graveyard") covers a cast for an alternative cost, the
                 // discard still paid.
                 if (def.retrace || def.jump_start)
-                    && (def.other_casts || (self.pool.alt_grants && !changers.is_empty()))
+                    && (def.other_casts
+                        || free_casts
+                        || (self.pool.alt_grants && !changers.is_empty()))
                 {
                     self.graveyard_alt_options(
                         p,
@@ -6254,6 +6300,13 @@ impl GameState {
                     && sources.iter().any(|(id, _)| id == c)
                     && !self.sacrifices_for_mana(*c)
             }));
+            let more = self.settled_tappers(p).into_iter().map(|(c, _)| c);
+            let more: SmallVec<[ObjId; 2]> = more
+                .filter(|c| {
+                    !out.contains(c) && self.characteristics(*c).is_some_and(|k| k.is_creature())
+                })
+                .collect();
+            out.extend(more);
         }
         out
     }
@@ -6273,7 +6326,11 @@ impl GameState {
         untapped.tapped = Some(false);
         let sources = self.mana_sources(p);
         let mut out = self.sacrifice_candidates(p, &untapped, source, None);
-        out.retain(|c| sources.iter().any(|(id, _)| id == c) && !self.sacrifices_for_mana(*c));
+        let more = self.settled_tappers(p);
+        out.retain(|c| {
+            sources.iter().any(|(id, _)| id == c) && !self.sacrifices_for_mana(*c)
+                || more.iter().any(|(id, _)| id == c)
+        });
         out
     }
 
@@ -8050,8 +8107,7 @@ impl GameState {
                 // A modal ability needs a mode it can choose (CR 700.2).
                 if let [crate::card::Effect::Modes(modes)] = ab.effects.as_slice()
                     && !modes.iter().enumerate().any(|(i, m)| {
-                        !self.mode_used(id, *a, i, m)
-                            && self.targets_available(p, &m.targets, Some(id))
+                        !self.mode_used(id, *a, i, m) && self.mode_targets_available(p, m, Some(id))
                     })
                 {
                     continue;
@@ -8610,19 +8666,26 @@ impl GameState {
     }
 
     /// Whether permanent `id` can't be returned to pay a beam me up cost:
-    /// it "can't be beamed up" (Marooned), or (`granted`) it is a
-    /// permanent giving cards beam me up ("Scotty can't be beamed up to
-    /// cast a spell this way.").
+    /// it "can't be beamed up" (Marooned), or (`granted`) it is the only
+    /// permanent its controller has that gives cards beam me up ("Scotty
+    /// can't be beamed up to cast a spell this way."): beside another, the
+    /// other gave the spell its way to be cast.
     pub(super) fn cant_be_beamed_up(&self, id: ObjId, granted: bool) -> bool {
         let Some(c) = self.characteristics(id) else {
             return false;
         };
+        let gives = |c: &crate::state::Characteristics| {
+            c.abilities.iter().any(|a| {
+                matches!(self.pool.ability(*a),
+                    AbilityDef::CardGrant(g) if matches!(g.grant, crate::card::GrantedWay::BeamMeUp))
+            })
+        };
         c.has(crate::card::Keyword::CantBeBeamedUp)
             || granted
-                && c.abilities.iter().any(|a| {
-                    matches!(self.pool.ability(*a),
-                        AbilityDef::CardGrant(g) if matches!(g.grant, crate::card::GrantedWay::BeamMeUp))
-                })
+                && gives(&c)
+                && !self
+                    .permanents_of(self.objects[id].controller)
+                    .any(|o| o != id && self.characteristics(o).is_some_and(|c| gives(&c)))
     }
 
     /// Whether X is announced for an additional cost of `spell` alone ("As

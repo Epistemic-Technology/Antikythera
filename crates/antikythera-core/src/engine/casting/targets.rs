@@ -47,7 +47,7 @@ impl GameState {
         match b.def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.targets_available(b.p, &m.targets, Some(b.id))),
+                .any(|m| self.mode_targets_available(b.p, m, Some(b.id))),
             None => self.spell_targets_available(b),
         }
     }
