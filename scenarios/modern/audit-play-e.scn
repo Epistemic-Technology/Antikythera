@@ -1,0 +1,1439 @@
+# Play audit of 2027-01-01, Esper Goryo's Vengeance and Golgari Yawgmoth in Modern:
+# the two decks' own lines and what each does to the other.
+
+# CR 606.3: a loyalty ability may be activated of any permanent, once a turn, at sorcery speed;
+# CR 606.4: [+1] is paid by putting a loyalty counter on the permanent. Grist is a creature card off
+# the battlefield, so the Cauldron puts a counter on a creature, which then has Grist's loyalty abilities.
+scenario "yawgmoth: soul cauldron exiles grist, and a wolf with a counter has its loyalty abilities, once a turn" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf"
+  graveyard A: "Grist, the Hunger Tide"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Grist, the Hunger Tide"
+  turn 1 A: wait
+  turn 1 A: check counters "Young Wolf" +1/+1 1
+  turn 1 A: activate "Young Wolf" ability 1
+  turn 1 A: wait
+  turn 1 A: check counters "Young Wolf" loyalty 1
+  turn 1 A: check battlefield A contains "Insect"
+  turn 1 A: check cannot_activate "Young Wolf"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Island"
+}
+
+# CR 701.66a (earthbend): "When that land dies or is put into exile, return it to the battlefield tapped under your control."
+scenario "yawgmoth: an earthbent verdant catacombs is cracked and comes back tapped" {
+  battlefield A: 2 "Forest", "Verdant Catacombs"
+  hand A: "Badgermole Cub"
+  library A: "Island", "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Verdant Catacombs"
+  turn 1 A: wait
+  turn 1 A: check pt "Verdant Catacombs" 1 1
+  turn 1 A: activate "Verdant Catacombs"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert battlefield A contains "Swamp"
+  assert battlefield A contains "Verdant Catacombs"
+  assert tapped "Verdant Catacombs"
+  assert is not "Verdant Catacombs" creature
+}
+
+# Phyrexian Tower "{T}, Sacrifice a creature: Add {B}{B}": while earthbent it is itself a creature that can be sacrificed.
+# It was tapped for mana as a creature, so Badgermole Cub adds {G} (CR 605.1b, 106.12).
+scenario "yawgmoth: an earthbent phyrexian tower sacrifices itself for {B}{B} and the cub's {G}" {
+  battlefield A: 3 "Forest", "Phyrexian Tower"
+  hand A: "Badgermole Cub", "Yawgmoth, Thran Physician"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Phyrexian Tower"
+  turn 1 A: wait
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Phyrexian Tower"
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert battlefield A contains "Phyrexian Tower"
+  assert tapped "Phyrexian Tower"
+}
+
+# Exiled by Solitude: its controller gains its power (1), and earthbend returns it tapped.
+scenario "goryo's v yawgmoth: solitude exiles an earthbent land, which returns tapped" {
+  battlefield A: 2 "Forest", "Nurturing Peatland"
+  hand A: "Badgermole Cub"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Nurturing Peatland"
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 begin_combat B: trigger "Solitude" targeting "Nurturing Peatland"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert battlefield A contains "Nurturing Peatland"
+  assert tapped "Nurturing Peatland"
+  assert is not "Nurturing Peatland" creature
+  assert graveyard B contains "Solitude"
+}
+
+# Wrath of the Skies with X=0 destroys each creature of mana value 0 (ruling: paying zero energy still destroys those):
+# the Army token and the land that is a creature, which comes back tapped. Young Wolf has mana value 1.
+scenario "goryo's v yawgmoth: wrath of the skies for zero takes the army and the earthbent land" {
+  battlefield B: 2 "Plains"
+  hand B: "Wrath of the Skies"
+  battlefield A: 2 "Forest", "Swamp", "Young Wolf", "Orc Army" with 2 +1/+1
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Swamp"
+  turn 2 B: cast "Wrath of the Skies" x 0
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Orc Army"
+  assert battlefield A contains "Young Wolf"
+  assert battlefield A contains "Badgermole Cub"
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+}
+
+# Sheoldred: "Whenever an opponent draws a card, they lose 2 life": seven triggers for Griselbrand's seven cards.
+scenario "goryo's v yawgmoth: griselbrand's seven cards under sheoldred cost fourteen more life" {
+  battlefield A: "Griselbrand"
+  battlefield B: "Sheoldred, the Apocalypse"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Griselbrand"
+  run_to end
+  assert winner B
+  assert life A -1
+}
+
+# Riddler ruling: the replacement applies to the whole instruction: seven becomes eight.
+scenario "goryo's: griselbrand with quantum riddler and one card in hand draws eight" {
+  battlefield A: "Griselbrand", "Quantum Riddler"
+  hand A: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Griselbrand"
+  run_to turn 1 begin_combat
+  assert hand A count 9
+  assert life A 13
+}
+
+# The draw step's draw becomes two cards; only the first is exempt from Orcish Bowmasters.
+scenario "goryo's v yawgmoth: riddler's extra card in the draw step triggers orcish bowmasters once" {
+  battlefield A: "Quantum Riddler"
+  battlefield B: "Orcish Bowmasters"
+  hand A:
+  start turn 1 A upkeep
+  turn 3 draw B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 19
+  assert counters "Orc Army" +1/+1 1
+}
+
+# Atraxa: "For each card type, you may put a card of that type": Ballista as the artifact, Wolf as the creature.
+# They are put into the hand, not drawn: no Bowmasters trigger.
+scenario "goryo's v yawgmoth: atraxa takes six types, a ballista as the artifact, and bowmasters sees no draw" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Atraxa, Grand Unifier"
+  library A: "Walking Ballista", "Young Wolf", "Thoughtseize", "Fatal Push", "Force of Negation", "Forest", "Teferi, Time Raveler", "Wrath of the Skies", "Swamp", "Plains", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert hand A count 6
+  assert hand A contains "Walking Ballista"
+  assert hand A contains "Young Wolf"
+  assert hand A contains "Teferi, Time Raveler"
+  assert library A count 6
+  assert life A 20
+  assert battlefield B lacks "Orc Army"
+}
+
+# Mana value 1 plus 2: Grist is a creature card in the library.
+scenario "yawgmoth: eldritch evolution turns a young wolf into grist, and the wolf returns" {
+  battlefield A: 3 "Forest", "Young Wolf"
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Grist, the Hunger Tide", "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Young Wolf"
+  turn 1 A: choose "Grist, the Hunger Tide"
+  turn 1 A: wait
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Grist, the Hunger Tide" loyalty 4
+  assert counters "Young Wolf" +1/+1 1
+  assert battlefield A contains "Insect"
+  assert exile A contains "Eldritch Evolution"
+}
+
+# A permanent's {X} is 0: a Ballista with four counters has mana value 0 (CR 202.3e).
+scenario "yawgmoth: eldritch evolution on a big walking ballista finds only mana value two or less" {
+  battlefield A: 3 "Forest", "Walking Ballista" with 4 +1/+1
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Yawgmoth, Thran Physician", "Endurance", "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Walking Ballista"
+  illegal turn 1 A: choose "Endurance"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Yawgmoth, Thran Physician"
+  assert battlefield A lacks "Endurance"
+  assert battlefield A contains "Orcish Bowmasters"
+}
+
+# Deluge ruling: only the creatures on the battlefield as it resolves are affected.
+scenario "yawgmoth: toxic deluge for one, undying creatures come back unshrunk" {
+  battlefield A: 3 "Swamp", "Young Wolf", "Strangleroot Geist"
+  battlefield B: "Psychic Frog", "Delighted Halfling"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 1
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert pt "Young Wolf" 2 2
+  assert pt "Strangleroot Geist" 3 2
+  assert pt "Psychic Frog" 0 1
+}
+
+scenario "goryo's v yawgmoth: soul cauldron exiles griselbrand in response to goryo's and a wolf draws seven" {
+  battlefield A: 2 "Swamp"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  battlefield B: "Agatha's Soul Cauldron", "Young Wolf"
+  library B: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 B: activate "Agatha's Soul Cauldron" targeting "Griselbrand" in response to "Goryo's Vengeance"
+  turn 1 begin_combat B: activate "Young Wolf"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Griselbrand"
+  assert exile A contains "Griselbrand"
+  assert life B 13
+  assert hand B count 7
+}
+
+scenario "goryo's v yawgmoth: soul cauldron exiles psychic frog and a wolf discards for counters" {
+  battlefield B: "Agatha's Soul Cauldron", "Young Wolf"
+  hand B: "Forest", "Swamp"
+  graveyard A: "Psychic Frog"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Agatha's Soul Cauldron" targeting "Psychic Frog"
+  turn 2 B: wait
+  turn 2 B: activate "Young Wolf" ability 1 discarding "Forest"
+  turn 2 B: activate "Young Wolf" ability 1 discarding "Swamp"
+  run_to turn 2 begin_combat
+  assert pt "Young Wolf" 4 4
+}
+
+# "You may spend mana as though it were mana of any color to activate abilities of creatures you control."
+# Boseiju in the hand is not a creature you control.
+scenario "yawgmoth: soul cauldron lets a swamp pay for haywire mite, not for boseiju's channel" {
+  battlefield A: 2 "Swamp", "Agatha's Soul Cauldron", "Haywire Mite"
+  battlefield B: "Nihil Spellbomb", "Hallowed Fountain"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Boseiju, Who Endures" targeting "Hallowed Fountain"
+  turn 1 A: activate "Haywire Mite" targeting "Nihil Spellbomb"
+  run_to turn 1 begin_combat
+  assert exile B contains "Nihil Spellbomb"
+  assert life A 22
+}
+
+scenario "yawgmoth: soul cauldron cast with delighted halfling's mana can't be countered" {
+  battlefield A: "Swamp", "Delighted Halfling"
+  hand A: "Agatha's Soul Cauldron"
+  hand B: "Force of Negation", "Psychic Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Agatha's Soul Cauldron"
+  turn 1 B: cast "Force of Negation" alternative discarding "Psychic Frog" targeting "Agatha's Soul Cauldron"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Agatha's Soul Cauldron"
+  assert graveyard B contains "Force of Negation"
+  assert exile B contains "Psychic Frog"
+}
+
+# CR 608.2b: with its only target illegal Thoughtseize does nothing, so its caster loses no life.
+scenario "goryo's v yawgmoth: veil of summer in response to thoughtseize draws, and the caster keeps the 2 life" {
+  battlefield A: "Swamp"
+  battlefield B: "Forest"
+  hand A: "Thoughtseize"
+  hand B: "Veil of Summer", "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 B: cast "Veil of Summer" in response to "Thoughtseize"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert hand B count 2
+}
+
+scenario "goryo's v yawgmoth: veil of summer doesn't stop solitude's white trigger" {
+  battlefield A: "Swamp"
+  battlefield B: "Forest", "Yawgmoth, Thran Physician"
+  hand A: "Thoughtseize", "Solitude", "Prismatic Ending", "Fatal Push"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Veil of Summer"
+  turn 1 A: wait
+  turn 1 begin_combat A: cast "Solitude" evoked
+  turn 1 begin_combat A: trigger "Solitude" targeting "Yawgmoth, Thran Physician"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Yawgmoth, Thran Physician"
+  assert life B 22
+}
+
+# The fourth resolution transforms him; the fifth death triggers the emblem only.
+scenario "yawgmoth: five sacrifices with sephiroth drain five, and the fourth transforms him" {
+  battlefield A: "Yawgmoth, Thran Physician", "Sephiroth, Fabled SOLDIER", "Young Wolf", "Strangleroot Geist" with 1 +1/+1
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sephiroth, Fabled SOLDIER"
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sephiroth, One-Winged Angel"
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Strangleroot Geist"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert life A 20
+  assert hand A count 5
+}
+
+# Flickered, the warped Riddler is a new object the warp trigger doesn't find (CR 400.7).
+scenario "goryo's: ephemerate on a warped quantum riddler keeps it" {
+  battlefield A: 2 "Island", "Plains"
+  hand A: "Quantum Riddler", "Ephemerate", "Solitude", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  assert hand A count 4
+}
+
+scenario "goryo's: faithful mending with quantum riddler and an empty hand draws three, discards two" {
+  battlefield A: "Plains", "Island", "Quantum Riddler"
+  hand A: "Faithful Mending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert life A 22
+  assert graveyard A count 3
+}
+
+# X=2 paid with three duals: white, blue and black, so mana value 3 is exiled.
+scenario "goryo's v yawgmoth: prismatic ending pays three colors from three duals and exiles grist" {
+  battlefield A: "Plains", "Hallowed Fountain", "Godless Shrine"
+  battlefield B: "Grist, the Hunger Tide"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grist, the Hunger Tide"
+}
+
+# Two Forests, Hierarch tapped for mana with the Cub's extra {G}, and the Cub convoked: five mana, X=2.
+scenario "yawgmoth: chord of calling for two with badgermole cub's extra mana and the cub convoking" {
+  battlefield A: 2 "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Chord of Calling"
+  library A: "Island", "Orcish Bowmasters", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: choose "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Orcish Bowmasters"
+}
+
+scenario "yawgmoth: chord of calling for three isn't payable with the same four permanents" {
+  battlefield A: 2 "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Chord of Calling"
+  library A: "Island", "Orcish Bowmasters", "Endurance"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 3
+  run_to turn 1 begin_combat
+}
+
+scenario "yawgmoth: grist's -2 sacrifices a young wolf, kills psychic frog, and the wolf returns" {
+  battlefield A: "Grist, the Hunger Tide", "Young Wolf"
+  battlefield B: "Psychic Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Psychic Frog"
+  assert counters "Young Wolf" +1/+1 1
+  assert counters "Grist, the Hunger Tide" loyalty 1
+}
+
+# Grist is a legendary creature card in the graveyard; it enters as a planeswalker and is still exiled.
+scenario "goryo's vengeance returns grist, which is exiled at the end step" {
+  battlefield A: 2 "Swamp"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Grist, the Hunger Tide"
+  turn 1 A: wait
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 2 upkeep
+  assert exile A contains "Grist, the Hunger Tide"
+  assert battlefield A contains "Insect"
+}
+
+scenario "goryo's v yawgmoth: consign to memory counters undying, not yawgmoth's ability" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  illegal turn 1 B: cast "Consign to Memory" targeting "Yawgmoth, Thran Physician"
+  turn 1 B: cast "Consign to Memory" targeting "Young Wolf"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Young Wolf"
+  assert hand A count 1
+}
+
+# Army and the earthbent land have +1/+1 counters, so they have the exiled Ballista's ability.
+scenario "yawgmoth: soul cauldron with walking ballista: an earthbent land shoots, dies, and comes back tapped" {
+  battlefield A: 2 "Forest", "Swamp", "Agatha's Soul Cauldron"
+  graveyard A: "Walking Ballista"
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Badgermole Cub"
+  turn 1 A: wait
+  turn 1 A: activate "Swamp" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Badgermole Cub" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert tapped "Swamp"
+  assert is not "Swamp" creature
+  assert pt "Badgermole Cub" 2 2
+}
+
+# "Sacrifice another creature" on the wolf that gained the ability: not itself (Cauldron ruling: "treat the
+# abilities as though they were printed on the creature").
+scenario "yawgmoth: a cauldron wolf with yawgmoth's ability can't sacrifice itself" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf"
+  graveyard A: "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: wait
+  turn 1 A: check counters "Young Wolf" +1/+1 1
+  turn 1 A: check cannot_activate "Young Wolf" ability 1
+  run_to turn 1 begin_combat
+}
+
+# CR 400.7, 302.6: the flickered legend is a new object without Goryo's haste.
+scenario "goryo's: the flickered griselbrand has no haste and can't attack" {
+  battlefield A: 2 "Swamp", "Plains"
+  hand A: "Goryo's Vengeance", "Ephemerate"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: check has "Griselbrand" haste
+  turn 1 A: cast "Ephemerate" targeting "Griselbrand"
+  illegal turn 1 A: attack "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert has not "Griselbrand" haste
+  assert life B 20
+}
+
+# Undying returns "it" from the graveyard; exiled in response it stays there. The Spellbomb then draws for {B}.
+scenario "goryo's v yawgmoth: nihil spellbomb in response to undying exiles the wolf and draws" {
+  battlefield A: "Swamp", "Nihil Spellbomb", "Watery Grave"
+  battlefield B: "Young Wolf"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Young Wolf"
+  turn 1 A: activate "Nihil Spellbomb" targeting player B in response to trigger "Young Wolf"
+  turn 1 A: accept "Nihil Spellbomb"
+  run_to turn 1 begin_combat
+  assert exile B contains "Young Wolf"
+  assert battlefield B lacks "Young Wolf"
+  assert hand A count 1
+}
+
+# Evoked Endurance feeds Yawgmoth with both its triggers waiting; the graveyard is still put away.
+scenario "yawgmoth: an evoked endurance is sacrificed to yawgmoth, and its enters trigger still resolves" {
+  battlefield A: "Yawgmoth, Thran Physician"
+  hand A: "Endurance", "Grist, the Hunger Tide"
+  graveyard B: "Griselbrand", "Swamp"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" evoked discarding "Grist, the Hunger Tide"
+  turn 1 A: trigger "Endurance" targeting player B
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Endurance" targeting none in response to trigger "Endurance"
+  run_to turn 1 begin_combat
+  assert graveyard B count 0
+  assert library B contains "Griselbrand"
+  assert graveyard A contains "Endurance"
+  assert exile A contains "Grist, the Hunger Tide"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "yawgmoth: endurance's evoke can't exile yawgmoth, a black card" {
+  hand A: "Endurance", "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Endurance" evoked
+  run_to turn 1 begin_combat
+}
+
+# 7 life, 8 cards (Riddler), 8 Bowmasters triggers each dealing 1 and amassing 1.
+scenario "goryo's v yawgmoth: griselbrand with quantum riddler draws eight into orcish bowmasters" {
+  battlefield A: "Griselbrand", "Quantum Riddler"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 B precombat_main
+  turn 1 A: activate "Griselbrand"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 8
+  assert life A 5
+  assert counters "Orc Army" +1/+1 8
+}
+
+# Badgermole ruling: no trigger for a mana ability of a permanent that isn't a creature, even one that sacrifices a creature.
+scenario "yawgmoth: phyrexian tower sacrificing a wolf gets no {G} from badgermole cub" {
+  battlefield A: "Phyrexian Tower", "Young Wolf", "Badgermole Cub" tapped
+  hand A: "Young Wolf", "Sephiroth, Fabled SOLDIER"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Young Wolf"
+  turn 1 A: check cannot_cast "Sephiroth, Fabled SOLDIER"
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 1
+}
+
+# Two Cubs: each triggers.
+scenario "yawgmoth: two badgermole cubs make ignoble hierarch tap for three" {
+  battlefield A: 2 "Badgermole Cub", "Ignoble Hierarch"
+  hand A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# Badgermole ruling: a land that goes to any zone other than the graveyard or exile isn't returned.
+scenario "goryo's v yawgmoth: teferi bounces an earthbent land to the hand for good" {
+  battlefield A: 2 "Forest", "Phyrexian Tower"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Phyrexian Tower"
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Phyrexian Tower"
+  run_to turn 2 begin_combat
+  assert hand A contains "Phyrexian Tower"
+  assert battlefield A lacks "Phyrexian Tower"
+}
+
+# It enters again, so it surveils again.
+scenario "yawgmoth: an earthbent underground mortuary sacrificed to yawgmoth surveils as it comes back" {
+  battlefield A: 2 "Forest", "Underground Mortuary", "Yawgmoth, Thran Physician"
+  hand A: "Badgermole Cub"
+  library A: "Swamp", "Young Wolf", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Underground Mortuary"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Underground Mortuary" targeting none
+  turn 1 A: surveil "Swamp"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Swamp"
+  assert hand A contains "Young Wolf"
+  assert tapped "Underground Mortuary"
+}
+
+# Mana value 4 needs four colors; with three the spell resolves and does nothing.
+scenario "goryo's v yawgmoth: prismatic ending for three colors can't exile yawgmoth, but takes the soul cauldron" {
+  battlefield A: "Plains", "Watery Grave", "Swamp", "Shadowy Backstreet", "Hallowed Fountain"
+  battlefield B: "Yawgmoth, Thran Physician", "Agatha's Soul Cauldron"
+  hand A: 2 "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Yawgmoth, Thran Physician"
+  turn 1 A: wait
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Agatha's Soul Cauldron"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Yawgmoth, Thran Physician"
+  assert exile B contains "Agatha's Soul Cauldron"
+}
+
+# Consign on the Cauldron's reflexive trigger: the card stays exiled, no counter.
+scenario "goryo's v yawgmoth: consign to memory counters the soul cauldron's counter trigger" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf"
+  graveyard B: "Griselbrand"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Griselbrand"
+  turn 1 B: wait one
+  turn 1 B: cast "Consign to Memory" targeting "Agatha's Soul Cauldron" in response to trigger "Agatha's Soul Cauldron"
+  run_to turn 1 begin_combat
+  assert exile B contains "Griselbrand"
+  assert counters "Young Wolf" +1/+1 0
+  assert battlefield A contains "Agatha's Soul Cauldron"
+}
+
+# Ashiok: a player whose search is forbidden still pays and sacrifices; Ashiok's controller searches as usual.
+scenario "goryo's v yawgmoth: ashiok stops chord and evolution and a fetch land, not its controller's" {
+  battlefield A: "Ashiok, Dream Render", "Flooded Strand"
+  battlefield B: 3 "Forest", "Verdant Catacombs", "Young Wolf"
+  hand B: "Eldritch Evolution"
+  library A: "Island", "Plains"
+  library B: "Swamp", "Yawgmoth, Thran Physician", "Endurance", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Eldritch Evolution" sacrificing "Young Wolf"
+  turn 2 B: wait
+  turn 2 B: activate "Verdant Catacombs"
+  turn 2 begin_combat A: activate "Flooded Strand"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Endurance"
+  assert battlefield B lacks "Swamp"
+  assert battlefield B contains "Young Wolf"
+  assert exile B contains "Eldritch Evolution"
+  assert graveyard B contains "Verdant Catacombs"
+  assert life B 19
+  assert library B count 4
+  assert library A count 1
+}
+
+# CR 608.2b: Solitude's only target is a new object, so the trigger doesn't resolve and no life is gained.
+# Yawgmoth's ability shrinks Solitude and draws.
+scenario "goryo's v yawgmoth: in response to solitude the wolf is sacrificed to yawgmoth, so its controller gains nothing" {
+  battlefield B: "Yawgmoth, Thran Physician", "Young Wolf"
+  hand A: "Solitude", "Ephemerate"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Young Wolf"
+  turn 1 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Solitude" in response to trigger "Solitude"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+  assert life B 19
+  assert hand B count 1
+}
+
+# CR 704.5i puts only a planeswalker into the graveyard at loyalty 0: a creature with Grist's abilities stays.
+scenario "yawgmoth: a cauldron wolf uses grist's -2 on a later turn with loyalty counters it gathered" {
+  battlefield A: "Agatha's Soul Cauldron", "Yawgmoth, Thran Physician", "Strangleroot Geist" with 1 +1/+1
+  battlefield B: "Psychic Frog"
+  graveyard A: "Grist, the Hunger Tide"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Grist, the Hunger Tide"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: wait
+  turn 1 A: activate "Strangleroot Geist" ability 1
+  turn 1 A: wait
+  illegal turn 1 A: activate "Strangleroot Geist" ability 2
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 3
+  turn 1 A: wait
+  turn 3 A: activate "Strangleroot Geist" ability 1
+  turn 5 A: activate "Strangleroot Geist" ability 2
+  turn 5 A: choose "Insect"
+  turn 5 A: trigger "Strangleroot Geist" targeting "Psychic Frog"
+  run_to turn 5 begin_combat
+  assert counters "Strangleroot Geist" loyalty 0
+  assert battlefield A contains "Strangleroot Geist"
+  assert graveyard B contains "Psychic Frog"
+  assert counters "Yawgmoth, Thran Physician" loyalty 1
+}
+
+# Chord for three: four Forests, Hierarch and the convoked wolf are six mana. The card Goryo's targets has left the graveyard (CR 608.2b).
+scenario "yawgmoth: chord of calling on the opponent's turn puts endurance in the way of goryo's vengeance" {
+  battlefield A: 4 "Forest", "Young Wolf", "Ignoble Hierarch"
+  hand A: "Chord of Calling"
+  library A: "Island", "Endurance"
+  battlefield B: 2 "Swamp"
+  hand B: "Goryo's Vengeance"
+  graveyard B: "Griselbrand"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 2 A: cast "Chord of Calling" x 3 in response to "Goryo's Vengeance"
+  turn 2 A: trigger "Endurance" targeting player B
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Endurance"
+  assert battlefield B lacks "Griselbrand"
+  assert library B contains "Griselbrand"
+  assert graveyard B contains "Goryo's Vengeance"
+}
+
+# Each activation costs 1 life and its draw gains 2.
+scenario "yawgmoth: with sheoldred each sacrifice to yawgmoth nets a life" {
+  battlefield A: "Yawgmoth, Thran Physician", "Sheoldred, the Apocalypse", "Young Wolf"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert graveyard A contains "Young Wolf"
+}
+
+# "You may pay any amount of {E}": one of the two energy destroys mana value 1 and less; the other is kept.
+scenario "goryo's v yawgmoth: wrath of the skies for two with one energy paid keeps the other" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Young Wolf" with 1 +1/+1, "Ignoble Hierarch", "Orcish Bowmasters", "Agatha's Soul Cauldron"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 2
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert energy A 1
+  assert graveyard B contains "Young Wolf"
+  assert graveyard B contains "Ignoble Hierarch"
+  assert battlefield B contains "Orcish Bowmasters"
+  assert battlefield B contains "Agatha's Soul Cauldron"
+}
+
+# CR 704.5j, 603.6a: a second Atraxa's trigger happens though the legend rule takes one.
+scenario "goryo's: a second atraxa digs though the legend rule takes her" {
+  battlefield A: 2 "Swamp", "Atraxa, Grand Unifier"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Atraxa, Grand Unifier"
+  library A: "Forest", "Young Wolf", "Shock", 7 "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting any "Atraxa, Grand Unifier"
+  turn 1 A: keep oldest "Atraxa, Grand Unifier"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Atraxa, Grand Unifier"
+  assert graveyard A contains "Atraxa, Grand Unifier"
+  assert hand A count 3
+}
+
+# Teferi +1: "Until your next turn, you may cast sorcery spells as though they had flash."
+scenario "goryo's mirror: teferi's +1 lets thoughtseize hit in the opponent's draw step" {
+  battlefield A: "Swamp", "Teferi, Time Raveler"
+  hand A: "Thoughtseize"
+  library B: "Griselbrand", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 draw A: cast "Thoughtseize" targeting player B
+  turn 2 draw A: discard "Griselbrand"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Griselbrand"
+  assert life A 18
+}
+
+# Revolt is the caster's own permanent leaving: an evoked Solitude sacrificed turns it on.
+scenario "goryo's v yawgmoth: evoked solitude's sacrifice gives fatal push revolt for yawgmoth" {
+  battlefield A: "Swamp"
+  battlefield B: "Yawgmoth, Thran Physician", "Delighted Halfling"
+  hand A: "Solitude", "Ephemerate", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Delighted Halfling"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Yawgmoth, Thran Physician"
+  assert exile B contains "Delighted Halfling"
+  assert life B 21
+}
+
+# Legendary creature makes Boseiju's channel cost {G}; Grist isn't a creature on the battlefield.
+scenario "yawgmoth: boseiju's channel costs one less for yawgmoth and nothing less for grist" {
+  battlefield A: "Forest", "Grist, the Hunger Tide"
+  battlefield B: "Nihil Spellbomb"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Boseiju, Who Endures"
+  run_to turn 1 begin_combat
+}
+
+scenario "yawgmoth: boseiju's channel for {G} with yawgmoth out" {
+  battlefield A: "Forest", "Yawgmoth, Thran Physician"
+  battlefield B: "Hallowed Fountain"
+  hand A: "Boseiju, Who Endures"
+  library B: "Swamp", "Watery Grave"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Hallowed Fountain"
+  turn 1 B: choose "Watery Grave"
+  turn 1 B: accept "Watery Grave"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Watery Grave"
+  assert graveyard B contains "Hallowed Fountain"
+  assert untapped "Watery Grave"
+  assert life B 18
+}
+
+# The Cauldron lets {C} pay as though it were black; Halfling's colored mana may still only cast legendary spells.
+scenario "yawgmoth: two halflings' colorless mana proliferates under the soul cauldron" {
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Delighted Halfling", "Agatha's Soul Cauldron", "Young Wolf" with 1 +1/+1
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 2
+  assert tapped all "Delighted Halfling"
+}
+
+scenario "yawgmoth: without the cauldron two halflings can't proliferate" {
+  battlefield A: "Yawgmoth, Thran Physician", 2 "Delighted Halfling", "Young Wolf" with 1 +1/+1
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Yawgmoth, Thran Physician" ability 2
+  run_to turn 1 begin_combat
+}
+
+# The Bowmasters is black: with the opponent and their permanents hexproof from black, only its controller's side is left.
+scenario "yawgmoth mirror: after veil of summer orcish bowmasters can only aim at its own side" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Forest", "Yawgmoth, Thran Physician"
+  hand A: "Orcish Bowmasters"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 B: cast "Veil of Summer" in response to "Orcish Bowmasters"
+  illegal turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  turn 1 A: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 20
+  assert damage "Yawgmoth, Thran Physician" 0
+  assert hand B count 1
+  assert battlefield A contains "Orc Army"
+}
+
+# CR 509.1h: an attacker stays blocked when its blocker is gone; the wolf that returns isn't blocking.
+scenario "goryo's v yawgmoth: psychic frog stays blocked when the blocking wolf is sacrificed" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Yawgmoth, Thran Physician", "Young Wolf"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Psychic Frog"
+  turn 1 B: block "Psychic Frog" with "Young Wolf"
+  turn 1 declare_blockers B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Psychic Frog"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 0
+  assert pt "Psychic Frog" 0 1
+  assert damage "Psychic Frog" 0
+  assert battlefield B contains "Young Wolf"
+}
+
+# A second earthbend: base 0/0 again, two counters, two delayed triggers of which one finds the land.
+scenario "yawgmoth: a land earthbent twice is a 2/2 and returns once" {
+  battlefield A: 4 "Forest", "Nurturing Peatland", "Yawgmoth, Thran Physician"
+  hand A: 2 "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Nurturing Peatland"
+  turn 1 A: wait
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Nurturing Peatland"
+  turn 1 A: wait
+  turn 1 A: check pt "Nurturing Peatland" 2 2
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Nurturing Peatland" targeting none
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Nurturing Peatland"
+  assert is not "Nurturing Peatland" creature
+  assert counters "Nurturing Peatland" +1/+1 0
+}
+
+scenario "goryo's v yawgmoth: prismatic ending can't target an earthbent land, fatal push can, and it returns" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: 2 "Forest", "Overgrown Tomb"
+  hand A: "Prismatic Ending", "Fatal Push"
+  hand B: "Badgermole Cub"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Badgermole Cub"
+  turn 2 B: trigger "Badgermole Cub" targeting "Overgrown Tomb"
+  illegal turn 3 A: cast "Prismatic Ending" x 0 targeting "Overgrown Tomb"
+  turn 3 A: cast "Fatal Push" targeting "Overgrown Tomb"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Overgrown Tomb"
+  assert tapped "Overgrown Tomb"
+  assert is not "Overgrown Tomb" creature
+}
+
+scenario "goryo's v yawgmoth: mystical dispute's three paid with hierarch and the cub's extra mana" {
+  battlefield A: 2 "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  battlefield B: 3 "Island"
+  hand A: "Young Wolf"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Young Wolf"
+  turn 1 A: pay with "Forest"
+  turn 1 B: cast "Mystical Dispute" targeting "Young Wolf"
+  turn 1 A: accept "Mystical Dispute"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+}
+
+scenario "yawgmoth: casting young wolf doesn't pay life to nurturing peatland while a forest is untapped" {
+  battlefield A: "Nurturing Peatland", "Forest"
+  hand A: "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Young Wolf"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Nurturing Peatland"
+}
+
+# Grist off the battlefield is a planeswalker and a creature: she can be the creature card, Teferi the planeswalker.
+scenario "atraxa takes grist as the creature and teferi as the planeswalker" {
+  battlefield A: 2 "Swamp"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Atraxa, Grand Unifier"
+  library A: "Teferi, Time Raveler", "Grist, the Hunger Tide", 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Atraxa, Grand Unifier"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grist, the Hunger Tide"
+  assert hand A contains "Teferi, Time Raveler"
+  assert hand A count 3
+}
+
+# Sephiroth ruling: dying with other creatures he triggers for each of them.
+scenario "yawgmoth: toxic deluge takes sephiroth and three others: three drains" {
+  battlefield A: 3 "Swamp", "Sephiroth, Fabled SOLDIER", "Young Wolf", "Delighted Halfling"
+  battlefield B: "Psychic Frog", "Atraxa, Grand Unifier"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 3
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 17
+  assert graveyard A contains "Sephiroth, Fabled SOLDIER"
+  assert battlefield A contains "Young Wolf"
+  assert pt "Atraxa, Grand Unifier" 4 4
+}
+
+# Ephemerate countered: no rebound; exiled by Force of Negation.
+scenario "goryo's mirror: force of negation on ephemerate's rebound cast exiles it" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Psychic Frog"
+  hand A: "Ephemerate"
+  hand B: "Force of Negation", "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting none
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep B: wait one
+  turn 3 upkeep B: cast "Force of Negation" alternative discarding "Quantum Riddler" targeting "Ephemerate" in response to "Ephemerate"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert exile B contains "Quantum Riddler"
+  assert battlefield B contains "Psychic Frog"
+}
+
+# The wolf has the ability only while the Cauldron is on the battlefield; activated before, it still resolves (CR 113.7a).
+scenario "goryo's v yawgmoth: teferi bounces the soul cauldron, the wolf shoots in response and not afterwards" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf"
+  graveyard A: "Walking Ballista"
+  battlefield B: "Teferi, Time Raveler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Young Wolf" ability 2
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Agatha's Soul Cauldron"
+  turn 2 A: activate "Young Wolf" ability 2 targeting "Teferi, Time Raveler"
+  turn 2 begin_combat A: check cannot_activate "Young Wolf"
+  run_to turn 2 declare_attackers
+  assert hand A contains "Agatha's Soul Cauldron"
+  assert counters "Young Wolf" +1/+1 0
+  assert battlefield B lacks "Teferi, Time Raveler"
+}
+
+# Two -1/-1 counters make Griselbrand 5/5: lifelink gains the damage dealt (CR 702.15b). He is exiled at the end step.
+scenario "goryo's v yawgmoth: yawgmoth shrinks a goryo'd griselbrand and lifelink still counts" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Yawgmoth, Thran Physician", "Delighted Halfling", "Ignoble Hierarch"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: attack "Griselbrand"
+  turn 1 declare_attackers B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Delighted Halfling" targeting "Griselbrand"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Ignoble Hierarch" targeting "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 25
+  run_to turn 2 upkeep
+  assert exile A contains "Griselbrand"
+}
+
+# CR 202.3b: a token with no mana cost has mana value 0, so at most 2 is found.
+scenario "yawgmoth: eldritch evolution sacrifices an orc army for a two-drop" {
+  battlefield A: 3 "Forest", "Orc Army" with 3 +1/+1
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Badgermole Cub", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Orc Army"
+  turn 1 A: choose "Badgermole Cub"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Badgermole Cub"
+  assert graveyard A lacks "Orc Army"
+}
+
+# CR 603.10a, 704.3: both wolves die at once to Wrath with its own counters considered: only the one without a counter returns.
+scenario "goryo's v yawgmoth: wrath of the skies for one, only the wolf without a counter returns" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Young Wolf" with 1 +1/+1, "Young Wolf", "Sephiroth, Fabled SOLDIER"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Young Wolf"
+  assert graveyard B contains 1 "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+  assert life A 18
+  assert life B 22
+}
+
+# Ephemerate in response to Yawgmoth's -1/-1 on Solitude: the new object isn't the target, so no card is drawn.
+scenario "goryo's v yawgmoth: ephemerate fizzles yawgmoth's ability and solitude exiles yawgmoth" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Yawgmoth, Thran Physician", "Young Wolf"
+  hand A: "Ephemerate"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Yawgmoth, Thran Physician"
+  turn 1 A: trigger "Solitude" targeting "Yawgmoth, Thran Physician"
+  turn 1 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting "Solitude"
+  run_to turn 1 begin_combat
+  assert counters "Solitude" -1/-1 0
+  assert hand B count 0
+  assert exile B contains "Yawgmoth, Thran Physician"
+  assert life B 21
+}
+
+# Both triggers of a warped Riddler flickered by rebound: blinked once more in the next upkeep.
+scenario "goryo's: a warped quantum riddler, ephemerated, draws again on the rebound" {
+  battlefield A: 3 "Island", "Plains"
+  hand A: "Quantum Riddler", "Ephemerate"
+  library A: 20 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Quantum Riddler"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  # Hand after the warp: Ephemerate alone, so its trigger draws two; then two cards in hand, so one.
+  assert hand A count 3
+  # Four after the rebound, and the draw step's card.
+  run_to turn 3 draw
+  assert battlefield A contains "Quantum Riddler"
+  assert hand A count 5
+}
+
+# Warp: exiled, it may be cast from exile on a later turn for its mana cost, and Force of Negation can't stop a creature.
+scenario "goryo's: a warped riddler exiled at the end step is cast from exile for five and stays" {
+  battlefield A: 5 "Island"
+  hand A: "Quantum Riddler"
+  library A: 20 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  illegal turn 2 upkeep A: cast "Quantum Riddler"
+  turn 3 A: cast "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert exile A contains "Quantum Riddler"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+# Yawgmoth in response to being exiled: everything is sacrificed for cards, each undying creature twice.
+scenario "goryo's v yawgmoth: in response to solitude's trigger on him yawgmoth eats the board" {
+  battlefield B: "Yawgmoth, Thran Physician", "Young Wolf", "Delighted Halfling"
+  hand A: "Solitude", "Ephemerate"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Yawgmoth, Thran Physician"
+  turn 1 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Delighted Halfling" targeting none in response to trigger "Solitude"
+  turn 1 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 B: wait one
+  turn 1 B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert hand B count 3
+  assert life B 19
+  assert exile B contains "Yawgmoth, Thran Physician"
+  assert graveyard B contains "Young Wolf"
+}
+
+# Flashback exiles the spell however it leaves the stack (CR 702.34a), countered by Flusterstorm here.
+scenario "goryo's mirror: flusterstorm on a flashed-back faithful mending exiles it" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: "Island"
+  graveyard A: "Faithful Mending"
+  hand B: "Flusterstorm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithful Mending" from graveyard
+  turn 1 B: cast "Flusterstorm" targeting "Faithful Mending"
+  run_to turn 1 begin_combat
+  assert exile A contains "Faithful Mending"
+  assert life A 20
+  assert hand A count 0
+}
+
+# Celestial Purge: a black or red permanent: Grist (black and green), not Haywire Mite (colorless).
+scenario "goryo's v yawgmoth: celestial purge takes grist, not haywire mite or badgermole cub" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Haywire Mite", "Badgermole Cub", "Grist, the Hunger Tide"
+  hand A: 2 "Celestial Purge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Celestial Purge" targeting "Haywire Mite"
+  illegal turn 1 A: cast "Celestial Purge" targeting "Badgermole Cub"
+  turn 1 begin_combat A: cast "Celestial Purge" targeting "Grist, the Hunger Tide"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grist, the Hunger Tide"
+}
+
+# Collector Ouphe also stops an artifact creature's abilities, and the Cauldron's own; a creature it lent them to is no artifact.
+scenario "goryo's v yawgmoth: collector ouphe stops nihil spellbomb and walking ballista" {
+  battlefield A: "Nihil Spellbomb", "Swamp"
+  battlefield B: "Collector Ouphe", "Walking Ballista" with 2 +1/+1
+  graveyard B: "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Nihil Spellbomb"
+  turn 2 B: check cannot_activate "Walking Ballista"
+  run_to turn 2 begin_combat
+}
+
+# Foundation Breaker evoked, with Yawgmoth taking it before the sacrifice trigger.
+scenario "yawgmoth: foundation breaker evoked destroys a spellbomb and is sacrificed to yawgmoth" {
+  battlefield A: 2 "Forest", "Yawgmoth, Thran Physician"
+  battlefield B: "Nihil Spellbomb"
+  hand A: "Foundation Breaker"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foundation Breaker" evoked
+  turn 1 A: trigger "Foundation Breaker" targeting "Nihil Spellbomb"
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Foundation Breaker" targeting none in response to trigger "Foundation Breaker"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Nihil Spellbomb"
+  assert graveyard A contains "Foundation Breaker"
+  assert hand A count 1
+}
+
+# Force of Vigor for a green card on the opponent's turn: Grist is one. Spellbomb and Cauldron both go.
+scenario "yawgmoth mirror: force of vigor exiling grist destroys two artifacts on the opponent's turn" {
+  battlefield A: "Agatha's Soul Cauldron", "Nihil Spellbomb"
+  hand B: "Force of Vigor", "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Force of Vigor" alternative discarding "Grist, the Hunger Tide" targeting "Agatha's Soul Cauldron", "Nihil Spellbomb"
+  run_to turn 1 begin_combat
+  assert graveyard A count 2
+  assert exile B contains "Grist, the Hunger Tide"
+}
+
+# Strangleroot's {G}{G} from a single Hierarch beside the Cub; exalted isn't lost by tapping.
+scenario "yawgmoth: strangleroot geist off one hierarch and a cub attacks alone with exalted" {
+  battlefield A: "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Strangleroot Geist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strangleroot Geist"
+  turn 1 A: attack "Strangleroot Geist"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Atraxa dealt with by the Yawgmoth deck: blocked by wolves, one sacrificed each time; lifelink counts damage dealt.
+scenario "goryo's v yawgmoth: atraxa attacking into a chump whose wolf is sacrificed deals no damage" {
+  battlefield A: "Atraxa, Grand Unifier"
+  battlefield B: "Yawgmoth, Thran Physician", "Endurance"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Atraxa, Grand Unifier"
+  turn 1 B: block "Atraxa, Grand Unifier" with "Endurance"
+  turn 1 declare_blockers B: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Endurance" targeting none
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+  assert untapped "Atraxa, Grand Unifier"
+}
+
+# CR 601.2g-h: mana abilities are activated before costs are paid, so a creature tapped for mana can then be sacrificed.
+scenario "yawgmoth: eldritch evolution off a hierarch and one forest, sacrificing the hierarch tapped for it" {
+  battlefield A: "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Ignoble Hierarch"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert graveyard A contains "Ignoble Hierarch"
+}
+
+scenario "yawgmoth: eldritch evolution off a hierarch and one forest, sacrificing the cub that added mana" {
+  battlefield A: "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Eldritch Evolution"
+  library A: "Island", "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Badgermole Cub"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert graveyard A contains "Badgermole Cub"
+}
+
+scenario "yawgmoth: an earthbent blooming marsh and a forest make grist" {
+  battlefield A: 3 "Forest", "Blooming Marsh"
+  hand A: "Badgermole Cub", "Grist, the Hunger Tide"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Blooming Marsh"
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "yawgmoth: an earthbent nurturing peatland and a forest make grist" {
+  battlefield A: 3 "Forest", "Nurturing Peatland"
+  hand A: "Badgermole Cub", "Grist, the Hunger Tide"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Nurturing Peatland"
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "yawgmoth: an earthbent overgrown tomb and a forest make grist" {
+  battlefield A: 3 "Forest", "Overgrown Tomb"
+  hand A: "Badgermole Cub", "Grist, the Hunger Tide"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Overgrown Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "yawgmoth: an earthbent swamp tapped for mana is then the creature eldritch evolution sacrifices" {
+  battlefield A: 3 "Forest", "Swamp"
+  hand A: "Badgermole Cub", "Eldritch Evolution"
+  library A: "Island", "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Eldritch Evolution" sacrificing "Swamp"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Orcish Bowmasters"
+  assert tapped "Swamp"
+  assert is not "Swamp" creature
+}
+
+# 2 Forests, the land for {B}{G}, Hierarch for {G}{G}, and the Cub convoked: seven mana.
+scenario "yawgmoth: chord for four with two forests, an earthbent forest-like mortuary, hierarch and a convoking cub" {
+  battlefield A: 4 "Forest", "Underground Mortuary", "Ignoble Hierarch"
+  hand A: "Badgermole Cub", "Chord of Calling"
+  library A: "Island", "Yawgmoth, Thran Physician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Underground Mortuary"
+  turn 1 A: wait
+  turn 1 A: cast "Chord of Calling" x 4
+  turn 1 A: choose "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+}
+
+scenario "yawgmoth: walking ballista for two off hierarch, the cub and two forests" {
+  battlefield A: 2 "Forest", "Ignoble Hierarch", "Badgermole Cub"
+  hand A: "Walking Ballista"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "yawgmoth: halfling casts yawgmoth with the cub and two forests" {
+  battlefield A: 2 "Forest", "Delighted Halfling", "Badgermole Cub", "Swamp"
+  hand A: "Yawgmoth, Thran Physician"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+}
+
+scenario "yawgmoth: grist off two swamps and delighted halfling's green" {
+  battlefield A: 2 "Swamp", "Delighted Halfling"
+  hand A: "Grist, the Hunger Tide"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "yawgmoth: proliferate off an earthbent swamp and hierarch" {
+  battlefield A: 2 "Forest", "Swamp", "Ignoble Hierarch", "Yawgmoth, Thran Physician"
+  hand A: "Badgermole Cub", "Forest"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: trigger "Badgermole Cub" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Swamp" +1/+1 2
+}
+
+# Ashiok: "Spells and abilities your opponents control can't cause their controller to search their library."
+# A spell Ashiok's own controller casts may still have the opponent search.
+scenario "goryo's v yawgmoth: ashiok doesn't stop the opponent searching for her own controller's path to exile" {
+  battlefield A: "Ashiok, Dream Render", "Plains"
+  battlefield B: "Young Wolf"
+  hand A: "Path to Exile"
+  library B: "Endurance", "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Young Wolf"
+  run_to turn 1 begin_combat
+  assert exile B contains "Young Wolf"
+  assert battlefield B count 1
+  assert library B count 2
+}
+
+# Boseiju is the opponent's ability, but it is Ashiok's controller who searches.
+scenario "goryo's v yawgmoth: under ashiok her controller still searches for boseiju" {
+  battlefield A: "Ashiok, Dream Render", "Hallowed Fountain"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  library A: "Atraxa, Grand Unifier", "Plains", "Atraxa, Grand Unifier"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Hallowed Fountain"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Hallowed Fountain"
+  assert battlefield A contains "Plains"
+}
+
+# The emblem sees Sephiroth himself die; his own front-face ability said "another".
+scenario "yawgmoth: sephiroth's emblem drains for sephiroth himself" {
+  battlefield A: "Yawgmoth, Thran Physician", "Sephiroth, Fabled SOLDIER", "Young Wolf", "Strangleroot Geist"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Strangleroot Geist" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Sephiroth, One-Winged Angel" targeting none
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert life A 20
+  assert graveyard A contains "Sephiroth, Fabled SOLDIER"
+}
+
+# Protection from Humans: Sephiroth is a Human Avatar Soldier.
+scenario "yawgmoth mirror: sephiroth can't block yawgmoth" {
+  battlefield A: "Yawgmoth, Thran Physician"
+  battlefield B: "Sephiroth, Fabled SOLDIER"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yawgmoth, Thran Physician"
+  illegal turn 1 B: block "Yawgmoth, Thran Physician" with "Sephiroth, Fabled SOLDIER"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# CR 704.3: state-based actions aren't checked between the damage and the amassing.
+scenario "yawgmoth: orcish bowmasters shooting its own army leaves it a 2/2 with 1 damage" {
+  battlefield A: 2 "Swamp", "Orc Army" with 1 +1/+1
+  hand A: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting "Orc Army"
+  run_to turn 1 begin_combat
+  assert pt "Orc Army" 2 2
+  assert damage "Orc Army" 1
+}
+
+# The Army has a +1/+1 counter, so it shoots with Ballista's ability and dies.
+scenario "yawgmoth: soul cauldron with walking ballista: the orc army shoots itself away" {
+  battlefield A: "Agatha's Soul Cauldron", "Young Wolf", "Orc Army" with 2 +1/+1
+  graveyard A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Orc Army" ability 2 targeting player B
+  turn 1 A: activate "Orc Army" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield A lacks "Orc Army"
+}
+
+# Undying asks only for +1/+1 counters: a loyalty counter lent by Grist doesn't stop it.
+scenario "yawgmoth: a grist-loyal wolf without a +1/+1 counter still has undying" {
+  battlefield A: "Agatha's Soul Cauldron", "Yawgmoth, Thran Physician", "Young Wolf"
+  graveyard A: "Grist, the Hunger Tide"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Grist, the Hunger Tide"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Young Wolf" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Insect" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check counters "Young Wolf" +1/+1 0
+  turn 1 A: check counters "Young Wolf" loyalty 1
+  turn 1 A: activate "Yawgmoth, Thran Physician" ability 1 sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 1
+  assert counters "Young Wolf" loyalty 0
+}
+
+# CR 400.7, 603.7c: the first delayed trigger doesn't find the Griselbrand that died and came back; the second does.
+scenario "goryo's: a griselbrand returned twice by goryo's is exiled once, by the second's trigger" {
+  battlefield A: 4 "Swamp", "Phyrexian Tower"
+  hand A: 2 "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Griselbrand"
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Griselbrand"
+  turn 1 end A: check stack count 2
+  run_to turn 2 upkeep
+  assert exile A contains "Griselbrand"
+}

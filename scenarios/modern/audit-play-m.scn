@@ -1,0 +1,2266 @@
+# play-m: Grinding Station / Weapons Manufacturing artifacts (Underworld Breach, banned in Modern, tested apart)
+# and Samwise / Cauldron Familiar food combo, as played in late 2026.
+
+# --- Loops: Samwise Gamgee, Cauldron Familiar, Warren Soultrader, Ygra, Chatterfang ---
+
+scenario "samwise, familiar, soultrader: each round drains one and leaves a Treasure; the shortcut is offered" {
+  # Soultrader: "Pay 1 life, Sacrifice another creature: Create a Treasure token." The life paid comes back from
+  # the Familiar's trigger, the Food from Samwise. CR 732.2a: a loop may be repeated a number of times.
+  battlefield A: "Samwise Gamgee", "Warren Soultrader", "Cauldron Familiar", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: loop 7
+  run_to turn 1 begin_combat
+  assert life B 10
+  assert life A 20
+  assert battlefield A contains 10 "Treasure"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "samwise, familiar, soultrader: looped until the opponent is dead" {
+  battlefield A: "Samwise Gamgee", "Warren Soultrader", "Cauldron Familiar", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  run_to end
+  assert winner A
+}
+
+scenario "samwise, familiar, soultrader: the opponent stops the loop and shoots Samwise" {
+  # CR 732.2b-c: the opponent names a smaller number, and then must do something else.
+  battlefield A: "Samwise Gamgee", "Warren Soultrader", "Cauldron Familiar", "Food"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  turn 1 B: loop 2
+  turn 1 B: cast "Lightning Bolt" targeting "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert graveyard A contains "Samwise Gamgee"
+  # Three rounds by hand and two more; the sixth is under way with the Familiar sacrificed.
+  assert life B 15
+}
+
+scenario "soultrader at 1 life: paying the last life loses before the Familiar is back" {
+  # CR 119.4: 1 life may be paid at 1 life. CR 704.5a: then the player loses, before anything resolves.
+  life A 1
+  battlefield A: "Samwise Gamgee", "Warren Soultrader", "Cauldron Familiar", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  run_to end
+  assert winner B
+  assert life B 20
+}
+
+scenario "soultrader at 1 life: with the Familiar's trigger resolved first the life is there" {
+  life A 1
+  battlefield A: "Warren Soultrader", "Grizzly Bears", "Food"
+  graveyard A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert life A 1
+  assert life B 19
+  assert battlefield A contains "Treasure"
+}
+
+scenario "two familiars and ygra: each is the other's Food, and the shortcut is offered" {
+  # Ygra: "Other creatures are Food artifacts in addition to their other types"; the Familiar's "Sacrifice a Food"
+  # takes any Food artifact (ruling). Ygra gets two counters each time.
+  battlefield A: "Ygra, Eater of All", "Cauldron Familiar"
+  graveyard A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: loop 5
+  run_to turn 1 begin_combat
+  assert life B 12
+  assert life A 28
+  assert counters "Ygra, Eater of All" +1/+1 16
+}
+
+scenario "chatterfang, soultrader and zulaport: a Squirrel for every Treasure, the life comes back" {
+  # Chatterfang: "those tokens plus that many 1/1 green Squirrel creature tokens are created instead".
+  battlefield A: "Chatterfang, Squirrel General", "Warren Soultrader", "Zulaport Cutthroat", "Squirrel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  run_to end
+  assert winner A
+}
+
+scenario "chatterfang and soultrader without a drain spend life: not a loop to repeat" {
+  # docs/decisions/loops.md: nothing the player has may be used up.
+  battlefield A: "Chatterfang, Squirrel General", "Warren Soultrader", "Squirrel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  turn 1 A: wait
+  illegal turn 1 A: loop 1
+  turn 1 A: activate "Warren Soultrader" sacrificing "Squirrel"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A contains 1 "Squirrel"
+}
+
+scenario "samwise, familiar and yawgmoth: each round draws a card and the life comes back" {
+  # Yawgmoth: "Pay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card."
+  battlefield A: "Samwise Gamgee", "Yawgmoth, Thran Physician", "Cauldron Familiar", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Cauldron Familiar" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Cauldron Familiar" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert life A 20
+  assert life B 18
+}
+
+# --- Cauldron Familiar and Witch's Oven ---
+
+scenario "oven: a Familiar baked makes one Food and comes back for it, once per Oven" {
+  battlefield A: 2 "Witch's Oven", "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield A lacks "Food"
+}
+
+scenario "oven: no Food yet while its ability is on the stack, so the Familiar can't come back in response" {
+  battlefield A: "Witch's Oven", "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  turn 1 A: check cannot_activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+}
+
+scenario "oven: Ygra baked makes two Foods and sees herself as no Food" {
+  # Witch's Oven: "If the sacrificed creature's toughness was 4 or greater, create two Food tokens instead."
+  battlefield A: "Witch's Oven", "Ygra, Eater of All"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Ygra, Eater of All"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Food"
+  assert stack count 0
+}
+
+scenario "oven: toughness on the battlefield counts, counters included" {
+  # CR 608.2h: last known information.
+  battlefield A: "Witch's Oven", "Cauldron Familiar" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "oven: a blocking Familiar baked leaves the attacker blocked" {
+  # CR 509.1h: a creature remains blocked even if all the creatures blocking it are removed from combat.
+  battlefield A: "Witch's Oven", "Cauldron Familiar"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Cauldron Familiar"
+  turn 2 declare_blockers A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  turn 2 declare_blockers A: wait
+  turn 2 declare_blockers A: activate "Cauldron Familiar"
+  run_to turn 2 postcombat_main
+  assert life A 21
+  assert life B 19
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "familiar: exiled from the graveyard in response, the Food is spent for nothing" {
+  # CR 400.7, 608.2: the ability can no longer find the card.
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Tormod's Crypt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert exile A contains "Cauldron Familiar"
+  assert battlefield A lacks "Food"
+  assert life B 20
+}
+
+scenario "familiar: activated twice in response to itself it comes back once" {
+  battlefield A: 2 "Food"
+  graveyard A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Cauldron Familiar"
+  assert battlefield A lacks "Food"
+  assert life B 19
+}
+
+scenario "familiar: Surgical Extraction takes it in response, with the one in the hand and library" {
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  hand A: "Cauldron Familiar"
+  battlefield B: "Swamp"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 B: cast "Surgical Extraction" targeting "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert exile A contains 2 "Cauldron Familiar"
+  assert life B 20
+}
+
+scenario "familiar: Consign to Memory counters its drain trigger but can't touch the return" {
+  # Consign: "Counter target triggered ability or colorless spell." The return is an activated ability.
+  battlefield A: "Food"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  illegal turn 1 B: cast "Consign to Memory" targeting "Cauldron Familiar"
+  turn 1 B: wait one
+  turn 1 B: cast "Consign to Memory" targeting "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 20
+}
+
+scenario "collector ouphe: a Food can't be eaten but still pays for the Familiar, and Samwise still works" {
+  # Ouphe: "Activated abilities of artifacts can't be activated." The Food is only a cost of others' abilities.
+  battlefield A: "Samwise Gamgee", 4 "Food", 2 "Forest"
+  graveyard A: "Cauldron Familiar", "Yawgmoth, Thran Physician"
+  battlefield B: "Collector Ouphe"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Food"
+  turn 1 A: activate "Samwise Gamgee" targeting "Yawgmoth, Thran Physician"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert hand A contains "Yawgmoth, Thran Physician"
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "collector ouphe and ygra: creatures are artifacts, so the Seer and the Birds are shut off" {
+  # Ouphe ruling: "No abilities of artifacts can be activated, including mana abilities."
+  battlefield A: "Ygra, Eater of All", "Viscera Seer", "Birds of Paradise"
+  graveyard A: "Cauldron Familiar"
+  hand A: "Llanowar Elves"
+  battlefield B: "Collector Ouphe"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Viscera Seer"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Viscera Seer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert counters "Ygra, Eater of All" +1/+1 2
+}
+# --- Samwise, Ygra, Chatterfang, Rosie ---
+
+scenario "collected company: Samwise and the Familiar enter together and see each other" {
+  # CR 603.6a: permanents entering at the same time see each other.
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Samwise Gamgee", "Cauldron Familiar", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Samwise Gamgee"
+  turn 1 A: choose "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Food"
+  assert life B 19
+}
+
+scenario "collected company: two Familiars under Samwise are two Foods and two drains" {
+  battlefield A: 4 "Forest", "Samwise Gamgee"
+  hand A: "Collected Company"
+  library A: 2 "Cauldron Familiar", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Cauldron Familiar"
+  turn 1 A: choose "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Food"
+  assert life B 18
+}
+
+scenario "collected company: Grist is a creature card in the library, and no creature for Samwise as it enters" {
+  # Grist: "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."
+  # It enters as a planeswalker, so Samwise's "another nontoken creature you control enters" doesn't trigger.
+  battlefield A: 4 "Forest", "Samwise Gamgee"
+  hand A: "Collected Company"
+  library A: "Grist, the Hunger Tide", 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert counters "Grist, the Hunger Tide" loyalty 3
+  assert battlefield A lacks "Food"
+}
+
+scenario "samwise: a historic card only, and not one that the cost puts there" {
+  # CR 601.2c, 602.2b: targets are chosen before costs are paid, so a legend sacrificed as a Food (Ygra) is no target.
+  battlefield A: "Samwise Gamgee", "Ygra, Eater of All", "Rosie Cotton of South Lane", 2 "Food"
+  graveyard A: "Cauldron Familiar", "Urza's Saga"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Samwise Gamgee" targeting "Cauldron Familiar"
+  illegal turn 1 A: activate "Samwise Gamgee" targeting "Rosie Cotton of South Lane"
+  turn 1 A: activate "Samwise Gamgee" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert hand A contains "Urza's Saga"
+}
+
+scenario "samwise: the target gone in response, the three Foods are spent" {
+  battlefield A: "Samwise Gamgee", 3 "Food"
+  graveyard A: "Mox Opal"
+  battlefield B: "Tormod's Crypt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Samwise Gamgee" targeting "Mox Opal"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert exile A contains "Mox Opal"
+  assert hand A count 0
+  assert battlefield A lacks "Food"
+}
+
+scenario "samwise and ygra: he can feed himself and other creatures to his own ability" {
+  # Samwise is a Food artifact beside Ygra, so he may be one of the three Foods; the ability resolves without him.
+  battlefield A: "Samwise Gamgee", "Ygra, Eater of All", "Grizzly Bears", "Food"
+  graveyard A: "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Samwise Gamgee" targeting "Mox Opal"
+  run_to turn 1 begin_combat
+  assert hand A contains "Mox Opal"
+  assert battlefield A lacks "Samwise Gamgee"
+  assert battlefield A lacks "Grizzly Bears"
+  assert counters "Ygra, Eater of All" +1/+1 6
+}
+
+scenario "ygra leaves with the other creatures: everything dying sees Foods die" {
+  # CR 603.10a: a leaves-the-battlefield trigger looks back. Ygra is gone, so the counters go nowhere; no crash, and
+  # B's Zulaport-style drain sees only its own.
+  battlefield A: "Ygra, Eater of All", "Grizzly Bears"
+  battlefield B: "Zulaport Cutthroat", 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Ygra, Eater of All"
+  assert life A 19
+  assert life B 21
+}
+
+scenario "ygra's ward: the opponent's own creature is a Food and pays it" {
+  # Ygra: "Other creatures are Food artifacts": B's too. "Ward—Sacrifice a Food."
+  battlefield A: "Ygra, Eater of All"
+  battlefield B: "Grizzly Bears", "Swamp", "Island", "Plains"
+  hand B: "Path to Exile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Path to Exile" targeting "Ygra, Eater of All"
+  turn 2 B: accept "Ygra, Eater of All"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert exile A contains "Ygra, Eater of All"
+}
+
+scenario "ygra's ward: without a Food the spell is countered" {
+  battlefield A: "Ygra, Eater of All"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Path to Exile" targeting "Ygra, Eater of All"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Ygra, Eater of All"
+  assert graveyard B contains "Path to Exile"
+}
+
+scenario "ygra: a creature entering is an artifact entering: Grinding Station untaps" {
+  # CR 603.6d: what enters is looked at with the continuous effects that apply to it on the battlefield.
+  battlefield A: "Ygra, Eater of All", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Grinding Station" tapped
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: accept "Grinding Station"
+  run_to turn 1 begin_combat
+  assert untapped "Grinding Station"
+}
+
+scenario "ygra: Grinding Station eats a creature, and Mox Opal counts creatures for metalcraft" {
+  battlefield A: "Ygra, Eater of All", "Grinding Station", "Mox Opal", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mox Opal"
+  turn 1 A: choose red
+  turn 1 A: activate "Grinding Station" sacrificing "Grizzly Bears" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 3
+  assert life B 17
+  assert counters "Ygra, Eater of All" +1/+1 2
+}
+
+scenario "haywire mite beside ygra: a noncreature artifact only, and the Mite is a Food dying" {
+  battlefield A: "Ygra, Eater of All", "Haywire Mite", "Forest"
+  battlefield B: "Grizzly Bears", "Mox Opal"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Haywire Mite" targeting "Grizzly Bears"
+  turn 1 A: activate "Haywire Mite" targeting "Mox Opal"
+  run_to turn 1 begin_combat
+  assert exile B contains "Mox Opal"
+  assert life A 22
+  assert counters "Ygra, Eater of All" +1/+1 2
+}
+
+scenario "chatterfang: Samwise's Food brings a Squirrel, which is a token and brings no more" {
+  battlefield A: "Chatterfang, Squirrel General", "Samwise Gamgee", "Swamp"
+  hand A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Squirrel"
+}
+
+scenario "chatterfang: the Oven's two Foods bring two Squirrels; X is the Squirrels sacrificed, himself among them" {
+  # "{B}, Sacrifice X Squirrels: Target creature gets +X/-X": Chatterfang is a Squirrel.
+  battlefield A: "Chatterfang, Squirrel General", "Witch's Oven", "Hill Giant" with 1 +1/+1, "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Food"
+  turn 1 A: check battlefield A contains 2 "Squirrel"
+  turn 1 A: activate "Chatterfang, Squirrel General" x 3 targeting B "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Chatterfang, Squirrel General"
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "rosie: a trigger for each token, two Foods from the Oven are two counters" {
+  battlefield A: "Rosie Cotton of South Lane", "Witch's Oven", "Hill Giant" with 1 +1/+1, "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Hill Giant"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Cauldron Familiar"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert counters "Cauldron Familiar" +1/+1 2
+}
+
+scenario "rosie can't put her counter on herself" {
+  battlefield A: "Rosie Cotton of South Lane", "Samwise Gamgee", "Swamp"
+  hand A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cauldron Familiar"
+  illegal turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Rosie Cotton of South Lane"
+  turn 1 A: trigger "Rosie Cotton of South Lane" targeting "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert counters "Samwise Gamgee" +1/+1 1
+}
+
+scenario "badgermole: an earthbent land sacrificed to the Seer comes back tapped and feeds no Samwise" {
+  # Earthbend: "When it dies or is exiled, return it to the battlefield tapped." A land that is no creature as it enters.
+  battlefield A: "Samwise Gamgee", "Viscera Seer", 2 "Forest"
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting any "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Forest"
+  assert tapped all "Forest"
+  # The Cub's own entering made one Food.
+  assert battlefield A contains 1 "Food"
+  assert not game_over
+}
+
+# --- Payment: sacrifices and creatures as mana ---
+
+scenario "goose: a Forest pays before the Goose eats its Food" {
+  battlefield A: "Gilded Goose", "Food", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Food"
+  assert untapped "Gilded Goose"
+}
+
+scenario "goose: with no land it eats the Food for the Familiar's black mana, by hand" {
+  # Not offered as a payment: KNOWN-ISSUES "A spell that only an altar can pay for isn't offered".
+  battlefield A: "Gilded Goose", "Food"
+  hand A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilded Goose" ability 2
+  turn 1 A: choose black
+  turn 1 A: cast "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert battlefield A lacks "Food"
+}
+
+scenario "goose: the one Food can't pay for both its mana and a cost that sacrifices a Food" {
+  # Samwise ruling: "You can't sacrifice a Food to pay multiple costs." Food's own ability needs {2}.
+  battlefield A: "Gilded Goose", "Food", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Food"
+  run_to turn 1 begin_combat
+}
+
+scenario "goose: two Foods, one for mana to eat the other" {
+  battlefield A: "Gilded Goose", 2 "Food", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilded Goose" ability 2
+  turn 1 A: choose green
+  turn 1 A: activate "Food"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert battlefield A lacks "Food"
+}
+
+scenario "treasure: the Familiar is cast off a Treasure, not by eating the Goose's Food first" {
+  battlefield A: "Swamp", "Treasure", "Food", "Gilded Goose"
+  hand A: "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert tapped "Swamp"
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Food"
+}
+
+scenario "chord: the Goose is tapped for convoke and keeps its Food" {
+  battlefield A: "Gilded Goose", "Food", 2 "Forest"
+  hand A: "Chord of Calling"
+  library A: "Cauldron Familiar", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 0
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Food"
+}
+
+scenario "chord: the Goose gives convoke and not mana too" {
+  # One tap of the Goose: {G} by convoke or any color by its ability, never both.
+  battlefield A: "Gilded Goose", "Food", 2 "Forest"
+  hand A: "Chord of Calling"
+  library A: "Cauldron Familiar", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+}
+
+scenario "chord: a black Familiar can't convoke for green" {
+  # CR 702.51a: a creature pays for {1} or one mana of its color.
+  battlefield A: 3 "Cauldron Familiar", 2 "Forest"
+  hand A: "Chord of Calling"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Chord of Calling"
+  run_to turn 1 begin_combat
+}
+
+scenario "chord: Familiars convoke for X beside three green sources" {
+  battlefield A: 2 "Cauldron Familiar", 3 "Forest"
+  hand A: "Chord of Calling"
+  library A: "Samwise Gamgee", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: choose "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Samwise Gamgee"
+  # He sees no Familiar enter.
+  assert battlefield A lacks "Food"
+}
+
+scenario "chord: Birds tapped for mana beside the Cub add two, more than convoke" {
+  # Cub: "Whenever you tap a creature for mana, add an additional {G}." Birds {any}+{G}, Forest {G}, the Cub and the
+  # Goose convoke: five mana, X = 2.
+  battlefield A: "Birds of Paradise", "Badgermole Cub", "Gilded Goose", "Forest"
+  hand A: "Chord of Calling"
+  library A: "Samwise Gamgee", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: choose "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Samwise Gamgee"
+}
+
+scenario "chord in response to removal finds Samwise's replacement at instant speed on the opponent's turn" {
+  battlefield A: 2 "Forest", "Samwise Gamgee", "Viscera Seer", "Gilded Goose"
+  hand A: "Chord of Calling"
+  library A: "Cauldron Familiar", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Samwise Gamgee"
+  turn 2 A: cast "Chord of Calling" x 1
+  turn 2 A: choose "Cauldron Familiar"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Samwise Gamgee"
+  assert battlefield A contains "Food"
+  assert life B 19
+}
+
+scenario "woe strider: can't eat itself, escapes with two counters and brings a Goat" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Woe Strider", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Woe Strider" from graveyard
+  turn 1 A: wait
+  illegal turn 1 A: activate "Woe Strider" sacrificing "Woe Strider"
+  turn 1 A: activate "Woe Strider" sacrificing "Goat"
+  run_to turn 1 begin_combat
+  assert pt "Woe Strider" 5 4
+  assert exile A count 4
+  assert battlefield A lacks "Goat"
+}
+
+scenario "zulaport and two familiars swept away: each death drains once" {
+  # Cutthroat ruling: "If another creature you control dies at the same time as Zulaport Cutthroat, its ability triggers for that creature."
+  battlefield A: "Zulaport Cutthroat", 2 "Cauldron Familiar"
+  battlefield B: 4 "Plains", "Grizzly Bears"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 begin_combat
+  assert life B 17
+  assert life A 23
+}
+# --- Grinding Station, Emry, Moxen, Weapons Manufacturing, Pinnacle Emissary ---
+
+scenario "station and emissary: the Drone untaps it before the Bauble resolves, the Bauble again after" {
+  # Emissary ruling: its ability resolves before the spell that caused it to trigger.
+  battlefield A: "Grinding Station", "Pinnacle Emissary", "Ornithopter"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: activate "Grinding Station" sacrificing "Drone" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Mishra's Bauble" targeting player B
+  run_to turn 1 begin_combat
+  assert library B count 31
+  assert battlefield A lacks "Drone"
+  assert tapped "Grinding Station"
+}
+
+scenario "station and weapons manufacturing: a nontoken artifact makes Munitions, each sacrifice of one is two damage" {
+  # Munitions: "When this token leaves the battlefield, it deals 2 damage to any target."
+  battlefield A: "Grinding Station", "Weapons Manufacturing"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Munitions"
+  turn 1 A: activate "Grinding Station" sacrificing "Munitions" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard B count 3
+}
+
+scenario "weapons manufacturing: a Drone is a token and makes no Munitions" {
+  battlefield A: "Weapons Manufacturing", "Pinnacle Emissary"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Drone"
+  assert battlefield A contains 1 "Munitions"
+}
+
+scenario "station: the untap is a choice, and the opponent's Food untaps it" {
+  battlefield A: "Grinding Station" tapped
+  battlefield B: "Samwise Gamgee", "Swamp"
+  hand B: "Cauldron Familiar"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Cauldron Familiar"
+  turn 2 A: decline "Grinding Station"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Food"
+  assert tapped "Grinding Station"
+}
+
+scenario "station: tapped in response with its own untap trigger waiting it mills twice" {
+  battlefield A: "Grinding Station", "Ornithopter", "Memnite"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait one
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Memnite" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 6
+}
+
+scenario "station: milling a library of two takes two and loses nobody the game yet" {
+  # CR 701.17b: a player mills as many as possible. CR 704.5b: only a draw from an empty library loses.
+  battlefield A: "Grinding Station"
+  library B: "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Grinding Station" targeting player B
+  run_to turn 2 upkeep
+  assert library B count 0
+  assert not game_over
+  run_to end
+  assert winner A
+}
+
+# --- Underworld Breach (banned in Modern; the older build of the Station deck) ---
+
+scenario "breach: three other cards exactly; a land has no escape" {
+  battlefield A: "Underworld Breach"
+  graveyard A: "Mox Opal", "Island", 2 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Island"
+  turn 1 A: cast "Mox Opal" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mox Opal"
+  assert exile A count 3
+  assert graveyard A count 0
+}
+
+scenario "breach: two other cards are too few" {
+  battlefield A: "Underworld Breach"
+  graveyard A: "Mox Opal", 2 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mox Opal" from graveyard
+  run_to turn 1 begin_combat
+}
+
+scenario "breach, station and a Mox: each round exiles the three just milled, by hand and by the shortcut" {
+  # Escape needs three others: the Station mills its controller for three. The library shrinks by three each round.
+  battlefield A: "Underworld Breach", "Grinding Station", "Ornithopter"
+  library A: 40 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: loop 5
+  run_to turn 1 begin_combat
+  assert library A count 16
+  assert exile A count 24
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "breach, station and a Mox: asked for a thousand rounds it stops when the library is out" {
+  # 40 cards: thirteen rounds, then one card is left. Nothing illegal happens and nobody loses for it.
+  battlefield A: "Underworld Breach", "Grinding Station", "Ornithopter"
+  library A: 40 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert library A count 0
+  assert exile A count 39
+}
+
+scenario "breach: the opponent empties the graveyard in response to the Station and the loop ends" {
+  battlefield A: "Underworld Breach", "Grinding Station", "Ornithopter"
+  graveyard A: 3 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player A
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert exile A contains "Ornithopter"
+  assert graveyard A count 3
+}
+
+scenario "breach: once the spell is announced the Crypt is too late for it" {
+  # Ruling: "Once you begin casting a spell with escape, it immediately moves to the stack."
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", 3 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert life B 17
+  # Resolved after the Crypt: back in the graveyard, not exiled.
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "breach is sacrificed at the end step and the escape goes with it" {
+  battlefield A: "Underworld Breach", "Mountain"
+  graveyard A: "Lightning Bolt", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 end A: wait
+  illegal turn 1 end A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Underworld Breach"
+}
+
+# --- Emry ---
+
+scenario "emry: the Bauble is cast, used, and can't be cast again on the same permission" {
+  # Ruling: casting it makes a new object. "You can't cast it again if it returns to your graveyard this turn."
+  battlefield A: "Emry, Lurker of the Loch"
+  graveyard A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Mishra's Bauble" from graveyard
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mishra's Bauble"
+}
+
+scenario "emry and tezzeret: untapped, she gives it a second time" {
+  # Tezzeret 0: "Untap target artifact or creature. If it's an artifact creature, put a +1/+1 counter on it." Emry is no artifact.
+  battlefield A: "Emry, Lurker of the Loch", "Tezzeret, Cruel Captain" with 4 loyalty
+  graveyard A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 1 targeting "Emry, Lurker of the Loch"
+  turn 1 A: wait
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mishra's Bauble"
+  assert counters "Tezzeret, Cruel Captain" loyalty 6
+  assert pt "Emry, Lurker of the Loch" 1 2
+}
+
+scenario "emry: an artifact land may be the target but can't be played; timing is a sorcery's" {
+  # Rulings: "If Emry's last ability targets an artifact land card, you can't play it." "You must follow the normal timing permissions".
+  battlefield A: "Emry, Lurker of the Loch"
+  graveyard A: "Silverbluff Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Silverbluff Bridge"
+  turn 1 A: wait
+  illegal turn 1 A: play "Silverbluff Bridge"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Silverbluff Bridge"
+}
+
+scenario "emry: activated in the opponent's turn the card can't be cast then, nor in the next" {
+  battlefield A: "Emry, Lurker of the Loch"
+  graveyard A: "Mox Opal"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Emry, Lurker of the Loch" targeting "Mox Opal"
+  turn 2 end A: wait
+  illegal turn 2 end A: cast "Mox Opal" from graveyard
+  illegal turn 3 precombat_main A: cast "Mox Opal" from graveyard
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Mox Opal"
+}
+
+scenario "emry: Emissary from the graveyard for its mana cost, not its warp cost" {
+  # Warp: "You may cast this card from your hand for its warp cost."
+  battlefield A: "Emry, Lurker of the Loch", "Island"
+  graveyard A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Pinnacle Emissary"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Pinnacle Emissary"
+  run_to turn 1 begin_combat
+}
+
+scenario "emry: Endurance takes the target away in response" {
+  battlefield A: "Emry, Lurker of the Loch"
+  graveyard A: "Mox Opal", "Mishra's Bauble"
+  battlefield B: 3 "Forest"
+  hand B: "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mox Opal"
+  turn 1 B: cast "Endurance"
+  turn 1 B: trigger "Endurance" targeting player A
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Mox Opal"
+  run_to turn 1 begin_combat
+  assert graveyard A count 0
+  assert library A count 42
+}
+
+scenario "emry: the cost falls by the artifacts, tapped or not, never below the blue" {
+  battlefield A: "Ornithopter" tapped, "Memnite" tapped, "Mox Amber", "Mountain"
+  hand A: "Emry, Lurker of the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Emry, Lurker of the Loch"
+  run_to turn 1 begin_combat
+}
+# --- Moxen ---
+
+scenario "mox opal: the second Opal is the third artifact, but one is gone before either makes mana" {
+  # Opal ruling, word for word: neither can be activated before the legend rule puts one into the graveyard.
+  battlefield A: "Mox Opal", "Ornithopter"
+  hand A: "Mox Opal", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Mox Opal"
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mox Opal"
+  assert graveyard A contains 1 "Mox Opal"
+}
+
+scenario "mox opal: tapped for mana, replaced by the fresh one, two mana in all" {
+  battlefield A: "Mox Opal", "Ornithopter", "Memnite"
+  hand A: "Mox Opal", "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: keep newest "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "mox opal: mana first, then the Opal itself is the artifact the Station eats" {
+  battlefield A: "Mox Opal", "Grinding Station", "Ornithopter"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mox Opal"
+  turn 1 A: choose red
+  turn 1 A: activate "Grinding Station" sacrificing "Mox Opal" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B count 3
+}
+
+scenario "mox opal: metalcraft lost to the sacrifice, no mana after it" {
+  battlefield A: "Mox Opal", "Grinding Station", "Ornithopter"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  turn 1 A: check cannot_activate "Mox Opal"
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+scenario "repurposing bay: the Opal pays for the ability that sacrifices it" {
+  # CR 601.2g-h, 602.2b: mana abilities are activated before costs are paid, metalcraft still on.
+  battlefield A: "Repurposing Bay", "Mox Opal", "Ornithopter", "Island"
+  library A: "Mountain", "Aether Spellbomb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repurposing Bay" sacrificing "Mox Opal"
+  turn 1 A: choose "Aether Spellbomb"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Aether Spellbomb"
+  assert graveyard A contains "Mox Opal"
+}
+
+scenario "aether spellbomb: the third artifact pays metalcraft for its own sacrifice" {
+  battlefield A: "Aether Spellbomb", "Mox Opal", "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Spellbomb" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert graveyard A contains "Aether Spellbomb"
+}
+
+scenario "haywire mite: the third artifact pays metalcraft for its own sacrifice" {
+  battlefield A: "Haywire Mite", "Mox Opal", "Ornithopter"
+  battlefield B: "Underworld Breach"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Haywire Mite" targeting "Underworld Breach"
+  run_to turn 1 begin_combat
+  assert exile B contains "Underworld Breach"
+}
+
+scenario "mox amber: no legend, the ability can be activated and adds nothing" {
+  # Amber ruling. An opponent's legend doesn't count, and Tezzeret is colorless.
+  battlefield A: "Mox Amber", "Tezzeret, Cruel Captain" with 4 loyalty
+  battlefield B: "Samwise Gamgee"
+  hand A: "Flying Men"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Mox Amber"
+  turn 1 A: check cannot_cast "Flying Men"
+  turn 1 A: activate "Mox Amber"
+  run_to turn 1 begin_combat
+  assert tapped "Mox Amber"
+}
+
+scenario "mox amber: blue from Emry, white from Samwise, not black" {
+  battlefield A: "Mox Amber", "Emry, Lurker of the Loch", "Samwise Gamgee"
+  hand A: "Flying Men", "Cauldron Familiar", "Path to Exile"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Flying Men"
+  turn 1 A: check cannot_cast "Cauldron Familiar"
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "mox amber: Emry bounced in response to nothing, the Amber goes dead" {
+  battlefield A: "Mox Amber", "Emry, Lurker of the Loch", "Island", "Aether Spellbomb"
+  hand A: "Flying Men"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Spellbomb" ability 1 targeting "Emry, Lurker of the Loch"
+  turn 1 A: pay with "Island"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Flying Men"
+  # Emry costs {U} with two artifacts... one is left, so {1}{U}.
+  turn 1 A: check cannot_cast "Emry, Lurker of the Loch"
+  run_to turn 1 begin_combat
+}
+
+scenario "mox amber pays for the legend rule's loser: its color still comes from the one that stays" {
+  battlefield A: "Mox Amber", "Samwise Gamgee", "Forest", "Plains"
+  hand A: "Samwise Gamgee", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Samwise Gamgee"
+  turn 1 A: pay with "Forest" for green, "Plains" for white
+  turn 1 A: keep newest "Samwise Gamgee"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  # The new Samwise was seen entering by the old one (CR 603.6a); the Elves by the new one.
+  assert battlefield A contains 2 "Food"
+  assert graveyard A contains 1 "Samwise Gamgee"
+}
+
+# --- Urza's Saga ---
+
+scenario "saga: chapter III on the stack, a Construct made in response; then it finds the Station's food" {
+  hand A: "Urza's Saga"
+  battlefield A: 2 "Island", "Grinding Station"
+  library A: "Plains", "Plains", "Plains", "Mox Opal", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 5 A: activate "Urza's Saga" ability 2
+  turn 5 A: wait one
+  turn 5 A: choose "Mox Opal"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A contains "Mox Opal"
+  assert pt "Construct" 3 3
+}
+
+scenario "saga: bounced with chapter III on the stack it still searches" {
+  # CR 113.7a: an ability on the stack exists independently of its source.
+  hand A: "Urza's Saga", "Otawara, Soaring City"
+  battlefield A: 4 "Island"
+  library A: "Plains", "Plains", "Plains", "Mishra's Bauble", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 5 A: activate "Otawara, Soaring City" targeting "Urza's Saga"
+  turn 5 A: choose "Mishra's Bauble"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Mishra's Bauble"
+  # Nothing but lands from "artifact, creature, enchantment, or planeswalker": the Saga is an enchantment.
+  assert hand A contains "Urza's Saga"
+}
+
+scenario "saga: {X}, {U} and no mana cost aren't {0} or {1}" {
+  # Ruling: "you couldn't find a card with mana cost {U} or one with mana cost {X}."
+  hand A: "Urza's Saga"
+  library A: "Plains", "Plains", "Plains", "Engineered Explosives", "Silverbluff Bridge", "Walking Ballista", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  run_to turn 5 begin_combat
+  assert library A contains "Engineered Explosives"
+  assert library A contains "Silverbluff Bridge"
+  assert library A contains "Walking Ballista"
+  assert graveyard A contains "Urza's Saga"
+}
+
+scenario "saga: chapter III's ability countered by Consign, the Saga is sacrificed all the same" {
+  hand A: "Urza's Saga"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  library A: "Plains", "Plains", "Plains", "Mishra's Bauble", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 5 B: cast "Consign to Memory" targeting "Urza's Saga"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert library A contains "Mishra's Bauble"
+}
+
+# --- Thassa's Oracle ---
+
+scenario "oracle: two devotion and two cards win" {
+  battlefield A: 2 "Island"
+  hand A: "Thassa's Oracle"
+  library A: 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  run_to end
+  assert winner A
+}
+
+scenario "oracle: three cards in the library and the Station mills in response" {
+  # The number of cards is counted as the ability resolves.
+  battlefield A: 2 "Island", "Grinding Station"
+  hand A: "Thassa's Oracle"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  turn 1 A: wait one
+  turn 1 A: activate "Grinding Station" sacrificing "Grinding Station" targeting player A
+  run_to end
+  assert winner A
+}
+
+scenario "oracle: killed in response with cards left it looks at none and doesn't win" {
+  # Ruling: with devotion zero "you don't look at or move any cards in your library".
+  battlefield A: 2 "Island"
+  battlefield B: 1 "Mountain"
+  hand A: "Thassa's Oracle"
+  hand B: "Lightning Bolt"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  turn 1 B: wait one
+  turn 1 B: cast "Lightning Bolt" targeting "Thassa's Oracle"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert library A count 2
+}
+
+scenario "oracle: killed in response with no library left it still wins" {
+  # Ruling: "If you have no cards in your library, you win the game."
+  battlefield A: 2 "Island"
+  battlefield B: 1 "Mountain"
+  hand A: "Thassa's Oracle"
+  hand B: "Lightning Bolt"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  turn 1 B: wait one
+  turn 1 B: cast "Lightning Bolt" targeting "Thassa's Oracle"
+  run_to end
+  assert winner A
+}
+
+scenario "oracle: Emry, Emissary and Cannoneer count for devotion, a generic cost doesn't" {
+  battlefield A: 2 "Island", "Emry, Lurker of the Loch", "Pinnacle Emissary", "Kappa Cannoneer", "Grinding Station"
+  hand A: "Thassa's Oracle"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  run_to end
+  assert winner A
+}
+
+scenario "oracle: Consign to Memory counters the trigger" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Thassa's Oracle"
+  hand B: "Consign to Memory"
+  library A: 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  turn 1 B: wait one
+  turn 1 B: cast "Consign to Memory" targeting "Thassa's Oracle"
+  run_to turn 1 begin_combat
+  assert not game_over
+}
+# --- Kappa Cannoneer, Metallic Rebuke, Emissary, Tezzeret, hate cards ---
+
+scenario "cannoneer: the Station is tapped for improvise, untaps as it enters, and mills" {
+  battlefield A: "Island", "Grinding Station", "Ornithopter", "Memnite", "Welding Jar", "Aether Spellbomb"
+  hand A: "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kappa Cannoneer"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Kappa Cannoneer" +1/+1 1
+  assert graveyard B count 3
+}
+
+scenario "cannoneer: one artifact short of improvise" {
+  battlefield A: "Island", "Grinding Station", "Ornithopter", "Memnite", "Welding Jar"
+  hand A: "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+}
+
+scenario "cannoneer: an Opal that makes the blue mana can't be tapped for improvise too" {
+  # Rebuke ruling: an artifact tapped for its mana ability can't be tapped again for improvise.
+  battlefield A: "Mox Opal", "Grinding Station", "Ornithopter", "Memnite", "Welding Jar"
+  hand A: "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+}
+
+scenario "rebuke: blue from the Opal, the rest by improvise, no land" {
+  battlefield A: "Mox Opal", "Grinding Station", "Ornithopter"
+  battlefield B: 2 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Metallic Rebuke" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "Ornithopter"
+  assert tapped "Grinding Station"
+}
+
+scenario "rebuke: the Goose's controller eats a Food for the third mana" {
+  # CR 605.3a: mana abilities may be activated while paying as a spell resolves.
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Forest", "Gilded Goose"
+  hand A: "Metallic Rebuke"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Metallic Rebuke" targeting "Grizzly Bears"
+  turn 2 B: accept "Metallic Rebuke"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "emissary: the artifact spell is countered and the Drone is there" {
+  # Ruling: "It resolves even if that spell is countered".
+  battlefield A: "Pinnacle Emissary", 2 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Grinding Station"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grinding Station"
+  turn 1 B: cast "Counterspell" targeting "Grinding Station"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grinding Station"
+  assert battlefield A contains 1 "Drone"
+}
+
+scenario "consign: the spell and Emissary's trigger, both with one replicate" {
+  battlefield A: "Pinnacle Emissary", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Grinding Station"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grinding Station"
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting "Grinding Station"
+  turn 1 B: choose "Pinnacle Emissary"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grinding Station"
+  assert battlefield A lacks "Drone"
+}
+
+scenario "drone: it blocks a flyer, not a creature on the ground" {
+  battlefield A: 2 "Drone"
+  battlefield B: "Birds of Paradise" with 1 +1/+1, "Cauldron Familiar"
+  start turn 2 B
+  turn 2 B: attack "Birds of Paradise", "Cauldron Familiar"
+  illegal turn 2 A: block "Cauldron Familiar" with "Drone"
+  turn 2 A: block "Birds of Paradise" with "Drone"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "emissary warped: exiled at the end step, cast for its full cost on a later turn" {
+  battlefield A: "Island", "Mountain", "Steam Vents"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  illegal turn 2 end A: cast "Pinnacle Emissary"
+  turn 3 A: cast "Pinnacle Emissary" from exile
+  run_to turn 4 upkeep
+  assert battlefield A contains "Pinnacle Emissary"
+}
+
+scenario "emissary warped and sacrificed to the Station: Emry brings it back to stay" {
+  battlefield A: "Island", "Mountain", "Steam Vents", "Volcanic Island", "Grinding Station", "Emry, Lurker of the Loch"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Pinnacle Emissary" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Pinnacle Emissary"
+  turn 1 A: wait
+  turn 1 A: cast "Pinnacle Emissary" from graveyard
+  run_to turn 2 upkeep
+  assert battlefield A contains "Pinnacle Emissary"
+}
+
+scenario "tezzeret: a loyalty counter for each artifact, tokens too; -3 finds mana value 1 or less" {
+  # Ruling: X is 0 in a library. A land's mana value is 0.
+  battlefield A: "Tezzeret, Cruel Captain" with 4 loyalty, "Pinnacle Emissary", "Weapons Manufacturing"
+  hand A: "Ornithopter"
+  library A: "Grinding Station", "Silverbluff Bridge", "Walking Ballista", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  # Drone, Ornithopter, Munitions.
+  turn 1 A: check counters "Tezzeret, Cruel Captain" loyalty 7
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 2
+  turn 1 A: choose "Silverbluff Bridge"
+  run_to turn 1 begin_combat
+  assert hand A contains "Silverbluff Bridge"
+  assert counters "Tezzeret, Cruel Captain" loyalty 4
+}
+
+scenario "tezzeret untaps the Station, and grows the Cannoneer" {
+  battlefield A: "Tezzeret, Cruel Captain" with 4 loyalty, "Grinding Station" tapped, "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 1 targeting "Grinding Station"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Memnite" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 3
+  assert counters "Grinding Station" +1/+1 0
+}
+
+scenario "welding jar: the Station is regenerated, tapped" {
+  # CR 701.19a: "Instead, remove all damage marked on it and its controller taps it."
+  battlefield A: "Welding Jar", "Grinding Station"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Smash to Smithereens"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Smash to Smithereens" targeting "Grinding Station"
+  turn 2 A: activate "Welding Jar" targeting "Grinding Station"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grinding Station"
+  assert tapped "Grinding Station"
+  assert life A 17
+}
+
+scenario "wrath of the skies for nothing: Moxen, tokens and the Saga go, every Munitions shoots" {
+  # Destroys mana value 0: tokens, Moxen, the land Saga (an enchantment). The Station (2) stays.
+  battlefield A: "Mox Opal", 2 "Munitions", "Drone", "Grinding Station", "Urza's Saga" with 1 lore
+  battlefield B: 2 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 0
+  turn 2 A: trigger "Munitions" targeting player B
+  turn 2 A: trigger "Munitions" targeting player B
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grinding Station"
+  assert battlefield A lacks "Mox Opal"
+  assert battlefield A lacks "Drone"
+  assert battlefield A lacks "Urza's Saga"
+  assert life B 16
+}
+
+scenario "vexing bauble: a free Mox is countered, the Drone isn't; the Cannoneer's blue mana saves it" {
+  # Vexing Bauble: "Whenever a player casts a spell, if no mana was spent to cast it, counter that spell."
+  battlefield A: "Pinnacle Emissary", "Island", 5 "Memnite"
+  battlefield B: "Vexing Bauble"
+  hand A: "Mox Opal", "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mox Opal"
+  assert battlefield A contains "Kappa Cannoneer"
+  assert battlefield A contains 2 "Drone"
+}
+
+scenario "vexing bauble: Chord paid by convoke alone is countered" {
+  battlefield A: 3 "Grizzly Bears"
+  battlefield B: "Vexing Bauble"
+  hand A: "Chord of Calling"
+  library A: "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 0
+  run_to turn 1 begin_combat
+  assert library A contains "Ornithopter"
+}
+
+scenario "vexing bauble: an evoked Endurance is countered" {
+  battlefield B: "Vexing Bauble"
+  hand A: "Endurance", "Ygra, Eater of All"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" evoked
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Endurance"
+  assert stack count 0
+}
+
+scenario "high noon: one spell a turn, the Familiar still comes back and the Station still works" {
+  # "Each player can't cast more than one spell each turn." Activated abilities aren't spells.
+  battlefield A: "Grinding Station", "Food"
+  battlefield B: "High Noon"
+  graveyard A: "Cauldron Familiar"
+  hand A: "Ornithopter", "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Mox Opal"
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard B count 3
+}
+
+scenario "stony silence: no Station, no Opal, no Food, but Station's trigger and Emry go on" {
+  battlefield A: "Grinding Station" tapped, "Mox Opal", "Emry, Lurker of the Loch", "Ornithopter", "Food"
+  battlefield B: "Stony Silence"
+  graveyard A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Mox Opal"
+  turn 1 A: check cannot_activate "Food"
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble" from graveyard
+  turn 1 A: wait
+  turn 1 A: check untapped "Grinding Station"
+  turn 1 A: check cannot_activate "Grinding Station"
+  turn 1 A: check cannot_activate "Mishra's Bauble"
+  run_to turn 1 begin_combat
+}
+
+scenario "force of vigor: two Munitions destroyed are two triggers; the Opal taps in response" {
+  battlefield A: 2 "Munitions", "Mox Opal"
+  hand A: "Shock"
+  hand B: "Force of Vigor", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Force of Vigor" alternative targeting any "Munitions", any "Munitions"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+
+# --- What a player has seen ---
+
+scenario "bauble: the card looked at is known to its user, and stays so until the library is shuffled" {
+  battlefield A: "Mishra's Bauble"
+  library B: "Swamp", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert known A "Swamp"
+  assert unknown A "Plains"
+}
+
+# --- More loops ---
+
+# Urza: "Tap an untapped artifact you control: Add {U}." Foundry: "{1}, Sacrifice a nontoken artifact: Create a 1/1 blue
+# Thopter artifact creature token with flying. You gain 1 life." The Sword comes back for each 1/1, and the fresh Thopter
+# pays for the next round.
+scenario "urza, thopter foundry and sword of the meek: a Thopter and a life each round, with the shortcut" {
+  battlefield A: "Urza, Lord High Artificer", "Thopter Foundry", "Sword of the Meek", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord High Artificer" sacrificing "Memnite"
+  turn 1 A: activate "Thopter Foundry" sacrificing "Sword of the Meek"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Lord High Artificer" sacrificing "Thopter"
+  turn 1 A: activate "Thopter Foundry" sacrificing "Sword of the Meek"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Lord High Artificer" sacrificing "Thopter"
+  turn 1 A: activate "Thopter Foundry" sacrificing "Sword of the Meek"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Lord High Artificer" sacrificing "Thopter"
+  turn 1 A: activate "Thopter Foundry" sacrificing "Sword of the Meek"
+  turn 1 A: wait
+  turn 1 A: loop 5
+  run_to turn 1 begin_combat
+  assert battlefield A contains 9 "Thopter"
+  assert life A 29
+  assert battlefield A contains "Sword of the Meek"
+}
+
+scenario "broodscale and the blade: a Spawn for every Spawn, and the shortcut gives the mana" {
+  # Blade: "Whenever a creature dies, put a +1/+1 counter on equipped creature."
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 5
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 8
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+# --- Harder corners ---
+
+scenario "breach: Woe Strider cast for Breach's escape cost escaped, so it has its two counters" {
+  # CR 702.138c: "escaped" is being cast from a graveyard with an escape ability, whichever gave the permission.
+  battlefield A: "Underworld Breach", 3 "Swamp"
+  graveyard A: "Woe Strider", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Woe Strider" from graveyard escaped
+  run_to turn 1 begin_combat
+  assert pt "Woe Strider" 5 4
+  assert battlefield A contains "Goat"
+}
+
+scenario "breach: a creature sacrificed for the spell's own cost may be one of the three exiled" {
+  # Ruling: "you may exile cards discarded or sacrificed this way to pay that part of its escape cost."
+  battlefield A: "Underworld Breach", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Bone Splinters", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" from graveyard sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "breach: a free cast and escape don't combine, the Bolt costs its red mana" {
+  battlefield A: "Underworld Breach"
+  graveyard A: "Lightning Bolt", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+}
+
+scenario "breach: a second Breach doesn't add a second cost, and a fresh Bolt needs three more" {
+  battlefield A: 2 "Underworld Breach", 2 "Mountain"
+  graveyard A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert exile A count 3
+}
+
+scenario "ygra: Birds can't tap for their own Food ability" {
+  # "{2}, {T}, Sacrifice this permanent: You gain 3 life." One tap only.
+  battlefield A: "Ygra, Eater of All", "Birds of Paradise", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Birds of Paradise"
+  run_to turn 1 begin_combat
+}
+
+scenario "ygra: a creature that came this turn can't be eaten: {T} in the cost of a creature" {
+  # CR 302.6, 702.10b.
+  battlefield A: "Ygra, Eater of All", 4 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert life A 23
+}
+
+scenario "collected company: two Samwises each see the other, then one goes" {
+  # CR 603.6a, 704.5j.
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: 2 "Samwise Gamgee", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Samwise Gamgee"
+  turn 1 A: choose "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Samwise Gamgee"
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "grist: a milled Mite and a milled Grist are Insects, each repeats the whole process" {
+  # "+1: Create a 1/1 Insect, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and
+  # repeat this process." A Grist card in the library is an Insect creature.
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty
+  library A: "Haywire Mite", "Grist, the Hunger Tide", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Insect"
+  assert counters "Grist, the Hunger Tide" loyalty 6
+  assert graveyard A count 3
+}
+
+scenario "grist's sacrifice: the Familiar fed to the minus two comes back with the kill on the stack" {
+  # A reflexive trigger (CR 603.12): the target is chosen after the sacrifice.
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty, "Cauldron Familiar", "Food"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: wait one
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Hill Giant"
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+scenario "endurance puts the Familiar away with its return on the stack" {
+  battlefield A: "Food"
+  battlefield B: 3 "Forest"
+  graveyard A: "Cauldron Familiar"
+  hand B: "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 B: cast "Endurance"
+  turn 1 B: trigger "Endurance" targeting player A
+  run_to turn 1 begin_combat
+  assert library A contains "Cauldron Familiar"
+  assert life B 20
+}
+
+scenario "a card returned from the graveyard to the hand is known to the opponent" {
+  # It was in a public zone. So is a card that a search reveals.
+  battlefield A: "Samwise Gamgee", 3 "Food", "Tezzeret, Cruel Captain" with 4 loyalty
+  graveyard A: "Mox Opal"
+  hand A: "Forest"
+  library A: "Mishra's Bauble", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Samwise Gamgee" targeting "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 2
+  turn 1 A: choose "Mishra's Bauble"
+  run_to turn 1 begin_combat
+  assert known B "Mox Opal"
+  assert known B "Mishra's Bauble"
+  assert unknown B "Forest"
+}
+
+scenario "bauble: a look is forgotten when the library is shuffled" {
+  battlefield A: "Mishra's Bauble"
+  battlefield B: "Windswept Heath"
+  library B: "Swamp", "Plains", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: wait
+  turn 1 A: wait
+  turn 1 begin_combat B: activate "Windswept Heath"
+  run_to turn 1 end_combat
+  assert unknown A "Swamp"
+}
+
+scenario "seer: a card put on the bottom is known to the one who looked only" {
+  battlefield A: "Viscera Seer"
+  library A: "Swamp", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Viscera Seer"
+  turn 1 A: scry "Swamp"
+  run_to turn 1 begin_combat
+  assert known A "Swamp"
+  assert unknown B "Swamp"
+}
+
+scenario "munitions: the last one returned to hand still shoots" {
+  # "When this token leaves the battlefield": anywhere (CR 603.6c, 111.7).
+  battlefield A: "Munitions"
+  battlefield B: 4 "Island"
+  hand B: "Otawara, Soaring City"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Otawara, Soaring City" targeting "Munitions"
+  turn 2 A: trigger "Munitions" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert hand A count 0
+}
+
+scenario "munitions: two going at once can share or split, at a planeswalker too" {
+  battlefield A: 2 "Munitions"
+  battlefield B: "Grist, the Hunger Tide" with 2 loyalty, 2 "Forest", 2 "Plains"
+  hand B: "Force of Vigor"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Force of Vigor" targeting any "Munitions", any "Munitions"
+  turn 2 A: trigger "Munitions" targeting "Grist, the Hunger Tide"
+  turn 2 A: trigger "Munitions" targeting player B
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Grist, the Hunger Tide"
+  assert life B 18
+}
+
+scenario "construct: an artifact eaten after blocks shrinks it before damage" {
+  battlefield A: "Grinding Station", "Ornithopter", "Memnite", "0/0 colorless Construct artifact creature with artifact pump"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Construct"
+  turn 1 B: block "Construct" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Grinding Station" sacrificing "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  # 4/4 became 3/3: both die.
+  assert battlefield A lacks "Construct"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "oven in response to Push: the Familiar is baked and the Push has no target" {
+  battlefield A: "Witch's Oven", "Cauldron Familiar"
+  battlefield B: "Swamp"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Cauldron Familiar"
+  turn 2 A: activate "Witch's Oven" sacrificing "Cauldron Familiar"
+  turn 2 A: wait one
+  turn 2 A: activate "Cauldron Familiar"
+  run_to turn 2 begin_combat
+  # CR 400.7: the returned Familiar is a new object.
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+scenario "cage: Collected Company looks but nothing enters" {
+  # Grafdigger's Cage: "Creature cards in graveyards and libraries can't enter the battlefield."
+  battlefield A: 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Collected Company"
+  library A: "Samwise Gamgee", "Cauldron Familiar", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert library A count 8
+  assert battlefield A count 4
+}
+
+scenario "breach under the Cage: nothing can be cast from the graveyard" {
+  # Cage: "Players can't cast spells from graveyards or libraries."
+  battlefield A: "Underworld Breach", "Emry, Lurker of the Loch"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Mox Opal", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mox Opal" from graveyard
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mox Opal"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Mox Opal" from graveyard
+  run_to turn 1 begin_combat
+}
+
+scenario "phyrexian tower: the Familiar for two black, back for a Food, all in one turn" {
+  battlefield A: "Phyrexian Tower", "Cauldron Familiar", "Samwise Gamgee", "Food", "Swamp"
+  hand A: "Warren Soultrader"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Cauldron Familiar"
+  turn 1 A: cast "Warren Soultrader"
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Warren Soultrader"
+  assert battlefield A contains "Cauldron Familiar"
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "asmo: needs a discard this turn, and her two Foods make the creature hit itself" {
+  # "As long as you've discarded a card this turn, you may pay {B/R} to cast this spell."
+  battlefield A: "The Underworld Cookbook", "Swamp", 1 "Food"
+  battlefield B: "Hill Giant"
+  hand A: "Asmoranomardicadaistinaculdacar", "Ovalchase Daredevil"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Asmoranomardicadaistinaculdacar"
+  turn 1 A: activate "The Underworld Cookbook" ability 1 discarding "Ovalchase Daredevil"
+  turn 1 A: wait
+  # The Food entering returns the Daredevil: it was in the graveyard by then.
+  turn 1 A: check hand A contains "Ovalchase Daredevil"
+  turn 1 A: cast "Asmoranomardicadaistinaculdacar" any_cost
+  turn 1 A: wait
+  turn 1 A: activate "Asmoranomardicadaistinaculdacar" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Food"
+}
+# --- Cross-deck and layered corners, more loops ---
+
+scenario "ygra, samwise, familiar and the Station: a loop that mills the library out and goes on" {
+  # The Familiar enters as an artifact (Ygra) and untaps the Station, which eats it again; Samwise gives the Food.
+  # CR 701.17b: an emptied library is milled as far as possible, so the loop doesn't stop there.
+  battlefield A: "Ygra, Eater of All", "Samwise Gamgee", "Cauldron Familiar", "Grinding Station", "Food"
+  library B: 20 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Cauldron Familiar" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Food"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Cauldron Familiar" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Food"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Cauldron Familiar" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Food"
+  turn 1 A: wait
+  turn 1 A: loop 9
+  run_to turn 1 begin_combat
+  assert library B count 0
+  assert life B 8
+  assert not game_over
+}
+
+scenario "two familiars and ygra: the opponent stops the loop with the drain on the stack and kills Ygra" {
+  # Without Ygra the Familiar on the battlefield is no Food: nothing more to sacrifice.
+  battlefield A: "Ygra, Eater of All", "Cauldron Familiar"
+  battlefield B: 2 "Swamp", "Food"
+  graveyard A: "Cauldron Familiar"
+  hand B: "Bitter Triumph", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  turn 1 B: loop 1
+  turn 1 B: cast "Bitter Triumph" discarding "Plains" targeting "Ygra, Eater of All"
+  turn 1 B: accept "Ygra, Eater of All"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert graveyard A contains "Ygra, Eater of All"
+  assert battlefield A contains 1 "Cauldron Familiar"
+  # Three by hand, one in the loop, the fifth under way.
+  assert life B 15
+}
+
+scenario "ygra and weapons manufacturing: a creature enters as a nontoken artifact; cast, it was no artifact spell" {
+  battlefield A: "Ygra, Eater of All", "Weapons Manufacturing", "Pinnacle Emissary", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Munitions"
+  assert battlefield A lacks "Drone"
+}
+
+scenario "ygra and the cannoneer: a creature of its controller's is another artifact entering" {
+  battlefield A: "Ygra, Eater of All", "Kappa Cannoneer", 2 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert counters "Kappa Cannoneer" +1/+1 1
+}
+
+scenario "ygra and an earthbent land: eaten as a Food it comes back tapped" {
+  battlefield A: "Ygra, Eater of All", 3 "Forest"
+  graveyard A: "Cauldron Familiar"
+  hand A: "Badgermole Cub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Forest"
+  assert counters "Ygra, Eater of All" +1/+1 2
+  assert battlefield A contains "Cauldron Familiar"
+}
+
+scenario "ygra: a Squirrel token is a Food, two sacrificed to Chatterfang are four counters" {
+  battlefield A: "Ygra, Eater of All", "Chatterfang, Squirrel General", 2 "Squirrel", "Swamp"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chatterfang, Squirrel General" x 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # Two Squirrels and the Bears, which were a Food as well.
+  assert counters "Ygra, Eater of All" +1/+1 6
+}
+
+scenario "tezzeret's emblem: the Station becomes a 0/0 Robot with three counters and attacks" {
+  # Ruling: it may attack if it has been under its controller's control since the turn began.
+  battlefield A: "Tezzeret, Cruel Captain" with 7 loyalty, "Grinding Station"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 3
+  turn 1 A: attack "Grinding Station"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Grinding Station" 3 3
+  assert is "Grinding Station" Robot
+}
+
+scenario "bowmasters: two Baubles' draws in the upkeep are each punished" {
+  # "except the first one they draw in each of their draw steps": an upkeep isn't one.
+  battlefield A: 2 "Mishra's Bauble"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 2 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  turn 2 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 draw
+  assert hand A count 2
+  assert life A 18
+  assert pt "Orc Army" 2 2
+}
+
+scenario "bauble in an upkeep draws in the next turn's, not at once" {
+  battlefield A: "Mishra's Bauble"
+  start turn 2 B
+  turn 2 upkeep A: activate "Mishra's Bauble" targeting player B
+  run_to turn 2 precombat_main
+  assert hand A count 0
+  run_to turn 3 draw
+  # The Bauble's card and the turn's own.
+  assert hand A count 2
+}
+
+scenario "otawara and boseiju cost one less for each legendary creature" {
+  battlefield A: "Emry, Lurker of the Loch", "Samwise Gamgee", "Forest"
+  battlefield B: "Grinding Station"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Grinding Station"
+  turn 1 B: decline "Boseiju, Who Endures"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grinding Station"
+}
+
+scenario "boseiju destroys the Saga with a chapter on the stack; Haywire Mite may exile a Saga" {
+  hand A: "Urza's Saga"
+  battlefield B: "Haywire Mite", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 1 B: activate "Haywire Mite" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert exile A contains "Urza's Saga"
+  assert life B 22
+}
+
+scenario "station: the Crypt activated in response to the Crypt being eaten is no longer there" {
+  # One artifact, one sacrifice. The Crypt's own ability first, then it is gone for the Station.
+  battlefield A: "Tormod's Crypt", "Grinding Station"
+  graveyard B: 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  illegal turn 1 A: activate "Grinding Station" sacrificing "Tormod's Crypt" targeting player B
+  turn 1 A: activate "Grinding Station" sacrificing "Grinding Station" targeting player B
+  run_to turn 1 begin_combat
+  # The mill resolves first: all five are exiled.
+  assert exile B count 5
+  assert graveyard B count 0
+}
+
+scenario "relic: exiling the graveyards with Emry's target in them" {
+  battlefield A: "Emry, Lurker of the Loch"
+  battlefield B: "Relic of Progenitus", "Plains"
+  graveyard A: "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mox Opal"
+  turn 1 B: activate "Relic of Progenitus" ability 2
+  run_to turn 1 begin_combat
+  assert exile A contains "Mox Opal"
+  assert exile B contains "Relic of Progenitus"
+  assert hand B count 1
+}
+
+scenario "zulaport drains at one life with the Familiar: the drain that kills comes first and wins" {
+  # Two triggers of the same player; the game ends as the first resolves.
+  life B 1
+  life A 1
+  battlefield A: "Zulaport Cutthroat", "Viscera Seer", "Cauldron Familiar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  run_to end
+  assert winner A
+}
+
+scenario "both players' Zulaports in one sweep at one life each: the active player's trigger resolves last" {
+  # CR 603.3b: the active player's triggers go on the stack first, so the other player's resolves first.
+  life A 1
+  life B 1
+  battlefield A: "Zulaport Cutthroat", 4 "Plains"
+  battlefield B: "Zulaport Cutthroat"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to end
+  assert winner B
+}
+
+scenario "yawgmoth's counter on the Familiar kills it and it is back for a Food" {
+  battlefield A: "Yawgmoth, Thran Physician", "Cauldron Familiar", "Squirrel", "Food"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Squirrel" targeting "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert pt "Cauldron Familiar" 1 1
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "the Seer's loop by hand: a scry each round" {
+  battlefield A: "Samwise Gamgee", "Viscera Seer", "Cauldron Familiar", "Food"
+  library A: "Swamp", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: scry "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: scry none
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert known A "Plains"
+  assert known A "Swamp"
+  assert unknown A "Island"
+}
+# --- Last corners ---
+
+scenario "opal: the Drone made in response to nothing turns metalcraft on while the spell waits" {
+  battlefield A: "Pinnacle Emissary", "Mox Opal"
+  hand A: "Mishra's Bauble", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: wait one
+  # The Bauble is still a spell; Emissary, Opal and Drone are three.
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "warp: bounced and warped again, the first end-step exile doesn't find it, its own does, once" {
+  battlefield A: "Mountain", "Steam Vents", "Island", "Aether Spellbomb"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 A: wait
+  turn 1 A: activate "Aether Spellbomb" ability 1 targeting "Pinnacle Emissary"
+  turn 1 A: wait
+  turn 1 A: cast "Pinnacle Emissary" warped
+  run_to turn 2 upkeep
+  assert exile A contains 1 "Pinnacle Emissary"
+  assert hand A count 0
+}
+
+scenario "warp: bounced at the end of turn with the exile trigger on the stack it stays in hand" {
+  battlefield A: "Mountain", "Steam Vents", "Aether Spellbomb"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 A: pay with "Mountain"
+  turn 1 end A: activate "Aether Spellbomb" ability 1 targeting "Pinnacle Emissary"
+  run_to turn 2 upkeep
+  assert hand A contains "Pinnacle Emissary"
+}
+
+scenario "torpor orb: a Drone or an Ornithopter entering triggers nothing, a Bauble does" {
+  # Torpor Orb: "Creatures entering don't cause abilities to trigger."
+  battlefield A: "Weapons Manufacturing", "Grinding Station" tapped
+  battlefield B: "Torpor Orb"
+  hand A: "Ornithopter", "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check tapped "Grinding Station"
+  turn 1 A: check battlefield A lacks "Munitions"
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: check untapped "Grinding Station"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Munitions"
+}
+
+scenario "rest in peace: Ygra gets no counters, Munitions still shoots" {
+  # A card exiled instead was never put into a graveyard; Munitions only has to leave.
+  battlefield A: "Ygra, Eater of All", "Grinding Station", "Cauldron Familiar", "Munitions"
+  battlefield B: "Rest in Peace"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Cauldron Familiar" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Munitions" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Ygra, Eater of All" +1/+1 0
+  assert exile A contains "Cauldron Familiar"
+  assert exile B count 6
+  assert life B 18
+}
+
+scenario "dress down after Ygra: creatures are still Food artifacts, without the ability and without her trigger" {
+  # CR 613.6: an effect that began to apply in layer 4 goes on applying though the ability is removed in layer 6.
+  battlefield A: "Ygra, Eater of All", "Grizzly Bears", 2 "Forest"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  start turn 1 A
+  turn 1 upkeep B: cast "Dress Down"
+  turn 1 A: check is "Grizzly Bears" artifact
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  turn 1 A: activate "Cauldron Familiar" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # The Familiar returns without its enters trigger.
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 20
+  assert counters "Ygra, Eater of All" +1/+1 0
+}
+
+scenario "soul-guide lantern: the Familiar is returned in response to being exiled" {
+  battlefield A: "Food"
+  battlefield B: "Plains"
+  graveyard A: "Cauldron Familiar"
+  hand B: "Soul-Guide Lantern"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Soul-Guide Lantern"
+  turn 2 A: wait one
+  turn 2 A: activate "Cauldron Familiar"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+scenario "emry killed in response keeps her promise: the permission isn't hers alone" {
+  # CR 113.7a, 608.2h: the ability resolves without her.
+  battlefield A: "Emry, Lurker of the Loch"
+  battlefield B: "Mountain"
+  graveyard A: "Mishra's Bauble"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Mishra's Bauble"
+  turn 1 B: cast "Lightning Bolt" targeting "Emry, Lurker of the Loch"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mishra's Bauble"
+}
+
+scenario "emry gives the Cannoneer, paid by improvise from the graveyard" {
+  battlefield A: "Emry, Lurker of the Loch", "Island", 5 "Memnite"
+  graveyard A: "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Kappa Cannoneer"
+  turn 1 A: wait
+  turn 1 A: cast "Kappa Cannoneer" from graveyard
+  run_to turn 1 begin_combat
+  assert counters "Kappa Cannoneer" +1/+1 1
+  assert tapped all "Memnite"
+}
+
+scenario "cannoneer's ward: a Push without {4} is countered" {
+  battlefield A: "Kappa Cannoneer"
+  battlefield B: 4 "Swamp"
+  hand B: "Go for the Throat", "Fatal Push"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Go for the Throat" targeting "Kappa Cannoneer"
+  turn 2 B: cast "Fatal Push" targeting "Kappa Cannoneer"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Kappa Cannoneer"
+  assert graveyard B contains "Fatal Push"
+}
+
+scenario "a stolen Familiar dies to its owner's graveyard and only its owner can bring it back" {
+  # "Return this card from your graveyard": CR 404.2, 109.5.
+  battlefield A: "Food", "Viscera Seer"
+  battlefield B: "Cauldron Familiar", "Food"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Cauldron Familiar"
+  turn 1 begin_combat B: activate "Cauldron Familiar"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Cauldron Familiar"
+  assert life A 19
+}

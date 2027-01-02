@@ -1,0 +1,1869 @@
+# Orzhov Blink and Basking Broodscale / Eldrazi ramp: play audit play-i, 2027-01-01.
+
+# CR 702.176a: an impending permanent exiled and returned wasn't cast for its impending cost: no time counters, a creature.
+# Ruling (Phelia): a returned permanent is a new object. "If it entered under your control, put a +1/+1 counter on Phelia."
+scenario "Phelia exiles her own impending Overlord of the Balemurk: it returns at the end step as a 5/5 creature, mills, and she grows" {
+  battlefield A: "Phelia, Exuberant Shepherd", 2 "Swamp"
+  hand A: "Overlord of the Balemurk"
+  library A: "Swamp", "Swamp", "Swamp", "Flickerwisp", "Swamp", "Swamp", "Swamp", "Solitude", "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Overlord of the Balemurk"
+  run_to turn 1 combat_damage
+  assert battlefield A lacks "Overlord of the Balemurk"
+  assert exile A contains "Overlord of the Balemurk"
+  run_to turn 2 upkeep
+  assert pt "Overlord of the Balemurk" 5 5
+  assert is "Overlord of the Balemurk" creature
+  assert counters "Overlord of the Balemurk" time 0
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+  assert hand A contains "Flickerwisp"
+  assert hand A contains "Solitude"
+  assert graveyard A count 6
+}
+
+# Phelia: "exile up to one other target nonland permanent": a land, and Phelia herself, aren't targets.
+scenario "Phelia can't target a land or herself" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Urza's Saga", "Mishra's Bauble"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  illegal turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Urza's Saga"
+  illegal turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Mishra's Bauble"
+  run_to turn 1 combat_damage
+  assert exile B contains "Mishra's Bauble"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Mishra's Bauble"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+}
+
+# Ruling (Phelia): "If a token is exiled this way, it will cease to exist and won't return". Ketramose: an exiled token is not a card.
+scenario "Phelia exiles a Spawn token under Ketramose: no return, no counter, no card" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Ketramose, the New Dawn"
+  battlefield B: "Eldrazi Spawn"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Eldrazi Spawn"
+  run_to turn 2 upkeep
+  assert battlefield B lacks "Eldrazi Spawn"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+  assert hand A count 0
+  assert life A 20
+}
+
+# Ketramose: a card put into exile from the battlefield on your turn: draw 1, lose 1.
+scenario "Phelia exiles a card under Ketramose: one card and 1 life" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Ketramose, the New Dawn"
+  battlefield B: "Basking Broodscale"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Basking Broodscale"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Basking Broodscale"
+  assert hand A count 1
+  assert life A 19
+}
+
+# Ruling (Witch Enchanter): "consider only the characteristics of a modal double-faced card's front face ... it enters the battlefield with its front face up."
+scenario "Flickerwisp exiles Witch-Blessed Meadow: it returns as Witch Enchanter and destroys an artifact" {
+  battlefield A: "Witch-Blessed Meadow", 3 "Plains"
+  battlefield B: "Blade of the Bloodchief"
+  hand A: "Flickerwisp"
+  turn 1 A: cast "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Witch-Blessed Meadow"
+  run_to turn 1 begin_combat
+  assert exile A contains "Witch Enchanter"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Witch Enchanter"
+  assert is "Witch Enchanter" creature
+  assert is not "Witch Enchanter" land
+  assert graveyard B contains "Blade of the Bloodchief"
+}
+
+# CR 714.3a: a Saga enters with a lore counter; CR 400.7: a new object. Returned in B's Saga's owner's control.
+scenario "Flickerwisp exiles Urza's Saga with two lore counters: it returns with one and only the chapter I ability" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Urza's Saga" with 2 lore
+  hand A: "Flickerwisp"
+  turn 1 A: cast "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Urza's Saga"
+  run_to turn 2 upkeep
+  assert counters "Urza's Saga" lore 1
+  turn 2 B: check counters "Urza's Saga" lore 2
+  run_to turn 3 upkeep
+  assert battlefield B contains "Urza's Saga"
+}
+
+# CR 513.2, 603.7b: a delayed trigger made during the end step waits for the next turn's.
+scenario "Ephemerate on Flickerwisp in the end step: the permanent is gone until the next turn's end step" {
+  battlefield A: "Flickerwisp", "Plains"
+  battlefield B: "Eldrazi Temple"
+  hand A: "Ephemerate"
+  turn 1 end A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 end A: trigger "Flickerwisp" targeting "Eldrazi Temple"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Eldrazi Temple"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Eldrazi Temple"
+}
+
+# CR 702.88a rebound at the next upkeep, and Flickerwisp again.
+scenario "Ephemerate on Flickerwisp, rebound in the upkeep: two lands out for a turn each" {
+  battlefield A: "Flickerwisp", "Plains"
+  battlefield B: "Eldrazi Temple", "Ugin's Labyrinth"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Eldrazi Temple"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 3 upkeep A: trigger "Flickerwisp" targeting "Ugin's Labyrinth"
+  run_to turn 1 begin_combat
+  assert exile B contains "Eldrazi Temple"
+  assert exile A contains "Ephemerate"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Eldrazi Temple"
+  run_to turn 3 precombat_main
+  assert exile B contains "Ugin's Labyrinth"
+  assert graveyard A contains "Ephemerate"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Ugin's Labyrinth"
+}
+
+# CR 607.2a, 400.7: the linked ability of the returned Labyrinth knows nothing of the card the first one exiled.
+scenario "Flickerwisp on an imprinted Ugin's Labyrinth: the card stays in exile and the new Labyrinth makes only {C}" {
+  battlefield A: 3 "Plains"
+  hand A: "Flickerwisp"
+  hand B: "Ugin's Labyrinth", "Devourer of Destiny", "Thought-Knot Seer"
+  start turn 2 B
+  turn 2 B: play "Ugin's Labyrinth"
+  turn 2 B: accept "Ugin's Labyrinth"
+  turn 3 A: cast "Flickerwisp"
+  turn 3 precombat_main A: trigger "Flickerwisp" targeting "Ugin's Labyrinth"
+  turn 4 B: check cannot_cast "Thought-Knot Seer"
+  turn 4 B: activate "Ugin's Labyrinth" ability 2
+  run_to turn 4 upkeep
+  assert battlefield B contains "Ugin's Labyrinth"
+  assert exile B contains "Devourer of Destiny"
+  run_to turn 4 end
+  assert exile B contains "Devourer of Destiny"
+}
+
+# CR 602.2b, 601.2h: Relic's own exile is a cost, so an event before "exile all graveyards": two Ketramose triggers, and the Relic's card.
+scenario "Relic of Progenitus under Ketramose: three cards and 2 life" {
+  battlefield A: "Ketramose, the New Dawn", "Relic of Progenitus", "Plains"
+  graveyard A: "Solitude"
+  graveyard B: "Forest", "Ancient Stirrings"
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert life A 18
+  assert exile B count 2
+  assert exile A count 2
+}
+
+# The Relic's first ability: the target player exiles a card of their own choice (ruling), a card from a graveyard.
+scenario "Relic of Progenitus's tap ability under Ketramose: B chooses, A draws" {
+  battlefield A: "Ketramose, the New Dawn", "Relic of Progenitus"
+  graveyard B: "Forest", "Ancient Stirrings"
+  turn 1 A: activate "Relic of Progenitus" ability 1 targeting player B
+  turn 1 precombat_main B: choose "Ancient Stirrings"
+  run_to turn 1 begin_combat
+  assert exile B contains "Ancient Stirrings"
+  assert graveyard B contains "Forest"
+  assert hand A count 1
+  assert life A 19
+}
+
+# CR 603.10a: an ability that triggers on a permanent being put into exile from the battlefield looks back: Ketramose sees itself leave.
+scenario "Ephemerate on Ketramose: it sees itself exiled and its controller draws" {
+  battlefield A: "Ketramose, the New Dawn", "Plains"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Ketramose, the New Dawn"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ketramose, the New Dawn"
+  assert hand A count 1
+  assert life A 19
+}
+
+# The evoke card comes from the hand and Ephemerate from the stack: neither counts. Solitude exiles a card twice, and is exiled once itself: three events.
+scenario "Ketramose, evoked Solitude and Ephemerate: three cards" {
+  battlefield A: "Ketramose, the New Dawn", "Plains"
+  battlefield B: "Basking Broodscale", "Sowing Mycospawn"
+  hand A: "Solitude", "Ephemerate", "Witch Enchanter"
+  turn 1 A: cast "Solitude" evoked discarding "Witch Enchanter"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Basking Broodscale"
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Sowing Mycospawn"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Solitude"
+  assert battlefield B count 0
+  assert life B 25
+  assert hand A count 3
+  assert life A 17
+  assert exile A contains "Witch Enchanter"
+}
+
+# Rest in Peace: the two creatures dying together are exiled from the battlefield at once: one trigger (CR 603.2c "one or more").
+scenario "Ketramose and Rest in Peace: creatures destroyed together are one draw" {
+  battlefield A: "Ketramose, the New Dawn", "Rest in Peace", 5 "Plains"
+  battlefield B: "Basking Broodscale", "Glaring Fleshraker"
+  hand A: "Wrath of the Skies"
+  turn 1 A: cast "Wrath of the Skies" x 3
+  turn 1 precombat_main A: choose "3"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert exile B count 2
+  assert battlefield A contains "Ketramose, the New Dawn"
+  assert battlefield A lacks "Rest in Peace"
+  assert hand A count 1
+  assert life A 19
+}
+
+# Ruling (Ketramose): once it is attacking it keeps attacking though the cards in exile fall below seven. Here the seventh is Relic in response to nothing: counted at declaration.
+scenario "Ketramose attacks the turn the seventh card is exiled" {
+  battlefield A: "Ketramose, the New Dawn", "Relic of Progenitus"
+  exile A: 3 "Plains"
+  exile B: 3 "Forest"
+  graveyard B: "Ancient Stirrings"
+  turn 1 A: activate "Relic of Progenitus" ability 1 targeting player B
+  turn 1 A: attack "Ketramose, the New Dawn"
+  run_to turn 1 end
+  assert life B 16
+  assert life A 23
+}
+
+# CR 701.19 revolt: the exiled permanent left the battlefield under your control.
+scenario "Fatal Push: Phelia exiling your own permanent turns revolt on" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Relic of Progenitus", "Swamp"
+  battlefield B: "Sowing Mycospawn"
+  hand A: "Fatal Push"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Relic of Progenitus"
+  turn 1 declare_blockers A: cast "Fatal Push" targeting "Sowing Mycospawn"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sowing Mycospawn"
+  run_to turn 2 upkeep
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}
+scenario "Fatal Push without revolt leaves a four-drop" {
+  battlefield A: "Swamp"
+  battlefield B: "Sowing Mycospawn"
+  hand A: "Fatal Push"
+  turn 1 A: cast "Fatal Push" targeting "Sowing Mycospawn"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Sowing Mycospawn"
+  assert graveyard A contains "Fatal Push"
+}
+
+# Containment Priest: "If a nontoken creature would enter and it wasn't cast, exile it instead."
+scenario "Containment Priest: Phelia's returned creature stays in exile; no counter, and Ketramose counts only the first exile" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Containment Priest", "Ketramose, the New Dawn"
+  battlefield B: "Basking Broodscale"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Basking Broodscale"
+  run_to turn 2 upkeep
+  assert exile B contains "Basking Broodscale"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+  assert hand A count 1
+  assert life A 19
+}
+
+# Consign to Memory: "Counter target triggered ability": the delayed trigger that would return the card.
+scenario "Consign to Memory counters Phelia's delayed return: the card stays in exile" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Basking Broodscale", "Island"
+  hand B: "Consign to Memory"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Basking Broodscale"
+  turn 1 end B: cast "Consign to Memory" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 3 upkeep
+  assert exile B contains "Basking Broodscale"
+}
+
+# Ruling (Phelia): the card returns though Phelia is gone.
+scenario "Phelia exiled by Solitude in response to her trigger: the target is still exiled and returns" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Overlord of the Balemurk"
+  battlefield B: 5 "Plains"
+  hand B: "Solitude"
+  library A: 12 "Swamp"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Overlord of the Balemurk"
+  turn 1 declare_attackers B: cast "Solitude"
+  turn 1 declare_attackers B: trigger "Solitude" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 1 combat_damage
+  assert exile A contains "Overlord of the Balemurk"
+  assert life A 22
+  run_to turn 2 upkeep
+  assert battlefield A contains "Overlord of the Balemurk"
+  assert exile A contains "Phelia, Exuberant Shepherd"
+  assert graveyard A count 4
+}
+
+# Trinisphere ruling: the alternative cost is below three mana, so evoke costs {3} beside the white card. Rebound's free cast costs {3} too (CR 118.9d, 601.2f).
+scenario "Trinisphere: evoking Solitude costs three mana and the card" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Trinisphere", "Basking Broodscale"
+  hand A: "Solitude", "Ephemerate"
+  turn 1 A: cast "Solitude" evoked discarding "Ephemerate"
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 3
+  assert exile B contains "Basking Broodscale"
+  assert graveyard A contains "Solitude"
+}
+scenario "Trinisphere: two lands don't evoke Solitude, nor cast Ephemerate" {
+  battlefield A: 2 "Plains", "Flickerwisp"
+  battlefield B: "Trinisphere", "Basking Broodscale"
+  hand A: "Solitude", "Ephemerate"
+  illegal turn 1 A: cast "Solitude" evoked
+  turn 1 A: check cannot_cast "Ephemerate"
+  run_to turn 1 begin_combat
+}
+scenario "Trinisphere: Ephemerate's rebound can't be cast for two lands" {
+  battlefield A: 1 "Plains", "Flickerwisp"
+  battlefield B: 3 "Forest"
+  hand A: "Ephemerate"
+  hand B: "Trinisphere"
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting any "Forest"
+  turn 2 B: cast "Trinisphere"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert battlefield B contains 3 "Forest"
+  assert battlefield B contains "Trinisphere"
+}
+scenario "Trinisphere: Ephemerate's rebound costs three mana" {
+  battlefield A: 3 "Plains", "Flickerwisp"
+  battlefield B: 3 "Forest"
+  hand A: "Ephemerate"
+  hand B: "Trinisphere"
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting any "Forest"
+  turn 2 B: cast "Trinisphere"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 3 upkeep A: trigger "Flickerwisp" targeting "Trinisphere"
+  run_to turn 3 draw
+  assert graveyard A contains "Ephemerate"
+  assert exile B contains "Trinisphere"
+  assert tapped_count "Plains" 3
+}
+
+# Torpor Orb: "Creatures entering don't cause abilities to trigger." An impending Overlord enters as a noncreature (CR 702.176a), so its trigger happens.
+scenario "Torpor Orb: an impending Overlord still mills, a hard-cast one doesn't" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Torpor Orb"
+  hand A: 2 "Overlord of the Balemurk"
+  library A: 12 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: check graveyard A count 4
+  turn 1 A: cast "Overlord of the Balemurk"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Overlord of the Balemurk"
+  assert graveyard A count 4
+}
+
+# Drannith Magistrate: no casting from exile.
+scenario "Drannith Magistrate stops the rebound cast of Ephemerate, not an evoked Solitude" {
+  battlefield A: "Plains", "Phelia, Exuberant Shepherd"
+  battlefield B: 2 "Plains"
+  hand A: "Ephemerate", "Solitude", "Flickerwisp"
+  hand B: "Drannith Magistrate"
+  turn 1 A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  turn 2 B: cast "Drannith Magistrate"
+  turn 3 A: cast "Solitude" evoked discarding "Flickerwisp"
+  turn 3 precombat_main A: trigger "Solitude" targeting "Drannith Magistrate"
+  run_to turn 3 begin_combat
+  assert exile A contains "Ephemerate"
+  assert exile B contains "Drannith Magistrate"
+}
+
+# CR 702.176a(d), (c): time counters come off in A's end steps only; with the last gone it is a creature.
+scenario "Impending Overlord wakes after five of its controller's end steps and can attack the turn after" {
+  battlefield A: 2 "Swamp"
+  hand A: "Overlord of the Balemurk"
+  library A: 30 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  illegal turn 9 A: attack "Overlord of the Balemurk"
+  turn 11 A: attack "Overlord of the Balemurk"
+  run_to turn 2 upkeep
+  assert counters "Overlord of the Balemurk" time 4
+  run_to turn 9 end
+  assert counters "Overlord of the Balemurk" time 1
+  run_to turn 10 upkeep
+  assert is "Overlord of the Balemurk" creature
+  run_to turn 11 end
+  assert life B 15
+  assert graveyard A count 8
+}
+
+# Ketramose's "one or more": one event (CR 603.2c).
+scenario "Kaya's +1 on two cards of one graveyard under Ketramose is one draw, and gains 2 for a creature" {
+  battlefield A: "Kaya, Orzhov Usurper" with 3 loyalty, "Ketramose, the New Dawn"
+  graveyard B: "Basking Broodscale", "Forest"
+  turn 1 A: activate "Kaya, Orzhov Usurper" ability 1 targeting "Basking Broodscale", "Forest"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert life A 21
+  assert exile B count 2
+}
+
+# Clarion Conqueror: activated abilities of artifacts and creatures can't be activated, mana abilities included.
+scenario "Clarion Conqueror: Spawns make no mana, the Relic can't be used, equip is off" {
+  battlefield A: 4 "Eldrazi Spawn", "Relic of Progenitus", "Blade of the Bloodchief", "Forest"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Glaring Fleshraker"
+  turn 1 A: check cannot_cast "Glaring Fleshraker"
+  turn 1 A: check cannot_activate "Relic of Progenitus"
+  turn 1 A: check cannot_activate "Blade of the Bloodchief"
+  turn 1 A: check cannot_activate "Eldrazi Spawn"
+  run_to turn 1 begin_combat
+}
+
+# The combo: each Spawn sacrificed for {C} dies, the Blade puts a counter on Broodscale, which makes a Spawn. CR 732.2a: a loop, offered after the third round.
+scenario "Broodscale and Blade: the loop makes forty colorless mana for a Walking Ballista" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn"
+  hand A: "Walking Ballista"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 37
+  turn 1 A: check counters "Basking Broodscale" +1/+1 40
+  turn 1 A: cast "Walking Ballista" x 20
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 20
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+
+scenario "Broodscale, Blade and Glaring Fleshraker: each Spawn pings, and the loop kills" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Glaring Fleshraker"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 17
+  run_to turn 2 untap
+  assert winner A
+}
+
+# CR 732.2b-c: B stops the loop and kills Broodscale with the Blade's trigger on the stack. Ruling (Blade): the counters go on what it equips as it resolves: nothing.
+scenario "The Broodscale loop interrupted by Fatal Push with the Blade's trigger on the stack" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Glaring Fleshraker"
+  battlefield B: "Swamp"
+  hand B: "Fatal Push"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 50
+  turn 1 B: loop 5
+  turn 1 B: cast "Fatal Push" targeting "Basking Broodscale" in response to trigger "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Basking Broodscale"
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert life B 12
+}
+
+# Blade ruling: it triggers for its own equipped creature, and for any creature, whoever's.
+scenario "Blade of the Bloodchief: an opponent's creature dying starts Broodscale" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Swamp"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Fatal Push"
+  turn 1 A: cast "Fatal Push" targeting "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 1
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+
+# Ruling (Blade): left the battlefield before its trigger resolves: the counters go on the creature it was attached to.
+scenario "Blade of the Bloodchief exiled in response: its last equipped creature gets the counter" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Haywire Mite", "Forest"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: activate "Haywire Mite" targeting "Blade of the Bloodchief" in response to trigger "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert exile A contains "Blade of the Bloodchief"
+  assert counters "Basking Broodscale" +1/+1 2
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert life A 22
+}
+
+# Solitude's life is the power it had, counters included (CR 608.2h), and exile is no death.
+scenario "Solitude on a grown Broodscale: 2 plus its counters, and the Blade doesn't trigger" {
+  battlefield A: "Basking Broodscale" with 3 +1/+1, "Blade of the Bloodchief" on "Basking Broodscale"
+  battlefield B: 5 "Plains"
+  hand B: "Solitude"
+  turn 1 B: cast "Solitude"
+  turn 1 precombat_main B: trigger "Solitude" targeting "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert life A 25
+  assert battlefield A count 1
+}
+
+# {5}{C}{C}: two Temples make four for an Eldrazi spell, and an imprinted Labyrinth two, and a Spawn one.
+scenario "Devourer of Destiny cast with two Temples, an imprinted Labyrinth and a Spawn" {
+  battlefield A: 2 "Eldrazi Temple", "Eldrazi Spawn"
+  battlefield B: "Ketramose, the New Dawn"
+  hand A: 2 "Devourer of Destiny", "Ugin's Labyrinth"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Devourer of Destiny"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Devourer of Destiny"
+  assert exile B contains "Ketramose, the New Dawn"
+  assert exile A contains "Devourer of Destiny"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+scenario "Devourer of Destiny isn't castable with six mana" {
+  battlefield A: 3 "Eldrazi Temple"
+  hand A: "Devourer of Destiny"
+  turn 1 A: check cannot_cast "Devourer of Destiny"
+  run_to turn 1 begin_combat
+}
+
+# Devourer: "target permanent that's one or more colors": a devoid creature or a land isn't.
+scenario "Devourer of Destiny: no colored permanent, no target; a countered Devourer still exiles" {
+  battlefield A: 4 "Eldrazi Temple", "Basking Broodscale"
+  battlefield B: "Flickerwisp", "Urza's Saga", "Sowing Mycospawn", "Island"
+  hand A: "Devourer of Destiny"
+  hand B: "Consign to Memory"
+  illegal turn 1 precombat_main A: trigger "Devourer of Destiny" targeting "Sowing Mycospawn"
+  illegal turn 1 precombat_main A: trigger "Devourer of Destiny" targeting "Urza's Saga"
+  turn 1 A: cast "Devourer of Destiny"
+  turn 1 B: cast "Consign to Memory" targeting "Devourer of Destiny" in response to trigger "Devourer of Destiny"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Consign to Memory"
+}
+
+# A Saga entering mid-turn gets its counter and chapter I at once (CR 714.3a), so it can be tapped for mana.
+scenario "Sowing Mycospawn fetches Urza's Saga, which pays for the Mycospawn's friend" {
+  battlefield A: 2 "Eldrazi Temple", 2 "Forest"
+  battlefield B: "Urza's Saga"
+  hand A: "Sowing Mycospawn", "Blade of the Bloodchief"
+  library A: "Plains", "Urza's Saga", "Plains"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 precombat_main A: trigger "Sowing Mycospawn" targeting B "Urza's Saga"
+  turn 1 precombat_main A: choose "Urza's Saga"
+  turn 1 A: wait
+  turn 1 A: cast "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert exile B contains "Urza's Saga"
+  assert battlefield A contains "Sowing Mycospawn"
+  assert battlefield A contains "Blade of the Bloodchief"
+  assert tapped A "Urza's Saga"
+}
+
+# Labyrinth fetched by Mycospawn: "When this land enters" imprints.
+scenario "Sowing Mycospawn fetches Ugin's Labyrinth, which imprints a Devourer and makes {C}{C} that turn" {
+  battlefield A: 1 "Eldrazi Temple", 2 "Forest"
+  hand A: "Sowing Mycospawn", "Devourer of Destiny", "Disruptor Flute"
+  library A: "Plains", "Ugin's Labyrinth", "Plains"
+  turn 1 A: cast "Sowing Mycospawn"
+  turn 1 precombat_main A: choose "Ugin's Labyrinth"
+  turn 1 precombat_main A: accept "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Disruptor Flute"
+  turn 1 precombat_main A: choose "Solitude"
+  run_to turn 1 begin_combat
+  assert exile A contains "Devourer of Destiny"
+  assert battlefield A contains "Disruptor Flute"
+}
+
+# Ruling (Urza's Saga): "only a card with actual mana cost {0} or {1}".
+scenario "Urza's Saga III finds the Blade, not a Walking Ballista" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Forest", "Walking Ballista", "Trinisphere", "Blade of the Bloodchief", "Forest"
+  start turn 2 B
+  illegal turn 3 precombat_main A: choose "Walking Ballista"
+  turn 3 precombat_main A: choose "Blade of the Bloodchief"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Blade of the Bloodchief"
+  assert graveyard A contains "Urza's Saga"
+}
+
+# CR 714.4: the Saga is sacrificed once its last chapter ability has left the stack, so its abilities may be used in response.
+scenario "Urza's Saga: a Construct in response to chapter III" {
+  battlefield A: 2 "Forest", "Trinisphere"
+  hand A: "Urza's Saga"
+  library A: "Forest", "Forest", "Blade of the Bloodchief", "Forest"
+  turn 1 A: play "Urza's Saga"
+  turn 5 A: activate "Urza's Saga" ability 2 in response to trigger "Urza's Saga"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Blade of the Bloodchief"
+  assert pt "Construct" 3 3
+  assert graveyard A contains "Urza's Saga"
+}
+
+# Mana {C}{C} of one Temple, and X by other lands, or Temples: X is paid with the restricted mana too (Kozilek's Command is a colorless Eldrazi spell).
+scenario "Kozilek's Command off two Temples: X is 2; a Broodscale is exiled and two Spawn made" {
+  battlefield A: 2 "Eldrazi Temple"
+  battlefield B: "Basking Broodscale"
+  hand A: "Kozilek's Command"
+  turn 1 A: cast "Kozilek's Command" mode 2 x 2 targeting player A, "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert exile B contains "Basking Broodscale"
+  assert battlefield A contains 2 "Eldrazi Spawn"
+}
+
+# --- Payment ---
+# Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+scenario "Eldrazi Temple's two mana don't cast a colorless artifact, nor equip" {
+  battlefield A: "Eldrazi Temple", "Basking Broodscale", "Shadowspear"
+  hand A: "Disruptor Flute"
+  turn 1 A: check cannot_cast "Disruptor Flute"
+  illegal turn 1 A: activate "Shadowspear" ability 2 targeting "Basking Broodscale"
+  run_to turn 1 begin_combat
+}
+scenario "Two Eldrazi Temples make two mana for Walking Ballista's {4}, not four" {
+  battlefield A: 2 "Eldrazi Temple", "Walking Ballista" with 1 +1/+1
+  hand A: "Walking Ballista"
+  illegal turn 1 A: activate "Walking Ballista" ability 1
+  illegal turn 1 A: cast "Walking Ballista" x 2
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Walking Ballista"
+}
+scenario "Eldrazi Temple pays Endbringer's {C}{C} alone" {
+  battlefield A: "Eldrazi Temple", "Endbringer"
+  turn 1 A: activate "Endbringer" ability 3
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+scenario "Basking Broodscale adapts with a Temple under Yavimaya and another" {
+  battlefield A: 2 "Eldrazi Temple", "Yavimaya, Cradle of Growth" tapped, "Basking Broodscale"
+  turn 1 A: activate "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 1
+  assert battlefield A contains "Eldrazi Spawn"
+}
+# Yavimaya gives the Labyrinth "{T}: Add {G}" (CR 305.6) beside its own {C}{C}.
+scenario "An imprinted Labyrinth under Yavimaya pays {G} or {C}{C}" {
+  battlefield A: "Yavimaya, Cradle of Growth" tapped
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Ancient Stirrings"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Ancient Stirrings"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ancient Stirrings"
+  assert exile A contains "Devourer of Destiny"
+}
+# {2}{C}
+scenario "Glaring Fleshraker off an imprinted Labyrinth and a Forest" {
+  battlefield A: "Forest"
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Glaring Fleshraker"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Glaring Fleshraker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glaring Fleshraker"
+}
+scenario "Glaring Fleshraker needs real {C}: three Forests don't cast it, two and a Spawn do" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Forest", "Eldrazi Spawn"
+  hand A: "Glaring Fleshraker"
+  hand B: "Glaring Fleshraker"
+  turn 1 A: check cannot_cast "Glaring Fleshraker"
+  turn 2 B: cast "Glaring Fleshraker"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Glaring Fleshraker"
+  assert battlefield B lacks "Eldrazi Spawn"
+}
+# Damping Sphere: "If a land is tapped for two or more mana, it produces {C} instead of any other type and amount."
+scenario "Damping Sphere: the Temple and the imprinted Labyrinth make one {C} each" {
+  battlefield A: "Eldrazi Temple"
+  battlefield B: "Damping Sphere"
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Glaring Fleshraker", "Disruptor Flute"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Glaring Fleshraker"
+  turn 1 A: cast "Disruptor Flute"
+  turn 1 precombat_main A: choose "Solitude"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Disruptor Flute"
+}
+# Gemstone Caverns with a luck counter: one mana of any color.
+scenario "Gemstone Caverns with a luck counter casts Consign to Memory, replicated with a Temple" {
+  battlefield A: "Gemstone Caverns" with 1 luck, "Eldrazi Temple"
+  battlefield B: 5 "Plains"
+  hand A: "Consign to Memory"
+  hand B: "Solitude", "Flickerwisp"
+  turn 2 B: cast "Solitude" evoked discarding "Flickerwisp"
+  turn 2 B: wait
+  turn 2 A: cast "Consign to Memory" replicated 1 targeting "Solitude" in response to trigger "Solitude"
+  run_to turn 2 begin_combat
+  assert tapped "Gemstone Caverns"
+  assert tapped "Eldrazi Temple"
+}
+scenario "Gemstone Caverns without a counter makes only {C}" {
+  battlefield A: "Gemstone Caverns"
+  hand A: "Ancient Stirrings", "Blade of the Bloodchief"
+  turn 1 A: check cannot_cast "Ancient Stirrings"
+  turn 1 A: cast "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Blade of the Bloodchief"
+}
+# CR 119.4: a player may pay life equal to their total.
+scenario "Silent Clearing pays for Ephemerate at 2 life" {
+  life A 2
+  battlefield A: "Silent Clearing", "Solitude"
+  battlefield B: "Basking Broodscale"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert exile B contains "Basking Broodscale"
+  assert life A 1
+}
+# Talisman: {C} without damage, a color with 1; Writhing Chrysalis {2}{R}{G}.
+scenario "Writhing Chrysalis off a Talisman, a Grove and two Spawn" {
+  battlefield A: "Talisman of Impulse", "Grove of the Burnwillows", 2 "Eldrazi Spawn"
+  hand A: "Writhing Chrysalis"
+  turn 1 A: cast "Writhing Chrysalis"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Writhing Chrysalis"
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert life A 19
+  assert life B 21
+}
+# "Whenever you sacrifice another Eldrazi": the Chrysalis out grows by each Spawn paid.
+scenario "A second Writhing Chrysalis paid for with Spawns: the first grows by two" {
+  battlefield A: "Writhing Chrysalis", "Stomping Ground", "Mountain", 2 "Eldrazi Spawn"
+  hand A: "Writhing Chrysalis"
+  turn 1 A: cast "Writhing Chrysalis"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Writhing Chrysalis"
+  assert counters oldest "Writhing Chrysalis" +1/+1 2
+  assert battlefield A contains 2 "Eldrazi Spawn"
+}
+# Emrakul: {1} less for each card type in your graveyard: kindred, instant, land, artifact, creature, sorcery = 6; {7}.
+scenario "Emrakul with six types in the graveyard off three Temples and a Labyrinth" {
+  battlefield A: 3 "Eldrazi Temple", "Ugin's Labyrinth"
+  graveyard A: "Kozilek's Command", "Forest", "Haywire Mite", "Ancient Stirrings"
+  graveyard B: "Blade of the Bloodchief", "Urza's Saga"
+  hand A: "Emrakul, the Promised End"
+  turn 1 A: cast "Emrakul, the Promised End"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+scenario "Emrakul with six types isn't castable with six mana" {
+  battlefield A: 3 "Eldrazi Temple"
+  graveyard A: "Kozilek's Command", "Forest", "Haywire Mite", "Ancient Stirrings"
+  hand A: "Emrakul, the Promised End"
+  turn 1 A: check cannot_cast "Emrakul, the Promised End"
+  run_to turn 1 begin_combat
+}
+# Ugin 0: {C}{C}{C} (a loyalty ability, no mana ability: CR 605.1a), then X = 1.
+scenario "Ugin, Eye of the Storms: his three mana cast Kozilek's Command for 1, and his trigger exiles" {
+  battlefield A: "Ugin, Eye of the Storms" with 7 loyalty
+  battlefield B: "Flickerwisp", "Ketramose, the New Dawn", "Eldrazi Spawn"
+  hand A: "Kozilek's Command"
+  turn 1 A: activate "Ugin, Eye of the Storms" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Kozilek's Command" mode 2 x 1 targeting player A, "Eldrazi Spawn"
+  turn 1 precombat_main A: trigger "Ugin, Eye of the Storms" targeting "Ketramose, the New Dawn"
+  run_to turn 1 begin_combat
+  assert exile B contains "Ketramose, the New Dawn"
+  assert battlefield B lacks "Eldrazi Spawn"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert battlefield B contains "Flickerwisp"
+}
+# CR 118.9d: a kicker may be paid on a spell cast without paying its mana cost.
+scenario "Ugin's -11: a free Sowing Mycospawn may be kicked" {
+  battlefield A: "Ugin, Eye of the Storms" with 11 loyalty, 2 "Wastes"
+  battlefield B: "Urza's Saga"
+  library A: "Sowing Mycospawn", "Forest", "Plains"
+  turn 1 A: activate "Ugin, Eye of the Storms" ability 3
+  turn 1 precombat_main A: choose "Sowing Mycospawn"
+  turn 1 A: wait
+  turn 1 A: cast "Sowing Mycospawn" from exile kicked
+  turn 1 precombat_main A: trigger "Sowing Mycospawn" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sowing Mycospawn"
+  assert exile B contains "Urza's Saga"
+  assert tapped_count "Wastes" 2
+}
+# Trinisphere and a restricted source: {1}{G} becomes three mana.
+scenario "Trinisphere: Basking Broodscale costs three, a Temple's two and a Forest pay" {
+  battlefield A: "Eldrazi Temple", "Forest", "Trinisphere"
+  hand A: "Basking Broodscale"
+  turn 1 A: cast "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Basking Broodscale"
+}
+# Mana Leak's {3} isn't the cost of an Eldrazi spell or ability: the two Temples left pay {C} each (CR 106.6).
+scenario "Eldrazi Temple's {C}{C} doesn't pay for Mana Leak" {
+  battlefield A: 4 "Eldrazi Temple"
+  battlefield B: 2 "Island"
+  hand A: "Thought-Knot Seer"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Mana Leak" targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Thought-Knot Seer"
+}
+# With five Temples three are left: {3} is paid.
+scenario "Mana Leak paid with the plain mana of three Temples" {
+  battlefield A: 5 "Eldrazi Temple"
+  battlefield B: 2 "Island"
+  hand A: "Thought-Knot Seer"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Mana Leak" targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+  assert tapped_count "Eldrazi Temple" 5
+}
+# Disruptor Flute: {3} more on an evoked Solitude and on the rebound of Ephemerate.
+scenario "Disruptor Flute naming Solitude: evoking costs three mana" {
+  battlefield A: 3 "Plains", 2 "Swamp" tapped
+  battlefield B: 2 "Forest", "Basking Broodscale"
+  hand A: "Solitude", "Ephemerate"
+  hand B: "Disruptor Flute"
+  turn 1 upkeep B: cast "Disruptor Flute"
+  turn 1 upkeep B: choose "Solitude"
+  turn 1 A: cast "Solitude" evoked discarding "Ephemerate"
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 3
+  assert graveyard A contains "Solitude"
+  assert exile B contains "Basking Broodscale"
+}
+# Urza's Saga's gained mana ability pays, and its second one counts the Saga itself out (tapped).
+scenario "Urza's Saga's gained {C} pays {C} of Glaring Fleshraker" {
+  battlefield A: 2 "Forest"
+  hand A: "Urza's Saga", "Glaring Fleshraker"
+  turn 1 A: play "Urza's Saga"
+  turn 1 A: wait
+  turn 1 A: cast "Glaring Fleshraker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glaring Fleshraker"
+}
+scenario "Clarion Conqueror leaves the mana of lands alone" {
+  battlefield A: "Urza's Saga", "Eldrazi Temple"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Blade of the Bloodchief"
+  turn 1 A: cast "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Blade of the Bloodchief"
+}
+# A Spawn that blocks may still be sacrificed for mana: Kozilek's Command, X = 1.
+scenario "Spawns pay for Kozilek's Command on the opponent's turn after blocking" {
+  battlefield A: 3 "Eldrazi Spawn"
+  battlefield B: "Flickerwisp", "Haywire Mite"
+  hand A: "Kozilek's Command"
+  start turn 2 B
+  turn 2 B: attack "Haywire Mite"
+  turn 2 A: block "Haywire Mite" with "Eldrazi Spawn"
+  turn 2 declare_blockers A: cast "Kozilek's Command" mode 4 x 1 targeting player A, "Haywire Mite"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# A takes B's creature, exiles it: it returns under its OWNER's control (B); Ephemerate "target creature you control".
+scenario "Ephemerate on a stolen creature returns it to its owner" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Flickerwisp"
+  hand A: "Act of Treason", "Ephemerate"
+  turn 1 A: cast "Act of Treason" targeting "Flickerwisp"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 precombat_main B: trigger "Flickerwisp" targeting "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Flickerwisp"
+  assert exile A contains "Plains"
+}
+# Phelia: "if it entered under your control": A's own creature, stolen by B, comes home and Phelia grows.
+scenario "Phelia exiles A's creature that B had taken: it returns to A and she gets a counter" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Basking Broodscale"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  start turn 2 B
+  turn 2 B: cast "Control Magic" targeting "Basking Broodscale"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Basking Broodscale"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Basking Broodscale"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+  assert graveyard B contains "Control Magic"
+}
+# CR 303.4f: an Aura put onto the battlefield not by being cast: its controller (owner B) chooses what it enchants; no target. 
+scenario "Phelia exiles Control Magic: the creature goes home, and the Aura returns onto one of B's choice" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Basking Broodscale"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  start turn 2 B
+  turn 2 B: cast "Control Magic" targeting "Basking Broodscale"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Control Magic"
+  turn 3 end B: choose "Phelia, Exuberant Shepherd"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Basking Broodscale"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Phelia, Exuberant Shepherd"
+  assert battlefield A contains "Basking Broodscale"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+}
+# Flickerwisp must exile another permanent: with nothing else, one of your own.
+scenario "Flickerwisp alone with its three lands exiles one of them" {
+  battlefield A: 3 "Plains"
+  hand A: "Flickerwisp"
+  turn 1 A: cast "Flickerwisp"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Plains"
+  assert exile A contains "Plains"
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Plains"
+  assert untapped_count "Plains" 1
+}
+# Chain: the first Flickerwisp returns in this end step and exiles something until the next turn's (CR 513.2).
+scenario "Flickerwisp exiles Flickerwisp: the first returns this end step and takes a land until the next" {
+  battlefield A: 3 "Plains", "Flickerwisp"
+  battlefield B: "Eldrazi Temple"
+  hand A: "Flickerwisp"
+  turn 1 A: cast "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting oldest "Flickerwisp"
+  turn 1 end A: trigger "Flickerwisp" targeting "Eldrazi Temple"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Flickerwisp"
+  assert exile B contains "Eldrazi Temple"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Eldrazi Temple"
+}
+# Ruling (Overlord): "If an object enters as a copy of a permanent that was cast with its impending cost, it won't enter with time counters, and it will be a creature."
+scenario "Copy Enchantment copies an impending Overlord: no time counters, a creature, and it mills" {
+  battlefield A: 2 "Swamp", 3 "Island"
+  hand A: "Overlord of the Balemurk", "Copy Enchantment"
+  library A: 20 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 precombat_main A: copy "Overlord of the Balemurk"
+  run_to turn 1 begin_combat
+  assert graveyard A count 8
+  assert is newest A "Overlord of the Balemurk" creature
+  assert counters newest "Overlord of the Balemurk" time 0
+  assert is not oldest A "Overlord of the Balemurk" creature
+}
+# CR 702.176a(c): "as long as it has a time counter": with the counters gone at once it is a creature, no longer summoning sick the next turn.
+scenario "Vampire Hexmage wakes an impending Overlord" {
+  battlefield A: 2 "Swamp", "Vampire Hexmage"
+  hand A: "Overlord of the Balemurk"
+  library A: 20 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Overlord of the Balemurk"
+  illegal turn 1 A: attack "Overlord of the Balemurk"
+  turn 3 A: attack "Overlord of the Balemurk"
+  run_to turn 1 begin_combat
+  assert pt "Overlord of the Balemurk" 5 5
+  run_to turn 3 end
+  assert life B 15
+  assert hand A contains "Vampire Hexmage"
+  assert graveyard A count 8
+}
+# Celestial Purge: "target black or red permanent": the sleeping Overlord is black. Solitude's "creature" doesn't reach it.
+scenario "An impending Overlord: Solitude can't target it, Celestial Purge can" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 7 "Plains"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Solitude", "Celestial Purge"
+  library A: 20 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 2 B: cast "Solitude"
+  illegal turn 2 precombat_main B: trigger "Solitude" targeting "Overlord of the Balemurk"
+  turn 2 B: wait
+  turn 2 B: cast "Celestial Purge" targeting "Overlord of the Balemurk"
+  run_to turn 2 begin_combat
+  assert exile A contains "Overlord of the Balemurk"
+}
+# Overlord's return: a modal double-faced card in the graveyard has its front face only (CR 712.8a): Witch Enchanter is a creature card. A planeswalker isn't the only other kind: an Avatar isn't taken.
+scenario "Overlord of the Balemurk returns Witch Enchanter, a creature card" {
+  battlefield A: 2 "Swamp"
+  hand A: "Overlord of the Balemurk"
+  library A: "Overlord of the Balemurk", "Witch Enchanter", "Swamp", "Ephemerate", "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  illegal turn 1 precombat_main A: choose "Overlord of the Balemurk"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert hand A contains "Witch Enchanter"
+}
+# Thoughtseize takes a nonland card: Witch Enchanter is a creature card in the hand (CR 712.8a).
+scenario "Thoughtseize takes Witch Enchanter, and its caster loses 2" {
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Witch Enchanter", "Solitude", "Forest"
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 precombat_main A: discard "Witch Enchanter"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Witch Enchanter"
+  assert life A 18
+}
+# Ballista cast with Fleshraker: the cast makes a Spawn (1), then Ballista enters (1).
+scenario "Glaring Fleshraker: a Walking Ballista is two damage, for X = 1 and for X = 0" {
+  battlefield A: "Glaring Fleshraker", 2 "Forest"
+  hand A: 2 "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: cast "Walking Ballista" x 0
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert graveyard A contains "Walking Ballista"
+}
+# Kozilek's Return: "Whenever you cast an Eldrazi creature spell with mana value 7 or greater": before the Devourer is there.
+scenario "Devourer of Destiny with Kozilek's Return in the graveyard: both triggers, then a healthy Devourer" {
+  battlefield A: 4 "Eldrazi Temple"
+  battlefield B: "Sowing Mycospawn", "Ketramose, the New Dawn", "Solitude"
+  graveyard A: "Kozilek's Return"
+  hand A: "Devourer of Destiny"
+  turn 1 A: cast "Devourer of Destiny"
+  turn 1 precombat_main A: trigger "Devourer of Destiny" targeting "Ketramose, the New Dawn"
+  run_to turn 1 begin_combat
+  assert exile A contains "Kozilek's Return"
+  assert exile B contains "Ketramose, the New Dawn"
+  assert graveyard B count 2
+  assert damage "Devourer of Destiny" 0
+}
+# Devourer revealed from the opening hand: a delayed trigger in the first upkeep: one of four back on top, the rest exiled. Gemstone Caverns for the player who isn't starting.
+scenario "Opening hands: Devourer of Destiny revealed, Gemstone Caverns begins on the battlefield for the second player" {
+  opening hand
+  hand A: "Devourer of Destiny"
+  hand B: "Gemstone Caverns", "Devourer of Destiny", "Plains"
+  library A: "Plains", "Swamp", "Urza's Saga", "Forest", "Island"
+  turn 1 A: accept "Devourer of Destiny"
+  turn 1 upkeep A: choose "Urza's Saga"
+  turn 1 B: accept "Gemstone Caverns"
+  turn 1 B: choose "Plains"
+  turn 1 B: decline "Devourer of Destiny"
+  run_to turn 1 precombat_main
+  assert exile A count 3
+  assert library A count 2
+  assert battlefield B contains "Gemstone Caverns"
+  assert counters "Gemstone Caverns" luck 1
+  assert exile B contains "Plains"
+  run_to turn 3 precombat_main
+  assert hand A contains "Urza's Saga"
+}
+# Bowmasters: each draw except the first in the draw step: Ketramose's card and the Relic's: three in all.
+scenario "Ketramose and the Relic into the opponent's Orcish Bowmasters: three cards, three pings" {
+  battlefield A: "Ketramose, the New Dawn", "Relic of Progenitus", "Plains"
+  battlefield B: "Orcish Bowmasters"
+  graveyard B: "Forest"
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  turn 1 precombat_main B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 precombat_main B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 precombat_main B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert life A 15
+  assert counters "Orc Army" +1/+1 3
+}
+# Kozilek's Command: "If at least one target is still legal, it will resolve and do as much as it can."
+scenario "Kozilek's Command: its creature target blinked by Ephemerate, the Spawn still come" {
+  battlefield A: 4 "Eldrazi Temple"
+  battlefield B: "Phelia, Exuberant Shepherd", "Plains"
+  hand A: "Kozilek's Command"
+  hand B: "Ephemerate"
+  turn 1 A: cast "Kozilek's Command" mode 2 x 2 targeting player A, "Phelia, Exuberant Shepherd"
+  turn 1 B: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd" in response to "Kozilek's Command"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Phelia, Exuberant Shepherd"
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert exile B contains "Ephemerate"
+}
+# Exile up to X target cards from graveyards (either's), and draw.
+scenario "Kozilek's Command: up to two cards from two graveyards, and a card" {
+  battlefield A: 2 "Eldrazi Temple"
+  graveyard A: "Forest"
+  graveyard B: "Solitude", "Ephemerate"
+  hand A: "Kozilek's Command"
+  turn 1 A: cast "Kozilek's Command" mode 5 x 2 targeting player A, "Solitude", "Forest"
+  run_to turn 1 begin_combat
+  assert exile B contains "Solitude"
+  assert exile A contains "Forest"
+  assert graveyard B contains "Ephemerate"
+  assert hand A count 1
+}
+# Boseiju's channel on a Saga land whose owner fetches a land with a basic land type: may be a shock land.
+scenario "Boseiju destroys Urza's Saga; its owner finds Godless Shrine" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Urza's Saga"
+  hand A: "Boseiju, Who Endures"
+  library B: "Solitude", "Urza's Saga", "Godless Shrine", "Solitude"
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Urza's Saga"
+  turn 1 precombat_main B: choose "Godless Shrine"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Urza's Saga"
+  assert battlefield B contains "Godless Shrine"
+}
+# Urborg makes the Saga a Swamp: it keeps its chapters and abilities (CR 305.7 is only for setting a type; "in addition").
+scenario "Urborg and Yavimaya: Urza's Saga taps for {B} or {G} at once" {
+  battlefield A: "Urborg, Tomb of Yawgmoth" tapped, "Yavimaya, Cradle of Growth" tapped
+  hand A: "Urza's Saga", "Fatal Push"
+  battlefield B: "Phelia, Exuberant Shepherd"
+  turn 1 A: play "Urza's Saga"
+  turn 1 A: cast "Fatal Push" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Phelia, Exuberant Shepherd"
+  assert counters "Urza's Saga" lore 1
+}
+
+# CR 605.3a: mana abilities may be activated whenever a payment is asked for, also as a spell resolves. CR 118.12.
+scenario "Mana Leak paid by sacrificing three Spawns" {
+  battlefield A: 2 "Eldrazi Temple", 3 "Eldrazi Spawn"
+  battlefield B: 2 "Island"
+  hand A: "Thought-Knot Seer"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Mana Leak" targeting "Thought-Knot Seer"
+  turn 1 precombat_main A: accept "Mana Leak"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+scenario "Mana Leak paid with Silent Clearing, a Talisman and Grove of the Burnwillows" {
+  battlefield A: 2 "Eldrazi Temple", "Silent Clearing", "Talisman of Impulse", "Grove of the Burnwillows"
+  battlefield B: 2 "Island"
+  hand A: "Thought-Knot Seer"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Mana Leak" targeting "Thought-Knot Seer"
+  turn 1 precombat_main A: accept "Mana Leak"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+  assert life A 19
+}
+scenario "Mana Leak paid with an imprinted Ugin's Labyrinth and a lucky Gemstone Caverns" {
+  battlefield A: 2 "Eldrazi Temple", "Gemstone Caverns" with 1 luck
+  battlefield B: 2 "Island"
+  hand A: "Thought-Knot Seer", "Ugin's Labyrinth", "Devourer of Destiny"
+  hand B: "Mana Leak"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Mana Leak" targeting "Thought-Knot Seer" in response to "Thought-Knot Seer"
+  turn 1 precombat_main A: accept "Mana Leak"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+}
+# An overpaying source: {1} from a land that makes {C}{C}.
+scenario "An imprinted Labyrinth alone casts the Blade; one {C} is left" {
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Blade of the Bloodchief", "Soul-Guide Lantern"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Blade of the Bloodchief"
+  turn 1 A: wait
+  turn 1 A: cast "Soul-Guide Lantern"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Blade of the Bloodchief"
+  assert battlefield A contains "Soul-Guide Lantern"
+}
+scenario "Kozilek's Command off three Temples and a Forest: X is 5 at most" {
+  battlefield A: 3 "Eldrazi Temple", "Forest"
+  hand A: "Kozilek's Command"
+  illegal turn 1 A: cast "Kozilek's Command" mode 1 x 6 targeting player A, player A
+  turn 1 A: cast "Kozilek's Command" mode 1 x 5 targeting player A, player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains 5 "Eldrazi Spawn"
+  assert hand A count 1
+}
+# Two Labyrinths: each link is its own (CR 607.2a).
+scenario "Two Ugin's Labyrinths: one card taken back, the other land still makes {C}{C}" {
+  battlefield A: "Eldrazi Temple"
+  hand A: 2 "Ugin's Labyrinth", "Devourer of Destiny", "Emrakul, the Promised End", "Thought-Knot Seer"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 precombat_main A: choose "Devourer of Destiny"
+  turn 3 A: play "Ugin's Labyrinth"
+  turn 3 A: wait
+  turn 3 A: activate "Ugin's Labyrinth" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Thought-Knot Seer"
+  run_to turn 3 begin_combat
+  assert exile A count 1
+  assert hand A count 2
+  assert battlefield A contains "Thought-Knot Seer"
+}
+# Ketramose: "from graveyards and/or the battlefield": a discarded card exiled by Rest in Peace comes from the hand, a countered or resolved spell from the stack.
+scenario "Ketramose and Rest in Peace: Thoughtseize and its discard draw nothing" {
+  battlefield A: "Ketramose, the New Dawn", "Rest in Peace", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Solitude"
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Solitude"
+  assert exile A contains "Thoughtseize"
+  assert hand A count 0
+  assert life A 18
+}
+scenario "Ketramose and Rest in Peace: an Overlord's milled cards come from the library: no draw" {
+  battlefield A: "Ketramose, the New Dawn", "Rest in Peace", 2 "Swamp"
+  hand A: "Overlord of the Balemurk"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  run_to turn 1 begin_combat
+  assert exile A count 4
+  assert hand A count 0
+  assert life A 20
+}
+# Whoever exiles them, "during your turn".
+scenario "Ketramose: the opponent's Soul-Guide Lantern on your turn draws you a card" {
+  battlefield A: "Ketramose, the New Dawn"
+  battlefield B: "Soul-Guide Lantern"
+  graveyard A: "Solitude", "Forest", "Plains"
+  turn 1 B: activate "Soul-Guide Lantern" ability 1
+  run_to turn 1 begin_combat
+  assert exile A count 3
+  assert hand A count 1
+  assert life A 19
+}
+# CR 608.2h and 119.3 (107.1b): a power below zero gains no life.
+scenario "Solitude exiles a wall with power -5: its controller gains no life" {
+  battlefield A: "Wall of Stone"
+  battlefield B: 6 "Plains"
+  hand B: "Dismember", "Solitude"
+  start turn 2 B
+  turn 2 B: cast "Dismember" paying_life 2 targeting "Wall of Stone"
+  turn 2 B: wait
+  turn 2 B: cast "Solitude"
+  turn 2 precombat_main B: trigger "Solitude" targeting "Wall of Stone"
+  run_to turn 2 begin_combat
+  assert exile A contains "Wall of Stone"
+  assert life A 20
+  assert life B 16
+}
+# Containment Priest: a nontoken creature that wasn't cast: also one found by Urza's Saga.
+scenario "Containment Priest: Haywire Mite found by Urza's Saga is exiled" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Containment Priest"
+  library A: "Forest", "Haywire Mite", "Forest"
+  start turn 2 B
+  run_to turn 3 begin_combat
+  assert exile A contains "Haywire Mite"
+  assert graveyard A contains "Urza's Saga"
+}
+# Wrath of the Skies with no energy paid: mana value 0: a Spawn, a Ballista (X is 0), a Saga land (an enchantment).
+scenario "Wrath of the Skies for 0: Spawns, a Ballista and Urza's Saga go; a Blade stays" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Eldrazi Spawn", "Walking Ballista" with 2 +1/+1, "Urza's Saga", "Blade of the Bloodchief", "Mishra's Bauble", "Eldrazi Temple"
+  hand A: "Wrath of the Skies"
+  turn 1 A: cast "Wrath of the Skies" x 0
+  run_to turn 1 begin_combat
+  assert battlefield B count 2
+  assert battlefield B contains "Blade of the Bloodchief"
+  assert battlefield B contains "Eldrazi Temple"
+}
+# Celestial Purge: a devoid creature isn't black or red.
+scenario "Celestial Purge can't target Writhing Chrysalis" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Writhing Chrysalis", "Orcish Bowmasters"
+  hand A: "Celestial Purge"
+  illegal turn 1 A: cast "Celestial Purge" targeting "Writhing Chrysalis"
+  run_to turn 1 begin_combat
+}
+# Pithing Needle: "unless they're mana abilities".
+scenario "Pithing Needle on Urza's Saga stops the Construct, not the mana" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Urza's Saga", "Blade of the Bloodchief", "Glaring Fleshraker"
+  hand B: "Pithing Needle"
+  turn 1 A: play "Urza's Saga"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Urza's Saga"
+  illegal turn 3 A: activate "Urza's Saga" ability 2
+  turn 3 A: cast "Glaring Fleshraker"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Glaring Fleshraker"
+}
+# CR 122.6: entering with counters is counters being put on it: Broodscale triggers.
+scenario "Basking Broodscale entering with a counter from Grumgully makes a Spawn" {
+  battlefield A: "Grumgully, the Generous", "Forest", "Eldrazi Temple"
+  hand A: "Basking Broodscale"
+  turn 1 A: cast "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 1
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+# Three creatures die at once: three Blade triggers (CR 603.2c, "a creature"), three counters one at a time, three Spawns.
+scenario "Kozilek's Return with the Blade on a big Broodscale: each death a counter and a Spawn" {
+  battlefield A: "Basking Broodscale" with 1 +1/+1, "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", 3 "Mountain"
+  battlefield B: "Flickerwisp", "Phelia, Exuberant Shepherd"
+  hand A: "Kozilek's Return"
+  turn 1 A: cast "Kozilek's Return"
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 4
+  assert battlefield A contains 3 "Eldrazi Spawn"
+}
+# Ruling (Blade): equipped and another dealt lethal damage at once: nothing to put counters on.
+scenario "Kozilek's Return kills Broodscale and a Spawn together: no counters, no new Spawn" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", 3 "Mountain"
+  hand A: "Kozilek's Return"
+  turn 1 A: cast "Kozilek's Return"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert graveyard A contains "Basking Broodscale"
+}
+# The opponent's trigger each time round isn't an act at priority: the loop is still offered.
+scenario "The Broodscale loop with the opponent's Soul Warden: twenty more rounds, and she gains for each Spawn" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn"
+  battlefield B: "Soul Warden"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 20
+  run_to turn 1 begin_combat
+  assert counters "Basking Broodscale" +1/+1 23
+  assert life B 43
+}
+# Ketramose exiled by your own Phelia: it looks back at itself (CR 603.10a) and draws.
+scenario "Phelia exiles your own Ketramose: a card, and it comes back with Phelia's counter" {
+  battlefield A: "Ketramose, the New Dawn", "Phelia, Exuberant Shepherd"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Ketramose, the New Dawn"
+  run_to turn 2 upkeep
+  assert hand A count 1
+  assert life A 19
+  assert battlefield A contains "Ketramose, the New Dawn"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}
+# Clarion Conqueror names artifacts, creatures and planeswalkers (on the battlefield, CR 109.2): a creature card's cycling in the hand is free to use.
+scenario "Clarion Conqueror doesn't stop Street Wraith's cycling, nor Boseiju's channel, but stops Kaya" {
+  battlefield A: 2 "Forest", "Kaya, Orzhov Usurper" with 3 loyalty
+  battlefield B: "Clarion Conqueror", "Blade of the Bloodchief"
+  hand A: "Street Wraith", "Boseiju, Who Endures"
+  turn 1 A: check cannot_activate "Kaya, Orzhov Usurper"
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Blade of the Bloodchief"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Blade of the Bloodchief"
+  assert life A 18
+}
+
+# --- harder corners ---
+# Two delayed triggers in one end step: A orders them. Solitude back first, then the Flickerwisp's target; each from its own ability.
+scenario "Phelia and Flickerwisp in one turn: both cards come back at the end step" {
+  battlefield A: "Phelia, Exuberant Shepherd", 3 "Plains", "Solitude"
+  battlefield B: "Basking Broodscale", "Sowing Mycospawn"
+  hand A: "Flickerwisp"
+  turn 1 A: cast "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Basking Broodscale"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Solitude"
+  turn 1 end A: trigger "Solitude" targeting "Sowing Mycospawn"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Basking Broodscale"
+  assert exile B contains "Sowing Mycospawn"
+  assert life B 21
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}
+# CR 702.88a: rebound only if cast from the hand; a copy isn't a card: it ceases to exist.
+scenario "Ephemerate copied by Twincast: two blinks, one rebound" {
+  battlefield A: "Flickerwisp", "Plains", 2 "Island", "Solitude"
+  battlefield B: "Eldrazi Temple", "Basking Broodscale"
+  hand A: "Ephemerate", "Twincast"
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 A: cast "Twincast" targeting "Ephemerate"
+  turn 1 precombat_main A: choose "Solitude"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Basking Broodscale"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Eldrazi Temple"
+  run_to turn 1 begin_combat
+  assert exile B contains "Basking Broodscale"
+  assert exile B contains "Eldrazi Temple"
+  assert exile A contains 1 "Ephemerate"
+  assert graveyard A contains "Twincast"
+}
+# CR 702.74a: sacrificed when it enters; a permanent left the battlefield under your control this turn.
+scenario "Evoked Solitude's exile and sacrifice both happen, and the sacrifice turns revolt on for Fatal Push" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Sowing Mycospawn", "Basking Broodscale"
+  hand A: "Solitude", "Flickerwisp", "Fatal Push"
+  turn 1 A: cast "Solitude" evoked discarding "Flickerwisp"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Basking Broodscale"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Sowing Mycospawn"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert graveyard A contains "Solitude"
+}
+# A card pitched may be another Solitude or a multicolored card with white in it.
+scenario "Evoked Solitude pitches Ketramose, a white and black card, never itself" {
+  battlefield B: "Basking Broodscale"
+  hand A: "Solitude", "Ketramose, the New Dawn", "Orcish Bowmasters"
+  illegal turn 1 A: cast "Solitude" evoked discarding "Orcish Bowmasters"
+  turn 1 A: cast "Solitude" evoked discarding "Ketramose, the New Dawn"
+  run_to turn 1 begin_combat
+  assert exile A contains "Ketramose, the New Dawn"
+  assert exile B contains "Basking Broodscale"
+}
+# CR 702.88a: the card with rebound is in exile until it is cast again, and then goes to the graveyard.
+scenario "Ketramose attacks while Ephemerate waiting to rebound is the seventh card in exile, and not once it has been cast" {
+  battlefield A: "Ketramose, the New Dawn", "Plains", "Phelia, Exuberant Shepherd"
+  battlefield B: "Sowing Mycospawn"
+  exile A: 6 "Forest"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  turn 1 A: attack "Ketramose, the New Dawn"
+  illegal turn 3 A: attack "Ketramose, the New Dawn"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 3 end
+  assert life B 16
+  assert graveyard A contains "Ephemerate"
+}
+# Surgical Extraction for 2 life on a fetched-away Urza's Saga (a nonbasic land): all copies.
+scenario "Surgical Extraction takes every Urza's Saga, without mana" {
+  graveyard B: "Urza's Saga"
+  hand B: "Urza's Saga", "Forest"
+  library B: "Urza's Saga", "Forest", "Urza's Saga"
+  hand A: "Surgical Extraction"
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert exile B contains 4 "Urza's Saga"
+  assert hand B count 1
+  assert life A 18
+}
+# Damping Sphere counts the evoked Solitude: {1} for the next spell... and for the evoke after one spell.
+scenario "Damping Sphere: after Ephemerate an evoked Solitude costs {1}" {
+  battlefield A: 2 "Plains", "Phelia, Exuberant Shepherd"
+  battlefield B: "Damping Sphere", "Basking Broodscale"
+  hand A: "Ephemerate", "Solitude", "Flickerwisp"
+  turn 1 A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  turn 1 A: wait
+  turn 1 A: cast "Solitude" evoked discarding "Flickerwisp"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 2
+  assert graveyard A contains "Solitude"
+}
+scenario "Damping Sphere: with no land left the evoke can't be paid" {
+  battlefield A: 1 "Plains", "Phelia, Exuberant Shepherd"
+  battlefield B: "Damping Sphere", "Basking Broodscale"
+  hand A: "Ephemerate", "Solitude", "Flickerwisp"
+  turn 1 A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Solitude" evoked
+  run_to turn 1 begin_combat
+}
+# Phelia: with no target nothing is exiled, nothing returns, no counter.
+scenario "Phelia attacking with no target gets no counter" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Basking Broodscale"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting none
+  run_to turn 2 upkeep
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+  assert battlefield A count 2
+}
+# CR 608.2b: equip's target is gone, so the ability doesn't resolve and the Blade stays where it is.
+scenario "The equip target is sacrificed for mana in response: the Blade stays on Broodscale" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Forest"
+  turn 1 A: activate "Blade of the Bloodchief" targeting "Eldrazi Spawn"
+  turn 1 A: activate "Eldrazi Spawn"
+  run_to turn 1 begin_combat
+  assert attached "Blade of the Bloodchief" to "Basking Broodscale"
+  assert counters "Basking Broodscale" +1/+1 1
+}
+# CR 118.3, 605.3b: a Spawn sacrificed for mana while casting Ballista: the Blade's trigger waits until the spell is cast, above it.
+scenario "Ballista paid with the Spawn: Broodscale has its counter and a new Spawn before Ballista resolves" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Forest"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait one
+  turn 1 A: check counters "Basking Broodscale" +1/+1 1
+  turn 1 A: check battlefield A lacks "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Walking Ballista"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+# Malevolent Rumble: "a permanent card": not the kindred instant.
+scenario "Malevolent Rumble takes a permanent card, not Kozilek's Command" {
+  battlefield A: 2 "Forest"
+  library A: "Kozilek's Command", "Ancient Stirrings", "Urza's Saga", "Malevolent Rumble", "Forest"
+  hand A: "Malevolent Rumble"
+  turn 1 A: cast "Malevolent Rumble"
+  illegal turn 1 precombat_main A: choose "Kozilek's Command"
+  run_to turn 1 begin_combat
+  assert hand A contains "Urza's Saga"
+  assert graveyard A count 4
+  assert battlefield A contains "Eldrazi Spawn"
+}
+# Ancient Stirrings: colorless cards: a land, a devoid creature, a kindred colorless instant; not a green sorcery or a white creature.
+scenario "Ancient Stirrings finds a devoid Basking Broodscale" {
+  battlefield A: "Forest"
+  library A: "Solitude", "Basking Broodscale", "Ancient Stirrings", "Forest", "Kozilek's Command", "Swamp"
+  hand A: "Ancient Stirrings"
+  turn 1 A: cast "Ancient Stirrings"
+  turn 1 precombat_main A: choose "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert hand A contains "Basking Broodscale"
+  assert library A count 5
+}
+# Mycospawn blinked: no cast, no triggers.
+scenario "Ephemerate on Sowing Mycospawn: its cast triggers don't happen again" {
+  battlefield A: "Plains", "Sowing Mycospawn"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Sowing Mycospawn"
+  run_to turn 1 begin_combat
+  assert battlefield A count 2
+  assert library A count 40
+}
+# Witch-Blessed Meadow pitched or played: "you may pay 3 life. If you don't, it enters tapped."
+scenario "Witch-Blessed Meadow untapped for 3 life pays for Ephemerate" {
+  battlefield A: "Flickerwisp"
+  battlefield B: "Forest"
+  hand A: "Witch Enchanter", "Ephemerate"
+  turn 1 A: play "Witch-Blessed Meadow"
+  turn 1 precombat_main A: accept "Witch-Blessed Meadow"
+  turn 1 A: cast "Ephemerate" targeting "Flickerwisp"
+  turn 1 precombat_main A: trigger "Flickerwisp" targeting "Forest"
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert exile B contains "Forest"
+}
+
+# --- restricted and conditional mana, more sources ---
+# Cavern of Souls, Eldrazi: Broodscale for {1}{G}: the chosen-type mana.
+scenario "Broodscale off a Cavern of Souls naming Eldrazi and a Temple" {
+  battlefield A: "Eldrazi Temple"
+  hand A: "Cavern of Souls", "Basking Broodscale"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 precombat_main A: choose Eldrazi
+  turn 1 A: cast "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Basking Broodscale"
+}
+# {3}{G} plus {1}{C}: the Temple's pair may pay any generic of it; two Spawn sacrificed for the rest.
+scenario "Kicked Sowing Mycospawn off two Temples, a Forest and a Spawn" {
+  battlefield A: 2 "Eldrazi Temple", "Forest", "Eldrazi Spawn"
+  battlefield B: "Urza's Saga"
+  hand A: "Sowing Mycospawn"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 precombat_main A: trigger "Sowing Mycospawn" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert exile B contains "Urza's Saga"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+# Utopia Sprawl: a triggered mana ability beside the restricted source: Forest {G}{G} and a Temple: Mycospawn.
+scenario "Sowing Mycospawn off a Sprawled Forest and a Temple" {
+  battlefield A: "Eldrazi Temple", "Forest"
+  hand A: "Utopia Sprawl", "Sowing Mycospawn"
+  turn 1 A: cast "Utopia Sprawl" targeting "Forest"
+  turn 1 precombat_main A: choose green
+  turn 3 A: cast "Sowing Mycospawn"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Sowing Mycospawn"
+}
+# The Saga's own mana and its Construct ability: {2} from an imprinted Labyrinth.
+scenario "An imprinted Labyrinth pays {2} for Urza's Saga's Construct" {
+  battlefield A: "Ugin's Labyrinth" tapped
+  hand A: "Urza's Saga", "Ugin's Labyrinth", "Devourer of Destiny"
+  turn 1 A: play "Urza's Saga"
+  turn 3 A: play "Ugin's Labyrinth"
+  turn 3 A: wait
+  turn 3 A: activate "Urza's Saga" ability 2
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Construct"
+}
+# The Saga with chapter II, tapped for its own ability, can't pay for it too.
+scenario "Urza's Saga doesn't pay for its own Construct" {
+  battlefield A: "Eldrazi Temple"
+  hand A: "Urza's Saga"
+  turn 1 A: play "Urza's Saga"
+  illegal turn 3 A: activate "Urza's Saga" ability 2
+  run_to turn 3 begin_combat
+}
+# Silent Clearing at 1 life: paying the last point is legal (CR 119.4), then the player loses.
+scenario "Silent Clearing at 1 life is still a source" {
+  life A 1
+  battlefield A: "Silent Clearing", "Solitude"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  run_to end
+  assert winner B
+}
+# Flashed-in Phelia off Concealed Courtyard and Clearing in the opponent's end step.
+scenario "Phelia off a Clearing and a Courtyard at the end of the opponent's turn attacks at once" {
+  battlefield A: "Silent Clearing", "Concealed Courtyard"
+  battlefield B: "Mishra's Bauble"
+  hand A: "Phelia, Exuberant Shepherd"
+  start turn 2 B
+  turn 2 end A: cast "Phelia, Exuberant Shepherd"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Mishra's Bauble"
+  run_to turn 3 combat_damage
+  assert exile B contains "Mishra's Bauble"
+  assert life A 19
+}
+# Relic {1} paid with a Spawn; equip {1} with an imprinted Labyrinth.
+scenario "Spawns pay for the Lantern's card and for equip" {
+  battlefield A: 2 "Eldrazi Spawn", "Soul-Guide Lantern", "Blade of the Bloodchief", "Basking Broodscale"
+  turn 1 A: activate "Soul-Guide Lantern" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Blade of the Bloodchief" targeting "Basking Broodscale"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert attached "Blade of the Bloodchief" to "Basking Broodscale"
+}
+# CR 601.2g: the Broodscale engine inside one payment: the Spawn that would come back isn't there yet, so {4} can't be paid with one Spawn.
+scenario "One Spawn with the engine out is one mana, not four" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Walking Ballista" with 1 +1/+1
+  illegal turn 1 A: activate "Walking Ballista" ability 1
+  run_to turn 1 begin_combat
+}
+# Ward {2} on your Solitude's target paid with the imprinted Labyrinth.
+scenario "Ward paid as the trigger resolves with a Labyrinth's {C}{C}" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Tolarian Terror"
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Solitude"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: cast "Solitude"
+  turn 1 precombat_main A: trigger "Solitude" targeting "Tolarian Terror"
+  turn 1 precombat_main A: accept "Tolarian Terror"
+  run_to turn 1 begin_combat
+  assert exile B contains "Tolarian Terror"
+  assert life B 25
+}
+# Snow-covered and Urborg: Fatal Push off Snow-Covered Plains under Urborg.
+scenario "Fatal Push off a Snow-Covered Plains under Urborg" {
+  battlefield A: "Snow-Covered Plains", "Urborg, Tomb of Yawgmoth" tapped
+  battlefield B: "Haywire Mite"
+  hand A: "Fatal Push"
+  turn 1 A: cast "Fatal Push" targeting "Haywire Mite"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Haywire Mite"
+  assert life B 22
+}
+# Dismember: {1} from a Temple and 4 life.
+scenario "Dismember off one Eldrazi Temple" {
+  battlefield A: "Eldrazi Temple"
+  battlefield B: "Phelia, Exuberant Shepherd"
+  hand A: "Dismember"
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Phelia, Exuberant Shepherd"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Phelia, Exuberant Shepherd"
+  assert life A 16
+}
+# Ugin is a colorless planeswalker spell, not an Eldrazi one: the restricted {C}{C} isn't for him (CR 106.6).
+scenario "Ugin isn't an Eldrazi: a Temple gives him one mana" {
+  battlefield A: 6 "Eldrazi Temple"
+  hand A: "Ugin, Eye of the Storms"
+  turn 1 A: check cannot_cast "Ugin, Eye of the Storms"
+  run_to turn 1 begin_combat
+}
+
+# Emrakul, "protection from instants": not by your own either; a creature's ability (Solitude) may.
+scenario "Emrakul, the Promised End: neither Dismember nor your own Ephemerate can target it, but Solitude exiles it" {
+  battlefield A: "Emrakul, the Promised End", "Plains"
+  battlefield B: 5 "Plains", 4 "Eldrazi Temple"
+  hand A: "Ephemerate"
+  hand B: "Solitude", "Kozilek's Command", "Dismember"
+  turn 1 A: check cannot_cast "Ephemerate"
+  illegal turn 1 upkeep B: cast "Dismember" targeting "Emrakul, the Promised End"
+  turn 1 B: cast "Solitude"
+  turn 1 precombat_main B: trigger "Solitude" targeting "Emrakul, the Promised End"
+  run_to turn 1 begin_combat
+  assert exile A contains "Emrakul, the Promised End"
+  assert life A 33
+}
+# Bauble's card comes in an upkeep, not the draw step: Bowmasters see it.
+scenario "Mishra's Bauble into Orcish Bowmasters: the upkeep card is a ping, the draw step's first isn't" {
+  battlefield A: "Mishra's Bauble"
+  battlefield B: "Orcish Bowmasters"
+  start turn 2 B
+  turn 2 A: activate "Mishra's Bauble" targeting player B
+  turn 3 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 begin_combat
+  assert hand A count 2
+  assert life A 19
+  assert counters "Orc Army" +1/+1 1
+}
+# Torpor Orb: Fleshraker's "whenever another colorless creature enters" doesn't trigger; its cast trigger does. Phelia's counter isn't an enters trigger.
+scenario "Torpor Orb: Fleshraker makes Spawn and doesn't ping; Phelia still grows" {
+  battlefield A: "Glaring Fleshraker", "Phelia, Exuberant Shepherd", "Relic of Progenitus"
+  battlefield B: "Torpor Orb"
+  hand A: "Mishra's Bauble"
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Glaring Fleshraker"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Eldrazi Spawn"
+  assert life B 18
+  assert battlefield A contains "Glaring Fleshraker"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}
+# A Lantern blinked by Phelia exiles a card again as it returns.
+scenario "Phelia blinks Soul-Guide Lantern: it exiles a card as it returns, and Ketramose sees both" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Soul-Guide Lantern", "Ketramose, the New Dawn"
+  graveyard B: "Solitude"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Soul-Guide Lantern"
+  run_to turn 2 upkeep
+  assert exile B contains "Solitude"
+  assert hand A count 2
+  assert life A 18
+}
+# The opponent's Flickerwisp wakes a sleeping Overlord under its owner's control: a creature, and the enters trigger.
+scenario "An opponent's Flickerwisp on an impending Overlord does its owner a favor" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Plains"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Flickerwisp"
+  library A: 20 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 2 B: cast "Flickerwisp"
+  turn 2 precombat_main B: trigger "Flickerwisp" targeting "Overlord of the Balemurk"
+  turn 3 A: attack "Overlord of the Balemurk"
+  run_to turn 3 end
+  assert life B 15
+  assert graveyard A count 12
+}
+# CR 702.176a(d) is a triggered ability: countered, the counter stays.
+scenario "Consign to Memory on the impending end-step trigger: five time counters still" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Consign to Memory"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 end B: cast "Consign to Memory" targeting "Overlord of the Balemurk"
+  run_to turn 2 upkeep
+  assert counters "Overlord of the Balemurk" time 5
+}
+# An Overlord cast for impending and long awake, then blinked: a plain creature again.
+scenario "Ephemerate on an Overlord woken by Vampire Hexmage: no time counters, four more cards" {
+  battlefield A: 2 "Swamp", "Vampire Hexmage", "Plains"
+  hand A: "Overlord of the Balemurk", "Ephemerate"
+  library A: 20 "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Overlord of the Balemurk"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Overlord of the Balemurk"
+  turn 1 precombat_main A: decline "Overlord of the Balemurk"
+  run_to turn 1 begin_combat
+  assert is "Overlord of the Balemurk" creature
+  assert counters "Overlord of the Balemurk" time 0
+  assert graveyard A count 9
+}
+# CR 500.5: the loop's mana is gone at the end of the phase.
+scenario "The Broodscale loop's mana doesn't last into combat" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Walking Ballista" with 1 +1/+1
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 10
+  illegal turn 1 postcombat_main A: activate "Walking Ballista" ability 1
+  run_to turn 1 end
+  assert counters "Basking Broodscale" +1/+1 13
+}
+# The same loop by way of Walking Ballista as its outlet, with {4} a counter: twelve Spawns are three counters.
+scenario "The loop's mana in Walking Ballista's {4}, and Shadowspear's lifelink on each ping" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn", "Walking Ballista" with 1 +1/+1, "Shadowspear" on "Walking Ballista"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 5
+  turn 1 A: activate "Walking Ballista" ability 1
+  turn 1 A: activate "Walking Ballista" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+  assert pt "Walking Ballista" 2 2
+}
+# The opponent stops the loop with Solitude on Broodscale while Spawn's mana is floating; A keeps the mana.
+scenario "Solitude flashed in during the loop: Broodscale is exiled, its controller gains its power" {
+  battlefield A: "Basking Broodscale", "Blade of the Bloodchief" on "Basking Broodscale", "Eldrazi Spawn"
+  battlefield B: 5 "Plains"
+  hand B: "Solitude"
+  hand A: "Walking Ballista"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: loop 100
+  turn 1 B: loop 3
+  turn 1 B: cast "Solitude"
+  turn 1 precombat_main B: trigger "Solitude" targeting "Basking Broodscale"
+  turn 1 A: wait
+  turn 1 A: cast "Walking Ballista" x 3
+  run_to turn 1 begin_combat
+  assert exile A contains "Basking Broodscale"
+  assert life A 28
+  assert counters "Walking Ballista" +1/+1 3
+}
+# A cast Ugin triggers his own "when you cast" only; a second Ugin with one out triggers both abilities (CR 603.2).
+scenario "A second Ugin with one on the battlefield: two colored permanents exiled, then the legend rule" {
+  battlefield A: "Ugin, Eye of the Storms" with 3 loyalty, 7 "Wastes"
+  battlefield B: "Flickerwisp", "Phelia, Exuberant Shepherd"
+  hand A: "Ugin, Eye of the Storms"
+  turn 1 A: cast "Ugin, Eye of the Storms"
+  turn 1 precombat_main A: trigger "Ugin, Eye of the Storms" targeting "Flickerwisp"
+  turn 1 precombat_main A: trigger "Ugin, Eye of the Storms" targeting "Phelia, Exuberant Shepherd"
+  turn 1 precombat_main A: keep newest "Ugin, Eye of the Storms"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert battlefield A contains 1 "Ugin, Eye of the Storms"
+  assert counters "Ugin, Eye of the Storms" loyalty 7
+}
+# Writhing Chrysalis's own Spawns sacrificed while it is still on the stack do nothing for it (CR 113.6).
+scenario "Writhing Chrysalis: Spawns sacrificed before it resolves don't count, after they do" {
+  battlefield A: 4 "Stomping Ground"
+  hand A: "Writhing Chrysalis"
+  turn 1 A: cast "Writhing Chrysalis"
+  turn 1 A: wait one
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: wait
+  turn 1 A: activate "Eldrazi Spawn"
+  run_to turn 1 begin_combat
+  assert counters "Writhing Chrysalis" +1/+1 1
+}
+
+# Paying by hand: the Temple's {C}{C} go into the pool and are spent on the Eldrazi spell only.
+scenario "By hand: Temple's pair for Fleshraker, a Spawn for the rest" {
+  battlefield A: "Eldrazi Temple", "Eldrazi Spawn", "Forest"
+  hand A: "Glaring Fleshraker"
+  turn 1 A: cast "Glaring Fleshraker"
+  turn 1 A: pay with "Eldrazi Temple" for colorless colorless, "Eldrazi Spawn"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glaring Fleshraker"
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert untapped "Forest"
+}
+# The evoke cost isn't mana: no question; the kicker by hand.
+scenario "By hand: a kicked Mycospawn keeps a Forest for {G}" {
+  battlefield A: 2 "Eldrazi Temple", 2 "Forest", "Eldrazi Spawn"
+  battlefield B: "Urza's Saga"
+  hand A: "Sowing Mycospawn"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 A: pay with "Forest" for green, "Eldrazi Spawn"
+  turn 1 precombat_main A: trigger "Sowing Mycospawn" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert exile B contains "Urza's Saga"
+  assert untapped_count "Forest" 1
+}
+# Phelia cast for a Clearing's life by hand.
+scenario "By hand: Silent Clearing's life and a Courtyard for Phelia" {
+  battlefield A: "Silent Clearing", "Concealed Courtyard", "Plains"
+  hand A: "Phelia, Exuberant Shepherd"
+  turn 1 A: cast "Phelia, Exuberant Shepherd"
+  turn 1 A: pay with "Silent Clearing" for white, "Plains"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert untapped "Concealed Courtyard"
+}
+

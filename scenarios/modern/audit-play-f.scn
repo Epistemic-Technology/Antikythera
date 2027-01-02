@@ -1,0 +1,1168 @@
+# CR 603.6c, 603.10a, 111.7: a token returned to a hand leaves the battlefield,
+# so Munitions' "When this token leaves the battlefield" triggers, then it ceases to exist.
+scenario "Hurkyl's Recall on the Weapons Manufacturing player: each Munitions deals its 2 damage" {
+  battlefield A: "Weapons Manufacturing"
+  battlefield B: 2 "Island"
+  hand A: "Welding Jar", "Tormod's Crypt"
+  hand B: "Hurkyl's Recall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Welding Jar"
+  turn 1 A: wait
+  turn 1 A: cast "Tormod's Crypt"
+  turn 1 end B: cast "Hurkyl's Recall" targeting player A
+  turn 1 end A: trigger "Munitions" targeting player B
+  turn 1 end A: trigger "Munitions" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 16
+  assert hand A contains "Welding Jar"
+  assert hand A contains "Tormod's Crypt"
+  assert battlefield A lacks "Munitions"
+  assert battlefield A contains "Weapons Manufacturing"
+}
+
+# A token's mana value is 0 with no mana cost (CR 202.3a); lands are spared.
+scenario "Engineered Explosives on zero under Weapons Manufacturing: three Munitions go off" {
+  battlefield A: "Weapons Manufacturing", 2 "Island", "Darksteel Citadel"
+  hand A: "Engineered Explosives", "Mox Opal", "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Engineered Explosives"
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  turn 1 A: trigger "Munitions" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  turn 1 A: trigger "Munitions" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert graveyard A contains "Mox Opal"
+  assert graveyard A contains "Mishra's Bauble"
+  assert battlefield A contains "Weapons Manufacturing"
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield A lacks "Munitions"
+}
+
+# CR 701.19a: regenerated, it never leaves the battlefield.
+scenario "Welding Jar regenerates Munitions from Engineered Explosives: no damage" {
+  battlefield A: "Weapons Manufacturing"
+  battlefield B: 2 "Island", "Engineered Explosives"
+  hand A: "Welding Jar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Welding Jar"
+  turn 1 end B: activate "Engineered Explosives"
+  turn 1 end A: activate "Welding Jar" targeting "Munitions" in response to "Engineered Explosives"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert battlefield A contains "Munitions"
+  assert graveyard A contains "Welding Jar"
+}
+
+# Trinisphere ruling: "start with the mana cost or alternative cost you're paying ...
+# Finally, apply Trinisphere's effect if the mana component ... is less than three mana."
+scenario "Trinisphere: a pitched Disrupting Shoal costs three mana" {
+  battlefield A: 3 "Island"
+  battlefield B: "Trinisphere", 2 "Island", "Mountain"
+  hand A: "Disrupting Shoal", "Tameshi, Reality Architect"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Tameshi, Reality Architect" targeting "Pinnacle Emissary" in response to "Pinnacle Emissary"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Pinnacle Emissary"
+  assert exile A contains "Tameshi, Reality Architect"
+  assert tapped_count "Island" 5
+}
+
+scenario "Trinisphere: with two lands Disrupting Shoal can't be pitched for" {
+  battlefield A: 2 "Island"
+  battlefield B: "Trinisphere", 2 "Island", "Mountain"
+  hand A: "Disrupting Shoal", "Tameshi, Reality Architect"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary"
+  illegal turn 2 A: cast "Disrupting Shoal" alternative discarding "Tameshi, Reality Architect" targeting "Pinnacle Emissary"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Pinnacle Emissary"
+}
+
+scenario "Trinisphere: Flare of Denial by sacrifice costs three mana" {
+  battlefield A: 3 "Island", "Thundertrap Trainer"
+  battlefield B: "Trinisphere", 3 "Mountain"
+  hand A: "Flare of Denial"
+  hand B: "Galvanic Blast"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Galvanic Blast" targeting player A
+  turn 2 A: cast "Flare of Denial" alternative sacrificing "Thundertrap Trainer" targeting "Galvanic Blast" in response to "Galvanic Blast"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert graveyard A contains "Thundertrap Trainer"
+  assert tapped all "Island"
+}
+
+# CR 702.62a "without paying its mana cost" is {0}; Trinisphere makes it {3}.
+scenario "Trinisphere: Lotus Bloom off suspend costs three mana" {
+  battlefield A: 3 "Island"
+  battlefield B: "Trinisphere"
+  hand A: "Lotus Bloom"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Lotus Bloom"
+  assert tapped_count "Island" 3
+}
+
+scenario "Trinisphere: with two lands Lotus Bloom can't be cast off suspend and stays exiled" {
+  battlefield A: 2 "Island"
+  battlefield B: "Trinisphere"
+  hand A: "Lotus Bloom"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert exile A contains "Lotus Bloom"
+  assert battlefield A lacks "Lotus Bloom"
+  assert tapped_count "Island" 0
+}
+
+scenario "Trinisphere: Pinnacle Emissary warped costs three mana" {
+  battlefield A: 3 "Island"
+  battlefield B: "Trinisphere"
+  hand A: "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Pinnacle Emissary"
+  assert tapped_count "Island" 3
+}
+
+# Improvise applies after the total cost is calculated (Whir ruling), so the
+# artifacts still pay the generic part Trinisphere asks for.
+scenario "Trinisphere: improvise pays two of Metallic Rebuke's three" {
+  battlefield A: "Island", 2 "Welding Jar"
+  battlefield B: "Trinisphere", 4 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Goblin Charbelcher"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Goblin Charbelcher"
+  turn 2 A: cast "Metallic Rebuke" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Goblin Charbelcher"
+  assert tapped all "Welding Jar"
+}
+
+scenario "Trinisphere: a warped Emissary's third mana may not be improvised but Kappa Cannoneer's can" {
+  battlefield A: "Island", 2 "Welding Jar", 3 "Tormod's Crypt"
+  battlefield B: "Trinisphere"
+  hand A: "Kappa Cannoneer", "Pinnacle Emissary"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 A: cast "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert pt "Kappa Cannoneer" 5 5
+}
+
+# CR 702.185a: the exile is a delayed triggered ability; countered, the
+# creature simply stays.
+scenario "Consign to Memory counters the warp exile: Pinnacle Emissary stays" {
+  battlefield A: 2 "Island"
+  hand A: "Pinnacle Emissary", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 end A: cast "Consign to Memory" targeting "Pinnacle Emissary" in response to trigger "Pinnacle Emissary"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Pinnacle Emissary"
+  assert exile A lacks "Pinnacle Emissary"
+}
+
+# CR 603.7: Pact's upkeep payment is a delayed triggered ability.
+scenario "Consign to Memory counters Pact of Negation's upkeep trigger: no payment, no loss" {
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation", "Consign to Memory"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: cast "Consign to Memory" targeting "Pact of Negation" in response to trigger "Pact of Negation"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert not game_over
+  assert tapped "Island"
+}
+
+# Ward is a triggered ability (CR 702.21a).
+scenario "Consign to Memory counters Kappa Cannoneer's ward trigger: Sink into Stupor resolves" {
+  battlefield A: 4 "Island"
+  battlefield B: "Kappa Cannoneer"
+  hand A: "Sink into Stupor", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sink into Stupor" targeting "Kappa Cannoneer"
+  turn 1 A: cast "Consign to Memory" targeting "Kappa Cannoneer" in response to trigger "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert hand B contains "Kappa Cannoneer"
+}
+
+# CR 202.3, 702.185: an alternative cost doesn't change the mana value: 3.
+# Countered, it goes to the graveyard (not exile).
+scenario "Disrupting Shoal pitching a three-drop counters a warped Pinnacle Emissary" {
+  battlefield B: "Mountain"
+  hand A: "Disrupting Shoal", "Tameshi, Reality Architect"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary" warped
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Tameshi, Reality Architect" targeting "Pinnacle Emissary" in response to "Pinnacle Emissary"
+  run_to turn 4 precombat_main
+  assert graveyard B contains "Pinnacle Emissary"
+  assert exile B lacks "Pinnacle Emissary"
+}
+
+# Ruling: "If a spell has {X} in its mana cost, include the value chosen for that X".
+scenario "Disrupting Shoal pitching a two-drop counters Engineered Explosives cast for two" {
+  battlefield B: "Mountain", "Island"
+  hand A: "Disrupting Shoal", "Fallaji Archaeologist"
+  hand B: "Engineered Explosives"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Engineered Explosives" x 2
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Fallaji Archaeologist" targeting "Engineered Explosives" in response to "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Engineered Explosives"
+}
+
+# CR 202.2d: a {W/U} card is white and blue; in the hand only the front face
+# counts, mana value 5.
+scenario "Disrupting Shoal pitching Suppression Ray counters an evoked Solitude" {
+  hand A: "Disrupting Shoal", "Suppression Ray"
+  hand B: "Solitude", "Swords to Plowshares"
+  battlefield A: "Fallaji Archaeologist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" evoked
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Suppression Ray" targeting "Solitude" in response to "Solitude"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Solitude"
+  assert battlefield A contains "Fallaji Archaeologist"
+  assert exile A contains "Suppression Ray"
+}
+
+# Improvise doesn't change mana value (ruling): X has to be 6.
+scenario "Disrupting Shoal for six counters an improvised Kappa Cannoneer" {
+  battlefield A: 8 "Island"
+  battlefield B: "Island", 5 "Welding Jar"
+  hand A: "Disrupting Shoal"
+  hand B: "Kappa Cannoneer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kappa Cannoneer"
+  turn 2 A: cast "Disrupting Shoal" x 6 targeting "Kappa Cannoneer" in response to "Kappa Cannoneer"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Kappa Cannoneer"
+}
+
+# CR 115.7a: the new target must be legal; a nonland permanent an opponent
+# controls is one for Sink into Stupor.
+scenario "Hydroelectric Specimen takes Sink into Stupor off Goblin Charbelcher" {
+  battlefield A: 3 "Island", "Goblin Charbelcher"
+  battlefield B: 3 "Island"
+  hand A: "Hydroelectric Specimen"
+  hand B: "Sink into Stupor"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sink into Stupor" targeting "Goblin Charbelcher"
+  turn 2 A: cast "Hydroelectric Specimen" in response to "Sink into Stupor"
+  turn 2 A: trigger "Hydroelectric Specimen" targeting "Sink into Stupor"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+  assert hand A contains "Hydroelectric Specimen"
+}
+
+# The same with a spell as the first target: "target spell or nonland
+# permanent" is one target, either kind.
+scenario "Hydroelectric Specimen takes Sink into Stupor off a spell on the stack" {
+  battlefield A: 7 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Hydroelectric Specimen", "Goblin Charbelcher"
+  hand B: "Sink into Stupor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Charbelcher"
+  turn 1 B: cast "Sink into Stupor" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  turn 1 A: cast "Hydroelectric Specimen" in response to "Sink into Stupor"
+  turn 1 A: trigger "Hydroelectric Specimen" targeting "Sink into Stupor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+  assert hand A contains "Hydroelectric Specimen"
+}
+
+# Ruling: "The spell's target is changed to Hydroelectric Specimen only if
+# Hydroelectric Specimen is a legal target for that spell."
+scenario "Hydroelectric Specimen can't take Metallic Rebuke's target: the spell is countered" {
+  battlefield A: 7 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Hydroelectric Specimen", "Goblin Charbelcher"
+  hand B: "Metallic Rebuke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Charbelcher"
+  turn 1 B: cast "Metallic Rebuke" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  turn 1 A: cast "Hydroelectric Specimen" in response to "Metallic Rebuke"
+  turn 1 A: trigger "Hydroelectric Specimen" targeting "Metallic Rebuke"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin Charbelcher"
+  assert battlefield A contains "Hydroelectric Specimen"
+}
+
+# CR 115.7a again: the Specimen is gone as its trigger resolves, so the
+# target stays.
+scenario "Hydroelectric Specimen sacrificed to Flare of Denial: its trigger changes nothing" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain", "Forest"
+  hand A: "Hydroelectric Specimen", "Flare of Denial"
+  hand B: "Galvanic Blast", "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Galvanic Blast" targeting player A
+  turn 2 A: cast "Hydroelectric Specimen" in response to "Galvanic Blast"
+  turn 2 A: trigger "Hydroelectric Specimen" targeting "Galvanic Blast"
+  turn 2 B: cast "Giant Growth" targeting "Hydroelectric Specimen" in response to trigger "Hydroelectric Specimen"
+  turn 2 A: cast "Flare of Denial" alternative sacrificing "Hydroelectric Specimen" targeting "Giant Growth" in response to "Giant Growth"
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert graveyard B contains "Giant Growth"
+  assert graveyard A contains "Hydroelectric Specimen"
+}
+# CR 601.2g: mana abilities, a sacrificed Lotus Bloom's too, are activated while
+# paying; improvise pays only generic mana.
+scenario "Whir of Invention for four with no lands: Lotus Bloom for the blue, four artifacts improvise" {
+  battlefield A: "Lotus Bloom", 2 "Welding Jar", 2 "Tormod's Crypt"
+  hand A: "Whir of Invention"
+  library A: "Island", "Goblin Charbelcher", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whir of Invention" x 4
+  turn 1 A: choose "Goblin Charbelcher"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+  assert graveyard A contains "Lotus Bloom"
+  assert tapped all "Welding Jar"
+}
+
+scenario "Whir of Invention: a Lotus Bloom sacrificed for the blue can't improvise as well" {
+  battlefield A: "Lotus Bloom", 2 "Welding Jar", "Tormod's Crypt"
+  hand A: "Whir of Invention"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Whir of Invention" x 4
+  run_to turn 1 begin_combat
+}
+
+# CR 302.6 is about creatures: an artifact may use its {T} ability at once.
+scenario "two Lotus Blooms and a land: Goblin Charbelcher is cast, activated and lethal in one turn" {
+  battlefield A: 2 "Lotus Bloom", "Island"
+  hand A: "Goblin Charbelcher"
+  library A: 4 "Sea Gate Restoration", 4 "Sink into Stupor", 4 "Jwari Disruption", 4 "Whir of Invention", 4 "Tameshi, Reality Architect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Charbelcher"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to end
+  assert winner A
+  assert turn 1
+}
+
+# CR 118.12, 605.3a: a player asked for a mana payment may activate mana abilities.
+scenario "Metallic Rebuke: Lotus Bloom pays the three" {
+  battlefield A: "Lotus Bloom", 4 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Goblin Charbelcher"
+  hand B: "Metallic Rebuke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Charbelcher"
+  turn 1 A: pay with "Island", "Island", "Island", "Island"
+  turn 1 B: cast "Metallic Rebuke" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  turn 1 A: accept "Metallic Rebuke"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+  assert graveyard A contains "Lotus Bloom"
+}
+
+# Improvise ruling: "it can't be used during the resolution of an ability
+# that says 'Counter target spell unless its controller pays {3}.'"
+scenario "Metallic Rebuke: artifacts can't improvise the three" {
+  battlefield A: "Island", 8 "Welding Jar"
+  battlefield B: 3 "Island"
+  hand A: "Kappa Cannoneer"
+  hand B: "Metallic Rebuke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kappa Cannoneer"
+  turn 1 B: cast "Metallic Rebuke" targeting "Kappa Cannoneer" in response to "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kappa Cannoneer"
+}
+
+# The Bloom's triggers are put above Pact's, so it is there to pay.
+scenario "Pact of Negation: the Lotus Bloom that arrives the same upkeep pays for it" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation", "Lotus Bloom"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Lotus Bloom"
+  turn 6 B: cast "Grizzly Bears"
+  turn 6 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 7 upkeep A: trigger "Pact of Negation"
+  turn 7 upkeep A: accept "Pact of Negation"
+  run_to turn 7 precombat_main
+  assert not game_over
+  assert graveyard A contains "Lotus Bloom"
+  assert tapped_count "Island" 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 702.44a sunburst: a counter for each color spent.
+scenario "Emry: Engineered Explosives from the graveyard for two colors has two counters" {
+  battlefield A: "Emry, Lurker of the Loch", "Island", "Mountain"
+  battlefield B: "Thundertrap Trainer", "Springleaf Drum"
+  graveyard A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Engineered Explosives"
+  turn 1 A: wait
+  turn 1 A: cast "Engineered Explosives" from graveyard x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Engineered Explosives"
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "Engineered Explosives for three: Mox Opal gives the third color" {
+  battlefield A: "Mox Opal", "Welding Jar", "Tormod's Crypt", "Steam Vents", "Island"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 3
+  turn 1 A: pay with "Mox Opal" for green, "Steam Vents" for red, "Island" for blue
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 3
+}
+
+# CR 602.2b, 601.2g-h: mana abilities come before costs are paid, so the
+# artifact about to be sacrificed still counts for metalcraft.
+scenario "Mox Opal pays for Haywire Mite's ability with the Mite as the third artifact" {
+  battlefield A: "Mox Opal", "Haywire Mite", "Welding Jar"
+  battlefield B: "Weapons Manufacturing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Haywire Mite" targeting "Weapons Manufacturing"
+  run_to turn 1 begin_combat
+  assert exile B contains "Weapons Manufacturing"
+  assert graveyard A contains "Haywire Mite"
+  assert tapped "Mox Opal"
+  assert life A 22
+}
+
+scenario "Mox Opal pays for Engineered Explosives' ability with the Explosives as the third artifact" {
+  battlefield A: "Mox Opal", "Engineered Explosives" with 1 charge, "Darksteel Citadel"
+  battlefield B: "Springleaf Drum", "Kappa Cannoneer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Springleaf Drum"
+  assert battlefield B contains "Kappa Cannoneer"
+  assert battlefield A contains "Mox Opal"
+}
+
+# The Drum's ruling: a summoning-sick creature can be tapped for it. The Drone
+# is made before the Drum resolves.
+scenario "Springleaf Drum: the Drone its own cast made pays for the next spell" {
+  battlefield A: "Pinnacle Emissary", "Mountain"
+  battlefield B: "Fallaji Archaeologist"
+  hand A: "Springleaf Drum", "Galvanic Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Springleaf Drum"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum" sacrificing "Drone"
+  turn 1 A: choose red
+  turn 1 A: cast "Galvanic Blast" targeting "Fallaji Archaeologist"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Fallaji Archaeologist"
+  assert tapped "Springleaf Drum"
+  assert tapped "Drone"
+  assert untapped "Pinnacle Emissary"
+}
+
+# Improvise needs only an untapped artifact; metalcraft restricts the mana ability.
+scenario "Mox Opal without metalcraft makes no mana but improvises" {
+  battlefield A: "Mox Opal", "Darksteel Citadel", "Island"
+  battlefield B: 4 "Forest"
+  hand A: "Metallic Rebuke"
+  hand B: "Goblin Charbelcher"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Goblin Charbelcher"
+  illegal turn 2 A: tap "Mox Opal"
+  turn 2 A: cast "Metallic Rebuke" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Goblin Charbelcher"
+  assert tapped "Mox Opal"
+}
+
+# The channel costs {1} less for each legendary creature you control.
+scenario "Otawara: channeled for three mana with Emry out, it returns an enchantment" {
+  battlefield A: "Emry, Lurker of the Loch", 3 "Island"
+  battlefield B: "Weapons Manufacturing"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Weapons Manufacturing"
+  run_to turn 1 begin_combat
+  assert hand B contains "Weapons Manufacturing"
+  assert graveyard A contains "Otawara, Soaring City"
+}
+
+# Emissary is blue and red: a blue spell.
+scenario "Mystical Dispute costs one blue against Pinnacle Emissary" {
+  battlefield A: "Island"
+  battlefield B: "Island", "Mountain", "Steam Vents"
+  hand A: "Mystical Dispute"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary"
+  turn 2 A: cast "Mystical Dispute" targeting "Pinnacle Emissary" in response to "Pinnacle Emissary"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Pinnacle Emissary"
+}
+
+# Back in the hand it is a new object (CR 400.7) and may be warped again.
+scenario "Sink into Stupor on a warped Pinnacle Emissary spell: in hand, warped again next turn" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Sink into Stupor"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary" warped
+  turn 2 A: cast "Sink into Stupor" targeting "Pinnacle Emissary" in response to "Pinnacle Emissary"
+  turn 4 B: cast "Pinnacle Emissary" warped
+  run_to turn 3 precombat_main
+  assert hand B contains "Pinnacle Emissary"
+  run_to turn 4 begin_combat
+  assert battlefield B contains "Pinnacle Emissary"
+}
+
+# The warp trigger exiles "this creature", not the card it became.
+scenario "Sink into Stupor on a warped Pinnacle Emissary: the card stays in the hand" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Sink into Stupor"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary" warped
+  turn 2 begin_combat A: cast "Sink into Stupor" targeting "Pinnacle Emissary"
+  run_to turn 3 precombat_main
+  assert hand B contains "Pinnacle Emissary"
+  assert exile B lacks "Pinnacle Emissary"
+}
+
+scenario "Sink into Stupor on the Lotus Bloom spell: it can be suspended again" {
+  battlefield A: 3 "Island"
+  hand A: "Sink into Stupor"
+  hand B: "Lotus Bloom"
+  start turn 2 B precombat_main
+  turn 2 B: suspend "Lotus Bloom"
+  turn 8 upkeep A: wait one
+  turn 8 upkeep A: wait one
+  turn 8 upkeep A: cast "Sink into Stupor" targeting "Lotus Bloom"
+  turn 8 B: suspend "Lotus Bloom"
+  run_to turn 8 precombat_main
+  assert hand B contains "Lotus Bloom"
+  run_to turn 9 precombat_main
+  assert counters "Lotus Bloom" time 3
+}
+
+# Needle: "can't be activated unless they're mana abilities".
+scenario "Pithing Needle naming Lotus Bloom doesn't stop its mana" {
+  battlefield A: "Island", "Lotus Bloom"
+  hand A: "Goblin Charbelcher"
+  hand B: "Pithing Needle"
+  battlefield B: "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Lotus Bloom"
+  turn 3 A: cast "Goblin Charbelcher"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+}
+
+scenario "Pithing Needle naming Goblin Charbelcher stops it, not its improvising for Whir" {
+  battlefield A: 7 "Island", "Goblin Charbelcher"
+  battlefield B: "Island"
+  hand A: "Whir of Invention"
+  hand B: "Pithing Needle"
+  library A: "Island", "Aether Spellbomb", "Lotus Bloom", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Goblin Charbelcher"
+  illegal turn 3 upkeep A: activate "Goblin Charbelcher" targeting player B
+  turn 3 A: cast "Whir of Invention" x 5
+  turn 3 A: choose "Aether Spellbomb"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Aether Spellbomb"
+  assert tapped "Goblin Charbelcher"
+}
+
+scenario "Force of Negation: a noncreature spell only, and no pitching on your own turn" {
+  battlefield B: 7 "Island", 5 "Welding Jar"
+  hand A: "Force of Negation", "Preordain"
+  hand B: "Kappa Cannoneer", "Sea Gate Restoration"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kappa Cannoneer"
+  illegal turn 2 A: cast "Force of Negation" alternative discarding "Preordain" targeting "Kappa Cannoneer"
+  turn 4 B: cast "Sea Gate Restoration"
+  turn 4 A: cast "Force of Negation" alternative discarding "Preordain" targeting "Sea Gate Restoration" in response to "Sea Gate Restoration"
+  run_to turn 4 begin_combat
+  assert exile B contains "Sea Gate Restoration"
+  assert battlefield B contains "Kappa Cannoneer"
+}
+
+# CR 704.5j then 603.3: the legend rule is applied before the triggers go on
+# the stack; both artifacts entered, so each trigger happens. Kappa sees the
+# Mox and the Munitions.
+scenario "a second Mox Opal with Weapons Manufacturing and Kappa Cannoneer: one goes, both triggers come" {
+  battlefield A: "Mox Opal" tapped, "Weapons Manufacturing", "Kappa Cannoneer"
+  hand A: "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: keep newest "Mox Opal"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mox Opal"
+  assert untapped "Mox Opal"
+  assert battlefield A contains 1 "Munitions"
+  assert pt "Kappa Cannoneer" 6 6
+}
+
+scenario "Mishra's Bauble with Pinnacle Emissary, Weapons Manufacturing and Kappa Cannoneer: three counters" {
+  battlefield A: "Pinnacle Emissary", "Weapons Manufacturing", "Kappa Cannoneer"
+  battlefield B: "Hill Giant"
+  hand A: "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: attack "Kappa Cannoneer"
+  illegal turn 1 B: block "Kappa Cannoneer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Drone"
+  assert battlefield A contains 1 "Munitions"
+  assert pt "Kappa Cannoneer" 7 7
+  assert life B 13
+}
+
+# Blood Moon ruling: abilities that modify how a land enters don't apply.
+scenario "Blood Moon: Jwari Ruins and Sea Gate, Reborn enter untapped, no life asked, and make red" {
+  battlefield B: "Blood Moon"
+  hand A: "Jwari Disruption", "Sea Gate Restoration", "Galvanic Blast"
+  start turn 1 A precombat_main
+  turn 1 A: play "Jwari Ruins"
+  turn 1 A: cast "Galvanic Blast" targeting player B
+  turn 3 A: play "Sea Gate, Reborn"
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert life B 18
+  assert untapped "Sea Gate, Reborn"
+}
+
+# Blood Moon takes the Plaza's {W}, Tameshi's ability can't be paid for.
+scenario "Blood Moon: no white mana for Tameshi" {
+  battlefield A: "Tameshi, Reality Architect", 2 "Orderly Plaza", "Island"
+  battlefield B: "Blood Moon"
+  graveyard A: "Lotus Bloom"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tameshi, Reality Architect"
+  run_to turn 1 begin_combat
+}
+
+# The land whose mana pays may be the one returned (601.2g before 601.2h).
+scenario "Tameshi returns the one Orderly Plaza that made the white mana, and it is replayed" {
+  battlefield A: "Tameshi, Reality Architect", "Orderly Plaza"
+  graveyard A: "Lotus Bloom"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tameshi, Reality Architect" sacrificing "Orderly Plaza" targeting "Lotus Bloom"
+  turn 1 A: wait
+  turn 1 A: play "Orderly Plaza"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lotus Bloom"
+  assert tapped "Orderly Plaza"
+  assert hand A count 1
+}
+
+# CR 712.8f: a modal double-faced permanent has only the characteristics of the
+# face that's up, here a land's, and Explosives destroys nonland permanents. The
+# Bloom has no mana cost: mana value 0 (CR 202.3a).
+scenario "Engineered Explosives on zero: Lotus Bloom goes, modal double-faced lands stay" {
+  battlefield A: "Engineered Explosives", 2 "Island"
+  battlefield B: "Lotus Bloom", "Sea Gate, Reborn", "Jwari Ruins", "Goblin Charbelcher"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Lotus Bloom"
+  assert battlefield B contains "Sea Gate, Reborn"
+  assert battlefield B contains "Jwari Ruins"
+  assert battlefield B contains "Goblin Charbelcher"
+}
+
+# Countered, chapter II gives no ability; the lore counters go on as before (CR 714.3c).
+scenario "Consign to Memory counters chapter II: no Constructs, chapter III still comes" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island"
+  hand A: "Urza's Saga"
+  hand B: "Consign to Memory"
+  library A: "Island", "Island", "Springleaf Drum", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 3 B: cast "Consign to Memory" targeting "Urza's Saga" in response to trigger "Urza's Saga"
+  turn 3 A: wait
+  turn 3 A: tap "Urza's Saga" for colorless
+  illegal turn 4 upkeep A: activate "Urza's Saga"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Springleaf Drum"
+  assert graveyard A contains "Urza's Saga"
+}
+# CR 702.44a counts colors of mana spent, also on what Trinisphere added.
+scenario "Trinisphere: Engineered Explosives for X 0 and three colors has three counters" {
+  battlefield A: "Mox Opal", 2 "Welding Jar", "Mountain", "Island"
+  battlefield B: "Trinisphere"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 0
+  turn 1 A: pay with "Mox Opal" for green, "Mountain" for red, "Island" for blue
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 3
+}
+
+# Hurkyl's Recall targets the player: no ward (CR 702.21a). Tokens cease to
+# exist (CR 111.7); the Saga is no artifact; the warped Emissary is an artifact.
+scenario "Hurkyl's Recall: Kappa Cannoneer's ward doesn't trigger, a warped Emissary goes back to the hand" {
+  battlefield A: "Kappa Cannoneer", "Urza's Saga" with 1 lore, "Steam Vents", "Darksteel Citadel", "Construct"
+  battlefield B: 2 "Island"
+  hand A: "Pinnacle Emissary"
+  hand B: "Hurkyl's Recall"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pinnacle Emissary" warped
+  turn 3 A: pay with "Steam Vents" for blue
+  turn 3 begin_combat B: cast "Hurkyl's Recall" targeting player A
+  run_to turn 4 precombat_main
+  assert hand A contains "Kappa Cannoneer"
+  assert hand A contains "Pinnacle Emissary"
+  assert hand A contains "Darksteel Citadel"
+  assert hand A count 3
+  assert battlefield A count 2
+}
+
+# CR 305.7: the land loses the abilities its text gives it, indestructible too,
+# and keeps its card types.
+scenario "Blood Moon: Darksteel Citadel makes red, stays an artifact and can be destroyed" {
+  battlefield A: "Darksteel Citadel", "Mox Opal", "Welding Jar" tapped
+  battlefield B: "Blood Moon", "Mountain", "Plains"
+  hand A: "Galvanic Blast"
+  hand B: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Blast" targeting player B
+  turn 1 A: pay with "Darksteel Citadel" for red
+  turn 1 end B: cast "Wear" targeting "Darksteel Citadel"
+  run_to turn 2 precombat_main
+  assert life B 16
+  assert graveyard A contains "Darksteel Citadel"
+}
+
+# CR 702.21a: the ability is countered unless {4} is paid; the library isn't touched.
+scenario "Goblin Charbelcher at Kappa Cannoneer: ward counters it and nothing is revealed" {
+  battlefield A: "Goblin Charbelcher", 3 "Island"
+  battlefield B: "Kappa Cannoneer"
+  library A: 8 "Preordain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Charbelcher" targeting "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Kappa Cannoneer"
+  assert unknown B "Preordain"
+}
+
+scenario "Goblin Charbelcher at Kappa Cannoneer: a Lotus Bloom and an Island pay for ward" {
+  battlefield A: "Goblin Charbelcher", 4 "Island", "Lotus Bloom"
+  battlefield B: "Kappa Cannoneer"
+  library A: 8 "Preordain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Charbelcher" targeting "Kappa Cannoneer"
+  turn 1 A: pay with "Island", "Island", "Island"
+  turn 1 A: accept "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Kappa Cannoneer"
+  assert graveyard A contains "Lotus Bloom"
+}
+
+# Ward covers abilities too: Otawara's channel.
+scenario "Otawara channeled at Kappa Cannoneer: eight lands pay for both" {
+  battlefield A: 8 "Island"
+  battlefield B: "Kappa Cannoneer"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Kappa Cannoneer"
+  turn 1 A: accept "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert hand B contains "Kappa Cannoneer"
+  assert tapped_count "Island" 8
+}
+
+# "At the beginning of the next turn's upkeep": not this turn's.
+scenario "Mishra's Bauble in your own upkeep draws in the opponent's upkeep, and shows the card to you alone" {
+  battlefield A: "Mishra's Bauble"
+  library A: "Island", "Preordain", "Mountain"
+  library B: "Lotus Bloom", "Forest", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Mishra's Bauble" targeting player B
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert known A "Lotus Bloom"
+  run_to turn 4 draw
+  assert hand A count 2
+  assert hand A contains "Preordain"
+}
+
+# Ruling: the card leaving the graveyard is a new object.
+scenario "Emry: the chosen card exiled by Tormod's Crypt can't be cast any more" {
+  battlefield A: "Emry, Lurker of the Loch", "Island"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Shadowspear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Shadowspear"
+  turn 1 B: activate "Tormod's Crypt" targeting player A in response to "Emry, Lurker of the Loch"
+  turn 1 A: wait
+  illegal turn 1 begin_combat A: cast "Shadowspear" from exile
+  run_to turn 1 declare_attackers
+  assert exile A contains "Shadowspear"
+}
+
+# CR 702.56a: the copy may have a new target.
+scenario "Consign to Memory replicated: the Weapons Manufacturing and the Kappa Cannoneer trigger" {
+  battlefield A: "Weapons Manufacturing", "Kappa Cannoneer"
+  battlefield B: 2 "Island"
+  hand A: "Mishra's Bauble"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting "Weapons Manufacturing" in response to trigger "Kappa Cannoneer"
+  turn 1 B: choose "Kappa Cannoneer"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Munitions"
+  assert pt "Kappa Cannoneer" 4 4
+  assert battlefield A contains "Mishra's Bauble"
+}
+
+# Kappa Cannoneer is blue, so neither a colorless spell nor an ability.
+scenario "Consign to Memory can't target the Kappa Cannoneer spell, Goblin Charbelcher it can" {
+  battlefield A: "Island"
+  battlefield B: 10 "Island"
+  hand A: "Consign to Memory"
+  hand B: "Kappa Cannoneer", "Goblin Charbelcher"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kappa Cannoneer"
+  illegal turn 2 A: cast "Consign to Memory" targeting "Kappa Cannoneer"
+  turn 2 B: wait
+  turn 2 B: cast "Goblin Charbelcher"
+  turn 2 A: cast "Consign to Memory" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Kappa Cannoneer"
+  assert graveyard B contains "Goblin Charbelcher"
+}
+
+scenario "Pithing Needle naming Urza's Saga: mana yes, Constructs no" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Urza's Saga", "Aether Spellbomb"
+  hand B: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Urza's Saga"
+  turn 3 A: wait
+  turn 3 A: check counters "Urza's Saga" lore 2
+  illegal turn 3 A: activate "Urza's Saga" ability 2
+  turn 3 begin_combat A: tap "Urza's Saga" for colorless
+  run_to turn 3 declare_attackers
+  assert tapped "Urza's Saga"
+  assert battlefield A lacks "Construct"
+}
+
+# Suppression Ray targets the player: no ward; Kappa is tapped with the rest.
+scenario "Suppression Ray taps Kappa Cannoneer without a ward payment" {
+  battlefield A: 5 "Island"
+  battlefield B: "Kappa Cannoneer", "Pinnacle Emissary"
+  hand A: "Suppression Ray"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suppression Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert tapped "Kappa Cannoneer"
+  assert tapped "Pinnacle Emissary"
+  assert graveyard A contains "Suppression Ray"
+}
+
+scenario "Shadowspear on Kappa Cannoneer: cast, equipped, unblockable, lifelink" {
+  battlefield A: "Kappa Cannoneer", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shadowspear"
+  life A 10
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadowspear"
+  turn 1 A: wait
+  turn 1 A: activate "Shadowspear" ability 2 targeting "Kappa Cannoneer"
+  turn 1 A: attack "Kappa Cannoneer"
+  illegal turn 1 B: block "Kappa Cannoneer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 16
+}
+
+# CR 702.44a: a counter for each color of mana spent to cast it; it wasn't cast.
+scenario "Tameshi returns Engineered Explosives: no mana was spent on it, no counters" {
+  battlefield A: "Tameshi, Reality Architect", "Orderly Plaza", "Island"
+  graveyard A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tameshi, Reality Architect" sacrificing "Island" targeting "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Engineered Explosives"
+  assert counters "Engineered Explosives" charge 0
+}
+
+# CR 702.185a exiles the permanent; the card in the graveyard is a new object (CR 400.7).
+scenario "Flare of Denial: a warped Pinnacle Emissary is sacrificed, and isn't exiled" {
+  battlefield A: "Island", "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Pinnacle Emissary", "Flare of Denial"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pinnacle Emissary" warped
+  turn 1 begin_combat B: cast "Giant Growth" targeting "Pinnacle Emissary"
+  turn 1 begin_combat A: cast "Flare of Denial" alternative sacrificing "Pinnacle Emissary" targeting "Giant Growth" in response to "Giant Growth"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Pinnacle Emissary"
+  assert graveyard B contains "Giant Growth"
+}
+
+# Unscripted payment: a player who casts Explosives for two wants two colors.
+scenario "Engineered Explosives for two, paid automatically: two colors" {
+  battlefield A: 2 "Island", "Steam Vents"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+# CR 601.2c, 602.2b: targets come before mana abilities (601.2g), so the Bloom
+# still on the battlefield can't be the target of the activation it pays for.
+scenario "Tameshi: the Lotus Bloom that would pay isn't in the graveyard to be the target" {
+  battlefield A: "Tameshi, Reality Architect", "Lotus Bloom", "Jwari Ruins"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tameshi, Reality Architect"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lotus Bloom"
+}
+
+# The deck's loop: three white mana floated, Tameshi brings the Bloom back.
+scenario "Tameshi: a Lotus Bloom sacrificed first is returned by its own mana, two mana ahead" {
+  battlefield A: "Tameshi, Reality Architect", "Lotus Bloom", 2 "Jwari Ruins"
+  hand A: "Shadowspear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lotus Bloom"
+  turn 1 A: choose white
+  turn 1 A: activate "Tameshi, Reality Architect" x 0 sacrificing "Jwari Ruins" targeting "Lotus Bloom"
+  turn 1 A: wait
+  turn 1 A: cast "Shadowspear"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lotus Bloom"
+  assert untapped "Lotus Bloom"
+  assert battlefield A contains "Shadowspear"
+  assert hand A count 2
+}
+
+# {4}{W} from three lands and a Bloom (one mana over), {3} from the other Bloom.
+scenario "Tameshi puts Goblin Charbelcher back for four and a Lotus Bloom activates it" {
+  battlefield A: "Tameshi, Reality Architect", 2 "Lotus Bloom", 2 "Island", "Orderly Plaza"
+  graveyard A: "Goblin Charbelcher"
+  library A: 21 "Sink into Stupor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tameshi, Reality Architect" x 4 sacrificing "Island" targeting "Goblin Charbelcher"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  run_to end
+  assert winner A
+  assert turn 1
+}
+
+# The trigger is independent of its source (CR 113.7a).
+scenario "Tameshi sacrificed to Flare of Denial with its trigger on the stack: the card is still drawn" {
+  battlefield A: "Tameshi, Reality Architect", "Island"
+  battlefield B: 3 "Island", "Mountain"
+  hand A: "Flare of Denial"
+  hand B: "Sink into Stupor", "Galvanic Blast"
+  start turn 2 B precombat_main
+  battlefield A: "Goblin Charbelcher"
+  turn 2 B: cast "Sink into Stupor" targeting "Goblin Charbelcher"
+  turn 2 B: cast "Galvanic Blast" targeting player A in response to trigger "Tameshi, Reality Architect"
+  turn 2 A: cast "Flare of Denial" alternative sacrificing "Tameshi, Reality Architect" targeting "Galvanic Blast" in response to "Galvanic Blast"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert hand A contains "Goblin Charbelcher"
+  assert hand A count 2
+  assert graveyard A contains "Tameshi, Reality Architect"
+}
+
+# Offspring {4} on top of {1}{U}: a Bloom and three lands.
+scenario "Thundertrap Trainer with offspring off a Lotus Bloom: two digs" {
+  battlefield A: "Lotus Bloom", 3 "Island"
+  hand A: "Thundertrap Trainer"
+  library A: "Tameshi, Reality Architect", "Whir of Invention", "Island", "Island", "Tameshi, Reality Architect", "Goblin Charbelcher", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thundertrap Trainer" kicked
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Thundertrap Trainer"
+  assert hand A contains "Whir of Invention"
+  assert hand A contains "Goblin Charbelcher"
+  assert hand A count 2
+}
+
+# A hand of five drawn to eleven, and no discard at cleanup.
+scenario "Sea Gate Restoration with a Lotus Bloom: five in hand draw six and all are kept" {
+  battlefield A: 4 "Island", "Lotus Bloom"
+  hand A: "Sea Gate Restoration", 5 "Pact of Negation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sea Gate Restoration"
+  run_to turn 2 precombat_main
+  assert hand A count 11
+}
+
+# Ruling on the pitched card: "If a card in your hand has {X} in its mana cost, X is considered to be 0."
+scenario "Disrupting Shoal pitching Whir of Invention is for three" {
+  battlefield B: 3 "Mountain"
+  hand A: "Disrupting Shoal", "Whir of Invention"
+  hand B: "Blood Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blood Moon"
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Whir of Invention" targeting "Blood Moon" in response to "Blood Moon"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Blood Moon"
+}
+
+# Trinisphere applies last (its ruling): {U} after the reduction, then three.
+scenario "Trinisphere: Mystical Dispute on a blue spell costs three" {
+  battlefield A: 2 "Island"
+  battlefield B: "Trinisphere", 3 "Steam Vents"
+  hand A: "Mystical Dispute"
+  hand B: "Pinnacle Emissary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pinnacle Emissary"
+  illegal turn 2 A: cast "Mystical Dispute" targeting "Pinnacle Emissary"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Pinnacle Emissary"
+}
+
+# Hurkyl's Recall targets a player: the Specimen is no legal target (CR 115.7a).
+scenario "Hydroelectric Specimen can't take Hurkyl's Recall" {
+  battlefield A: 3 "Island", "Goblin Charbelcher"
+  battlefield B: 2 "Island"
+  hand A: "Hydroelectric Specimen"
+  hand B: "Hurkyl's Recall"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hurkyl's Recall" targeting player A
+  turn 2 A: cast "Hydroelectric Specimen" in response to "Hurkyl's Recall"
+  turn 2 A: trigger "Hydroelectric Specimen" targeting "Hurkyl's Recall"
+  run_to turn 2 begin_combat
+  assert hand A contains "Goblin Charbelcher"
+  assert battlefield A contains "Hydroelectric Specimen"
+}
+
+# An artifact put onto the battlefield enters as a cast one does. Kappa sees the
+# Shadowspear and the Munitions.
+scenario "Urza's Saga's chapter III with Weapons Manufacturing and Kappa Cannoneer: Shadowspear sets off both" {
+  battlefield A: "Urza's Saga" with 2 lore, "Weapons Manufacturing", "Kappa Cannoneer"
+  library A: "Island", "Shadowspear", "Engineered Explosives", "Island"
+  start turn 3 A upkeep
+  turn 3 A: choose "Shadowspear"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Shadowspear"
+  assert battlefield A contains "Munitions"
+  assert pt "Kappa Cannoneer" 6 6
+  assert graveyard A contains "Urza's Saga"
+}
+
+# Force's alternative cost: "exile a blue card from your hand"; Charbelcher is colorless.
+scenario "Galvanic Blast: Force of Negation by the other player only, and a pitched blue card" {
+  battlefield A: "Mox Opal", "Darksteel Citadel", "Welding Jar"
+  hand A: "Galvanic Blast"
+  hand B: "Force of Negation", "Goblin Charbelcher", "Jwari Disruption"
+  battlefield B: "Fallaji Archaeologist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Blast" targeting "Fallaji Archaeologist"
+  illegal turn 1 B: cast "Force of Negation" alternative discarding "Goblin Charbelcher" targeting "Galvanic Blast"
+  turn 1 B: cast "Force of Negation" alternative discarding "Jwari Disruption" targeting "Galvanic Blast"
+  run_to turn 1 begin_combat
+  assert exile A contains "Galvanic Blast"
+  assert exile B contains "Jwari Disruption"
+  assert battlefield B contains "Fallaji Archaeologist"
+}
+# CR 603.10a: leaves-the-battlefield abilities look back in time, as do those
+# that trigger when an object is put into a hand: Tameshi sees what left with him.
+scenario "Cyclonic Rift overloaded: Tameshi returned together with Goblin Charbelcher still draws" {
+  battlefield A: "Tameshi, Reality Architect", "Goblin Charbelcher"
+  battlefield B: 7 "Island"
+  hand B: "Cyclonic Rift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Cyclonic Rift" overloaded
+  run_to turn 2 begin_combat
+  assert hand A contains "Tameshi, Reality Architect"
+  assert hand A contains "Goblin Charbelcher"
+  assert hand A count 3
+}
+
+# CR 111.7, 704.5d: the token does go to the hand before it ceases to exist.
+scenario "Tameshi sees an opponent's Munitions token returned to hand" {
+  battlefield A: "Tameshi, Reality Architect", 3 "Island"
+  battlefield B: "Weapons Manufacturing"
+  hand A: "Sink into Stupor"
+  hand B: "Welding Jar"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Welding Jar"
+  turn 2 end A: cast "Sink into Stupor" targeting "Munitions"
+  turn 2 end B: trigger "Munitions" targeting player A
+  run_to turn 3 upkeep
+  assert hand A count 1
+  assert life A 18
+}
+
+# "Noncreature permanents": a spell returned from the stack is no permanent (CR 110.1).
+scenario "Tameshi doesn't see a spell returned to hand" {
+  battlefield A: "Tameshi, Reality Architect", 3 "Island"
+  battlefield B: 4 "Forest"
+  hand A: "Sink into Stupor"
+  hand B: "Goblin Charbelcher"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Goblin Charbelcher"
+  turn 2 A: cast "Sink into Stupor" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  run_to turn 2 begin_combat
+  assert hand B contains "Goblin Charbelcher"
+  assert hand A count 0
+}
+
+# Mana value 2 exactly: the Munitions has 0, the Emissary 3.
+scenario "Engineered Explosives on two: Weapons Manufacturing goes, Munitions and Emissary stay" {
+  battlefield A: "Weapons Manufacturing", "Pinnacle Emissary"
+  battlefield B: "Engineered Explosives" with 2 charge, 2 "Island", "Fallaji Archaeologist"
+  hand A: "Welding Jar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Welding Jar"
+  turn 1 end B: activate "Engineered Explosives"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Weapons Manufacturing"
+  assert graveyard B contains "Fallaji Archaeologist"
+  assert battlefield A contains "Munitions"
+  assert battlefield A contains "Pinnacle Emissary"
+  assert life B 20
+}
+
+# "2 damage to each nonartifact creature".
+scenario "Whipflare: artifact creatures live, Emry and Thundertrap Trainer die" {
+  battlefield A: 2 "Mountain", "Emry, Lurker of the Loch", "Pinnacle Emissary", "Haywire Mite"
+  battlefield B: "Thundertrap Trainer", "Tameshi, Reality Architect", "Hydroelectric Specimen"
+  hand A: "Whipflare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipflare"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Emry, Lurker of the Loch"
+  assert battlefield A contains "Haywire Mite"
+  assert battlefield A contains "Pinnacle Emissary"
+  assert graveyard B contains "Thundertrap Trainer"
+  assert battlefield B contains "Tameshi, Reality Architect"
+  assert battlefield B contains "Hydroelectric Specimen"
+}

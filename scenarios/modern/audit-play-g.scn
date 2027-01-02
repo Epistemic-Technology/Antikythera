@@ -1,0 +1,2735 @@
+# Play audit play-g (2027-01-01): Hammer Time and Jeskai Control.
+
+# ---- Hammer Time
+
+# CR 608.2b: a spell or ability whose targets are all illegal doesn't resolve.
+
+# CR 608.2b: an ability whose targets are all illegal doesn't resolve.
+scenario "play-g: Sigarda's Aid: the creature burned in response, the Hammer stays unattached" {
+  battlefield A: "Sigarda's Aid", "Memnite", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Colossus Hammer"
+  hand B: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 precombat_main B: cast "Galvanic Discharge" targeting "Memnite" in response to trigger "Sigarda's Aid"
+  answer B: "1"
+  run_to turn 1 end
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Colossus Hammer"
+  assert energy B 2
+}
+
+# Sigarda's Aid: cast Equipment as though it had flash; Puresteel: an Equipment entering may draw.
+# CR 510.1a: damage equal to power as it is then.
+scenario "play-g: Hammer flashed in with Sigarda's Aid after blocks kills through an unblocked Ornithopter, which draws with Puresteel" {
+  battlefield A: "Sigarda's Aid", "Puresteel Paladin", "Ornithopter", "Plains"
+  battlefield B: "Memnite"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter", "Puresteel Paladin"
+  turn 1 B: block "Puresteel Paladin" with "Memnite"
+  turn 1 declare_blockers A: cast "Colossus Hammer"
+  turn 1 declare_blockers A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert hand A count 1
+  assert has not "Ornithopter" flying
+  assert attached "Colossus Hammer" to "Ornithopter"
+}
+
+# Ruling: "causing ... its controller to control fewer than three artifacts won't stop the equip ability from resolving."
+scenario "play-g: Puresteel's equip {0} resolves though metalcraft is lost in response, and then costs {8} again" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Ornithopter", "Memnite"
+  battlefield B: 2 "Mountain"
+  hand B: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  turn 1 precombat_main B: cast "Smash to Smithereens" targeting "Ornithopter" in response to trigger "Colossus Hammer"
+  turn 1 A: wait
+  turn 1 A: check attached "Colossus Hammer" to "Puresteel Paladin"
+  turn 1 A: check cannot_activate "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ornithopter"
+  assert life A 17
+  assert power "Puresteel Paladin" 12
+}
+
+# Ruling: "causing Puresteel Paladin to leave the battlefield ... won't stop the equip ability from resolving."
+scenario "play-g: Puresteel removed in response to equip {0}: the Hammer is attached all the same" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Ornithopter", "Memnite"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Memnite"
+  turn 1 precombat_main B: cast "Solitude" evoked in response to trigger "Colossus Hammer"
+  turn 1 precombat_main B: trigger "Solitude" targeting "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert exile A contains "Puresteel Paladin"
+  assert attached "Colossus Hammer" to "Memnite"
+  assert life A 22
+  assert graveyard B contains "Solitude"
+}
+
+# CR 702.6a: "Activate only as a sorcery"; Sigarda's Aid speaks of casting.
+scenario "play-g: equip {0} is still at sorcery speed, in combat and with Sigarda's Aid" {
+  battlefield A: "Puresteel Paladin", "Sigarda's Aid", "Colossus Hammer", "Ornithopter", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Memnite"
+  turn 1 declare_attackers A: check cannot_activate "Colossus Hammer"
+  turn 1 postcombat_main A: check can_activate "Colossus Hammer"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# Ruling: a creature with protection from colorless "can't be the target of ... abilities of colorless sources"; CR 608.2b.
+scenario "play-g: Giver of Runes gives protection from colorless in response to equip: the equip doesn't resolve" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Giver of Runes", "Memnite", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Memnite"
+  turn 1 A: activate "Giver of Runes" targeting "Memnite" in response to trigger "Colossus Hammer"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert power "Memnite" 1
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# CR 704.5n: an Equipment attached to an illegal permanent becomes unattached; CR 702.16d.
+# Then toughness 2 with 3 damage: CR 704.5g at the next check.
+scenario "play-g: protection from colorless drops the Hammer off, and the damaged creature dies" {
+  battlefield A: "Giver of Runes", "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter", "Sigarda's Aid"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Puresteel Paladin"
+  turn 1 postcombat_main A: check damage "Puresteel Paladin" 3
+  turn 1 postcombat_main A: activate "Giver of Runes" targeting "Puresteel Paladin"
+  turn 1 A: choose "1"
+  run_to turn 1 end
+  assert graveyard A contains "Puresteel Paladin"
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# Ruling: all its targets illegal, the ability doesn't resolve, "including effects unrelated to the target".
+scenario "play-g: Giver of Runes answers Solitude's trigger with protection from white: no exile, no life" {
+  battlefield A: "Giver of Runes", "Puresteel Paladin"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Puresteel Paladin"
+  turn 1 A: activate "Giver of Runes" targeting "Puresteel Paladin" in response to trigger "Solitude"
+  turn 1 A: choose "2"
+  turn 1 A: choose white
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert life A 20
+  assert graveyard B contains "Solitude"
+}
+
+# Hammer: +10/+10 and loses flying; CR 702.90b, 704.5c.
+scenario "play-g: Inkmoth Nexus with the Hammer: no flying, eleven poison" {
+  battlefield A: "Inkmoth Nexus", "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: check has not "Inkmoth Nexus" flying
+  turn 1 A: check pt "Inkmoth Nexus" 11 11
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to end
+  assert winner A
+  assert life B 20
+  assert poison B 11
+}
+
+# Hammer's ruling: "If the equipped creature gains flying after Colossus Hammer became attached to it, it will keep flying." CR 613.7.
+scenario "play-g: Inkmoth Nexus animated again after the Hammer is on it flies" {
+  battlefield A: "Inkmoth Nexus", "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: check has not "Inkmoth Nexus" flying
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: check has "Inkmoth Nexus" flying
+  turn 1 A: check pt "Inkmoth Nexus" 11 11
+  run_to turn 1 begin_combat
+}
+
+# CR 704.5n, 301.5c: an Equipment can't be attached to a noncreature; unattached it stays so.
+scenario "play-g: the Hammer falls off an Inkmoth Nexus that stops being a creature, and doesn't come back on" {
+  battlefield A: "Inkmoth Nexus", "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Inkmoth Nexus"
+  turn 2 upkeep A: activate "Inkmoth Nexus"
+  run_to turn 2 draw
+  assert pt "Inkmoth Nexus" 1 1
+  assert has "Inkmoth Nexus" flying
+}
+
+# CR 714.4: sacrificed once the last chapter ability has left the stack. Construct: +1/+1 for each artifact (itself and the Hammer).
+scenario "play-g: Urza's Saga III finds the Hammer, Sigarda's Aid puts it on a Construct, Puresteel draws, and the Saga is sacrificed" {
+  battlefield A: "Urza's Saga" with 2 lore, "Sigarda's Aid", "Puresteel Paladin", "0/0 colorless Construct artifact creature with artifact pump"
+  library A: "Plains", "Colossus Hammer", "Mishra's Bauble", "Plains", "Plains"
+  start turn 3 A upkeep
+  turn 3 A: choose "Colossus Hammer"
+  turn 3 A: trigger "Sigarda's Aid" targeting "Construct"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Urza's Saga"
+  assert attached "Colossus Hammer" to "Construct"
+  assert hand A count 2
+}
+
+# Containment Priest: a nontoken creature not cast is exiled instead.
+scenario "play-g: Containment Priest exiles the Ornithopter Urza's Saga finds, but not a Hammer" {
+  battlefield A: "Urza's Saga" with 2 lore
+  battlefield B: "Containment Priest"
+  library A: "Plains", "Ornithopter", "Plains", "Plains"
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert exile A contains "Ornithopter"
+  assert graveyard A contains "Urza's Saga"
+}
+
+# Stoneforge's ability is at instant speed; living weapon CR 702.92. Kaldra: a creature dealt combat damage is exiled; first strike.
+scenario "play-g: Stoneforge puts Kaldra Compleat in during the opponent's combat and the Germ blocks" {
+  battlefield A: "Stoneforge Mystic", 2 "Plains"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Kaldra Compleat"
+  start turn 1 B precombat_main
+  turn 1 B: attack "Colossal Dreadmaw"
+  turn 1 declare_attackers A: activate "Stoneforge Mystic"
+  turn 1 A: block "Colossal Dreadmaw" with "Phyrexian Germ"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Colossal Dreadmaw"
+  assert life B 20
+  assert battlefield A contains "Phyrexian Germ"
+  assert attached "Kaldra Compleat" to "Phyrexian Germ"
+}
+
+# CR 603.3d: the target is chosen as the trigger goes on the stack, before the Germ exists. CR 704.5f.
+scenario "play-g: living weapon and Sigarda's Aid together: the Aid can't aim at the Germ, and moving Kaldra off it kills the Germ" {
+  battlefield A: "Stoneforge Mystic", "Sigarda's Aid", "Puresteel Paladin", 2 "Plains"
+  hand A: "Kaldra Compleat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stoneforge Mystic"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Puresteel Paladin"
+  turn 1 A: trigger "Kaldra Compleat"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Phyrexian Germ"
+  assert attached "Kaldra Compleat" to "Puresteel Paladin"
+  assert pt "Puresteel Paladin" 7 7
+  assert hand A count 1
+}
+
+# Nettlecyst: +1/+1 for each artifact and/or enchantment: Nettlecyst, Memnite, Ornithopter: 3. CR 704.5f for the 0/0 Germ.
+scenario "play-g: Nettlecyst moves off the Germ with Puresteel's equip {0}" {
+  battlefield A: "Puresteel Paladin", "Memnite", "Ornithopter", 3 "Plains"
+  hand A: "Nettlecyst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettlecyst"
+  turn 1 A: wait
+  turn 1 A: check pt "Phyrexian Germ" 3 3
+  turn 1 A: activate "Nettlecyst" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: check pt "Memnite" 4 4
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+# Ruling: "you can't activate either one's mana ability before putting one into your graveyard".
+scenario "play-g: a second Mox Opal as the third artifact can't be used before the legend rule takes one" {
+  battlefield A: "Mox Opal", "Ornithopter"
+  hand A: "Mox Opal", "Sigarda's Aid"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Sigarda's Aid"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mox Opal"
+  assert battlefield A contains 1 "Mox Opal"
+}
+
+# Springleaf Drum's ruling: a creature just under your control can be tapped. Metalcraft: Opal, Drum, Ornithopter.
+scenario "play-g: Mox Opal and a Drum tapping an Ornithopter just cast pay for Puresteel" {
+  battlefield A: "Mox Opal", "Springleaf Drum"
+  hand A: "Ornithopter", "Puresteel Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Puresteel Paladin"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Mox Opal"
+  turn 1 A: choose white
+  turn 1 A: activate "Springleaf Drum" sacrificing "Ornithopter"
+  turn 1 A: choose white
+  turn 1 A: cast "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert tapped "Ornithopter"
+}
+
+# Ruling: "This ability checks Esper Sentinel's power when it resolves".
+scenario "play-g: Esper Sentinel made bigger with its trigger on the stack taxes eleven" {
+  battlefield A: "Esper Sentinel", "Sigarda's Aid", "Plains"
+  battlefield B: 6 "Island"
+  hand A: "Colossus Hammer"
+  hand B: "Consult the Star Charts"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Consult the Star Charts"
+  turn 1 precombat_main A: cast "Colossus Hammer" in response to trigger "Esper Sentinel"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Esper Sentinel"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert untapped_count "Island" 4
+}
+
+# Esper Sentinel: "their first noncreature spell each turn".
+scenario "play-g: Esper Sentinel is quiet about an evoked Solitude and a warped Quantum Riddler" {
+  battlefield A: "Esper Sentinel"
+  battlefield B: 3 "Island"
+  hand B: "Solitude", "Ephemerate", "Quantum Riddler", "Spell Snare"
+  hand A: "Memnite"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting none
+  turn 1 B: wait
+  turn 1 B: cast "Quantum Riddler" warped
+  turn 1 B: wait
+  turn 1 B: check hand A count 1
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+# Galvanic Discharge's ruling: if each target has become illegal, "You won't get any {E}".
+scenario "play-g: Surge of Salvation in response to Galvanic Discharge: no energy is made" {
+  battlefield A: "Puresteel Paladin", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Surge of Salvation"
+  hand B: "Galvanic Discharge"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Galvanic Discharge" targeting "Puresteel Paladin"
+  turn 1 precombat_main A: cast "Surge of Salvation" in response to "Galvanic Discharge"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert energy B 0
+}
+
+# Wrath of the Skies has no targets (CR 702.11b is about targets). X 1 and {E} 1: mana value 1 or less.
+scenario "play-g: Surge of Salvation doesn't save anything from Wrath of the Skies" {
+  battlefield A: "Esper Sentinel", "Puresteel Paladin", "Colossus Hammer", "Mox Opal", "Urza's Saga" with 2 lore, "Inkmoth Nexus", "0/0 colorless Construct artifact creature with artifact pump", "Plains", "Sigarda's Aid"
+  battlefield B: 3 "Plains"
+  hand A: "Surge of Salvation"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 1
+  turn 2 precombat_main A: cast "Surge of Salvation" in response to "Wrath of the Skies"
+  answer B: "1"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert battlefield A contains "Inkmoth Nexus"
+  assert battlefield A lacks "Esper Sentinel"
+  assert battlefield A lacks "Colossus Hammer"
+  assert battlefield A lacks "Mox Opal"
+  assert battlefield A lacks "Urza's Saga"
+  assert battlefield A lacks "Construct"
+  assert battlefield A lacks "Sigarda's Aid"
+}
+
+# Ruling: permanents you begin to control later won't gain hexproof; the prevention applies to them.
+scenario "play-g: a creature cast after Surge of Salvation is no hexproof one, but red damage to it is prevented" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Surge of Salvation", "Esper Sentinel"
+  hand B: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surge of Salvation"
+  turn 1 A: wait
+  turn 1 A: cast "Esper Sentinel"
+  turn 1 begin_combat B: cast "Galvanic Discharge" targeting "Esper Sentinel"
+  answer B: "3"
+  run_to turn 1 end
+  assert battlefield A contains "Esper Sentinel"
+  assert damage "Esper Sentinel" 0
+  assert energy B 0
+}
+
+# Solitude: life equal to its power; CR 608.2h: as it last existed, with the Hammer.
+scenario "play-g: Solitude exiles a creature with the Hammer: its controller gains twelve" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Puresteel Paladin"
+  run_to turn 1 end
+  assert life A 32
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# Ward {1} (CR 702.21a): triggers for an ability an opponent controls, too.
+scenario "play-g: Lavaspur Boots' ward counters the trigger of an evoked Solitude without mana" {
+  battlefield A: "Puresteel Paladin", "Lavaspur Boots", "Memnite", "Ornithopter"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lavaspur Boots" targeting "Puresteel Paladin"
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Puresteel Paladin"
+  run_to turn 1 end
+  assert battlefield A contains "Puresteel Paladin"
+  assert life A 20
+  assert graveyard B contains "Solitude"
+}
+
+# CR 702.21a: ward triggers when the permanent "becomes the target"; it already is.
+scenario "play-g: Lavaspur Boots flashed in after Solitude's trigger has its target: ward is too late" {
+  battlefield A: "Puresteel Paladin", "Sigarda's Aid", "Plains"
+  hand A: "Lavaspur Boots"
+  hand B: "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Puresteel Paladin"
+  turn 1 begin_combat A: cast "Lavaspur Boots" in response to trigger "Solitude"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Puresteel Paladin"
+  run_to turn 1 end
+  assert exile A contains "Puresteel Paladin"
+  assert life A 23
+}
+
+# CR 701.3c: attaching to another object moves it.
+scenario "play-g: two Sigarda's Aids: the Hammer ends on the creature of the trigger that resolves last" {
+  battlefield A: 2 "Sigarda's Aid", "Memnite", "Ornithopter", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert attached "Colossus Hammer" to "Ornithopter"
+  assert pt "Memnite" 1 1
+}
+
+# "Whenever an Equipment you control enters": it never entered.
+scenario "play-g: a countered Hammer triggers neither Sigarda's Aid nor Puresteel" {
+  battlefield A: "Sigarda's Aid", "Puresteel Paladin", "Plains"
+  battlefield B: "Island"
+  hand A: "Colossus Hammer"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 precombat_main B: cast "Consign to Memory" targeting "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Colossus Hammer"
+  assert hand A count 0
+  assert power "Puresteel Paladin" 2
+}
+
+# Replicate: a copy for each time paid, with new targets (CR 702.56a).
+scenario "play-g: Consign to Memory replicated once counters Puresteel's trigger and Sigarda's Aid's" {
+  battlefield A: "Sigarda's Aid", "Puresteel Paladin", "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Colossus Hammer"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 precombat_main B: cast "Consign to Memory" replicated 1 targeting "Sigarda's Aid" in response to trigger "Sigarda's Aid"
+  turn 1 B: choose "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert power "Puresteel Paladin" 2
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# ---- Jeskai Control
+
+# Ephemerate's ruling: the returned creature is a new object; the evoke sacrifice (CR 702.74a) names the old one.
+# Rebound (CR 702.88a) casts it again next upkeep.
+scenario "play-g: Ephemerate saves an evoked Solitude with both triggers on the stack, and rebound blinks it again" {
+  battlefield A: "Plains"
+  hand A: "Solitude", "Consult the Star Charts", "Ephemerate", "Orim's Chant"
+  battlefield B: "Puresteel Paladin", "Stoneforge Mystic", "Esper Sentinel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked discarding "Orim's Chant"
+  turn 1 A: trigger "Solitude" targeting "Puresteel Paladin"
+  turn 1 A: cast "Ephemerate" targeting "Solitude" in response to trigger "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Stoneforge Mystic"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: trigger "Solitude" targeting "Esper Sentinel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Puresteel Paladin"
+  assert exile B contains "Stoneforge Mystic"
+  assert exile A contains "Ephemerate"
+  assert life B 23
+  run_to turn 3 draw
+  assert exile B contains "Esper Sentinel"
+  assert battlefield A contains "Solitude"
+  assert graveyard A contains "Ephemerate"
+  assert life B 24
+}
+
+# Consign to Memory: counter target triggered ability; evoke's sacrifice is one (CR 702.74a).
+scenario "play-g: Consign to Memory on one's own evoke sacrifice keeps Solitude" {
+  battlefield A: "Island"
+  hand A: "Solitude", "Orim's Chant", "Consign to Memory"
+  battlefield B: "Puresteel Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Puresteel Paladin"
+  turn 1 A: wait one
+  turn 1 A: cast "Consign to Memory" targeting "Solitude"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Puresteel Paladin"
+}
+
+# CR 702.185a: the delayed trigger exiles the permanent this spell becomes; blinked, it is a new object (CR 400.7).
+# Draws: hand of Ephemerate alone at the first trigger (one card): one plus one.
+scenario "play-g: a warped Quantum Riddler blinked by Ephemerate stays past the end step" {
+  battlefield A: 2 "Island", "Plains"
+  hand A: "Quantum Riddler", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: wait
+  turn 1 A: check hand A count 3
+  turn 1 A: cast "Ephemerate" targeting "Quantum Riddler"
+  turn 1 A: wait
+  turn 1 A: check hand A count 3
+  turn 3 upkeep A: cast "Ephemerate" targeting "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  run_to turn 3 draw
+  assert battlefield A contains "Quantum Riddler"
+  assert hand A count 5
+}
+
+# CR 400.7: the delayed trigger no longer finds it.
+scenario "play-g: a warped Quantum Riddler blinked with the end step trigger on the stack stays" {
+  battlefield A: 2 "Island", "Plains"
+  hand A: "Quantum Riddler", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 end A: cast "Ephemerate" targeting "Quantum Riddler" in response to trigger "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+# CR 702.185a: "its owner may cast this card after the current turn has ended".
+scenario "play-g: a warped Quantum Riddler is exiled at the end step and cast from exile on a later turn for its mana cost" {
+  battlefield A: 5 "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 end A: wait
+  turn 1 end A: check cannot_cast "Quantum Riddler"
+  turn 3 A: cast "Quantum Riddler" from exile
+  run_to turn 2 upkeep
+  assert exile A contains "Quantum Riddler"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+# Force of Negation: exile it instead of the graveyard; rebound (CR 702.88a) works only as it resolves.
+scenario "play-g: Force of Negation exiles Ephemerate: no rebound" {
+  battlefield A: "Plains", "Solitude"
+  hand A: "Ephemerate"
+  hand B: "Force of Negation", "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 precombat_main B: cast "Force of Negation" alternative targeting "Ephemerate"
+  run_to turn 1 begin_combat
+  assert exile A contains "Ephemerate"
+  assert exile B contains "Quantum Riddler"
+  assert graveyard B contains "Force of Negation"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+}
+
+# "If it's not your turn".
+scenario "play-g: Force of Negation can't be cast for its alternative cost on your own turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Plains"
+  hand A: "Force of Negation", "Quantum Riddler"
+  hand B: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Surge of Salvation"
+  illegal turn 1 A: cast "Force of Negation" alternative targeting "Surge of Salvation" in response to "Surge of Salvation"
+  run_to turn 1 end
+  assert graveyard B contains "Surge of Salvation"
+}
+
+# Teferi: opponents cast spells only any time they could cast a sorcery; the upkeep isn't (CR 307.1). Ephemerate's ruling: if you can't cast it, it stays exiled.
+scenario "play-g: under the opponent's Teferi a rebounding Ephemerate can't be cast in the upkeep" {
+  battlefield A: "Plains", "Solitude"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert graveyard A lacks "Ephemerate"
+}
+
+# Casting during the resolution of an ability is not a time a sorcery could be cast (CR 307.1, 608.2g); Teferi's restriction.
+scenario "play-g: under the opponent's Teferi an Isochron Scepter makes a copy that can't be cast, even in the main phase" {
+  battlefield A: 4 "Island"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Consult the Star Charts", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+# Teferi's ruling: "the restriction of Teferi's first ability takes precedence over that permission."
+scenario "play-g: under the opponent's Teferi, Sigarda's Aid doesn't give the Hammer flash" {
+  battlefield A: "Plains", "Sigarda's Aid", "Memnite"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Memnite" at player B
+  turn 1 declare_attackers A: check cannot_cast "Colossus Hammer"
+  turn 1 postcombat_main A: check can_cast "Colossus Hammer"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# Teferi's ruling: "the ability doesn't resolve. You don't draw a card."
+scenario "play-g: Teferi -3 with its target sacrificed in response draws nothing" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Haywire Mite", "Forest", "Sigarda's Aid"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting "Haywire Mite"
+  turn 1 precombat_main B: activate "Haywire Mite" targeting "Sigarda's Aid" in response to trigger "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert counters "Teferi, Time Raveler" loyalty 1
+  assert life B 22
+}
+
+# Riddler: with one or fewer cards in hand, draw that many plus one.
+scenario "play-g: Teferi -3 draws two with Quantum Riddler and an empty hand" {
+  battlefield A: "Teferi, Time Raveler", "Quantum Riddler"
+  battlefield B: "Colossus Hammer", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert hand B contains "Colossus Hammer"
+}
+
+# Teferi +1: until your next turn, sorceries as though they had flash.
+scenario "play-g: Teferi's +1 lets Wrath of the Skies be cast in the opponent's combat" {
+  battlefield A: "Teferi, Time Raveler", 3 "Plains"
+  battlefield B: "Memnite", "Ornithopter"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler"
+  turn 2 B: attack "Memnite" at player A
+  turn 2 declare_attackers A: cast "Wrath of the Skies" x 1
+  answer A: "1"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Memnite"
+  assert graveyard B contains "Ornithopter"
+  assert energy A 0
+}
+
+# High Noon: no more than one spell each turn, whatever it was cast for.
+scenario "play-g: High Noon and rebound: the Ephemerate cast in the upkeep is the turn's only spell" {
+  battlefield A: "Plains", "Solitude", "High Noon"
+  hand A: "Ephemerate", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Memnite"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  turn 3 precombat_main A: check cannot_cast "Memnite"
+  turn 5 A: cast "Memnite"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Ephemerate"
+  assert battlefield A contains "Memnite"
+}
+
+# Ephemerate's ruling: "If you choose not to cast the card, or if you can't ..., the card will stay exiled."
+scenario "play-g: High Noon: a spell cast in the turn's upkeep leaves the rebounding Ephemerate in exile" {
+  battlefield A: 2 "Plains", "Solitude", "High Noon"
+  hand A: "Ephemerate", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep A: cast "Orim's Chant" targeting player B in response to trigger "Ephemerate"
+  run_to turn 3 draw
+  assert graveyard A contains "Orim's Chant"
+  assert exile A contains "Ephemerate"
+}
+
+# Scepter's ruling: "You can, however, pay additional costs": kicker {W}. Chant kicked: creatures can't attack.
+scenario "play-g: Isochron Scepter with Orim's Chant, the copy kicked" {
+  battlefield A: 4 "Island", "Plains"
+  battlefield B: "Memnite", "Plains"
+  hand A: "Orim's Chant", "Isochron Scepter"
+  hand B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 upkeep A: activate "Isochron Scepter"
+  turn 2 upkeep A: cast "Orim's Chant" kicked targeting player B in response to "Orim's Chant"
+  turn 2 precombat_main B: check cannot_cast "Ornithopter"
+  illegal turn 2 B: attack "Memnite"
+  run_to turn 2 end
+  assert life A 20
+  assert exile A contains "Orim's Chant"
+  assert tapped A "Plains"
+}
+
+# Mana value 2 or less; a split card off the stack has both halves' (CR 709.4b): 3.
+scenario "play-g: Isochron Scepter can't imprint Wear // Tear or Force of Negation" {
+  battlefield A: 2 "Island"
+  hand A: "Wear // Tear", "Force of Negation", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 begin_combat
+  assert hand A contains "Wear // Tear"
+  assert hand A contains "Force of Negation"
+  assert exile A count 0
+}
+
+# CR 702.88a: "If this spell was cast from your hand". The card stays imprinted.
+scenario "play-g: a copy of Ephemerate from Isochron Scepter doesn't rebound" {
+  battlefield A: 4 "Plains", "Solitude"
+  hand A: "Ephemerate", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  target A: "Solitude"
+  run_to turn 5 draw
+  assert exile A count 1
+  assert exile A contains "Ephemerate"
+  assert graveyard A count 0
+}
+
+# The copy is cast as the ability resolves, with the Hammer on the stack as its target.
+scenario "play-g: Isochron Scepter's Counterspell answers a Hammer" {
+  battlefield A: 4 "Island"
+  battlefield B: "Plains", "Sigarda's Aid", "Memnite"
+  hand A: "Counterspell", "Isochron Scepter"
+  hand B: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 B: cast "Colossus Hammer"
+  turn 2 precombat_main A: activate "Isochron Scepter" in response to "Colossus Hammer"
+  target A: "Colossus Hammer"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Colossus Hammer"
+  assert pt "Memnite" 1 1
+}
+
+# X is the number of lands you control; kicked, two cards.
+scenario "play-g: Consult the Star Charts kicked with six lands: two of the six, the rest on the bottom" {
+  battlefield A: 6 "Island"
+  hand A: "Consult the Star Charts"
+  library A: "Solitude", "Plains", "Ephemerate", "Mountain", "Counterspell", "Teferi, Time Raveler", "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consult the Star Charts" kicked
+  turn 1 A: choose "Teferi, Time Raveler"
+  turn 1 A: choose "Solitude"
+  run_to turn 3 precombat_main
+  assert hand A count 3
+  assert hand A contains "Teferi, Time Raveler"
+  assert hand A contains "Solitude"
+  assert hand A contains "Quantum Riddler"
+}
+
+# "you may pay any amount"; energy stays (ruling).
+scenario "play-g: Wrath of the Skies paying two of four energy spares mana value 3, and keeps the rest" {
+  battlefield A: 6 "Plains", "Teferi, Time Raveler"
+  battlefield B: "Puresteel Paladin", "Stoneforge Mystic", "Nettlecyst", "Shadowspear", "Mox Opal", "Kaldra Compleat", "Phyrexian Germ"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 4
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert energy A 2
+  assert battlefield B count 2
+  assert battlefield B contains "Nettlecyst"
+  assert battlefield B contains "Kaldra Compleat"
+  assert battlefield A contains "Teferi, Time Raveler"
+}
+
+# Ruling: "each artifact, creature, and enchantment with a mana value of 0 will be destroyed."
+scenario "play-g: Wrath of the Skies paying nothing still destroys mana value 0" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Memnite", "Mox Opal", "Esper Sentinel", "Urza's Saga" with 1 lore, "Inkmoth Nexus"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies"
+  run_to turn 1 begin_combat
+  assert battlefield B count 2
+  assert battlefield B contains "Esper Sentinel"
+  assert battlefield B contains "Inkmoth Nexus"
+}
+
+# Converge: colors of mana spent. X 2: {2}{W} from Steam Vents, Mountain and Plains can be W, U, R.
+scenario "play-g: Prismatic Ending for three colors exiles Teferi, the payment choosing the colors" {
+  battlefield A: "Steam Vents", "Mountain", "Plains"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert exile B contains "Teferi, Time Raveler"
+}
+
+# Ruling: "The mana value is not a targeting condition. It is checked only as the spell resolves."
+scenario "play-g: Prismatic Ending with two Plains has one color: a Paladin stays, and a land is no target" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Urza's Saga" with 1 lore, "Puresteel Paladin"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Prismatic Ending" x 1 targeting "Urza's Saga"
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Puresteel Paladin"
+  assert graveyard A contains "Prismatic Ending"
+}
+
+# Teferi is white and blue. "costs {2} less to cast if it targets a blue spell".
+scenario "play-g: Mystical Dispute costs {U} against Teferi, and {3} saves him" {
+  battlefield A: "Hallowed Fountain", "Plains", 4 "Island"
+  battlefield B: "Island"
+  hand A: "Teferi, Time Raveler"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi, Time Raveler"
+  turn 1 precombat_main B: cast "Mystical Dispute" targeting "Teferi, Time Raveler"
+  turn 1 A: accept "Mystical Dispute"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Teferi, Time Raveler"
+  assert tapped all A "Island"
+}
+
+# "At the beginning of the next end step, return that card"; entered under your control: a +1/+1 counter.
+scenario "play-g: Phelia exiles her own Solitude: back at the end step it exiles again and Phelia grows" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Solitude"
+  battlefield B: "Puresteel Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Solitude"
+  turn 1 end A: trigger "Solitude" targeting "Puresteel Paladin"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Puresteel Paladin"
+  assert pt "Phelia, Exuberant Shepherd" 3 3
+  assert life B 20
+}
+
+# Returned under its owner's control; Sigarda's Aid triggers; no counter for Phelia.
+scenario "play-g: Phelia exiles an attached Hammer: back at the end step under its owner's control, Sigarda's Aid attaches it" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Sigarda's Aid", "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Ornithopter"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 A: trigger "Phelia, Exuberant Shepherd" targeting "Colossus Hammer"
+  turn 3 end B: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 3 postcombat_main
+  assert pt "Ornithopter" 0 2
+  assert exile B contains "Colossus Hammer"
+  run_to turn 4 upkeep
+  assert attached "Colossus Hammer" to "Memnite"
+  assert hand B count 1
+  assert pt "Phelia, Exuberant Shepherd" 2 2
+}
+
+# Containment Priest: a nontoken creature that wasn't cast is exiled instead.
+scenario "play-g: Phelia's exiled creature is exiled by Containment Priest as it returns" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Containment Priest"
+  battlefield B: "Puresteel Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Puresteel Paladin"
+  run_to turn 2 upkeep
+  assert exile B contains "Puresteel Paladin"
+  assert battlefield B count 0
+}
+
+# Containment Priest, as above; it is a new object that wasn't cast.
+scenario "play-g: Ephemerate under Containment Priest: the blinked Solitude is gone" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 3 draw
+  assert exile A contains "Solitude"
+  assert battlefield B contains "Containment Priest"
+  assert exile A contains "Ephemerate"
+}
+
+# Flash, and her abilities at instant speed the turn she enters. Gain 2 life; the Hammer stays.
+scenario "play-g: The Wandering Emperor at instant speed exiles a tapped attacker with the Hammer before damage" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  hand A: "The Wandering Emperor"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 B: attack "Memnite"
+  turn 2 declare_attackers A: cast "The Wandering Emperor"
+  turn 2 declare_attackers A: wait
+  turn 2 declare_attackers A: activate "The Wandering Emperor" ability 3 targeting "Memnite"
+  turn 2 declare_attackers A: wait
+  illegal turn 2 declare_blockers A: activate "The Wandering Emperor"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert exile B contains "Memnite"
+  assert battlefield B contains "Colossus Hammer"
+  assert counters "The Wandering Emperor" loyalty 1
+}
+
+# Ruling: "won't affect creatures that are already attacking".
+scenario "play-g: Kicked Orim's Chant after attackers are declared doesn't stop them" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Memnite", "Sigarda's Aid", "Plains"
+  hand A: "Orim's Chant"
+  hand B: "Colossus Hammer"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Memnite"
+  turn 2 declare_attackers A: cast "Orim's Chant" kicked targeting player B
+  turn 2 declare_blockers B: check cannot_cast "Colossus Hammer"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+# Ruling: it "won't stop your opponents from casting spells after you cast Orim's Chant but before Orim's Chant resolves".
+scenario "play-g: the Hammer cast in response to Orim's Chant" {
+  battlefield A: "Plains"
+  battlefield B: "Memnite", "Sigarda's Aid", "Plains"
+  hand A: "Orim's Chant"
+  hand B: "Colossus Hammer"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Orim's Chant" targeting player B
+  turn 2 upkeep B: cast "Colossus Hammer" in response to "Orim's Chant"
+  turn 2 B: attack "Memnite"
+  run_to turn 2 postcombat_main
+  assert life A 9
+}
+
+# Mana value 2 only.
+scenario "play-g: Spell Snare counters Puresteel Paladin but can't target the Hammer" {
+  battlefield A: "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Spell Snare"
+  hand B: "Colossus Hammer", "Puresteel Paladin"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Colossus Hammer"
+  turn 2 precombat_main A: check cannot_cast "Spell Snare"
+  turn 2 B: wait
+  turn 2 B: cast "Puresteel Paladin"
+  turn 2 precombat_main A: cast "Spell Snare" targeting "Puresteel Paladin" in response to "Puresteel Paladin"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Puresteel Paladin"
+  assert battlefield B contains "Colossus Hammer"
+}
+
+# "you may pay any amount of {E}": 3 from before and 3 now.
+scenario "play-g: Galvanic Discharge spends the energy of an earlier one too: six damage kills a Quantum Riddler" {
+  energy A: 3
+  battlefield A: "Mountain"
+  battlefield B: "Quantum Riddler"
+  hand A: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Discharge" targeting "Quantum Riddler"
+  answer A: "6"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Quantum Riddler"
+  assert energy A 0
+}
+
+# CR 702.102: both halves, {1}{R} and {W}.
+scenario "play-g: fused Wear // Tear destroys the Hammer and Sigarda's Aid" {
+  battlefield A: "Mountain", 2 "Plains"
+  battlefield B: "Sigarda's Aid", "Colossus Hammer"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Colossus Hammer", "Sigarda's Aid"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+}
+
+# CR 714.4: a Saga with lore counters at least its final chapter that isn't the source of a chapter ability on the stack.
+scenario "play-g: Urza's Saga with its third chapter countered by Consign to Memory is sacrificed without a search" {
+  battlefield A: "Island"
+  battlefield B: "Urza's Saga" with 2 lore
+  library B: "Plains", "Colossus Hammer", "Plains"
+  hand A: "Consign to Memory"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: cast "Consign to Memory" targeting "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Urza's Saga"
+  assert battlefield B count 0
+}
+
+# "target card in a graveyard other than a basic land card"; {B/P} with 2 life.
+scenario "play-g: Surgical Extraction paid with life can't take a card that is in exile with rebound, but takes one from the graveyard" {
+  battlefield A: "Plains", "Solitude"
+  graveyard A: "Ephemerate", "Plains"
+  hand A: "Ephemerate"
+  library A: "Ephemerate", "Island", "Ephemerate", "Island", "Island", "Island"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat B: cast "Surgical Extraction" targeting "Plains"
+  turn 1 begin_combat B: cast "Surgical Extraction" targeting "Ephemerate"
+  turn 1 B: choose "Ephemerate"
+  turn 1 B: choose "Ephemerate"
+  turn 1 B: choose "Ephemerate"
+  turn 1 B: choose "Ephemerate"
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains 4 "Ephemerate"
+  assert hand A count 0
+}
+
+# {R}, {T}, Exert: {R}{R}; spent on a creature spell, it gains haste.
+scenario "play-g: Arena of Glory gives a hard cast Quantum Riddler haste" {
+  battlefield A: "Arena of Glory", "Mountain", 2 "Island", "Plains"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Quantum Riddler"
+  turn 1 A: attack "Quantum Riddler"
+  run_to turn 3 precombat_main
+  assert life B 16
+  assert tapped "Arena of Glory"
+}
+
+# Channel {3}{U}, discard: an activated ability, so not stopped by Orim's Chant or counterable by Counterspell.
+scenario "play-g: Otawara returns a hammered creature; the Hammer stays" {
+  battlefield A: 4 "Island"
+  battlefield B: "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter", "Plains"
+  hand A: "Otawara, Soaring City"
+  hand B: "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orim's Chant" targeting player A
+  turn 2 B: wait
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 B: attack "Memnite"
+  turn 2 declare_attackers A: activate "Otawara, Soaring City" targeting "Memnite"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Memnite"
+  assert battlefield B contains "Colossus Hammer"
+  assert life A 20
+}
+
+# ---- Both decks: the stack and combat
+
+# CR 400.7, 608.2b; the Discharge's ruling: "You won't get any {E}".
+scenario "play-g: Solitude blinked in response to Galvanic Discharge: the burn makes no energy, and Solitude's trigger exiles again" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: "Mountain", "Phelia, Exuberant Shepherd"
+  hand A: "Ephemerate"
+  hand B: "Galvanic Discharge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Galvanic Discharge" targeting "Solitude"
+  turn 2 precombat_main A: cast "Ephemerate" targeting "Solitude" in response to "Galvanic Discharge"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Solitude"
+  assert energy B 0
+  assert exile B contains "Phelia, Exuberant Shepherd"
+  assert life B 22
+}
+
+# CR 509.1h: the attacker stays blocked; the returned Solitude isn't in combat (CR 506.4).
+scenario "play-g: a blocking Solitude blinked after blocks exiles the hammered attacker, and no damage is dealt" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  hand A: "Ephemerate"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Solitude"
+  turn 2 declare_blockers A: cast "Ephemerate" targeting "Solitude"
+  turn 2 declare_blockers A: trigger "Solitude" targeting "Memnite"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 31
+  assert exile B contains "Memnite"
+  assert battlefield A contains "Solitude"
+}
+
+# CR 509.1h, 510.1c: blocked with no creatures blocking it, it assigns none.
+scenario "play-g: a blocker blinked away: the hammered attacker stays blocked and deals no damage" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Plains"
+  battlefield B: "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  hand A: "Ephemerate"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Phelia, Exuberant Shepherd"
+  turn 2 declare_blockers A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Phelia, Exuberant Shepherd"
+}
+
+# Last in, first out (CR 608.1).
+scenario "play-g: Counterspell on the Counterspell that aims at the Hammer" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Island", "Sigarda's Aid", "Memnite"
+  hand A: "Counterspell"
+  hand B: "Counterspell", "Colossus Hammer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Colossus Hammer"
+  turn 2 precombat_main A: cast "Counterspell" targeting "Colossus Hammer"
+  turn 2 precombat_main B: cast "Counterspell" targeting A "Counterspell" in response to "Counterspell"
+  run_to turn 2 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+  assert graveyard A contains "Counterspell"
+  assert graveyard B contains "Counterspell"
+}
+
+# Teferi restricts casting spells, not activating abilities.
+scenario "play-g: under Teferi the opponent can't answer with Surge of Salvation, but Giver of Runes can" {
+  battlefield A: "Teferi, Time Raveler", "Mountain"
+  battlefield B: "Giver of Runes", "Puresteel Paladin", "Plains"
+  hand A: "Galvanic Discharge"
+  hand B: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Discharge" targeting "Puresteel Paladin"
+  illegal turn 1 precombat_main B: cast "Surge of Salvation" in response to "Galvanic Discharge"
+  turn 1 precombat_main B: activate "Giver of Runes" targeting "Puresteel Paladin" in response to "Galvanic Discharge"
+  turn 1 B: choose "2"
+  turn 1 B: choose red
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Puresteel Paladin"
+  assert energy A 0
+}
+
+# CR 608.2b.
+scenario "play-g: a hard cast Solitude in response to equip: no target, and the Hammer stays off" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Memnite", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  hand A: "Solitude"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 precombat_main A: cast "Solitude" in response to trigger "Colossus Hammer"
+  turn 2 A: trigger "Solitude" targeting "Memnite"
+  run_to turn 2 begin_combat
+  assert exile B contains "Memnite"
+  assert life B 21
+  assert battlefield B contains "Colossus Hammer"
+  assert battlefield A contains "Solitude"
+}
+
+# CR 603.3b: the Aid's trigger, put on the stack first, resolves last. +1/+1
+# for Nettlecyst, Ornithopter and the Aid; CR 704.5f for the bare Germ.
+scenario "play-g: Nettlecyst's Germ dies when Sigarda's Aid then moves the Equipment" {
+  battlefield A: "Sigarda's Aid", "Ornithopter", 3 "Plains"
+  hand A: "Nettlecyst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettlecyst"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert pt "Ornithopter" 3 5
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+# Germ 0/0 with +10/+10: 10/10.
+scenario "play-g: the Germ with the Hammer outlives Nettlecyst moving to another creature" {
+  battlefield A: "Sigarda's Aid", "Puresteel Paladin", "Ornithopter", 4 "Plains"
+  hand A: "Nettlecyst", "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettlecyst"
+  turn 1 A: trigger "Nettlecyst"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  turn 1 A: decline "Sigarda's Aid"
+  turn 1 A: wait
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Phyrexian Germ"
+  turn 1 A: wait
+  turn 1 A: activate "Nettlecyst" targeting "Ornithopter"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert pt "Phyrexian Germ" 10 10
+  assert pt "Ornithopter" 4 6
+}
+
+# CR 704.5f.
+scenario "play-g: Teferi returns Kaldra Compleat: the Germ dies" {
+  battlefield A: "Teferi, Time Raveler", "Stoneforge Mystic"
+  battlefield B: "Stoneforge Mystic", 2 "Plains"
+  hand B: "Kaldra Compleat"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Stoneforge Mystic"
+  turn 3 A: activate "Teferi, Time Raveler" ability 2 targeting "Kaldra Compleat"
+  run_to turn 3 begin_combat
+  assert hand B contains "Kaldra Compleat"
+  assert battlefield B lacks "Phyrexian Germ"
+}
+
+# CR 702.12b; the Germ is black.
+scenario "play-g: the Germ with Kaldra Compleat is indestructible: Wrath of the Skies leaves it, Celestial Purge takes it" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Stoneforge Mystic", 2 "Plains"
+  hand A: "Wrath of the Skies", "Celestial Purge"
+  hand B: "Kaldra Compleat"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Stoneforge Mystic"
+  turn 3 A: cast "Wrath of the Skies"
+  turn 3 A: wait
+  turn 3 A: check battlefield B contains "Phyrexian Germ"
+  turn 3 A: cast "Celestial Purge" targeting "Phyrexian Germ"
+  run_to turn 3 begin_combat
+  assert battlefield B lacks "Phyrexian Germ"
+  assert battlefield B contains "Kaldra Compleat"
+}
+
+# "Permanents your opponents control lose hexproof and indestructible until end of turn."
+scenario "play-g: Shadowspear's {1} strips the hexproof Surge of Salvation gave" {
+  battlefield A: "Plains", "Shadowspear", 2 "Mountain"
+  battlefield B: "Puresteel Paladin", "Plains"
+  hand A: "Galvanic Discharge"
+  hand B: "Surge of Salvation"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Surge of Salvation"
+  turn 1 A: check cannot_cast "Galvanic Discharge"
+  turn 1 A: activate "Shadowspear"
+  turn 1 A: wait
+  turn 1 A: cast "Galvanic Discharge" targeting "Puresteel Paladin"
+  answer A: "3"
+  run_to turn 1 begin_combat
+  assert damage "Puresteel Paladin" 0
+  assert energy A 0
+  assert battlefield B contains "Puresteel Paladin"
+}
+
+# CR 702.11d, 608.2b.
+scenario "play-g: Surge of Salvation gives its controller hexproof: Orim's Chant has no target" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Memnite", 2 "Plains"
+  hand A: "Orim's Chant"
+  hand B: "Surge of Salvation", "Esper Sentinel"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Orim's Chant" kicked targeting player B
+  turn 2 upkeep B: cast "Surge of Salvation" in response to "Orim's Chant"
+  turn 2 B: cast "Esper Sentinel"
+  turn 2 B: attack "Memnite"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert battlefield B contains "Esper Sentinel"
+}
+
+# CR 608.2b.
+scenario "play-g: Surge of Salvation in response to Phelia's trigger: nothing is exiled, nothing returns" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Puresteel Paladin", "Plains"
+  hand B: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Puresteel Paladin"
+  turn 1 declare_attackers B: cast "Surge of Salvation" in response to trigger "Phelia, Exuberant Shepherd"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Puresteel Paladin"
+  assert life B 18
+  assert pt "Phelia, Exuberant Shepherd" 2 2
+}
+
+# A new object (CR 400.7) enters with its printed loyalty (CR 306.5b).
+scenario "play-g: Phelia exiles Teferi after his -3: he returns with four loyalty" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Teferi, Time Raveler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting none
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Teferi, Time Raveler"
+  turn 1 end A: wait
+  turn 1 end A: check counters "Teferi, Time Raveler" loyalty 4
+  illegal turn 1 end A: activate "Teferi, Time Raveler"
+  run_to turn 2 upkeep
+  assert pt "Phelia, Exuberant Shepherd" 3 3
+  assert hand A count 1
+}
+
+# CR 702.185a, 400.7: the warp trigger looks for the old object, whichever of the two end step triggers resolves first.
+scenario "play-g: Phelia exiles a warped Quantum Riddler: it comes back for good" {
+  battlefield A: "Phelia, Exuberant Shepherd", 2 "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  assert pt "Phelia, Exuberant Shepherd" 3 3
+  assert hand A count 3
+}
+
+# CR 400.7: the ability's "Phelia" is the old object.
+scenario "play-g: Phelia blinked before the end step gets no counter for the card she exiled" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Ornithopter", "Plains"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Ornithopter"
+  turn 1 postcombat_main A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ornithopter"
+  assert pt "Phelia, Exuberant Shepherd" 2 2
+}
+
+# The new Scepter's imprint; the old card stays exiled, and isn't copied by the new one.
+scenario "play-g: Phelia exiles an Isochron Scepter, which returns to imprint another card" {
+  battlefield A: "Phelia, Exuberant Shepherd", 4 "Island", "Mountain"
+  battlefield B: "Memnite"
+  hand A: "Isochron Scepter", "Counterspell"
+  library A: "Galvanic Discharge", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 A: trigger "Phelia, Exuberant Shepherd" targeting "Isochron Scepter"
+  turn 5 A: activate "Isochron Scepter"
+  turn 5 A: cast "Galvanic Discharge" targeting "Memnite" in response to "Galvanic Discharge"
+  run_to turn 5 begin_combat
+  assert exile A contains "Counterspell"
+  assert exile A contains "Galvanic Discharge"
+  assert exile A count 2
+  assert graveyard B contains "Memnite"
+}
+
+# CR 709.3a: only the half cast is on the stack; its mana value is 2.
+scenario "play-g: Spell Snare counters Wear alone" {
+  battlefield A: "Mountain", "Plains"
+  battlefield B: "Island", "Isochron Scepter"
+  hand A: "Wear // Tear"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear" targeting "Isochron Scepter"
+  turn 1 precombat_main B: cast "Spell Snare" targeting "Wear"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Isochron Scepter"
+}
+
+# CR 702.102d, 709.4b: the fused spell's mana value is 3.
+scenario "play-g: Spell Snare can't target a fused Wear // Tear" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Island", "Isochron Scepter", "High Noon"
+  hand A: "Wear // Tear"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Isochron Scepter", "High Noon"
+  illegal turn 1 precombat_main B: cast "Spell Snare" in response to "Wear // Tear"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "High Noon"
+}
+
+# CR 202.3e: on the stack X is the value chosen.
+scenario "play-g: Spell Snare counters Prismatic Ending cast with X 1" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Island", "Memnite"
+  hand A: "Prismatic Ending"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Memnite"
+  turn 1 precombat_main B: cast "Spell Snare" targeting "Prismatic Ending"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Memnite"
+}
+
+# Needle: activated abilities of sources with the chosen name; the attach is a triggered ability of another source.
+scenario "play-g: Pithing Needle on Colossus Hammer stops equip, not Sigarda's Aid" {
+  battlefield A: "Puresteel Paladin", "Sigarda's Aid", "Ornithopter", "Memnite", 2 "Plains"
+  battlefield B: "Plains"
+  hand A: "Colossus Hammer"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Colossus Hammer"
+  turn 3 A: cast "Colossus Hammer"
+  turn 3 A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert attached "Colossus Hammer" to "Ornithopter"
+}
+
+# "unless they're mana abilities".
+scenario "play-g: Pithing Needle on Urza's Saga leaves its mana ability" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Plains"
+  hand A: "Urza's Saga", "Springleaf Drum"
+  hand B: "Pithing Needle"
+  library A: "Memnite", "Memnite", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Urza's Saga"
+  turn 3 begin_combat A: check can_activate "Urza's Saga" ability 1
+  turn 3 begin_combat A: check cannot_activate "Urza's Saga" ability 2
+  run_to turn 3 postcombat_main
+  assert counters "Urza's Saga" lore 2
+}
+
+# Infect with trample (CR 702.19b, 702.90): 2 is lethal to a 3/2, the other 10 are poison counters; lifelink counts all 12.
+scenario "play-g: an Inkmoth Nexus with the Hammer and Shadowspear, blocked by Solitude: ten poison, twelve life" {
+  battlefield A: "Inkmoth Nexus", "Puresteel Paladin", "Colossus Hammer", "Shadowspear", "Memnite", "Plains"
+  battlefield B: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Inkmoth Nexus"
+  turn 1 A: activate "Shadowspear" ability 3 targeting "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 B: block "Inkmoth Nexus" with "Solitude"
+  turn 1 A: assign "Inkmoth Nexus" to "Solitude" 2, player B 10
+  run_to end
+  assert winner A
+  assert poison B 10
+  assert life A 32
+  assert life B 23
+}
+
+# High Noon's ruling.
+scenario "play-g: High Noon: a countered spell was still the turn's one spell" {
+  battlefield A: 3 "Plains", "High Noon"
+  battlefield B: 2 "Island"
+  hand A: "Puresteel Paladin", "Memnite"
+  hand B: "Counterspell", "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puresteel Paladin"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Puresteel Paladin"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Memnite"
+  turn 1 begin_combat B: check cannot_cast "Spell Snare"
+  run_to turn 1 end
+  assert graveyard A contains "Puresteel Paladin"
+}
+
+# {4}{R}, Sacrifice: 5 damage to any target. An ability isn't a spell.
+scenario "play-g: High Noon's own ability kills through it" {
+  battlefield A: 5 "Mountain", "High Noon"
+  battlefield B: "Quantum Riddler"
+  hand A: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "High Noon" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard A contains "High Noon"
+}
+
+# It wasn't cast, so it is exiled instead of entering.
+scenario "play-g: Containment Priest flashed in response to Ephemerate: Solitude is lost" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Ephemerate"
+  hand B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 precombat_main B: cast "Containment Priest" in response to "Ephemerate"
+  run_to turn 1 begin_combat
+  assert exile A contains "Solitude"
+  assert battlefield A lacks "Solitude"
+}
+
+# Rebound's delayed trigger (CR 702.88a) is a triggered ability.
+scenario "play-g: Consign to Memory counters the rebound trigger: Ephemerate stays in exile" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: "Island"
+  hand A: "Ephemerate"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep B: cast "Consign to Memory" targeting "Ephemerate"
+  run_to turn 5 draw
+  assert exile A contains "Ephemerate"
+  assert battlefield A contains "Solitude"
+}
+
+# "if it targets a blue spell".
+scenario "play-g: Mystical Dispute isn't cheaper against a white spell" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Puresteel Paladin"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puresteel Paladin"
+  illegal turn 1 precombat_main B: cast "Mystical Dispute" in response to "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+}
+
+# CR 702.7c: gaining first strike after the first step doesn't stop it: it deals damage in the second if it dealt none in the first and had none at its start (CR 510.4).
+scenario "play-g: Kaldra Compleat attached after first-strike damage: the creature still deals its regular damage" {
+  battlefield A: "Stoneforge Mystic", "Sigarda's Aid", "Memnite", "White Knight", 2 "Plains"
+  hand A: "Kaldra Compleat"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Memnite", "White Knight"
+  turn 1 first_strike_damage A: activate "Stoneforge Mystic"
+  turn 1 first_strike_damage A: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+# CR 510.4, 702.7c: it dealt damage in the first step and has no double strike.
+scenario "play-g: Kaldra Compleat returned to hand after first-strike damage: the creature doesn't strike twice" {
+  battlefield A: 4 "Island"
+  battlefield B: "Memnite", "Puresteel Paladin", "Stoneforge Mystic", "Sigarda's Aid", "Ornithopter", 2 "Plains"
+  hand A: "Otawara, Soaring City"
+  hand B: "Kaldra Compleat"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Stoneforge Mystic"
+  turn 2 B: trigger "Sigarda's Aid" targeting "Memnite"
+  turn 2 B: trigger "Kaldra Compleat"
+  turn 2 B: attack "Memnite"
+  turn 2 first_strike_damage A: activate "Otawara, Soaring City" targeting "Kaldra Compleat"
+  run_to turn 2 postcombat_main
+  assert life A 14
+  assert hand B contains "Kaldra Compleat"
+}
+
+# 6 first-strike trample damage from a Memnite: 2 lethal to Solitude and 4 to the player; Solitude dies before it deals any.
+scenario "play-g: Kaldra Compleat tramples over Solitude in the first-strike step" {
+  battlefield A: "Memnite", "Puresteel Paladin", "Ornithopter", "Kaldra Compleat"
+  battlefield B: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaldra Compleat" targeting "Memnite"
+  turn 1 A: attack "Memnite"
+  turn 1 B: block "Memnite" with "Solitude"
+  turn 1 A: assign "Memnite" to "Solitude" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Solitude"
+}
+
+# The evoked Solitude is the turn's spell.
+scenario "play-g: an evoked Solitude under High Noon can't be saved by Ephemerate" {
+  battlefield A: "High Noon", "Plains"
+  battlefield B: "Puresteel Paladin"
+  hand A: "Solitude", "Orim's Chant", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked discarding "Orim's Chant"
+  turn 1 A: wait one
+  turn 1 A: check cannot_cast "Ephemerate"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Solitude"
+  assert exile B contains "Puresteel Paladin"
+}
+
+# CR 120.3c: damage to a planeswalker removes that many loyalty counters.
+scenario "play-g: Galvanic Discharge on Teferi takes loyalty" {
+  battlefield A: "Mountain"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Discharge" targeting "Teferi, Time Raveler"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert counters "Teferi, Time Raveler" loyalty 2
+  assert energy A 1
+}
+
+# Equip costs {8} without three artifacts.
+scenario "play-g: Mox Opal's mana is used in response to Wrath of the Skies for Surge, and Puresteel's metalcraft is gone afterwards" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Mox Opal", "Colossus Hammer", "Ornithopter", "Puresteel Paladin"
+  hand A: "Wrath of the Skies"
+  hand B: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies"
+  turn 1 precombat_main B: cast "Surge of Salvation" in response to "Wrath of the Skies"
+  turn 2 B: check cannot_activate "Colossus Hammer"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Mox Opal"
+  assert graveyard B contains "Surge of Salvation"
+  assert battlefield B contains "Colossus Hammer"
+}
+
+# Scepter: "you may cast the copy": it is a spell cast (CR 707.12).
+scenario "play-g: Isochron Scepter under High Noon: the copy counts, a second spell can't be cast" {
+  battlefield A: 4 "Plains", "High Noon", "Solitude"
+  hand A: "Ephemerate", "Isochron Scepter", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  target A: "Solitude"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Memnite"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Solitude"
+}
+
+# CR 707.10, 704.5e: a copy of a spell outside the stack ceases to exist.
+scenario "play-g: a Scepter copy of Counterspell hit by Force of Negation leaves no card behind" {
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Island", 2 "Forest"
+  hand A: "Isochron Scepter", "Counterspell"
+  hand B: "Grizzly Bears", "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 precombat_main A: activate "Isochron Scepter" in response to "Grizzly Bears"
+  target A: "Grizzly Bears"
+  turn 2 precombat_main B: cast "Spell Snare" targeting "Counterspell" in response to "Counterspell"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A count 0
+  assert exile A contains 1 "Counterspell"
+}
+
+# "noncreature artifact or noncreature enchantment"; dying gains 2.
+scenario "play-g: Haywire Mite exiles Urza's Saga but can't take a Construct" {
+  battlefield A: "Haywire Mite", "Forest"
+  battlefield B: "Urza's Saga" with 1 lore, "0/0 colorless Construct artifact creature with artifact pump"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Haywire Mite" targeting "Construct"
+  turn 1 A: activate "Haywire Mite" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert exile B contains "Urza's Saga"
+  assert life A 22
+}
+
+# CR 702.11b: spells and abilities "your opponents control".
+scenario "play-g: Surge of Salvation on top of an equip activation: hexproof doesn't stop one's own equip" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Ornithopter", "Memnite", "Plains"
+  hand A: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surge of Salvation"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert attached "Colossus Hammer" to "Ornithopter"
+}
+
+# Ephemerate's ruling: Equipment becomes unattached and remains.
+scenario "play-g: Ornithopter blinked flies again and leaves the Hammer behind" {
+  battlefield A: "Ornithopter", "Colossus Hammer", "Puresteel Paladin", "Memnite", "Plains"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check has not "Ornithopter" flying
+  turn 1 A: cast "Ephemerate" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert has "Ornithopter" flying
+  assert pt "Ornithopter" 0 2
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# ---- Further lines of both decks
+
+# The trigger's source is white (CR 702.16b); CR 702.16d, 301.5c, 701.3a: it can't be attached to it.
+scenario "play-g: Sigarda's Aid can target a creature with protection from colorless, but the Hammer doesn't stay" {
+  battlefield A: "Sigarda's Aid", "Giver of Runes", "Memnite", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Giver of Runes" targeting "Memnite"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert pt "Memnite" 1 1
+  assert battlefield A contains "Colossus Hammer"
+}
+
+# The Hammer is colorless and so is its equip ability.
+scenario "play-g: a creature with protection from white can't be Sigarda's Aid's target but can be equipped" {
+  battlefield A: "Sigarda's Aid", "Giver of Runes", "Memnite", "Puresteel Paladin", "Ornithopter", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Giver of Runes" targeting "Memnite"
+  turn 1 A: choose "2"
+  turn 1 A: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Colossus Hammer"
+  illegal turn 1 A: trigger "Sigarda's Aid" targeting "Memnite"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert attached "Colossus Hammer" to "Memnite"
+}
+
+# Riddler's replacement: with one or fewer cards in hand.
+scenario "play-g: Puresteel draws two with Quantum Riddler and an empty hand" {
+  battlefield A: "Quantum Riddler", "Puresteel Paladin", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# Ruling: "that opponent already cast their first noncreature spell this turn".
+scenario "play-g: Esper Sentinel cast after the opponent's first noncreature spell is too late for the second" {
+  battlefield A: 2 "Plains"
+  battlefield B: 4 "Plains", "Solitude"
+  hand A: "Esper Sentinel", "Memnite"
+  hand B: "Ephemerate", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: wait
+  turn 1 A: cast "Esper Sentinel"
+  turn 1 begin_combat B: cast "Orim's Chant" targeting player A
+  run_to turn 1 end
+  assert battlefield A contains "Esper Sentinel"
+  assert hand A count 1
+}
+
+# Ruling: "use the power it had the last time it was on the battlefield".
+scenario "play-g: Esper Sentinel with the Hammer exiled in response: its last power, eleven, is the tax" {
+  battlefield A: "Esper Sentinel", "Colossus Hammer", "Puresteel Paladin", "Ornithopter"
+  battlefield B: 8 "Island"
+  hand B: "Consult the Star Charts", "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Esper Sentinel"
+  turn 1 begin_combat B: cast "Consult the Star Charts"
+  turn 1 begin_combat B: cast "Solitude" evoked in response to trigger "Esper Sentinel"
+  turn 1 B: trigger "Solitude" targeting "Esper Sentinel"
+  run_to turn 1 end
+  assert exile A contains "Esper Sentinel"
+  assert life A 31
+  assert hand A count 1
+}
+
+# CR 702.10c: haste lifts the {T} restriction.
+scenario "play-g: Lavaspur Boots give a fresh Stoneforge Mystic haste to put Kaldra Compleat in" {
+  battlefield A: "Lavaspur Boots", 5 "Plains"
+  hand A: "Stoneforge Mystic", "Kaldra Compleat"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stoneforge Mystic"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Stoneforge Mystic"
+  turn 1 A: activate "Lavaspur Boots" targeting "Stoneforge Mystic"
+  turn 1 A: wait
+  turn 1 A: activate "Stoneforge Mystic"
+  turn 1 A: attack "Phyrexian Germ"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# "nonland permanent": both are lands.
+scenario "play-g: Phelia can't exile an Urza's Saga or an animated Inkmoth Nexus" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Urza's Saga" with 1 lore, "Inkmoth Nexus", "Plains"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: activate "Inkmoth Nexus"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Inkmoth Nexus"
+  assert battlefield B contains "Urza's Saga"
+  assert life B 18
+}
+
+# "exile a blue card from your hand": it is on the stack by then (CR 601.2a).
+scenario "play-g: Force of Negation can't exile itself for its own cost" {
+  battlefield A: "Plains"
+  hand A: "Orim's Chant"
+  hand B: "Force of Negation", "Solitude", "Meticulous Archive"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orim's Chant" targeting player B
+  illegal turn 1 precombat_main B: cast "Force of Negation" alternative in response to "Orim's Chant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Orim's Chant"
+}
+
+# CR 709.4: off the stack the split card is red and white; Teferi is white and blue.
+scenario "play-g: Solitude is evoked by exiling Wear // Tear or Teferi" {
+  hand A: "Solitude", "Wear // Tear"
+  hand B: "Solitude", "Teferi, Time Raveler"
+  battlefield A: "Memnite"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Memnite"
+  run_to turn 1 end
+  assert exile A contains "Wear // Tear"
+  assert exile B contains "Teferi, Time Raveler"
+  assert exile A contains "Memnite"
+  assert exile B contains "Ornithopter"
+  assert life A 21
+  assert life B 20
+}
+
+# "Exile a white card from your hand."
+scenario "play-g: Solitude can't be evoked with only blue and land cards in hand" {
+  hand A: "Solitude", "Counterspell", "Elegant Parlor", "Colossus Hammer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Solitude" evoked
+  run_to turn 1 begin_combat
+  assert hand A count 4
+}
+
+# Ruling: additional costs may be paid.
+scenario "play-g: Isochron Scepter's copy of Consult the Star Charts kicked for {1}{U}: two cards" {
+  battlefield A: 6 "Island"
+  hand A: "Isochron Scepter", "Consult the Star Charts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: cast "Consult the Star Charts" kicked in response to "Consult the Star Charts"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert tapped all "Island"
+}
+
+# Can't cast spells this turn; the card stays exiled (ruling).
+scenario "play-g: Orim's Chant in response to the rebound trigger: Ephemerate stays in exile" {
+  battlefield A: "Solitude", "Plains"
+  battlefield B: "Plains"
+  hand A: "Ephemerate"
+  hand B: "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep B: cast "Orim's Chant" targeting player A
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+}
+
+# {R}{R} from the exerted Arena: one pays the {1} of {1}{U}.
+scenario "play-g: Arena of Glory warps in a hasty Quantum Riddler for three lands" {
+  battlefield A: "Arena of Glory", "Mountain", "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: attack "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert exile A contains "Quantum Riddler"
+  assert hand A count 2
+}
+
+# Exert mana pays the {3}.
+scenario "play-g: Arena of Glory: a hard cast Solitude attacks the turn it comes" {
+  battlefield A: "Arena of Glory", "Mountain", 3 "Plains"
+  battlefield B: "Memnite"
+  hand A: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Memnite"
+  turn 1 A: attack "Solitude"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 23
+}
+
+# Equip's source gone, the ability can't attach it (CR 701.3b).
+scenario "play-g: Teferi +1: Prismatic Ending in the opponent's turn exiles the Hammer with equip on the stack" {
+  battlefield A: "Teferi, Time Raveler", "Plains"
+  battlefield B: "Colossus Hammer", "Puresteel Paladin", "Memnite", "Ornithopter"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler"
+  turn 2 B: activate "Colossus Hammer" targeting "Memnite"
+  turn 2 precombat_main A: cast "Prismatic Ending" targeting "Colossus Hammer" in response to trigger "Colossus Hammer"
+  run_to turn 2 begin_combat
+  assert exile B contains "Colossus Hammer"
+  assert pt "Memnite" 1 1
+}
+
+# "Until your next turn".
+scenario "play-g: Teferi's +1 lasts only until your next turn" {
+  battlefield A: "Teferi, Time Raveler", "Plains"
+  battlefield B: "Memnite"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler"
+  turn 2 upkeep A: check can_cast "Prismatic Ending"
+  turn 3 upkeep A: check cannot_cast "Prismatic Ending"
+  turn 3 draw A: check cannot_cast "Prismatic Ending"
+  run_to turn 3 precombat_main
+}
+
+# Ruling: "If a token is exiled this way, it will cease to exist and won't return".
+scenario "play-g: Ephemerate on a Germ token: gone for good, Kaldra stays" {
+  battlefield A: "Stoneforge Mystic", 3 "Plains"
+  hand A: "Kaldra Compleat", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stoneforge Mystic"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Phyrexian Germ"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Phyrexian Germ"
+  assert battlefield A contains "Kaldra Compleat"
+}
+
+# It is a creature; eleven life for its controller.
+scenario "play-g: Solitude exiles an animated Inkmoth Nexus with the Hammer" {
+  battlefield A: "Inkmoth Nexus", "Colossus Hammer", "Puresteel Paladin", "Ornithopter", "Memnite", "Plains"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Inkmoth Nexus"
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Inkmoth Nexus"
+  run_to turn 1 end
+  assert exile A contains "Inkmoth Nexus"
+  assert life A 31
+}
+
+# Ruling.
+scenario "play-g: an Inkmoth Nexus that entered this turn can't attack or tap for mana once animated" {
+  battlefield A: 2 "Plains"
+  hand A: "Inkmoth Nexus", "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: play "Inkmoth Nexus"
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: wait
+  illegal turn 1 A: tap "Inkmoth Nexus"
+  illegal turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 704.5j, 301.5.
+scenario "play-g: a second Kaldra Compleat: kept, the old one leaves its creature and a new Germ stands" {
+  battlefield A: "Stoneforge Mystic", "Puresteel Paladin", "Ornithopter", "Memnite", "Kaldra Compleat", 2 "Plains"
+  hand A: "Kaldra Compleat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaldra Compleat" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Stoneforge Mystic"
+  turn 1 A: keep newest "Kaldra Compleat"
+  run_to turn 1 begin_combat
+  assert pt "Memnite" 1 1
+  assert pt "Phyrexian Germ" 5 5
+  assert graveyard A contains "Kaldra Compleat"
+  assert hand A count 1
+}
+
+# "{1} less to activate for each legendary creature you control"; an ability isn't a spell.
+scenario "play-g: Otawara costs {2}{U} with Phelia, and Counterspell can't stop it" {
+  battlefield A: 3 "Island", "Phelia, Exuberant Shepherd"
+  battlefield B: "Colossus Hammer", 2 "Island"
+  hand A: "Otawara, Soaring City"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Colossus Hammer"
+  illegal turn 1 precombat_main B: cast "Counterspell" in response to trigger "Otawara, Soaring City"
+  run_to turn 1 begin_combat
+  assert hand B contains "Colossus Hammer"
+  assert graveyard A contains "Otawara, Soaring City"
+}
+
+# Ruling: it returns "even if Phelia is no longer on the battlefield".
+scenario "play-g: Phelia exiled by Solitude after her trigger: the card comes back all the same" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Puresteel Paladin"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Puresteel Paladin"
+  turn 1 declare_blockers B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 2 upkeep
+  assert exile A contains "Phelia, Exuberant Shepherd"
+  assert battlefield B contains "Puresteel Paladin"
+  assert life A 22
+}
+
+# The ability is independent of its source (CR 113.7a).
+scenario "play-g: Phelia's trigger answered by exiling her: the target is exiled and returns" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Puresteel Paladin"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Puresteel Paladin"
+  turn 1 declare_attackers B: cast "Solitude" evoked in response to trigger "Phelia, Exuberant Shepherd"
+  turn 1 B: trigger "Solitude" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Puresteel Paladin"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Puresteel Paladin"
+}
+
+# Rebound (CR 702.88a) exiles it as it resolves: either replacement may be applied (CR 616.1).
+scenario "play-g: Rest in Peace: an evoked Solitude is exiled, a resolving Ephemerate still rebounds" {
+  battlefield A: "Rest in Peace", "Solitude", "Plains"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: apply "rebound"
+  turn 3 upkeep A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert battlefield A contains "Solitude"
+}
+
+# Costs paid stay paid (CR 601.2h, 701.6a).
+scenario "play-g: a countered evoked Solitude takes its white card with it" {
+  battlefield A: 2 "Island"
+  battlefield B: "Memnite"
+  hand A: "Counterspell"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" evoked
+  turn 2 precombat_main A: cast "Counterspell" targeting "Solitude"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Solitude"
+  assert exile B contains "Orim's Chant"
+}
+
+# Each gives its bonus: 1+10+10+1.
+scenario "play-g: two Hammers and Shadowspear on one creature" {
+  battlefield A: "Puresteel Paladin", "Memnite", 2 "Colossus Hammer", "Shadowspear", "Plains", "Sigarda's Aid"
+  battlefield B: "Solitude"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Colossus Hammer"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Shadowspear" ability 3 targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: check pt "Memnite" 22 22
+  turn 1 A: attack "Memnite"
+  turn 1 B: block "Memnite" with "Solitude"
+  turn 1 A: assign "Memnite" to "Solitude" 2, player B 20
+  run_to turn 1 postcombat_main
+  assert life B 3
+  assert life A 42
+}
+
+# Flash and abilities at instant speed the turn she enters.
+scenario "play-g: The Wandering Emperor's +1 gives a blocking Solitude first strike before damage" {
+  battlefield A: 4 "Plains", "Solitude"
+  battlefield B: "Puresteel Paladin"
+  hand A: "The Wandering Emperor"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Puresteel Paladin"
+  turn 2 A: block "Puresteel Paladin" with "Solitude"
+  turn 2 declare_blockers A: cast "The Wandering Emperor"
+  turn 2 declare_blockers A: wait
+  turn 2 declare_blockers A: activate "The Wandering Emperor" targeting "Solitude"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Solitude"
+  assert pt "Solitude" 4 3
+  assert life A 24
+  assert damage "Solitude" 0
+}
+
+# "As long as The Wandering Emperor entered this turn".
+scenario "play-g: The Wandering Emperor on a later turn works only at sorcery speed" {
+  battlefield A: "The Wandering Emperor"
+  battlefield B: "Memnite"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Memnite" at player A
+  turn 2 declare_attackers A: check cannot_activate "The Wandering Emperor"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+# X 1: mana value 1 or less; the Paladin is mana value 2 and back to 2/2.
+scenario "play-g: Wrath of the Skies for one takes the Hammer off a Paladin, which survives as a 2/2" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Puresteel Paladin", "Colossus Hammer", "Ornithopter", "Memnite"
+  hand A: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  turn 3 A: cast "Wrath of the Skies" x 1
+  run_to turn 3 begin_combat
+  assert battlefield B count 1
+  assert pt "Puresteel Paladin" 2 2
+}
+
+# With the sacrifice resolved first, the exile trigger is still there to be countered (CR 113.7a).
+scenario "play-g: Consign to Memory counters Solitude's exile trigger after the evoke sacrifice has resolved" {
+  battlefield A: "Island", "Puresteel Paladin"
+  hand A: "Consign to Memory"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" evoked
+  turn 2 B: trigger "Solitude" targeting "Puresteel Paladin"
+  turn 2 B: wait one
+  turn 2 B: wait one
+  turn 2 B: check graveyard B contains "Solitude"
+  turn 2 precombat_main A: wait one
+  turn 2 precombat_main A: wait one
+  turn 2 precombat_main A: cast "Consign to Memory" targeting "Solitude" in response to trigger "Solitude"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Solitude"
+  assert battlefield A contains "Puresteel Paladin"
+}
+
+# The mana ability can be activated only with three artifacts.
+scenario "play-g: Mox Opal makes no mana once metalcraft is lost" {
+  battlefield A: "Mox Opal", "Ornithopter", "Colossus Hammer"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Sigarda's Aid"
+  hand B: "Galvanic Discharge"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Galvanic Discharge" targeting "Ornithopter"
+  turn 1 A: check cannot_cast "Sigarda's Aid"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mox Opal"
+}
+
+# ---- Mirrors, sideboard cards and mana
+
+# CR 106.4: the mana stays in the pool through the phase; the legend rule keeps either.
+scenario "play-g: one Mox Opal tapped for mana, the next one cast and kept: two mana for Puresteel Paladin" {
+  battlefield A: "Mox Opal", "Ornithopter", "Colossus Hammer"
+  hand A: "Mox Opal", "Puresteel Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mox Opal"
+  turn 1 A: choose white
+  turn 1 A: cast "Mox Opal"
+  turn 1 A: keep newest "Mox Opal"
+  turn 1 A: wait
+  turn 1 A: cast "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert battlefield A contains 1 "Mox Opal"
+}
+
+# Sigarda's Aid; no flying needed any more.
+scenario "play-g: the Hammer flashed onto an unblocked Inkmoth Nexus: eleven poison" {
+  battlefield A: "Inkmoth Nexus", "Sigarda's Aid", 2 "Plains"
+  battlefield B: "Memnite"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_blockers A: cast "Colossus Hammer"
+  turn 1 declare_blockers A: trigger "Sigarda's Aid" targeting "Inkmoth Nexus"
+  run_to end
+  assert winner A
+  assert poison B 11
+}
+
+# CR 118.3a, 605.3a: mana abilities may be activated while paying.
+scenario "play-g: Mystical Dispute's {3} is paid with Mox Opal's help" {
+  battlefield A: 4 "Plains", "Mox Opal", "Colossus Hammer", "Memnite"
+  battlefield B: 3 "Island"
+  hand A: "Puresteel Paladin"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puresteel Paladin"
+  turn 1 precombat_main B: cast "Mystical Dispute" targeting "Puresteel Paladin"
+  turn 1 A: accept "Mystical Dispute"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+  assert tapped "Mox Opal"
+}
+
+# CR 702.185a: only the card the warp trigger exiled may be cast later.
+scenario "play-g: a warped Quantum Riddler exiled by Solitude can't be cast from exile" {
+  battlefield A: 7 "Island"
+  hand A: "Quantum Riddler"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Quantum Riddler"
+  turn 3 A: check cannot_cast "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert exile A contains "Quantum Riddler"
+  assert life A 24
+}
+
+# CR 702.185a: warp is cast "from your hand".
+scenario "play-g: Quantum Riddler can't be warped again from exile" {
+  battlefield A: 2 "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 3 A: check cannot_cast "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert exile A contains "Quantum Riddler"
+}
+
+# The delayed trigger is countered and doesn't come again (CR 603.7b).
+scenario "play-g: Consign to Memory on one's own warp trigger keeps the Quantum Riddler" {
+  battlefield A: 3 "Island"
+  hand A: "Quantum Riddler", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 end A: cast "Consign to Memory" targeting "Quantum Riddler"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+# It returns under its owner's control, a new object.
+scenario "play-g: Phelia exiles the opponent's Phelia, and it returns to them: no counter" {
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield B: "Quantum Riddler", "Phelia, Exuberant Shepherd"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting B "Phelia, Exuberant Shepherd"
+  run_to turn 2 upkeep
+  assert pt A "Phelia, Exuberant Shepherd" 2 2
+  assert battlefield B contains "Phelia, Exuberant Shepherd"
+  assert life B 18
+}
+
+# Ruling: it "doesn't resolve ... you won't get to cast it again"; it goes to the graveyard.
+scenario "play-g: Ephemerate's only target exiled in response by Solitude: no rebound" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Plains"
+  hand A: "Ephemerate"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  turn 1 precombat_main B: cast "Solitude" evoked in response to "Ephemerate"
+  turn 1 B: trigger "Solitude" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 3 draw
+  assert graveyard A contains "Ephemerate"
+  assert life A 22
+}
+
+# Replicate copies are put on the stack (CR 702.56a, 707.10).
+scenario "play-g: replicated Consign to Memory under High Noon: the copy isn't cast" {
+  battlefield A: 2 "Island", "High Noon"
+  battlefield B: "Sigarda's Aid", "Puresteel Paladin", "Plains"
+  hand A: "Consign to Memory"
+  hand B: "Colossus Hammer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Colossus Hammer"
+  turn 2 precombat_main A: cast "Consign to Memory" replicated 1 targeting "Sigarda's Aid" in response to trigger "Sigarda's Aid"
+  turn 2 A: choose "Puresteel Paladin"
+  run_to turn 2 begin_combat
+  assert hand B count 0
+  assert power "Puresteel Paladin" 2
+}
+
+# "Each player can't cast more than one spell each turn."
+scenario "play-g: High Noon counts each player's spells apart, and Force of Negation is one" {
+  battlefield A: 2 "Plains", "High Noon"
+  hand A: "Orim's Chant"
+  hand B: "Force of Negation", "Quantum Riddler", "Ornithopter", "Force of Negation"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orim's Chant" targeting player B
+  turn 1 precombat_main B: cast "Force of Negation" alternative targeting "Orim's Chant"
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 begin_combat
+  assert exile A contains "Orim's Chant"
+  assert battlefield B contains "Ornithopter"
+}
+
+# "Counter target noncreature spell."
+scenario "play-g: Force of Negation can't target Solitude" {
+  battlefield A: 3 "Island"
+  hand A: "Force of Negation", "Quantum Riddler"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" evoked
+  illegal turn 2 precombat_main A: cast "Force of Negation" alternative in response to "Solitude"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Solitude"
+}
+
+# "nontoken creature".
+scenario "play-g: Containment Priest lets the Germ token and Kaldra Compleat in" {
+  battlefield A: "Stoneforge Mystic", 2 "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Kaldra Compleat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stoneforge Mystic"
+  run_to turn 1 begin_combat
+  assert pt "Phyrexian Germ" 5 5
+}
+
+# CR 113.7a: the ability exists independently of its source.
+scenario "play-g: Tear on Urza's Saga with its third chapter on the stack: the search still happens" {
+  battlefield A: "Plains"
+  battlefield B: "Urza's Saga" with 2 lore
+  library B: "Plains", "Colossus Hammer", "Plains"
+  hand A: "Wear // Tear"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: cast "Tear" targeting "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Urza's Saga"
+  assert battlefield B contains "Colossus Hammer"
+}
+
+# CR 113.7a.
+scenario "play-g: Tear on Urza's Saga with its second ability on the stack: the Construct is made" {
+  battlefield A: "Plains"
+  battlefield B: "Urza's Saga" with 1 lore, 2 "Plains"
+  hand A: "Wear // Tear"
+  start turn 2 B upkeep
+  turn 2 begin_combat B: activate "Urza's Saga"
+  turn 2 begin_combat A: cast "Tear" targeting "Urza's Saga" in response to trigger "Urza's Saga"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Urza's Saga"
+  assert pt "Construct" 1 1
+}
+
+# CR 702.12b; Shadowspear's {1}.
+scenario "play-g: Wear can't destroy Kaldra Compleat until Shadowspear takes its indestructibility" {
+  battlefield A: 4 "Mountain", "Plains", "Shadowspear"
+  battlefield B: "Kaldra Compleat"
+  hand A: "Wear // Tear", "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear" targeting "Kaldra Compleat"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Kaldra Compleat"
+  turn 1 A: activate "Shadowspear"
+  turn 1 A: wait
+  turn 1 A: cast "Wear" targeting "Kaldra Compleat"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Kaldra Compleat"
+}
+
+# "you may draw a card", each its own trigger.
+scenario "play-g: two Puresteel Paladins: two cards for one Hammer, one of them declined" {
+  battlefield A: 2 "Puresteel Paladin", "Plains"
+  hand A: "Colossus Hammer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colossus Hammer"
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+# Ward {1} paid: nothing is countered.
+scenario "play-g: Lavaspur Boots' ward paid: Phelia exiles the creature, the Boots stay" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Plains"
+  battlefield B: "Lavaspur Boots", "Memnite", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Lavaspur Boots" targeting "Memnite"
+  turn 3 A: attack "Phelia, Exuberant Shepherd"
+  turn 3 A: trigger "Phelia, Exuberant Shepherd" targeting "Memnite"
+  turn 3 A: accept "Memnite"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Memnite"
+  assert battlefield B contains "Lavaspur Boots"
+  assert tapped A "Plains"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Memnite"
+  assert pt "Memnite" 1 1
+}
+
+# CR 608.2b: its target gone, nothing is searched or exiled.
+scenario "play-g: Soul-Guide Lantern empties the graveyard in response to Surgical Extraction" {
+  battlefield A: "Soul-Guide Lantern"
+  battlefield B: "Soul-Guide Lantern"
+  graveyard A: "Puresteel Paladin"
+  hand A: "Puresteel Paladin"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Surgical Extraction" targeting "Puresteel Paladin"
+  turn 1 begin_combat B: activate "Soul-Guide Lantern" in response to "Surgical Extraction"
+  run_to turn 1 end
+  assert hand A contains "Puresteel Paladin"
+  assert exile A count 1
+}
+
+# CR 709.4c: the card's two names.
+scenario "play-g: Surgical Extraction on Wear // Tear finds the other copies" {
+  battlefield A: "Plains"
+  graveyard A: "Wear // Tear"
+  hand A: "Wear // Tear", "Memnite"
+  library A: "Plains", "Wear // Tear", "Plains"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Surgical Extraction" targeting "Wear // Tear"
+  turn 1 B: choose "Wear // Tear"
+  turn 1 B: choose "Wear // Tear"
+  turn 1 B: choose "Wear // Tear"
+  run_to turn 1 end
+  assert exile A count 3
+  assert hand A count 1
+  assert library A count 2
+}
+
+# "unless they're mana abilities".
+scenario "play-g: Pithing Needle naming Inkmoth Nexus: it taps for mana and never wakes" {
+  battlefield A: "Inkmoth Nexus", "Plains"
+  battlefield B: "Plains"
+  hand A: "Colossus Hammer"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Inkmoth Nexus"
+  turn 3 A: check can_activate "Inkmoth Nexus" ability 1
+  turn 3 A: check cannot_activate "Inkmoth Nexus" ability 2
+  turn 3 A: tap "Inkmoth Nexus" for colorless
+  turn 3 A: cast "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Colossus Hammer"
+  assert untapped A "Plains"
+}
+
+# The second Solitude exiles the first with its trigger on the stack: that trigger still resolves (CR 113.7a).
+scenario "play-g: the Solitude mirror: each exiles the other, and the life is power on the battlefield" {
+  battlefield A: 5 "Plains"
+  battlefield B: 5 "Plains", "Phelia, Exuberant Shepherd"
+  hand A: "Solitude"
+  hand B: "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Phelia, Exuberant Shepherd"
+  turn 1 precombat_main B: cast "Solitude" in response to trigger "Solitude"
+  turn 1 B: trigger "Solitude" targeting A "Solitude"
+  run_to turn 1 begin_combat
+  assert exile A contains "Solitude"
+  assert exile B contains "Phelia, Exuberant Shepherd"
+  assert battlefield B contains "Solitude"
+  assert life A 23
+  assert life B 22
+}
+
+# CR 707.12a, 704.5e: a copy not cast ceases to exist.
+scenario "play-g: High Noon stops the second cast of a Scepter copy, and the copy is gone" {
+  battlefield A: 6 "Plains", "High Noon", "Solitude"
+  hand A: "Ephemerate", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 begin_combat
+  assert exile A count 1
+  assert graveyard A count 0
+  assert battlefield A contains "Solitude"
+}
+
+# Teferi: opponents only at sorcery speed.
+scenario "play-g: Counterspell with Teferi in play: the opponent can't fight back with Counterspell" {
+  battlefield A: "Teferi, Time Raveler", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Puresteel Paladin"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puresteel Paladin"
+  illegal turn 1 precombat_main B: cast "Counterspell" in response to "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Puresteel Paladin"
+}
+
+# His static ability works on the battlefield (CR 113.6).
+scenario "play-g: Teferi countered on the stack gives no protection" {
+  battlefield A: "Hallowed Fountain", "Island", "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Teferi, Time Raveler"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi, Time Raveler"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Teferi, Time Raveler"
+}
+
+# CR 608.2b: the ability doesn't resolve, so the Hammer never moves.
+scenario "play-g: an equip whose new target dies in response leaves the Hammer where it was" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Shadowspear", "Ornithopter", "Memnite"
+  battlefield B: "Mountain"
+  hand B: "Galvanic Discharge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Memnite"
+  turn 3 A: activate "Colossus Hammer" targeting "Ornithopter"
+  turn 3 precombat_main B: cast "Galvanic Discharge" targeting "Ornithopter" in response to trigger "Colossus Hammer"
+  turn 3 B: choose "3"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Ornithopter"
+  assert attached "Colossus Hammer" to "Memnite"
+}
+
+# ---- Last known information, converge, Sagas
+
+# CR 608.2h: its power as it last existed: 1, and +1 for each of Nettlecyst, Memnite and Mox Opal.
+scenario "play-g: Solitude exiles a creature with Nettlecyst: the life counts the creature itself" {
+  battlefield A: "Puresteel Paladin", "Nettlecyst", "Memnite", "Mox Opal"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nettlecyst" targeting "Memnite"
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Memnite"
+  run_to turn 1 end
+  assert life A 24
+}
+
+# CR 608.2h: 3 artifacts with it.
+scenario "play-g: Solitude exiles a Construct token: the life counts the token itself" {
+  battlefield A: "0/0 colorless Construct artifact creature with artifact pump", "Memnite", "Mox Opal"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Construct"
+  run_to turn 1 end
+  assert life A 23
+  assert battlefield A lacks "Construct"
+}
+
+# CR 704.5g: 3 damage against toughness 2.
+scenario "play-g: a hammered Paladin with damage on it dies as Teferi takes the Hammer" {
+  battlefield A: "Teferi, Time Raveler", "Mountain"
+  battlefield B: "Puresteel Paladin", "Colossus Hammer", "Memnite", "Ornithopter"
+  hand A: "Galvanic Discharge"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  turn 3 A: cast "Galvanic Discharge" targeting "Puresteel Paladin"
+  answer A: "3"
+  turn 3 A: wait
+  turn 3 A: check damage "Puresteel Paladin" 3
+  turn 3 A: activate "Teferi, Time Raveler" ability 2 targeting "Colossus Hammer"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Puresteel Paladin"
+  assert hand B contains "Colossus Hammer"
+}
+
+# Indestructible is gone with the Equipment; the damage is still marked (CR 702.12b, 704.5g).
+scenario "play-g: Kaldra Compleat taken off a creature with lethal damage: it is destroyed" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Puresteel Paladin", "Kaldra Compleat", "Memnite", "Ornithopter"
+  energy A: 4
+  battlefield A: 2 "Mountain"
+  hand A: "Galvanic Discharge"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Kaldra Compleat" targeting "Puresteel Paladin"
+  turn 3 A: cast "Galvanic Discharge" targeting "Puresteel Paladin"
+  answer A: "7"
+  turn 3 A: wait
+  turn 3 A: check battlefield B contains "Puresteel Paladin"
+  turn 3 A: activate "Teferi, Time Raveler" ability 2 targeting "Kaldra Compleat"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Puresteel Paladin"
+}
+
+# Converge; Opal's mana may be blue.
+scenario "play-g: Prismatic Ending with Mox Opal paying blue by hand: two colors exile a Paladin" {
+  battlefield A: "Mox Opal", "Memnite", "Ornithopter", "Plains"
+  battlefield B: "Puresteel Paladin"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Puresteel Paladin"
+  turn 1 A: pay with "Mox Opal" for blue
+  run_to turn 1 begin_combat
+  assert exile B contains "Puresteel Paladin"
+}
+
+# Sacred Foundry, Hallowed Fountain and Meticulous Archive: only the Foundry makes red, the others split W and U.
+scenario "play-g: Prismatic Ending with three dual lands: white, blue and red" {
+  battlefield A: "Sacred Foundry", "Hallowed Fountain", "Meticulous Archive"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert exile B contains "Teferi, Time Raveler"
+}
+
+# Converge counts colors, not mana: {R}{R}{W} is two.
+scenario "play-g: Prismatic Ending with two Arena of Glory reds counts red once" {
+  battlefield A: "Arena of Glory", "Mountain", "Plains"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Teferi, Time Raveler"
+  assert graveyard A contains "Prismatic Ending"
+}
+
+# "casts": the copy is cast (CR 707.12).
+scenario "play-g: Esper Sentinel counts a Scepter copy as the turn's first noncreature spell" {
+  battlefield A: "Esper Sentinel"
+  battlefield B: 4 "Plains"
+  hand B: "Isochron Scepter", "Orim's Chant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Isochron Scepter"
+  turn 2 B: decline "Esper Sentinel"
+  turn 3 upkeep B: activate "Isochron Scepter"
+  target B: player A
+  run_to turn 3 draw
+  assert hand A count 3
+}
+
+# A rebound spell is cast: the first noncreature spell of that turn.
+scenario "play-g: Esper Sentinel and the opponent's rebounding Ephemerate" {
+  battlefield A: "Esper Sentinel"
+  battlefield B: "Solitude", "Plains"
+  hand B: "Ephemerate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ephemerate" targeting "Solitude"
+  turn 2 B: trigger "Solitude" targeting none
+  turn 4 upkeep B: cast "Ephemerate" targeting "Solitude"
+  turn 4 upkeep B: trigger "Solitude" targeting none
+  turn 4 upkeep B: decline "Esper Sentinel"
+  run_to turn 4 draw
+  assert hand A count 3
+}
+
+# CR 113.7a.
+scenario "play-g: Stoneforge Mystic exiled in response: the Equipment still comes in" {
+  battlefield A: "Stoneforge Mystic", 2 "Plains"
+  hand A: "Kaldra Compleat"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stoneforge Mystic"
+  turn 1 precombat_main B: cast "Solitude" evoked in response to trigger "Stoneforge Mystic"
+  turn 1 B: trigger "Solitude" targeting "Stoneforge Mystic"
+  run_to turn 1 begin_combat
+  assert exile A contains "Stoneforge Mystic"
+  assert pt "Phyrexian Germ" 5 5
+}
+
+# No cast: Counterspell has nothing to stop.
+scenario "play-g: Stoneforge Mystic puts the Hammer in after blocks with Sigarda's Aid" {
+  battlefield A: "Stoneforge Mystic", "Sigarda's Aid", "Memnite", 2 "Plains"
+  battlefield B: 2 "Island", "Ornithopter"
+  hand A: "Colossus Hammer"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Memnite"
+  turn 1 declare_blockers A: activate "Stoneforge Mystic"
+  illegal turn 1 declare_blockers B: cast "Counterspell" in response to trigger "Stoneforge Mystic"
+  turn 1 declare_blockers A: trigger "Sigarda's Aid" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 9
+}
+
+# Ruling: only mana cost {0} or {1}.
+scenario "play-g: Urza's Saga III can't find Nettlecyst or an artifact of another cost" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Plains", "Nettlecyst", "Isochron Scepter", "Haywire Mite", "Plains"
+  start turn 3 A upkeep
+  illegal turn 3 A: choose "Nettlecyst"
+  turn 3 A: choose "Haywire Mite"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Haywire Mite"
+  assert battlefield A count 1
+}
+
+# Each chapter gives one ability (CR 714.2b).
+scenario "play-g: Urza's Saga's first chapter countered: no mana from it, and the second still comes" {
+  battlefield B: "Island"
+  hand A: "Urza's Saga", "Colossus Hammer"
+  hand B: "Consign to Memory"
+  library A: "Memnite", "Memnite", "Memnite"
+  battlefield A: 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urza's Saga"
+  turn 1 precombat_main B: cast "Consign to Memory" targeting "Urza's Saga"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Urza's Saga"
+  turn 3 begin_combat A: activate "Urza's Saga"
+  run_to turn 3 end
+  assert battlefield A contains "Construct"
+  assert pt "Construct" 1 1
+}
+
+# CR 113.7a: the search still happens, and the Saga can be played again with one lore counter; a target must be an artifact, creature, enchantment or planeswalker: the Saga is an enchantment.
+scenario "play-g: Urza's Saga returned to hand by Otawara with its last chapter on the stack" {
+  battlefield A: 4 "Island"
+  battlefield B: "Urza's Saga" with 2 lore
+  library B: "Plains", "Colossus Hammer", "Plains"
+  hand A: "Otawara, Soaring City"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: activate "Otawara, Soaring City" targeting "Urza's Saga"
+  turn 2 B: wait
+  turn 2 B: play "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Colossus Hammer"
+  assert battlefield B contains "Urza's Saga"
+  assert counters "Urza's Saga" lore 1
+}
+
+# CR 506.4, 400.7.
+scenario "play-g: an attacking Phelia blinked isn't attacking any more, and her first victim returns at the end step" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Plains"
+  battlefield B: "Memnite"
+  hand A: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Memnite"
+  turn 1 declare_blockers A: cast "Ephemerate" targeting "Phelia, Exuberant Shepherd"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert battlefield B contains "Memnite"
+  assert untapped "Phelia, Exuberant Shepherd"
+}
+
+# Haywire Mite: when this creature dies.
+scenario "play-g: Wrath of the Skies: the Mite's two life, and everything of mana value 1 at once" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Haywire Mite", "Colossus Hammer", "Springleaf Drum", "Giver of Runes", "Isochron Scepter"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  run_to turn 1 begin_combat
+  assert life B 22
+  assert battlefield B count 1
+}
+
+# The delayed draw is replaced as any other.
+scenario "play-g: Mishra's Bauble draws two with Quantum Riddler in the upkeep with an empty hand" {
+  battlefield A: "Quantum Riddler", "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  run_to turn 2 draw
+  assert hand A count 2
+}
+
+# The Riddler is back on the battlefield as its trigger resolves.
+scenario "play-g: Quantum Riddler blinked with one card left: the trigger alone draws two" {
+  battlefield A: "Quantum Riddler", "Plains"
+  hand A: "Ephemerate", "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+# "As long as you have one or fewer cards in hand" is a static ability: it ends with the Riddler.
+scenario "play-g: Quantum Riddler exiled with its trigger on the stack: the draw is one" {
+  battlefield A: 2 "Island"
+  hand A: "Quantum Riddler"
+  hand B: "Solitude", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 precombat_main B: cast "Solitude" evoked in response to trigger "Quantum Riddler"
+  turn 1 B: trigger "Solitude" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+# -2: exile target tapped creature; the Hammer doesn't save it.
+scenario "play-g: The Wandering Emperor exiles an attacker that Sigarda's Aid armed in response" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Memnite", "Sigarda's Aid", "Plains"
+  hand A: "The Wandering Emperor"
+  hand B: "Colossus Hammer"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Memnite"
+  turn 2 declare_attackers A: cast "The Wandering Emperor"
+  turn 2 declare_attackers A: wait
+  turn 2 declare_attackers A: activate "The Wandering Emperor" ability 3 targeting "Memnite"
+  turn 2 declare_attackers B: cast "Colossus Hammer" in response to trigger "The Wandering Emperor"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Memnite"
+  assert life A 22
+  assert battlefield B contains "Colossus Hammer"
+}
+
+# His static ability works only on the battlefield (CR 113.6).
+scenario "play-g: with Teferi exiled by Phelia the opponent may cast instants until he returns" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Teferi, Time Raveler"
+  battlefield B: "Plains"
+  hand B: "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 A: trigger "Phelia, Exuberant Shepherd" targeting "Teferi, Time Raveler"
+  turn 1 declare_blockers B: check can_cast "Orim's Chant"
+  turn 1 end A: wait
+  run_to turn 2 upkeep
+  assert battlefield A contains "Teferi, Time Raveler"
+  assert pt "Phelia, Exuberant Shepherd" 3 3
+}
