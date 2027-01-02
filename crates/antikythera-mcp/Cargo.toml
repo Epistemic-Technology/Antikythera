@@ -17,6 +17,7 @@ clap.workspace = true
 antikythera-agents = { path = "../antikythera-agents" }
 antikythera-core = { path = "../antikythera-core" }
 antikythera-dsl = { path = "../antikythera-dsl" }
+antikythera-match = { path = "../antikythera-match" }
 antikythera-sim = { path = "../antikythera-sim" }
 rmcp = { version = "3.11", features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 schemars = "1"

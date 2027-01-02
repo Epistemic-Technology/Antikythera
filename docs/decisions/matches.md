@@ -49,6 +49,14 @@ Replaying an unfinished record gives back a match that can be played on.
 
 The game record's format went from 1 to 2 for the starting player. Records of format 1 still replay. An older build refuses format 2 instead of replaying a different game.
 
+## Over MCP
+
+Decided 2027-01-01. A match is `new_game` with a `best_of` argument, not a `new_match` tool: the two would share every other argument, and a client that can play a game can play a match without learning anything but the two new kinds of decision. Every tool takes the match's id as it would a game's.
+
+`sideboard` is the one new tool. Moving a card at a time works through `act`, but a swap of four cards would be nine calls.
+
+`get_record` refuses an unfinished match against a built-in opponent, because the record holds both players' answers between games.
+
 ## Left out
 
 - **Companions** (CR 702.139). Revealing one needs a check of each companion's deck condition before the game, and an action during it (pay {3}, put it into your hand) that the engine doesn't have. Companions are still ordinary cards. The place to declare one is after sideboarding, before the play/draw choice.
