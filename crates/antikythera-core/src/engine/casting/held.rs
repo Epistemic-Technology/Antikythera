@@ -326,6 +326,7 @@ impl GameState {
             leaving: &[],
             tapped: &tapped,
             life: ab.cost.life,
+            only: None,
         };
         self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
     }
@@ -374,8 +375,12 @@ impl GameState {
         let ps = self.player(p);
         if let Some(from) = self.spends_only(spell) {
             let only = self.sources_only_from(p, from, sources);
-            let none = crate::mana::ManaPool::default();
-            return self.payable_barred(p, &only, &none, req, ps.life, barred);
+            let pool = self.pool_only_from(p, from);
+            let barred = Barred {
+                only: Some(from),
+                ..barred
+            };
+            return self.payable_barred(p, &only, &pool, req, ps.life, barred);
         }
         self.payable_barred(p, sources, &ps.mana_pool, req, ps.life, barred)
     }
@@ -505,6 +510,7 @@ impl GameState {
                 leaving,
                 tapped,
                 life,
+                only: None,
             };
             self.payable_barred(p, &sources, &ps.mana_pool, req, ps.life, barred)
         };

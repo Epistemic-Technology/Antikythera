@@ -33,7 +33,7 @@ pub use pending::{DamageAssignment, Flow, MidDecision};
 
 mod player;
 pub use player::{
-    HandSizeEffect, HeldCreatures, LossReason, PlayerState, SkipPart, SkipSpan, StepSkip,
+    HandSizeEffect, HeldCreatures, LossReason, MadeBy, PlayerState, SkipPart, SkipSpan, StepSkip,
 };
 
 mod verify;
@@ -663,6 +663,8 @@ pub struct RestrictedMana {
 /// spell matching `spells`, it triggers `ability` of `source`.
 #[derive(Clone, Eq, PartialEq, Debug)]
 pub struct ManaRider {
+    /// No trigger: it happens as the spell is cast (`Effect::SpendRider`).
+    pub at_once: bool,
     pub spells: crate::card::ObjFilter,
     pub ability: crate::card::AbilityId,
     pub source: ObjId,
@@ -3341,6 +3343,10 @@ pub struct GameState {
     /// (`CardDef::picks_many_cost`): casting one asks which as it is
     /// paid.
     pub pick_cost_cards: u32,
+    /// A card in the game has a mana ability that sacrifices permanents of
+    /// its controller's choice (Phyrexian Tower): any payment may activate
+    /// it, and asks which.
+    pub altars: bool,
     /// Cards in the game, in any zone, with a non-mana cost to attack
     /// (`AbilityDef::AttackCost`). Only such a card, or a copy of one,
     /// can have the cost, so combat looks for it only when this is set.
@@ -8112,6 +8118,7 @@ impl GameState {
             || self.rare_mid_choices()
             // A player who pays by hand is asked during any payment.
             || self.pay_asks != 0
+            || (self.altars && self.activated_sources > 0)
             // Unspent mana that would be lost becomes red or colorless,
             // the player's choice (CR 616.1), as a step ends.
             || (self.player_static_sources >= 2 && self.lost_mana_choice())

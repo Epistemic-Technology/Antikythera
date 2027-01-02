@@ -1353,9 +1353,10 @@ scenario "Kinnan, Bonder Prodigy: only one mana is free of the restriction" {
 scenario "Kinnan, Bonder Prodigy: a mana ability without {T} in its cost gives no extra" {
   # Ruling: "only if you're activating a mana ability of that permanent that includes the {T} symbol"
   battlefield A: "Kinnan, Bonder Prodigy", "Ashnod's Altar", "Grizzly Bears"
-  hand A: "Rod of Ruin"
+  # (Kinnan may be sacrificed for two more as the cost is paid, CR 601.2g: four mana in all, not five.)
+  hand A: "Gilded Lotus"
   turn 1 A: activate "Ashnod's Altar" sacrificing "Grizzly Bears"
-  turn 1 A: check cannot_cast "Rod of Ruin"
+  turn 1 A: check cannot_cast "Gilded Lotus"
   run_to turn 1 postcombat_main
   assert graveyard A contains "Grizzly Bears"
 }

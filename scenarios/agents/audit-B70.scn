@@ -1098,7 +1098,7 @@ scenario "Aethertow conspired removes two attackers" {
 }
 
 scenario "Thermopod gets haste from snow mana and makes no other" {
-  battlefield A: "Snow-Covered Mountain", 5 "Mountain", "Llanowar Elves"
+  battlefield A: "Snow-Covered Mountain", 5 "Mountain"
   hand A: "Thermopod"
   turn 1 A: cast "Thermopod"
   turn 1 A: wait

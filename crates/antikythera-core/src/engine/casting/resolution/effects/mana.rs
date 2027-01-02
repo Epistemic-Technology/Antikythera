@@ -410,6 +410,7 @@ impl GameState {
         effects: &[Effect],
         spells: &ObjFilter,
         ability: AbilityId,
+        at_once: bool,
     ) {
         let p = ctx.controller;
         let before = self.player(p).mana_pool;
@@ -447,6 +448,7 @@ impl GameState {
             .get(ctx.source)
             .map_or(crate::card::CardRef(0), |o| o.def);
         let rider = Box::new(crate::state::ManaRider {
+            at_once,
             spells: (*spells).clone(),
             ability,
             source: ctx.source,

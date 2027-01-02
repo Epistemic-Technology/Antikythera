@@ -48,8 +48,8 @@ The code is in `engine/casting/by_hand.rs`.
 ## Left out
 
 - What may be cast is still judged by the planner. A spell that only an
-  ability it doesn't use can pay for (an altar's, Doubling Cube's, one in a
-  graveyard) isn't offered until the mana floats. Listing those would mean
+  ability it doesn't use can pay for (Doubling Cube's, one in a graveyard)
+  isn't offered until the mana floats. Listing those would mean
   a search of every mana ability for every card in the hand at each
   priority.
 - A mana cost of an ability activated during a payment is paid by the

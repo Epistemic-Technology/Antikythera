@@ -10441,7 +10441,7 @@ impl Compiler<'_> {
                 inner,
                 spells,
                 then,
-                ..
+                wording,
             } => {
                 let effects = self.sentences(inner)?;
                 if !effects.iter().any(CoreEffect::adds_mana) {
@@ -10494,6 +10494,8 @@ impl Compiler<'_> {
                     effects,
                     spells,
                     ability,
+                    // "If that mana is spent on ...", not "When ...".
+                    at_once: matches!(wording, 2..=4),
                 });
             }
             Effect::SpendOnly { inner, restriction } => {

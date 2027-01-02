@@ -11067,6 +11067,10 @@ pub enum Effect {
         effects: Vec<Effect>,
         spells: Box<ObjFilter>,
         ability: AbilityId,
+        /// "If that mana is spent on a creature spell, it gains haste.": no
+        /// "when", so `ability`'s effects happen as the mana is spent, and
+        /// nobody can respond (CR 603.1).
+        at_once: bool,
     },
     /// "unless you waterbend {2}" (CR 701.67a): pay this generic mana,
     /// each {1} by mana or by tapping an untapped artifact or creature the

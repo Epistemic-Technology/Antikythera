@@ -17,7 +17,7 @@ use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, Mana, ManaRequirement};
-use crate::state::{AltCast, Chosen, GameState, ObjKind, Target, Zone};
+use crate::state::{AltCast, Chosen, GameState, MadeBy, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
 /// How a total-power tapping cost counts (`Cost::crew`): crew (CR
@@ -290,6 +290,9 @@ pub(in crate::engine) struct Barred<'a> {
     /// The life those parts take, which can't also pay for mana: a Mana
     /// Confluence's, or a Phyrexian symbol's (CR 119.4).
     pub life: u32,
+    /// "Spend only mana produced by creatures to cast this spell." (CR
+    /// 106.6): whose mana abilities may be activated for it.
+    pub only: Option<&'a crate::card::ObjFilter>,
 }
 
 impl Barred<'_> {
@@ -317,8 +320,52 @@ impl Held {
             leaving: &self.leaving,
             tapped: &self.tapped,
             life: self.life,
+            only: None,
         }
     }
+}
+
+/// A pool while a spell is paid for that only some of its mana may be spent
+/// on (`GameState::set_pool_aside`).
+pub(super) struct SetAside {
+    /// What may not be spent on it, taken out meanwhile.
+    rest: crate::mana::ManaPool,
+    /// What may.
+    kept: crate::mana::ManaPool,
+    made_by: MadeBy,
+}
+
+/// `a` less `b`, kind by kind.
+fn less_pool(a: &crate::mana::ManaPool, b: &crate::mana::ManaPool) -> crate::mana::ManaPool {
+    let mut out = *a;
+    for (have, less) in out.colored.iter_mut().zip(b.colored) {
+        *have = have.saturating_sub(less);
+    }
+    out.colorless = out.colorless.saturating_sub(b.colorless);
+    out
+}
+
+/// Every way to take `n` mana from `pool`, by how much of each kind, as few
+/// kinds as there are.
+fn picks_of(pool: &crate::mana::ManaPool, n: u32) -> Vec<crate::mana::ManaPool> {
+    let mut out = vec![(crate::mana::ManaPool::default(), n)];
+    for kind in (0..6).rev() {
+        let have = pool.colored.get(kind).copied().unwrap_or(pool.colorless);
+        out = out
+            .into_iter()
+            .flat_map(|(taken, left)| {
+                (0..=have.min(left)).rev().map(move |k| {
+                    let mut taken = taken;
+                    *taken.colored.get_mut(kind).unwrap_or(&mut taken.colorless) = k;
+                    (taken, left - k)
+                })
+            })
+            .collect();
+    }
+    out.into_iter()
+        .filter(|(_, left)| *left == 0)
+        .map(|(taken, _)| taken)
+        .collect()
 }
 
 /// The mana a source making `made` pays generic mana with. "One mana of any
@@ -973,7 +1020,8 @@ impl GameState {
     }
 
     /// Whether `id` has a mana ability that takes it off the battlefield
-    /// (Treasure, Eldrazi Spawn, Black Lotus), or out of a hand (Simian
+    /// (Treasure, Eldrazi Spawn, Black Lotus), or another permanent has one
+    /// (Phyrexian Tower), or out of a hand (Simian
     /// Spirit Guide).
     pub(in crate::engine) fn leaves_for_mana(&self, id: ObjId) -> bool {
         match self.objects.get(id).map(|o| o.zone) {
@@ -982,6 +1030,7 @@ impl GameState {
             _ => return false,
         }
         self.sacrifices_for_mana(id)
+            || self.altar_takes(id)
             || (self.has_mana_ability_now(id)
                 && self.characteristics(id).is_some_and(|c| {
                     c.abilities.iter().any(|a| {
@@ -2526,6 +2575,9 @@ impl GameState {
         req: &ManaRequirement,
         life: u32,
     ) -> bool {
+        // "For each {B} in a cost" (K'rrik, Son of Yawgmoth): in one paid
+        // as a spell or ability resolves too.
+        let req = &self.special_cost(p, *req);
         if life == 0 {
             return self.can_pay(p, req);
         }
@@ -2535,16 +2587,43 @@ impl GameState {
 
     /// Pay `req` and `life` (`can_pay_beside`).
     pub(in crate::engine) fn pay_beside(&mut self, p: PlayerId, req: &ManaRequirement, life: u32) {
+        let mut req = self.special_cost(p, *req);
+        // The life that pays for a symbol isn't what an effect says was
+        // "lost this way" (extort).
+        let lost = self.this_way.as_ref().map(|log| log.life_lost);
+        // CR 107.4f: the player chooses how each Phyrexian symbol is paid;
+        // one who pays by hand is asked as they do.
+        if req.phyrexian_count() > 0 && !self.pays_by_hand(p) {
+            let of = |k: u32| ManaRequirement {
+                life_symbols: Some(u8::try_from(k).unwrap_or(u8::MAX)),
+                ..req
+            };
+            let ways: Vec<u32> = (0..=req.phyrexian_count())
+                .filter(|k| self.can_pay_beside(p, &of(*k), life))
+                .collect();
+            if ways.len() > 1 {
+                let kind = DecisionKind::PhyrexianLife {
+                    spell: ObjId::default(),
+                };
+                let options = ways.iter().map(|k| Choice::X(*k)).collect();
+                let k = self.choose_mid(p, kind, options);
+                req = of(ways[k.min(ways.len() - 1)]);
+            }
+        }
+        let req = &req;
         if life == 0 {
             self.pay(p, req);
-            return;
+        } else {
+            let sources = self.sources_for(p, req);
+            let barred = Barred {
+                life,
+                ..Barred::default()
+            };
+            self.pay_from_barred(p, req, &sources, barred);
         }
-        let sources = self.sources_for(p, req);
-        let barred = Barred {
-            life,
-            ..Barred::default()
-        };
-        self.pay_from_barred(p, req, &sources, barred);
+        if let (Some(lost), Some(log)) = (lost, &mut self.this_way) {
+            log.life_lost = lost;
+        }
         self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
     }
 
@@ -2672,7 +2751,17 @@ impl GameState {
     ) -> bool {
         let spare = self.spare_sources(sources, barred);
         let sources = spare.as_deref().unwrap_or(sources);
-        if req.asks_snow() && self.snow_payment(sources, pool, req, life).is_some() {
+        if req.asks_snow()
+            && self
+                .snow_payment(
+                    sources,
+                    pool,
+                    self.player(p).made_by.of(MadeBy::SNOW),
+                    req,
+                    life,
+                )
+                .is_some()
+        {
             return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
@@ -3280,6 +3369,23 @@ impl GameState {
                         .push((spell, timestamp));
                     continue;
                 }
+                // "If that mana is spent on a creature spell, it gains
+                // haste." (Arena of Glory, Hall of the Bandit Lord): no
+                // trigger either.
+                if r.at_once {
+                    let pool = std::sync::Arc::clone(&self.pool);
+                    if let crate::card::AbilityDef::Triggered(t) = pool.ability(r.ability) {
+                        let mut ctx = EffectCtx {
+                            trigger_obj: Some(spell),
+                            counts: pool.counts_owner(r.ability),
+                            ..EffectCtx::new(r.source, p)
+                        };
+                        for e in &t.effects {
+                            self.apply_effect(&mut ctx, e);
+                        }
+                    }
+                    continue;
+                }
                 self.pending_triggers.push(crate::state::PendingTrigger {
                     trigger_other: None,
                     controller: p,
@@ -3375,8 +3481,72 @@ impl GameState {
         req: &ManaRequirement,
     ) -> bool {
         let only = self.sources_only_from(p, from, sources);
-        let life = self.player(p).life;
-        payment_plan_from(&only, &crate::mana::ManaPool::default(), req, life).is_some()
+        let pool = self.pool_only_from(p, from);
+        let barred = Barred {
+            only: Some(from),
+            ..Barred::default()
+        };
+        self.payable_barred(p, &only, &pool, req, self.player(p).life, barred)
+    }
+
+    /// The mana in `p`'s pool that permanents matching `from` made, for
+    /// "Spend only mana produced by ..." (`MadeBy`, CR 106.6).
+    #[cold]
+    pub(in crate::engine) fn pool_only_from(
+        &self,
+        p: PlayerId,
+        from: &crate::card::ObjFilter,
+    ) -> crate::mana::ManaPool {
+        use crate::card::{CardType, Subtype, Supertype};
+        let ps = self.player(p);
+        let kind = if from.subtypes.contains(&Subtype::TREASURE) {
+            MadeBy::TREASURE
+        } else if from.types.contains(CardType::Creature) {
+            MadeBy::CREATURE
+        } else if from.types.contains(CardType::Land) && from.supertypes.contains(Supertype::Basic)
+        {
+            MadeBy::BASIC_LAND
+        } else {
+            return crate::mana::ManaPool::default();
+        };
+        ps.made_by.of(kind).min_each(&ps.mana_pool)
+    }
+
+    /// Take out of `p`'s pool, until `put_pool_back`, the mana that
+    /// permanents matching `from` didn't make: what was taken, and what was
+    /// known of the whole pool.
+    #[cold]
+    pub(super) fn set_pool_aside(
+        &mut self,
+        p: PlayerId,
+        from: &crate::card::ObjFilter,
+    ) -> SetAside {
+        let keep = self.pool_only_from(p, from);
+        let ps = self.player_mut(p);
+        let had = SetAside {
+            rest: less_pool(&ps.mana_pool, &keep),
+            made_by: ps.made_by,
+            kept: keep,
+        };
+        ps.mana_pool = keep;
+        ps.made_by.clip(&keep);
+        had
+    }
+
+    /// Undo `set_pool_aside` once the spell is paid for.
+    #[cold]
+    pub(super) fn put_pool_back(&mut self, p: PlayerId, aside: &SetAside) {
+        let ps = self.player_mut(p);
+        let used = less_pool(&aside.kept, &ps.mana_pool);
+        for (i, n) in aside.rest.colored.iter().enumerate() {
+            ps.mana_pool.colored[i] += n;
+        }
+        ps.mana_pool.colorless += aside.rest.colorless;
+        ps.made_by = aside.made_by;
+        for made in ps.made_by.each_mut() {
+            *made = less_pool(made, &used);
+        }
+        ps.made_by.clip(&ps.mana_pool);
     }
 
     /// Whether `p` could pay `req` from `sources` and the pool, restricted
@@ -4483,17 +4653,30 @@ impl GameState {
         let ps = self.player(p);
         let left = Self::life_besides(ps.life, barred);
         if req.asks_snow()
-            && let Some((plan, req, life)) = self.snow_payment(sources, &ps.mana_pool, req, left)
+            && let Some((plan, req, life, floated)) = self.snow_payment(
+                sources,
+                &ps.mana_pool,
+                ps.made_by.of(MadeBy::SNOW),
+                req,
+                left,
+            )
         {
             self.tap_for_plan(p, &plan);
+            let marks = *self.player(p).made_by.of(MadeBy::SNOW);
             self.finish_payment(p, &req, life);
+            // What paid {S} was the snow sources' mana, asked about or not.
+            if !floated.is_empty() {
+                let ps = self.player_mut(p);
+                let snow = ps.made_by.of_mut(MadeBy::SNOW);
+                *snow = snow.min_each(&less_pool(&marks, &floated));
+            }
             return;
         }
         let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, left) else {
             let plan = self
                 .ability_plan(p, sources, &ps.mana_pool, req, left, barred)
                 .expect("cast was offered only when payable");
-            self.pay_with_abilities(p, plan);
+            self.pay_with_abilities(p, &plan);
             return;
         };
         let preferred;
@@ -4523,7 +4706,7 @@ impl GameState {
             && let Some(mut fewer) = self.fewer_taps(p, plan, sources, &req)
         {
             fewer.life = life;
-            self.pay_with_abilities(p, fewer);
+            self.pay_with_abilities(p, &fewer);
             return;
         }
         self.tap_for_plan(p, plan);
@@ -4738,16 +4921,17 @@ impl GameState {
         &self,
         sources: &[(ObjId, Mana)],
         pool: &crate::mana::ManaPool,
+        marks: &crate::mana::ManaPool,
         req: &ManaRequirement,
         life: i32,
-    ) -> Option<(Sources, ManaRequirement, u32)> {
+    ) -> Option<(Sources, ManaRequirement, u32, crate::mana::ManaPool)> {
         if req.colored_with == crate::mana::ColoredWith::Snow {
             return req.expansions().iter().find_map(|(r, l)| {
                 let left = life - i32::try_from(*l).unwrap_or(i32::MAX);
                 (left >= 0)
-                    .then(|| self.snow_payment(sources, pool, r, left))
+                    .then(|| self.snow_payment(sources, pool, marks, r, left))
                     .flatten()
-                    .map(|(plan, r, more)| (plan, r, more + l))
+                    .map(|(plan, r, more, floated)| (plan, r, more + l, floated))
             });
         }
         let k = usize::try_from(req.snow).ok()?;
@@ -4770,6 +4954,38 @@ impl GameState {
                 snow.push((id, generic_mana(mana)));
             }
         }
+        // Snow mana in the pool first: as much of it as will do.
+        let marks = marks.min_each(pool);
+        let most = k.min(usize::try_from(marks.total()).unwrap_or(k));
+        for j in (1..=most).rev() {
+            for floated in picks_of(&marks, u32::try_from(j).unwrap_or(0)) {
+                let left = less_pool(pool, &floated);
+                if let Some((plan, mut r, l)) =
+                    Self::snow_taps(&snow, sources, &left, &rest, k - j, life)
+                {
+                    r.add(&ManaRequirement {
+                        colored: floated.colored,
+                        colorless: floated.colorless,
+                        ..ManaRequirement::default()
+                    });
+                    return Some((plan, r, l, floated));
+                }
+            }
+        }
+        Self::snow_taps(&snow, sources, pool, &rest, k, life)
+            .map(|(plan, r, l)| (plan, r, l, crate::mana::ManaPool::default()))
+    }
+
+    /// `snow_payment` with `k` `{S}` paid by tapping sources of `snow`, and
+    /// `rest` from the others and `pool`.
+    fn snow_taps(
+        snow: &[(ObjId, Mana)],
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        rest: &ManaRequirement,
+        k: usize,
+        life: i32,
+    ) -> Option<(Sources, ManaRequirement, u32)> {
         if snow.len() < k {
             return None;
         }
@@ -4783,10 +4999,10 @@ impl GameState {
                 .copied()
                 .filter(|(id, _)| !chosen(*id))
                 .collect();
-            if let Some((plan, mut r, l)) = resolve_payment(&others, pool, &rest, life) {
+            if let Some((plan, mut r, l)) = resolve_payment(&others, pool, rest, life) {
                 let mut full: Sources = pick.iter().map(|i| snow[*i]).collect();
                 full.extend_from_slice(&plan);
-                r.generic += req.snow;
+                r.generic += u32::try_from(k).unwrap_or(0);
                 return Some((full, r, l));
             }
             // The next combination in lexicographic order.
@@ -4829,56 +5045,88 @@ impl GameState {
             .is_some_and(|c| c.has_subtype(crate::card::Subtype::TREASURE))
     }
 
-    /// `made`, just put into `p`'s pool, is mana from a Treasure
-    /// (`PlayerState::treasure_mana`).
+    /// What `id` is of the kinds of source `MadeBy` tells apart, a bit for
+    /// each.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn source_kinds(&self, id: ObjId) -> u8 {
+        use crate::card::{CardType, Subtype, Supertype};
+        let Some(c) = self.characteristics(id) else {
+            return 0;
+        };
+        let here = self
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield);
+        let basic = c.types.contains(CardType::Land) && c.supertypes.contains(Supertype::Basic);
+        [
+            (MadeBy::TREASURE, c.has_subtype(Subtype::TREASURE)),
+            (MadeBy::SNOW, c.supertypes.contains(Supertype::Snow)),
+            (MadeBy::CAVE, c.has_subtype(Subtype::CAVE)),
+            (MadeBy::CREATURE, here && c.is_creature()),
+            (MadeBy::BASIC_LAND, here && basic),
+        ]
+        .into_iter()
+        .filter(|(_, is)| *is)
+        .fold(0, |bits, (kind, _)| bits | 1 << kind)
+    }
+
+    /// `made`, just put into `p`'s pool, is mana from a source of these
+    /// `kinds` (`source_kinds`, `PlayerState::made_by`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mark_made_by(&mut self, p: PlayerId, kinds: u8, made: &[(Mana, u32)]) {
+        let ps = self.player_mut(p);
+        for (kind, marks) in ps.made_by.each_mut().enumerate() {
+            if kinds & 1 << kind != 0 {
+                for (m, n) in made {
+                    marks.add_n(*m, *n);
+                }
+            }
+        }
+        ps.made_by.clip(&ps.mana_pool);
+    }
+
+    /// `made`, just put into `p`'s pool, is mana from a Treasure.
     #[cold]
     #[inline(never)]
     pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[(Mana, u32)]) {
-        let ps = self.player_mut(p);
-        for (m, n) in made {
-            ps.treasure_mana.add_n(*m, *n);
-        }
-        ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+        self.mark_made_by(p, 1 << MadeBy::TREASURE, made);
     }
 
     /// A payment took `p`'s pool from `before` to `after`. If what was
-    /// spent is being recorded, the mana from Treasures went first, as the
-    /// player would choose; if not, it is what is left.
+    /// spent is being recorded, the mana from Treasures and the other
+    /// sources `MadeBy` tells apart went first, as the player would choose;
+    /// if not, it is what is left.
     #[cold]
     #[inline(never)]
-    pub(super) fn spend_treasure_mana(
+    pub(super) fn spend_made_by(
         &mut self,
         p: PlayerId,
         before: &crate::mana::ManaPool,
         after: &crate::mana::ManaPool,
     ) {
         let recorded = self.spending.is_some();
-        let mut spent = 0u32;
-        let marks = &mut self.player_mut(p).treasure_mana;
-        let kinds = marks
-            .colored
-            .iter_mut()
-            .chain(std::iter::once(&mut marks.colorless));
-        let had = before
-            .colored
-            .iter()
-            .chain(std::iter::once(&before.colorless));
-        let left = after
-            .colored
-            .iter()
-            .chain(std::iter::once(&after.colorless));
-        for ((mark, had), left) in kinds.zip(had).zip(left) {
+        let gone = less_pool(before, after);
+        let mut spent = [0u8; 5];
+        let mut snow_colors = 0;
+        for (kind, marks) in self.player_mut(p).made_by.each_mut().enumerate() {
             if recorded {
-                let n = (*mark).min(had.saturating_sub(*left));
-                *mark -= n;
-                spent += n;
+                let n = marks.min_each(&gone);
+                *marks = less_pool(marks, &n);
+                spent[kind] = u8::try_from(n.total()).unwrap_or(u8::MAX);
+                if kind == MadeBy::SNOW {
+                    snow_colors = (0..5).fold(0, |b, c| b | u8::from(n.colored[c] > 0) << c);
+                }
             }
-            *mark = (*mark).min(*left);
+            *marks = marks.min_each(after);
         }
         if let Some(s) = &mut self.spending {
-            s.treasure = s
-                .treasure
-                .saturating_add(u8::try_from(spent).unwrap_or(u8::MAX));
+            s.treasure = s.treasure.saturating_add(spent[MadeBy::TREASURE]);
+            s.snow = s.snow.saturating_add(spent[MadeBy::SNOW]);
+            s.cave = s.cave.saturating_add(spent[MadeBy::CAVE]);
+            s.creature = s.creature.saturating_add(spent[MadeBy::CREATURE]);
+            s.snow_colors |= snow_colors;
         }
     }
 
@@ -5630,6 +5878,65 @@ impl GameState {
         }
     }
 
+    /// Sacrifice what the first of `acts`, a mana ability payment activates,
+    /// gives up: the payer chooses each of `cands` (CR 601.2h) that nothing
+    /// in `acts` has another use for; unanswered, the planner's, sparing
+    /// what the spell or ability being paid for targets.
+    #[cold]
+    fn give_up_for_mana(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        acts: &[crate::engine::ability_mana::Activation],
+    ) {
+        let Some((this, later)) = acts.split_first() else {
+            return;
+        };
+        let used = |id: ObjId| {
+            this.id == id && (this.tap || this.sac)
+                || later.iter().any(|a| a.id == id || a.also.contains(&id))
+        };
+        let mut from: Vec<ObjId> = this.also.to_vec();
+        from.extend(
+            cands
+                .iter()
+                .copied()
+                .filter(|c| !this.also.contains(c) && !used(*c)),
+        );
+        from.retain(|c| {
+            self.objects
+                .get(*c)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        });
+        if let Some(top) = self.stack.last().and_then(|t| self.objects.get(*t)) {
+            from.sort_by_key(|c| top.targets.contains(&Target::Object(*c)));
+        }
+        for c in self.choose_cost_picks(p, from, this.also.len(), None, true) {
+            self.sacrifice(c);
+        }
+    }
+
+    /// Whether a mana ability of a permanent of its controller's could
+    /// sacrifice `id` ("{T}, Sacrifice a creature: Add {B}{B}.").
+    fn altar_takes(&self, id: ObjId) -> bool {
+        if !self.altars || self.activated_sources == 0 {
+            return false;
+        }
+        let p = self.objects[id].controller;
+        self.permanents_of(p).any(|altar| {
+            self.flags_of(&self.objects[altar]).has_mana_ability()
+                && self.characteristics(altar).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
+                        if ab.cost.sacrifices_chosen()
+                            && ab.is_mana_ability()
+                            && matches!(&ab.cost.sacrifice, Some(SacCost::Filter(f))
+                                if self.sacrifice_candidates(p, f, altar, None).contains(&id)))
+                    })
+                })
+        })
+    }
+
     /// CR 601.2g–h with mana abilities activated along the way: tap the
     /// plain sources, activate each ability (its mana cost from the pool,
     /// then {T}, life, the mana it adds, and last its sacrifice), then pay.
@@ -5637,20 +5944,28 @@ impl GameState {
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_lines)] // one pass over the plan, in order
-    fn pay_with_abilities(&mut self, p: PlayerId, plan: crate::engine::ability_mana::AbilityPlan) {
+    fn pay_with_abilities(&mut self, p: PlayerId, plan: &crate::engine::ability_mana::AbilityPlan) {
         self.tap_for_plan(p, &plan.taps);
-        for act in plan.acts {
+        for (i, act) in plan.acts.iter().enumerate() {
             let pool = &mut self.player_mut(p).mana_pool;
             for (have, spent) in pool.colored.iter_mut().zip(act.spend.colored) {
                 *have = have.saturating_sub(spent);
             }
             pool.colorless = pool.colorless.saturating_sub(act.spend.colorless);
             let ps = self.player_mut(p);
-            if !ps.treasure_mana.is_empty() {
-                ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+            if !ps.made_by.is_empty() {
+                ps.made_by.clip(&ps.mana_pool);
             }
             if act.tap {
                 self.tap(act.id);
+            }
+            if let Some(cands) = &act.gives_up {
+                self.give_up_for_mana(p, cands, &plan.acts[i..]);
+            } else {
+                for &also in &act.also {
+                    self.tap(also);
+                    self.note_tapped_for_cost(also);
+                }
             }
             if act.life > 0 {
                 self.pay_life(p, i32::try_from(act.life).unwrap_or(i32::MAX));
@@ -5768,8 +6083,8 @@ impl GameState {
             }
         }
         self.player_mut(p).mana_pool = left;
-        if !self.player(p).treasure_mana.is_empty() {
-            self.spend_treasure_mana(p, &pool, &left);
+        if !self.player(p).made_by.is_empty() {
+            self.spend_made_by(p, &pool, &left);
         }
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.
         if life > 0 {

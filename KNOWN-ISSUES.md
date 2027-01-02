@@ -215,20 +215,14 @@ touch the most played cards come first.
   (`plain_mana_taxed`), so its player can't pay the increase to change the
   color of mana or to tap the creature. An `activated {T}: add ...` can still
   be activated at priority.
-- **Snow mana floating before the cast doesn't count as {S} spent.** The pool
-  doesn't remember a mana's source, so "{S} spent" riders (Tundra Fumarole)
-  miss snow mana already in the pool, as the `{S}` cost payment does.
-- **Mana floated before a cast or an activation loses its source marks.** It
-  counts as spent, and as mana from a Treasure, but not as mana from a Cave, a
-  creature or a named permanent.
-- **Spent-on riders that trigger go on the stack above the spell.** Hall of
-  the Bandit Lord's and Guildmages' Forum's riders are put on the stack above
-  the spell the mana was spent on.
-- **Spells that say "spend only mana produced by ..." can't use mana already
-  in the pool or two mana from one source.** Imperiosaur, Myr Superion and
-  Security Rhox refuse pool mana even when it came from a matching source, and
-  can't use mana abilities that payment can't plan: Myr Superion can't be cast
-  with Palladium Myr's {C}{C} (CR 106.6). `SpendOnlyManaProducedByTest`.
+- **Restricted mana floated before a cast loses its source marks.** A mana
+  whose ability says what it may be spent on, or what happens when it is
+  spent, counts as spent but not as snow mana or as mana from a Treasure, a
+  Cave or a creature once it is in the pool (`RestrictedMana` has no
+  `MadeBy`). Mana a payment makes and leaves over keeps only its Treasure
+  mark (`pay_with_abilities`). No floating mana is counted as made by a named
+  permanent (`cast_sources`), and snow mana in the pool isn't seen to pay {S} where the
+  rest of the cost needs an activated mana ability (`ability_plan`).
 - **An equipped creature that is not an artifact can pay Lotus Ring's granted
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
@@ -236,17 +230,6 @@ touch the most played cards come first.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
 
-- **K'rrik's life can't pay a cost paid as a spell or ability resolves.**
-  "For each {B} in a cost, you may pay 2 life rather than pay that mana"
-  (K'rrik, Son of Yawgmoth) is applied to spells and activations
-  (`activation_pay_life`), not to a cost paid on resolution: extort's {W/B}
-  is paid with mana or not at all, though its ruling covers any cost. A fix
-  asks about the symbols where a resolving effect pays mana.
-  `PhyrexianManaTest.testKrrikTriggeredAbility`.
-- **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
-  deals 2 damage to that player unless they pay {2}`, "they" is taken as the
-  clause's subject, the enchantment (CR 118.12a). `unless that player pays
-  {2}` plays right but prints other words, so it doesn't pass the gate.
 
 ### Targets
 
@@ -724,14 +707,6 @@ hand first.
 
 ### Mana and payment
 
-- **A spell that only an altar can pay for isn't offered.** What may be cast
-  is judged without the mana abilities that sacrifice another permanent
-  (Ashnod's Altar, Phyrexian Altar): where the mana falls short without them,
-  the altar must be activated first, at priority (CR 601.2g, 605.3a). So
-  Colossal Rattlewurm can't be cast with flash while the player's last Desert
-  is sacrificed for its mana, which its ruling allows: once the Desert is
-  gone, so is the flash. A player who pays by hand may use an altar for a
-  spell that could be paid otherwise.
 - **Delve doesn't pay for X where only one color of mana may be spent on it.**
   Consume Spirit's "Spend only black mana on X" makes X that many black
   symbols (`add_chosen_costs`), so a card exiled for delve (Teval, Arbiter of
@@ -739,24 +714,24 @@ hand first.
   fix needs an X apart from the cost's symbols, payable by that color's mana
   or by what spends none. Convoke with a creature of another color is the
   same case. Skipped scenario in `scenarios/m5/delve-parts.scn`.
-- **Life for colored mana is paid only when the mana falls short.** With
-  Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
-  player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
-  Phyrexian symbol is asked about (`PhyrexianLife`), and so is K'rrik's.
-  With both in the cost of a compleated card (Vraska, Betrayal's Sting) the
-  one question is how many are paid with life, and K'rrik's {B} is taken to
-  be paid with it before the {B/P}, which leaves the most loyalty.
+- **A second Defiler's life can't be paid where it takes nothing off.** Each
+  of two Defilers of Vigor lets its controller pay 2 life for a green
+  permanent spell, whether or not a {G} is left for the second to take off
+  (CR 601.2b, 601.2f); only as many as there are symbols are offered.
+  (K'rrik's life and a compleated card's {B/P} are one question: how many are
+  paid with life. K'rrik's {B} is taken to be paid with it first, which
+  leaves the most loyalty.)
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
-  mana it doesn't need stays in the pool). Not used: an `add` with `only to
-  ...` or `spent on ...` giving mana of any color, with a cost besides {T} or
-  with a count; a mana ability with a rider the planner doesn't know
+  mana it doesn't need stays in the pool) and abilities that tap other
+  permanents (Springleaf Drum, Urza, Lord High Artificer, Heritage Druid).
+  Not used: an `add` with `only to ...` or `spent on ...` giving mana of any
+  color, with a cost besides {T} or with a count (Castle Garenbrig, Arena of
+  Glory); a mana ability with a rider the planner doesn't know
   (`rest_ok`: Twitching Doll, Pyramid of the Pantheon, Redshift, Rocketeer
   Chief, Temple of Cyclical Time); "Choose a player. That player adds ..."
-  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control:
-  Add {G}{G}{G}" (Heritage Druid) and "Tap an untapped Druid you control: Add
-  {G}" (Seton, Krosan Protector); a granted `activated {T}: add {G}{G}`; a
+  (Spectral Searchlight, Valleymaker); a granted `activated {T}: add {G}{G}`; a
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs; Tazri, Stalwart Survivor). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.

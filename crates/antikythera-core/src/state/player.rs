@@ -99,6 +99,51 @@ pub enum HandSizeEffect {
     Less(u8),
 }
 
+/// How much of the unrestricted mana in a player's pool each kind of
+/// source made, one pool for each: at most this much of each kind of mana,
+/// never more than the pool holds. Where the player's other mana could have
+/// been spent, that was spent first on what doesn't ask, and this first on
+/// what does.
+#[derive(Copy, Clone, Default, PartialEq, Eq, Debug)]
+pub struct MadeBy([crate::mana::ManaPool; 5]);
+
+impl MadeBy {
+    /// "Mana from a Treasure" (CR 111.10a).
+    pub const TREASURE: usize = 0;
+    /// Mana from a snow source (CR 107.4h).
+    pub const SNOW: usize = 1;
+    /// "Mana from a Cave".
+    pub const CAVE: usize = 2;
+    /// "Mana produced by creatures".
+    pub const CREATURE: usize = 3;
+    /// "Mana produced by basic lands".
+    pub const BASIC_LAND: usize = 4;
+
+    /// The mana the sources `kind` made.
+    pub fn of(&self, kind: usize) -> &crate::mana::ManaPool {
+        &self.0[kind]
+    }
+
+    pub fn of_mut(&mut self, kind: usize) -> &mut crate::mana::ManaPool {
+        &mut self.0[kind]
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(crate::mana::ManaPool::is_empty)
+    }
+
+    pub fn each_mut(&mut self) -> impl Iterator<Item = &mut crate::mana::ManaPool> {
+        self.0.iter_mut()
+    }
+
+    /// No more than `pool` holds.
+    pub fn clip(&mut self, pool: &crate::mana::ManaPool) {
+        for made in &mut self.0 {
+            *made = made.min_each(pool);
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PlayerState {
     pub life: i32,
@@ -171,11 +216,8 @@ pub struct PlayerState {
     /// much of each kind stays as a step ends (the player's other mana is
     /// taken to be spent first).
     pub turn_mana: crate::mana::ManaPool,
-    /// Mana in the pool that Treasures made ("mana from a Treasure"): at
-    /// most this much of each kind, never more than the pool holds. Where
-    /// the player's other mana could have been spent, that was spent first
-    /// on what doesn't ask, and this first on what does.
-    pub treasure_mana: crate::mana::ManaPool,
+    /// What made the mana in the pool ("mana from a Treasure", {S}).
+    pub made_by: MadeBy,
     /// "Until end of turn, you don't lose unspent red mana as steps and
     /// phases end." (The Last Agni Kai): red mana stays as each step ends
     /// this turn, until the cleanup step (CR 514.2); cleared as a turn

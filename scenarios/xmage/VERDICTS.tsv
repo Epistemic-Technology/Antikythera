@@ -13,7 +13,6 @@
 #   pay     the test counts on how a cost is paid, which XMage's own payment
 #           happens to do; the note says how: `cast "X" => "Forest", "Island"`,
 #           several separated by `;`, each a `pay with` line after that action
-SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
@@ -111,8 +110,7 @@ ConspireTest.testConspire_AI_can	rules	CR 702.78a: paying conspire is optional; 
 WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
 EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
 CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
-DefilersTest.testDoubleReduceOne	engine	Life for colored mana is paid only when the mana falls short
-PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cost paid as a spell or ability resolves
+DefilersTest.testDoubleReduceOne	engine	A second Defiler's life can't be paid where it takes nothing off
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
@@ -133,7 +131,6 @@ CumulativeUpkeepTest.controlChangeTest	engine	Cumulative upkeep sacrifices a per
 CyclingTest.cycleWithNewPerspectives	prompt	{0} instead of the cost is always taken
 SoulbondKeywordTest.testBothPairedCreaturesChangeControl	engine	Soulbond's pair survives one player taking both creatures
 CopySpellTest.copyChainOfVapor	engine	Scenario runner: a converted `target ...: none` doesn't decline a "may sacrifice"
-MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector	engine	Payment never activates most restricted or rider mana abilities; the player must activate them by hand first
 DoublingSeasonTest.test_LoyaltyCounters_Pir	rules	Pir adds to the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 3
 MuldrothaTheGravetideTest.test_LandThenPermanent	engine	Scenario runner: `play` takes the library's top card before one of that name in a graveyard
 EmbodimentOfAgoniesTest.testSplitCards	engine	A split card's combined mana cost isn't equal to the same cost printed whole
