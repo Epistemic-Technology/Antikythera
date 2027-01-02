@@ -1,3 +1,29 @@
+# CR 601.3, 715.3: of two permissions to cast the top card of the library,
+# one for life (Bolas's Citadel) and one for the mana cost (Future Sight),
+# the player chooses for the card's Adventure too.
+scenario "Bolas's Citadel beside Future Sight: the top card's Adventure may be cast for life" {
+  battlefield A: "Future Sight", "Bolas's Citadel", 3 "Swamp"
+  library A: "Murderous Rider", 5 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swift End" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert tapped_count "Swamp" 0
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Bolas's Citadel beside Future Sight: the top card's Adventure may be cast for mana" {
+  battlefield A: "Future Sight", "Bolas's Citadel", 3 "Swamp"
+  library A: "Murderous Rider", 5 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swift End" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Hill Giant"
+}
+
 # Cut Short: "Destroy target planeswalker that was activated this turn or
 # tapped creature." Ruling: "This includes its loyalty abilities and any
 # other activated abilities it may have." A mana ability used to pay for a

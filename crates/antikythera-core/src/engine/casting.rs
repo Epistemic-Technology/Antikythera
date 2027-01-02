@@ -904,6 +904,27 @@ impl GameState {
                             face: u8::try_from(i).unwrap_or(0),
                         });
                     }
+                    // Beside that, by the permission paying life (CR 601.3),
+                    // as for the card itself above.
+                    if perms.iter().any(|t| t.life)
+                        && perms.iter().any(|t| !t.life)
+                        && self.as_face(top, *f, || {
+                            self.top_life_castable(
+                                p,
+                                top,
+                                &perms,
+                                Some(*f),
+                                sorcery_timing,
+                                &sources,
+                                &changers,
+                            )
+                        })
+                    {
+                        options.push(Choice::CastFaceAlt {
+                            card: top,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
                 }
             }
         }

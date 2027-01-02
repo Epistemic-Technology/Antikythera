@@ -827,9 +827,32 @@ impl GameState {
                 &mut ways,
                 |face| by(face, flash),
             );
-            ways.retain(|c| !(options.contains(c) || life && matches!(c, Choice::CastAlt(_))));
+            ways.retain(|c| {
+                !(options.contains(c)
+                    || life && matches!(c, Choice::CastAlt(_))
+                    || matches!(*c, Choice::CastFaceAlt { card, face }
+                        if self.top_face_for_life(p, card, face)))
+            });
             options.append(&mut ways);
         }
+    }
+
+    /// Whether `Choice::CastFaceAlt` of `card`'s other face number `face`
+    /// means paying life for it: `card` is on top of `p`'s library, with a
+    /// permission to (Bolas's Citadel; CR 118.9, 715.3).
+    pub(in crate::engine) fn top_face_for_life(&self, p: PlayerId, card: ObjId, face: u8) -> bool {
+        let o = &self.objects[card];
+        o.zone == Zone::Library
+            && self
+                .pool
+                .get(o.def)
+                .faces
+                .get(usize::from(face))
+                .is_some_and(|f| {
+                    self.top_permissions_as(p, card, Some(*f))
+                        .iter()
+                        .any(|t| t.life)
+                })
     }
 
     /// CR 702.103a: whether `p` could cast the card `id` for its bestow
