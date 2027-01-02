@@ -25,6 +25,21 @@ scenario "HavengulLichTest.testWorksOnTurn" {
   assert graveyard A count 0
 }
 
+scenario "HavengulLichTest.testDoesNotWorkNextTurn" {
+  # from cards/single/dka/HavengulLichTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Havengul Lich"
+  graveyard A: "Black Cat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Havengul Lich" targeting any "Black Cat"
+  turn 3 precombat_main A: check cannot_cast "Black Cat"
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Havengul Lich"
+  assert battlefield A lacks "Black Cat"
+  assert graveyard A count 1
+}
+
 scenario "HavengulLichTest.testCard2" {
   # from cards/single/dka/HavengulLichTest.java
   battlefield A: 4 "Mountain"

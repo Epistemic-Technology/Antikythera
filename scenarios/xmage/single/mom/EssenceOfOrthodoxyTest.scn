@@ -33,3 +33,27 @@ scenario "EssenceOfOrthodoxyTest.test_Incubate_FrontFaceMustNotTrigger" {
   assert battlefield A contains 1 "Incubator"
   assert battlefield A lacks "Phyrexian Token"
 }
+
+scenario "EssenceOfOrthodoxyTest.test_PhyrexianBackFaceEntering_MustTrigger" {
+  # from cards/single/mom/EssenceOfOrthodoxyTest.java
+  battlefield A: "Essence of Orthodoxy"
+  hand A: "Eyes of Gitaxias"
+  hand A: "Copy Artifact"
+  battlefield A: 7 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Eyes of Gitaxias" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate ability "{2}: Transform" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Phyrexian Token"
+  turn 1 precombat_main A: check battlefield A lacks "Incubator"
+  turn 1 precombat_main A: cast "Copy Artifact" any_cost targeting auto
+  answer A: yes
+  answer A: "Phyrexian Token"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Phyrexian Token"
+  assert battlefield A contains 1 "Incubator"
+}

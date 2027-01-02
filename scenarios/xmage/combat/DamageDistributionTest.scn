@@ -71,6 +71,30 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod"
   assert pt any B "Primeval Titan" 6 6
 }
 
+scenario "DamageDistributionTest.testCombatDamagePhyrexianUnlife" {
+  # from combat/DamageDistributionTest.java
+  lenient combat
+  hand A: 6 "Lightning Bolt"
+  battlefield A: 6 "Mountain"
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  run_through turn 2 end
+  assert poison A 0
+  assert battlefield B contains 2 "Silvercoat Lion"
+  assert life A -2
+  assert life B 20
+}
+
 scenario "DamageDistributionTest.testTrampleDeathtouch" {
   # from combat/DamageDistributionTest.java
   lenient combat

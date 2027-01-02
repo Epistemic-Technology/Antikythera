@@ -18,6 +18,24 @@ scenario "UnscytheKillerOfKingsTest.testDamagedCreatureDies" {
   assert exile B contains 1 "Sejiri Merfolk"
 }
 
+scenario "UnscytheKillerOfKingsTest.testDamagedCreatureDiesAfterEquipped" {
+  # from cards/watchers/UnscytheKillerOfKingsTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Unscythe, Killer of Kings"
+  battlefield A: "Prodigal Pyromancer"
+  hand A: "Lightning Bolt"
+  battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting any "Craw Wurm"
+  turn 1 postcombat_main A: activate "Unscythe, Killer of Kings" targeting any "Prodigal Pyromancer"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Craw Wurm" not in response to trigger "Unscythe, Killer of Kings"
+  run_through turn 1 end
+  assert battlefield B lacks "Craw Wurm"
+  assert battlefield A contains 1 "Zombie"
+  assert exile B contains 1 "Craw Wurm"
+}
+
 scenario "UnscytheKillerOfKingsTest.testTradeAndTrigger" {
   # from cards/watchers/UnscytheKillerOfKingsTest.java
   lenient combat

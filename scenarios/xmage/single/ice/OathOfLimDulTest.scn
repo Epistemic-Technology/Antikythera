@@ -1,0 +1,82 @@
+# Converted from XMage's cards/single/ice/OathOfLimDulTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OathOfLimDulTest.test_3Sacrifice" {
+  # from cards/single/ice/OathOfLimDulTest.java
+  battlefield A: "Oath of Lim-Dûl"
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Swamp"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  answer A: no
+  answer A: "Mountain"
+  answer A: no
+  answer A: "Mountain"
+  answer A: no
+  answer A: "Mountain"
+  run_through turn 1 begin_combat
+  assert life A 17
+  assert graveyard A contains 3 "Mountain"
+}
+
+scenario "OathOfLimDulTest.test_3Discard" {
+  # from cards/single/ice/OathOfLimDulTest.java
+  battlefield A: "Oath of Lim-Dûl"
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Swamp"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  answer A: yes
+  answer A: "Swamp"
+  answer A: yes
+  answer A: "Swamp"
+  answer A: yes
+  answer A: "Swamp"
+  run_through turn 1 begin_combat
+  assert life A 17
+  assert graveyard A contains 3 "Swamp"
+}
+
+scenario "OathOfLimDulTest.test_1Sacrifice1Discard_NoOther" {
+  # from cards/single/ice/OathOfLimDulTest.java
+  battlefield A: "Oath of Lim-Dûl"
+  battlefield A: "Mountain"
+  hand A: "Swamp"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  answer A: yes
+  answer A: "Swamp"
+  answer A: "Mountain"
+  run_through turn 1 begin_combat
+  assert life A 17
+  assert graveyard A contains 1 "Mountain"
+  assert graveyard A contains 1 "Swamp"
+}
+
+scenario "OathOfLimDulTest.test_AllSacrificeNoDiscard_KeepCardInHand" {
+  # Not asked here: the Mountain is the only permanent to sacrifice, not asked; passes without the answer "Mountain"
+  # from cards/single/ice/OathOfLimDulTest.java
+  battlefield A: "Oath of Lim-Dûl"
+  battlefield A: "Mountain"
+  hand A: "Swamp"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
+  answer A: no
+  # XMage asks: answer A: "Mountain"
+  answer A: no
+  answer A: no
+  run_through turn 1 begin_combat
+  assert life A 17
+  assert battlefield A contains 1 "Oath of Lim-Dûl"
+  assert graveyard A contains 1 "Mountain"
+  assert hand A contains 1 "Swamp"
+}

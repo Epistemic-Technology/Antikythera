@@ -1,0 +1,25 @@
+# Converted from XMage's cards/copy/SplinterTwinTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SplinterTwinTest.testCopyCreature" {
+  # from cards/copy/SplinterTwinTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Splinter Twin"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Splinter Twin" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate ability "{T}: Create a token" targeting auto
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion" in response to trigger "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert hand B lacks "Lightning Bolt"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Splinter Twin"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

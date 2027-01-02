@@ -2,6 +2,27 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "RegenerateTest.test_GainedByEnchantment" {
+  # from cards/replacement/RegenerateTest.java
+  lenient combat
+  battlefield A: "Underworld Cerberus"
+  battlefield B: "Sagu Archer"
+  hand B: "Molting Snakeskin"
+  battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Molting Snakeskin" any_cost targeting any "Sagu Archer"
+  turn 2 B: attack "Sagu Archer"
+  turn 2 A: block "Sagu Archer" with "Underworld Cerberus"
+  turn 2 declare_blockers B: activate ability "{2}{B}: Regenerate {this}." targeting auto
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Underworld Cerberus"
+  assert battlefield B contains 1 "Sagu Archer"
+  assert battlefield B contains 1 "Molting Snakeskin"
+}
+
 scenario "RegenerateTest.test_Source_Normal" {
   # from cards/replacement/RegenerateTest.java
   battlefield A: "Drudge Skeletons"
@@ -205,5 +226,27 @@ scenario "RegenerateTest.test_Attached_Moved" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Kitesail Corsair"
+  run_through turn 1 end
+}
+
+scenario "RegenerateTest.test_Attached_Sacrifice" {
+  # from cards/replacement/RegenerateTest.java
+  hand A: "Carapace"
+  battlefield A: "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Carapace" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check power A "Grizzly Bears" 2
+  turn 1 precombat_main A: check toughness A "Grizzly Bears" 4
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: activate "Carapace" targeting auto in response to "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Carapace"
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
   run_through turn 1 end
 }

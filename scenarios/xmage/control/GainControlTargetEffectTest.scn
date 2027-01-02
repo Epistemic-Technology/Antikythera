@@ -16,6 +16,26 @@ scenario "GainControlTargetEffectTest.testPermanentControlEffect" {
   assert has any A "Silvercoat Lion" haste
 }
 
+scenario "GainControlTargetEffectTest.testGainControlOfCreatureWithPersistEffect" {
+  # from cards/control/GainControlTargetEffectTest.java
+  battlefield A: "Vedalken Shackles"
+  battlefield A: 3 "Island"
+  hand B: "Lightning Strike"
+  battlefield B: 2 "Mountain"
+  battlefield B: "Glen Elendra Archmage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Vedalken Shackles" targeting any "Glen Elendra Archmage"
+  turn 1 postcombat_main B: cast "Lightning Strike" any_cost targeting player A
+  turn 1 postcombat_main A: activate ability "{U}, Sacrifice {this}: Counter target noncreature spell." targeting any "Lightning Strike" in response to "Lightning Strike"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Strike"
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Glen Elendra Archmage"
+  assert battlefield B contains 1 "Glen Elendra Archmage"
+}
+
 scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
   # from cards/control/GainControlTargetEffectTest.java
   battlefield A: "Vedalken Shackles"
@@ -30,6 +50,28 @@ scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
   run_through turn 3 precombat_main
   assert battlefield B lacks "Mutavault"
   assert battlefield A contains 1 "Mutavault"
+}
+
+scenario "GainControlTargetEffectTest.testDonateSteelGolem" {
+  # from cards/control/GainControlTargetEffectTest.java
+  hand A: "Steel Golem"
+  hand A: "Donate"
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Plains"
+  hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Steel Golem" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Donate" any_cost targeting player B
+  target A: "Steel Golem"
+  turn 2 precombat_main B: check cannot_cast "Silvercoat Lion"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Donate"
+  assert battlefield A lacks "Steel Golem"
+  assert battlefield B contains 1 "Steel Golem"
+  assert hand B contains 1 "Silvercoat Lion"
 }
 
 scenario "GainControlTargetEffectTest.testSkyfireKirinStealCreatureDifferentCMC" {

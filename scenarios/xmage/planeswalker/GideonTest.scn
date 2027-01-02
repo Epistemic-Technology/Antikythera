@@ -2,6 +2,30 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "GideonTest.testGideonBattleForged" {
+  # from cards/planeswalker/GideonTest.java
+  lenient combat
+  battlefield B: "Kytheon, Hero of Akros"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Kytheon, Hero of Akros"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Pillarfield Ox"
+  turn 2 postcombat_main B: activate ability "+1: Until your next turn, target creature gains indestructible. Untap that creature." targeting any "Silvercoat Lion"
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  run_through turn 4 precombat_main
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Gideon, Battle-Forged"
+  assert counters any "Gideon, Battle-Forged" loyalty 4
+  assert life A 14
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert has not any B "Silvercoat Lion" indestructible
+}
+
 scenario "GideonTest.testGideonChampionOfJusticeSecondAbility" {
   # from cards/planeswalker/GideonTest.java
   battlefield A: 4 "Plains"

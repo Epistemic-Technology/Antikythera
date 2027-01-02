@@ -2,6 +2,23 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PersistTest.testWontTriggerIfPersistCardIsRemovedFromGraveyard" {
+  # from cards/abilities/keywords/PersistTest.java
+  battlefield A: "Safehold Elite"
+  hand B: "Lightning Bolt"
+  hand B: "Shadowfeed"
+  battlefield B: "Swamp"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Safehold Elite"
+  turn 1 precombat_main B: cast "Shadowfeed" any_cost targeting any "Safehold Elite" in response to trigger "Safehold Elite"
+  run_through turn 1 end
+  assert life B 23
+  assert battlefield A lacks "Safehold Elite"
+  assert graveyard A lacks "Safehold Elite"
+}
+
 scenario "PersistTest.testInteractionWithLifelink" {
   # from cards/abilities/keywords/PersistTest.java
   lenient combat
@@ -17,6 +34,26 @@ scenario "PersistTest.testInteractionWithLifelink" {
   assert pt any A "Kitchen Finks" 2 1
   assert life A 22
   assert life B 26
+}
+
+scenario "PersistTest.testInteractionWithToporOrb" {
+  # from cards/abilities/keywords/PersistTest.java
+  lenient combat
+  battlefield A: 2 "Kitchen Finks"
+  battlefield B: "Wurmcoil Engine"
+  battlefield B: "Torpor Orb"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Wurmcoil Engine"
+  turn 2 A: block "Wurmcoil Engine" with "Kitchen Finks"
+  turn 2 A: block "Wurmcoil Engine" with "Kitchen Finks"
+  run_through turn 2 end
+  assert life A 20
+  assert life B 26
+  assert battlefield B lacks "Wurmcoil Engine"
+  assert battlefield B contains 2 "Phyrexian Wurm"
+  assert battlefield A contains 2 "Kitchen Finks"
+  assert pt all A "Kitchen Finks" 2 1
 }
 
 scenario "PersistTest.testCopiedCreatureWithPersists" {

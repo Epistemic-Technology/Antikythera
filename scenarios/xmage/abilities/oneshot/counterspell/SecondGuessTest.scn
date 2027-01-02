@@ -2,6 +2,22 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "SecondGuessTest.testCounterFirstSpell" {
+  # from cards/abilities/oneshot/counterspell/SecondGuessTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: 2 "Island"
+  hand A: "Second Guess"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_cast "Second Guess"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 17
+  assert hand A count 1
+}
+
 scenario "SecondGuessTest.testCounterSecondSpell" {
   # from cards/abilities/oneshot/counterspell/SecondGuessTest.java
   hand A: "Lightning Bolt"
@@ -18,6 +34,28 @@ scenario "SecondGuessTest.testCounterSecondSpell" {
   assert life A 20
   assert life B 17
   assert hand A count 0
+  assert graveyard A count 3
+}
+
+scenario "SecondGuessTest.testCounterThirdSpell" {
+  # from cards/abilities/oneshot/counterspell/SecondGuessTest.java
+  hand A: 2 "Lightning Bolt"
+  hand A: "Shock"
+  battlefield A: 3 "Mountain"
+  battlefield A: 2 "Island"
+  hand A: "Second Guess"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_cast "Second Guess"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 12
+  assert hand A count 1
   assert graveyard A count 3
 }
 

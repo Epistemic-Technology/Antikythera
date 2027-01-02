@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/spm/RocketPoweredGoblinGliderTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RocketPoweredGoblinGliderTest.testCastWithMayhemAttaches" {
+  # from cards/single/spm/RocketPoweredGoblinGliderTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Putrid Imp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Rocket-Powered Goblin Glider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Putrid Imp" targeting auto
+  answer A: "Rocket-Powered Goblin Glider"
+  turn 1 postcombat_main A: cast "Rocket-Powered Goblin Glider" from graveyard any_cost targeting auto
+  target A: "Grizzly Bears"
+  run_through turn 1 end
+  assert attached any "Rocket-Powered Goblin Glider" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 2
+  assert has any A "Grizzly Bears" flying
+}

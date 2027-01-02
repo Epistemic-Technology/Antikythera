@@ -47,3 +47,50 @@ scenario "GontiLordOfLuxuryEffectTest.testCanBeCastAgainCyclonicRift" {
   assert battlefield B contains 1 "Mirari's Wake"
   assert pt any B "Silvercoat Lion" 3 3
 }
+
+scenario "GontiLordOfLuxuryEffectTest.testPlaneswalkerCanBeCastLaterFromHand" {
+  # from cards/control/GontiLordOfLuxuryEffectTest.java
+  lenient combat
+  battlefield A: 9 "Swamp"
+  hand A: "Gonti, Lord of Luxury"
+  battlefield B: 3 "Swamp"
+  battlefield B: 3 "Forest"
+  hand B: "Seasons Past"
+  battlefield B: 2 "Dross Crocodile"
+  library A: 30 "Mountain"
+  library B: "Ob Nixilis Reignited", 30 "Mountain"
+  turn 1 precombat_main A: cast "Gonti, Lord of Luxury" any_cost targeting auto
+  answer A: "Ob Nixilis Reignited"
+  turn 1 postcombat_main A: cast "Ob Nixilis Reignited" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate ability "-3:" targeting any "Dross Crocodile"
+  turn 2 B: attack "Dross Crocodile" at "Ob Nixilis Reignited"
+  turn 2 postcombat_main B: cast "Seasons Past" any_cost targeting auto
+  answer B: "Ob Nixilis Reignited"
+  turn 4 precombat_main B: cast "Ob Nixilis Reignited" any_cost targeting auto
+  run_through turn 4 begin_combat
+  assert battlefield A contains 1 "Gonti, Lord of Luxury"
+  assert battlefield B contains 1 "Dross Crocodile"
+  assert graveyard B contains 1 "Dross Crocodile"
+  assert graveyard B lacks "Seasons Past"
+  assert hand B lacks "Ob Nixilis Reignited"
+  assert battlefield B contains 1 "Ob Nixilis Reignited"
+}
+
+scenario "GontiLordOfLuxuryEffectTest.test_ZoeticCavern_CanMorphButNotPlay" {
+  # from cards/control/GontiLordOfLuxuryEffectTest.java
+  battlefield A: 7 "Swamp"
+  hand A: "Gonti, Lord of Luxury"
+  hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: "Zoetic Cavern", 30 "Mountain"
+  turn 1 precombat_main A: cast "Gonti, Lord of Luxury" any_cost targeting auto
+  target A: player B
+  answer A: "Zoetic Cavern"
+  turn 1 postcombat_main A: check can_play "Mountain"
+  turn 1 postcombat_main A: check cannot_play "Zoetic Cavern"
+  turn 1 postcombat_main A: cast "Zoetic Cavern" face_down targeting auto
+  run_through turn 4 end
+  assert battlefield A contains 1 "face-down creature"
+}

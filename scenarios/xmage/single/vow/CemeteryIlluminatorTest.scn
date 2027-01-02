@@ -37,3 +37,21 @@ scenario "CemeteryIlluminatorTest.testSorcery" {
   assert battlefield A contains 1 "Cemetery Illuminator"
   assert battlefield A contains 1 "Knight"
 }
+
+scenario "CemeteryIlluminatorTest.testMorph" {
+  # from cards/single/vow/CemeteryIlluminatorTest.java
+  graveyard A: "Walking Corpse"
+  hand A: "Cemetery Illuminator"
+  battlefield A: 8 "Tundra"
+  library A: "Whetwheel", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cemetery Illuminator" any_cost targeting auto
+  answer A: "Walking Corpse"
+  turn 1 postcombat_main A: check can_cast "Whetwheel" face_down
+  turn 1 postcombat_main A: cast "Whetwheel" face_down targeting auto
+  run_through turn 1 end
+  assert exile A contains 1 "Walking Corpse"
+  assert battlefield A contains 1 "Cemetery Illuminator"
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield A lacks "Whetwheel"
+}

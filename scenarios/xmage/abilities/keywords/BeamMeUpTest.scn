@@ -15,3 +15,113 @@ scenario "BeamMeUpTest.testNormalCastDoesNotRequireReturningACreatureOrExile" {
   assert exile A lacks "Open Communications"
   assert tapped_count "Island" 1
 }
+
+scenario "BeamMeUpTest.testRequiresACreatureBeforeCasting" {
+  # from cards/abilities/keywords/BeamMeUpTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Darksteel Relic"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Open Communications"
+  hand A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Open Communications" from graveyard
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Open Communications" from graveyard
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Open Communications"
+  assert battlefield A contains 1 "Memnite"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "BeamMeUpTest.testOnlyFromGraveyardAtSorcerySpeed" {
+  # from cards/abilities/keywords/BeamMeUpTest.java
+  battlefield A: 7 "Island"
+  battlefield A: 2 "Grizzly Bears"
+  hand A: "Open Communications"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Open Communications" from graveyard
+  turn 1 precombat_main A: cast "Open Communications" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Open Communications" from graveyard
+  turn 1 begin_combat A: check cannot_cast "Open Communications" from graveyard
+  turn 1 postcombat_main A: cast "Open Communications" from graveyard targeting auto
+  answer A: "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check cannot_cast "Open Communications" from graveyard
+  run_through turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert hand A contains 1 "Grizzly Bears"
+  assert hand A count 3
+  assert exile A contains 1 "Open Communications"
+  assert tapped_count "Island" 4
+}
+
+scenario "BeamMeUpTest.testExiledWhenCountered" {
+  # from cards/abilities/keywords/BeamMeUpTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Open Communications"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Open Communications" from graveyard targeting auto
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Open Communications"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand A contains 1 "Grizzly Bears"
+  assert hand A count 1
+  assert graveyard A lacks "Open Communications"
+  assert exile A contains 1 "Open Communications"
+  assert graveyard B contains 1 "Counterspell"
+}
+
+scenario "BeamMeUpTest.testExiledInsteadOfReturningToHand" {
+  # from cards/abilities/keywords/BeamMeUpTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Open Communications"
+  battlefield B: 2 "Island"
+  hand B: "Remand"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Open Communications" from graveyard targeting auto
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main B: cast "Remand" any_cost targeting any "Open Communications"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand A contains 1 "Grizzly Bears"
+  assert hand A count 1
+  assert graveyard A lacks "Open Communications"
+  assert exile A contains 1 "Open Communications"
+  assert graveyard B contains 1 "Remand"
+}
+
+scenario "BeamMeUpTest.testReturnsToOwnerRatherThanController" {
+  # from cards/abilities/keywords/BeamMeUpTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Mountain"
+  hand A: "Act of Treason"
+  graveyard A: "Open Communications"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Open Communications" from graveyard targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 begin_combat
+  assert hand A lacks "Grizzly Bears"
+  assert hand B contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+  assert exile A contains 1 "Open Communications"
+}

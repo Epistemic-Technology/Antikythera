@@ -2,6 +2,24 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "SpectacleTest.testWithoutSpectacleBasic" {
+  # from cards/abilities/keywords/SpectacleTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Lightning Bolt"
+  hand A: "Spikewheel Acrobat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Spikewheel Acrobat" alternative
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Spikewheel Acrobat" alternative
+  turn 1 precombat_main A: cast "Spikewheel Acrobat" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Spikewheel Acrobat"
+  assert tapped_count "Mountain" 5
+}
+
 scenario "SpectacleTest.testWithoutSpectacleTriggerAfterDamage" {
   # from cards/abilities/keywords/SpectacleTest.java
   battlefield A: 6 "Badlands"
@@ -19,4 +37,82 @@ scenario "SpectacleTest.testWithoutSpectacleTriggerAfterDamage" {
   assert graveyard A contains 1 "Lightning Bolt"
   assert life B 17
   assert graveyard B count 0
+}
+
+scenario "SpectacleTest.testWithSpectacle" {
+  # from cards/abilities/keywords/SpectacleTest.java
+  battlefield A: 4 "Mountain"
+  hand A: "Lightning Bolt"
+  hand A: "Spikewheel Acrobat"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Spikewheel Acrobat" alternative targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Spikewheel Acrobat"
+  assert tapped_count "Mountain" 4
+  assert life B 17
+}
+
+scenario "SpectacleTest.testRafterDemonCopyClone" {
+  # from cards/abilities/keywords/SpectacleTest.java
+  battlefield A: 3 "Badlands"
+  battlefield A: 4 "Tropical Island"
+  battlefield A: 5 "Wastes"
+  hand A: "Rafter Demon"
+  hand A: "Lightning Bolt"
+  hand B: 5 "Darksteel Relic"
+  hand A: "Double Major"
+  hand A: "Clone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Rafter Demon" alternative targeting auto
+  turn 1 precombat_main A: pay with "Badlands", "Badlands", "Wastes", "Wastes", "Wastes"
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting auto
+  target A: "Rafter Demon"
+  target B: "Darksteel Relic"
+  target B: "Darksteel Relic"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check graveyard B contains 2 "Darksteel Relic"
+  turn 1 precombat_main A: check battlefield A contains 2 "Rafter Demon"
+  turn 1 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: yes
+  answer A: "Rafter Demon"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B count 2
+  assert hand B contains 3 "Darksteel Relic"
+  assert battlefield A contains 3 "Rafter Demon"
+  assert life B 17
+}
+
+scenario "SpectacleTest.SnapcasterMageWithSpectacle" {
+  # from cards/abilities/keywords/SpectacleTest.java
+  battlefield A: 7 "Volcanic Island"
+  hand A: "Snapcaster Mage"
+  hand A: "Skewer the Critics"
+  hand A: "Snapcaster Mage"
+  hand A: "Pyretic Ritual"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Skewer the Critics" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Skewer the Critics"
+  turn 1 postcombat_main A: check cannot_cast "Skewer the Critics" from graveyard
+  turn 1 postcombat_main A: cast "Pyretic Ritual" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Skewer the Critics" from graveyard targeting auto
+  target A: player B
+  run_through turn 1 end
+  assert life B 14
+  assert tapped_count "Volcanic Island" 7
+  assert exile A contains 1 "Skewer the Critics"
 }

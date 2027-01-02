@@ -14,3 +14,25 @@ scenario "CryptGhastTest.TestNormal" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Erebos's Titan"
 }
+
+scenario "CryptGhastTest.TestExiled" {
+  # from cards/mana/CryptGhastTest.java
+  battlefield A: "Crypt Ghast"
+  battlefield A: "Mimic Vat"
+  battlefield A: "Swamp"
+  battlefield A: "Badlands"
+  hand A: "Erebos's Titan"
+  battlefield B: 2 "Island"
+  battlefield B: 2 "Mountain"
+  battlefield B: "Nin, the Pain Artist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Nin, the Pain Artist" targeting any "Crypt Ghast"
+  answer B: x 2
+  turn 3 precombat_main A: check cannot_cast "Erebos's Titan"
+  answer A: yes
+  run_through turn 3 precombat_main
+  assert tapped all "Nin, the Pain Artist"
+  assert exile A contains 1 "Crypt Ghast"
+  assert hand A count 4
+}

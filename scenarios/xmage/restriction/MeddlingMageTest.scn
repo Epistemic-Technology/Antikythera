@@ -73,3 +73,73 @@ scenario "MeddlingMageTest.testMeddlingMageFaceDownCreature" {
   assert hand A lacks "Meddling Mage"
   assert hand A lacks "Ainok Tracker"
 }
+
+scenario "MeddlingMageTest.testMeddlingMageFuseCardStopAndCastWell" {
+  # from cards/restriction/MeddlingMageTest.java
+  hand A: "Meddling Mage"
+  hand A: "Alive // Well"
+  battlefield A: "Island"
+  battlefield A: 2 "Plains"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
+  answer A: "Well"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Alive"
+  turn 1 precombat_main A: check cannot_cast "Well"
+  turn 1 precombat_main A: check cannot_cast "Alive // Well"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Meddling Mage"
+  assert hand A lacks "Meddling Mage"
+  assert hand A contains 1 "Alive // Well"
+  assert life A 20
+}
+
+scenario "MeddlingMageTest.testMeddlingMageFuseCardStopAliveAndCastWell" {
+  # from cards/restriction/MeddlingMageTest.java
+  hand A: "Meddling Mage"
+  hand A: "Alive // Well"
+  battlefield A: "Island"
+  battlefield A: 2 "Plains"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
+  answer A: "Alive"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Alive"
+  turn 1 precombat_main A: check can_cast "Well"
+  turn 1 precombat_main A: check cannot_cast "Alive // Well"
+  turn 1 precombat_main A: cast "Well" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Meddling Mage"
+  assert hand A lacks "Meddling Mage"
+  assert hand A lacks "Alive // Well"
+  assert life A 22
+}
+
+scenario "MeddlingMageTest.testMeddlingMageFuseCardStopAliveAndCastFused" {
+  # from cards/restriction/MeddlingMageTest.java
+  hand A: "Meddling Mage"
+  hand A: "Alive // Well"
+  battlefield A: "Island"
+  battlefield A: 2 "Plains"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Meddling Mage" any_cost targeting auto
+  answer A: "Alive"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Alive"
+  turn 1 precombat_main A: check can_cast "Well"
+  turn 1 precombat_main A: check cannot_cast "Alive // Well"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Meddling Mage"
+  assert hand A lacks "Meddling Mage"
+  assert hand A contains 1 "Alive // Well"
+  assert life A 20
+}

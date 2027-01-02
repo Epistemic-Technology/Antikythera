@@ -1,0 +1,26 @@
+# Converted from XMage's cards/abilities/keywords/HeroicTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HeroicTest.testHeroicWithModal" {
+  # from cards/abilities/keywords/HeroicTest.java
+  battlefield A: "Favored Hoplite"
+  battlefield A: "Lagonna-Band Trailblazer"
+  hand A: "Dromoka's Command"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dromoka's Command" any_cost targeting auto
+  target A: "Lagonna-Band Trailblazer"
+  target A: "Favored Hoplite"
+  target A: "Silvercoat Lion"
+  answer A: "3"
+  answer A: "4"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Dromoka's Command"
+  assert pt any A "Favored Hoplite" 2 3
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert pt any A "Lagonna-Band Trailblazer" 2 6
+}

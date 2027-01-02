@@ -28,7 +28,6 @@ scenario "NivmagusElementalTest.testNivmagusElementalStorm" {
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: activate "Nivmagus Elemental" targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Grapeshot" any_cost targeting player B
   turn 1 precombat_main A: wait one
   turn 1 precombat_main B: wait one

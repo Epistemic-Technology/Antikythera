@@ -1,0 +1,120 @@
+# Converted from XMage's cards/single/khm/DreamDevourerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DreamDevourerTest.test_GainAndReduce" {
+  # from cards/single/khm/DreamDevourerTest.java
+  battlefield A: "Dream Devourer"
+  hand A: 2 "Grizzly Bears"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: check can_foretell "Grizzly Bears"
+  turn 1 precombat_main A: check power A "Dream Devourer" 0
+  turn 1 precombat_main A: check toughness A "Dream Devourer" 3
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: check exile A lacks "Grizzly Bears"
+  turn 1 precombat_main A: check power A "Dream Devourer" 0
+  turn 1 precombat_main A: check toughness A "Dream Devourer" 3
+  turn 1 precombat_main A: foretell "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: check exile A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: check power A "Dream Devourer" 2
+  turn 1 precombat_main A: check toughness A "Dream Devourer" 3
+  turn 2 precombat_main A: check power A "Dream Devourer" 0
+  turn 2 precombat_main A: check toughness A "Dream Devourer" 3
+  turn 3 postcombat_main A: cast "Grizzly Bears" from exile targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: check battlefield A contains 2 "Grizzly Bears"
+  turn 3 postcombat_main A: check exile A lacks "Grizzly Bears"
+  turn 3 postcombat_main A: check power A "Dream Devourer" 0
+  turn 3 postcombat_main A: check toughness A "Dream Devourer" 3
+  run_through turn 3 end
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "DreamDevourerTest.testSplitCard" {
+  # from cards/single/khm/DreamDevourerTest.java
+  battlefield A: "Dream Devourer"
+  battlefield A: 5 "Underground Sea"
+  hand A: 2 "Discovery // Dispersal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Discovery"
+  turn 1 precombat_main A: check can_cast "Dispersal"
+  turn 1 precombat_main A: check can_foretell "Discovery // Dispersal"
+  turn 1 precombat_main A: foretell "Discovery // Dispersal"
+  turn 1 precombat_main A: foretell "Discovery // Dispersal"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 2 "Discovery // Dispersal"
+  turn 3 precombat_main A: check can_cast "Discovery" from exile
+  turn 3 precombat_main A: check can_cast "Dispersal" from exile
+  turn 3 precombat_main A: cast "Discovery" from exile targeting auto
+  turn 3 precombat_main A: cast "Dispersal" from exile targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: check exile A lacks "Discovery // Dispersal"
+  run_through turn 3 end
+}
+
+scenario "DreamDevourerTest.testMDFCLand" {
+  # from cards/single/khm/DreamDevourerTest.java
+  battlefield A: "Dream Devourer"
+  battlefield A: 6 "Mountain"
+  hand A: "Akoum Warrior"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_play "Akoum Teeth"
+  turn 1 precombat_main A: check can_foretell "Akoum Warrior"
+  turn 1 precombat_main A: foretell "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Akoum Warrior"
+  turn 3 postcombat_main A: check can_cast "Akoum Warrior" from exile
+  turn 3 postcombat_main A: check cannot_play "Akoum Teeth"
+  turn 3 postcombat_main A: cast "Akoum Warrior" from exile targeting auto
+  turn 3 postcombat_main A: wait
+  turn 3 postcombat_main B: wait
+  turn 3 postcombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 3 postcombat_main A: check exile A lacks "Akoum Warrior"
+  run_through turn 3 end
+  assert battlefield A contains 1 "Akoum Warrior"
+}
+
+scenario "DreamDevourerTest.testMDFCNonland" {
+  # from cards/single/khm/DreamDevourerTest.java
+  battlefield A: "Dream Devourer"
+  battlefield A: 4 "City of Brass"
+  hand A: 2 "Jorn, God of Winter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Jorn, God of Winter"
+  turn 1 precombat_main A: check can_cast "Kaldring, the Rimestaff"
+  turn 1 precombat_main A: check can_foretell "Jorn, God of Winter"
+  turn 1 precombat_main A: foretell "Jorn, God of Winter"
+  turn 1 precombat_main A: foretell "Jorn, God of Winter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 2 "Jorn, God of Winter"
+  turn 3 precombat_main A: cast "Jorn, God of Winter" from exile targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: cast "Kaldring, the Rimestaff" from exile targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: check battlefield A contains 1 "Jorn, God of Winter"
+  turn 3 precombat_main A: check battlefield A contains 1 "Kaldring, the Rimestaff"
+  turn 3 precombat_main A: check exile A lacks "Jorn, God of Winter"
+  run_through turn 3 end
+  assert battlefield A contains 1 "Jorn, God of Winter"
+  assert battlefield A contains 1 "Kaldring, the Rimestaff"
+}

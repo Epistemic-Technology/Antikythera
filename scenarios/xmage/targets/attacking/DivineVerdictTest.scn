@@ -1,0 +1,20 @@
+# Converted from XMage's cards/targets/attacking/DivineVerdictTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DivineVerdictTest.testAfterAttack" {
+  # from cards/targets/attacking/DivineVerdictTest.java
+  lenient combat
+  battlefield A: 4 "Plains"
+  hand A: "Divine Verdict"
+  battlefield B: "Sejiri Merfolk"
+  battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Sejiri Merfolk"
+  turn 2 precombat_main A: check cannot_cast "Divine Verdict"
+  run_through turn 2 end
+  assert battlefield B contains 1 "Sejiri Merfolk"
+  assert life A 18
+  assert life B 22
+}

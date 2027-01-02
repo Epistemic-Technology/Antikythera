@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/msh/MjolnirHammerOfThorTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MjolnirHammerOfThorTest.testDoubleDamageOnlyFromEquippedCreature" {
+  # from cards/single/msh/MjolnirHammerOfThorTest.java
+  lenient combat
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  battlefield A: "Mjölnir, Hammer of Thor"
+  battlefield A: "Isamaru, Hound of Konda"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mjölnir, Hammer of Thor" targeting any "Isamaru, Hound of Konda"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  turn 1 A: attack "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert life B 14
+}

@@ -13,6 +13,18 @@ scenario "CastFromHandWithoutPayingManaCostTest.testSpellNoCost" {
   assert battlefield A contains 1 "Gray Ogre"
 }
 
+scenario "CastFromHandWithoutPayingManaCostTest.testSpellHasCostIfCastFromGraveyard" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: "Haakon, Stromgald Scourge"
+  graveyard A: "Knight of the White Orchid"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Knight of the White Orchid"
+  run_through turn 1 end
+  assert battlefield A lacks "Knight of the White Orchid"
+}
+
 scenario "CastFromHandWithoutPayingManaCostTest.testMonocoloredHybridMana" {
   # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
   battlefield A: "Omniscience"
@@ -83,6 +95,26 @@ scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithTrinisphere" {
   assert life B 20
   assert battlefield A contains 1 "Silvercoat Lion"
   assert tapped all "Plains"
+}
+
+scenario "CastFromHandWithoutPayingManaCostTest.testCastingFusedSpell" {
+  # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
+  battlefield A: "Omniscience"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  hand A: "Far // Away"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Far // Away" free targeting auto
+  target A: "Silvercoat Lion"
+  target A: player B
+  answer B: "Pillarfield Ox"
+  run_through turn 1 begin_combat
+  assert hand A contains 1 "Silvercoat Lion"
+  assert hand B count 0
+  assert graveyard A contains 1 "Far // Away"
+  assert battlefield B lacks "Pillarfield Ox"
+  assert graveyard B contains 1 "Pillarfield Ox"
 }
 
 scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithFutureSight" {

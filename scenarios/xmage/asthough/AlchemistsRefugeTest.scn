@@ -18,3 +18,30 @@ scenario "AlchemistsRefugeTest.testCastAsThoughHasFlash" {
   assert life B 20
   assert battlefield A contains 1 "Elite Vanguard"
 }
+
+scenario "AlchemistsRefugeTest.testNoCastPossibleOnOpponentsTurn" {
+  # from cards/asthough/AlchemistsRefugeTest.java
+  battlefield A: "Alchemist's Refuge"
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: check cannot_cast "Elite Vanguard"
+  run_through turn 2 begin_combat
+}
+
+scenario "AlchemistsRefugeTest.testEffectOnlyForOneTurn" {
+  # from cards/asthough/AlchemistsRefugeTest.java
+  battlefield A: "Alchemist's Refuge"
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Alchemist's Refuge" targeting auto
+  turn 4 precombat_main A: check cannot_cast "Elite Vanguard"
+  run_through turn 4 begin_combat
+}

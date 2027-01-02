@@ -1,0 +1,24 @@
+# Converted from XMage's cards/abilities/keywords/InvestigateTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "InvestigateTest.testBriarbridgePatrol" {
+  # from cards/abilities/keywords/InvestigateTest.java
+  lenient combat
+  battlefield A: "Briarbridge Patrol"
+  battlefield A: 2 "Island"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Briarbridge Patrol"
+  turn 1 B: block "Briarbridge Patrol" with "Pillarfield Ox"
+  turn 3 A: attack "Briarbridge Patrol"
+  turn 3 B: block "Briarbridge Patrol" with "Pillarfield Ox"
+  turn 3 postcombat_main A: activate ability "{2}," targeting auto
+  run_through turn 3 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Briarbridge Patrol"
+  assert hand A count 2
+  assert battlefield A contains 1 "Clue"
+}

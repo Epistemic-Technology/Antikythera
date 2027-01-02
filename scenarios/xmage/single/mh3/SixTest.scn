@@ -1,0 +1,76 @@
+# Converted from XMage's cards/single/mh3/SixTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SixTest.test_Retrace_Simple" {
+  # from cards/single/mh3/SixTest.java
+  battlefield A: "Six"
+  battlefield A: 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  hand A: "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears" from graveyard
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  answer A: "Taiga"
+  run_through turn 1 begin_combat
+  assert tapped_count "Forest" 2
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Taiga"
+}
+
+scenario "SixTest.test_Retrace_Flash_YourTurnOnly" {
+  # from cards/single/mh3/SixTest.java
+  battlefield A: "Six"
+  battlefield A: 2 "Forest"
+  graveyard A: "Ambush Viper"
+  hand A: "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: check can_cast "Ambush Viper" from graveyard
+  turn 2 upkeep A: check cannot_cast "Ambush Viper" from graveyard
+  turn 3 upkeep A: check can_cast "Ambush Viper" from graveyard
+  turn 3 upkeep A: cast "Ambush Viper" from graveyard any_cost targeting auto
+  answer A: "Taiga"
+  run_through turn 3 draw
+  assert tapped_count "Forest" 2
+  assert battlefield A contains 1 "Ambush Viper"
+  assert graveyard A contains 1 "Taiga"
+}
+
+scenario "SixTest.test_Retrace_Adventure" {
+  skip "known issue: Wrenn and Six's emblem gives retrace to an adventurer card's Adventure (ran: cast 'Stomp' from graveyard is legal for A; legal options: [play 'Taiga'; cast face 0 of 'Bonecrusher Giant'; cast 'Bonecrusher Giant'; pass])"
+  # from cards/single/mh3/SixTest.java
+  battlefield A: "Six"
+  battlefield A: 3 "Mountain"
+  graveyard A: "Bonecrusher Giant"
+  hand A: "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Bonecrusher Giant" from graveyard
+  turn 1 precombat_main A: check cannot_cast "Stomp" from graveyard
+  turn 1 precombat_main A: cast "Bonecrusher Giant" from graveyard any_cost targeting auto
+  answer A: "Taiga"
+  run_through turn 1 begin_combat
+  assert tapped_count "Mountain" 3
+  assert battlefield A contains 1 "Bonecrusher Giant"
+  assert graveyard A contains 1 "Taiga"
+}
+
+scenario "SixTest.test_Retrace_MDFC" {
+  # from cards/single/mh3/SixTest.java
+  battlefield A: "Six"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Egon, God of Death"
+  hand A: "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Egon, God of Death" from graveyard
+  turn 1 precombat_main A: check can_cast "Throne of Death" from graveyard
+  turn 1 precombat_main A: cast "Throne of Death" from graveyard any_cost targeting auto
+  answer A: "Taiga"
+  run_through turn 1 begin_combat
+  assert tapped_count "Swamp" 1
+  assert battlefield A contains 1 "Throne of Death"
+  assert graveyard A contains 1 "Taiga"
+}

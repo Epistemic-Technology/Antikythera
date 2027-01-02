@@ -3,10 +3,10 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TheCloneSagaTest.test_Normal" {
-  skip "known issue: Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter (ran: life of B is 18, expected 16)"
+  skip "known issue: Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter (ran: cards in A's Hand is 1, expected 3)"
   # from cards/single/spm/TheCloneSagaTest.java
   lenient combat
-  battlefield A: "The Clone Saga"
+  battlefield A: "The Clone Saga" with 1 lore
   hand A: "Ragavan, Nimble Pilferer"
   battlefield A: "Mountain"
   library A: 30 "Mountain"

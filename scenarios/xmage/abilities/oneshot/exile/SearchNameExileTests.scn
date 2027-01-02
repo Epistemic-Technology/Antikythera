@@ -67,3 +67,25 @@ scenario "SearchNameExileTests.testFailSearchAndExileMDFCSpell" {
   assert hand B count 1
   assert exile B lacks "Flamescroll Celebrant"
 }
+
+scenario "SearchNameExileTests.testSearchAndExileSplitSpellNonstrict" {
+  # from cards/abilities/oneshot/exile/SearchNameExileTests.java
+  hand A: "Test of Talents"
+  battlefield A: 2 "Island"
+  graveyard B: 2 "Ready // Willing"
+  hand B: 2 "Ready // Willing"
+  battlefield B: 2 "Plains"
+  battlefield B: 2 "Forest"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: "Ready // Willing", "Ready // Willing", 30 "Mountain"
+  turn 1 precombat_main B: cast "Ready // Willing" any_cost targeting auto
+  turn 1 precombat_main A: cast "Test of Talents" any_cost targeting any "Ready // Willing" in response to "Ready // Willing"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Test of Talents"
+  assert graveyard B lacks "Ready // Willing"
+  assert library B lacks "Ready // Willing"
+  assert hand B lacks "Ready // Willing"
+  assert hand B count 1
+  assert exile B contains 6 "Ready // Willing"
+}

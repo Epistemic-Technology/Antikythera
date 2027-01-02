@@ -90,6 +90,28 @@ scenario "IsochronScepterTest.testAngelsGrace" {
   assert graveyard A lacks "Angel's Grace"
 }
 
+scenario "IsochronScepterTest.testSilence" {
+  # from cards/copy/IsochronScepterTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Isochron Scepter"
+  hand A: "Silence"
+  battlefield B: 2 "Plains"
+  hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: "Silence"
+  turn 2 upkeep A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: yes
+  turn 2 precombat_main B: check cannot_cast "Silvercoat Lion"
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Isochron Scepter"
+  assert exile A contains 1 "Silence"
+  assert hand B contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Silvercoat Lion"
+}
+
 scenario "IsochronScepterTest.testCopyCardWithReplicate" {
   # from cards/copy/IsochronScepterTest.java
   battlefield A: 3 "Island"

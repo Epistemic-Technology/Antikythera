@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/big/TerritoryForgeTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TerritoryForgeTest.test_Simple" {
+  # from cards/single/big/TerritoryForgeTest.java
+  battlefield B: "Braidwood Cup"
+  hand A: "Territory Forge"
+  battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Territory Forge" any_cost targeting auto
+  target A: "Braidwood Cup"
+  turn 1 postcombat_main B: check exile B contains 1 "Braidwood Cup"
+  turn 1 postcombat_main A: activate ability "{T}" targeting auto
+  run_through turn 1 end
+  assert life A 21
+  assert tapped all "Territory Forge"
+}

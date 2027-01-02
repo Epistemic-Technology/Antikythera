@@ -22,6 +22,81 @@ scenario "SpellskiteTest.testDisabledEffectOnChangeZone" {
   assert pt any A "Spellskite" 3 7
 }
 
+scenario "SpellskiteTest.testAfterChangeOfController" {
+  # from cards/triggers/SpellskiteTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield A: 3 "Island"
+  battlefield A: "Vedalken Shackles"
+  battlefield B: 6 "Island"
+  battlefield B: "Spellskite"
+  hand B: "Frost Titan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Vedalken Shackles" targeting any "Spellskite"
+  turn 2 precombat_main B: cast "Frost Titan" any_cost targeting auto
+  target B: "Silvercoat Lion"
+  turn 2 precombat_main A: wait one
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main A: activate ability "{U/P}: Change a target" targeting any "Frost Titan"
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Spellskite"
+  assert battlefield B contains 1 "Frost Titan"
+  assert tapped all "Spellskite"
+  assert untapped all "Silvercoat Lion"
+}
+
+scenario "SpellskiteTest.testSpellskite" {
+  # from cards/triggers/SpellskiteTest.java
+  lenient targets
+  battlefield A: 4 "Island"
+  hand A: "Cryptic Command"
+  battlefield B: "Spellskite"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Mountain"
+  battlefield B: "Island"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 precombat_main A: cast "Cryptic Command" any_cost targeting auto in response to "Lightning Bolt"
+  target A: "Lightning Bolt"
+  target A: "Silvercoat Lion"
+  answer A: "1"
+  answer A: "2"
+  turn 1 precombat_main B: activate "Spellskite" targeting any "Cryptic Command" in response to "Cryptic Command"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Cryptic Command"
+  assert hand B contains 1 "Spellskite"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "SpellskiteTest.testSpellskite2" {
+  # from cards/triggers/SpellskiteTest.java
+  lenient targets
+  battlefield A: 4 "Island"
+  hand A: "Cryptic Command"
+  battlefield B: "Spellskite"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Cryptic Command" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  answer A: "2"
+  answer A: "3"
+  turn 2 precombat_main B: activate "Spellskite" targeting any "Cryptic Command" in response to "Cryptic Command"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Cryptic Command"
+  assert hand B contains 1 "Spellskite"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert tapped all "Silvercoat Lion"
+  assert life A 20
+  assert life B 18
+}
+
 scenario "SpellskiteTest.testRedirectBolt" {
   # from cards/triggers/SpellskiteTest.java
   lenient targets

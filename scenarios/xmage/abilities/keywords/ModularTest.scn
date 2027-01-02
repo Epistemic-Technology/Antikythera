@@ -78,3 +78,33 @@ scenario "ModularTest.testMinusCounters" {
   assert graveyard A contains 1 "Puncture Blast"
   assert counters any "Memnite" +1/+1 3
 }
+
+scenario "ModularTest.testReturnedAndKilledAgain" {
+  # from cards/abilities/keywords/ModularTest.java
+  battlefield A: 11 "Badlands"
+  battlefield A: "Arcbound Lancer" with 4 +1/+1
+  battlefield A: "Memnite"
+  hand A: "Makeshift Mannequin"
+  hand A: "Puncture Blast"
+  hand A: "Flame Slash"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Puncture Blast" any_cost targeting any "Arcbound Lancer"
+  answer A: yes
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Flame Slash" any_cost targeting any "Arcbound Lancer"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Makeshift Mannequin" any_cost targeting any "Arcbound Lancer" in response to trigger "Arcbound Lancer"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Arcbound Lancer" in response to trigger "Arcbound Lancer"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Arcbound Lancer"
+  assert graveyard A contains 1 "Puncture Blast"
+  assert graveyard A contains 1 "Flame Slash"
+  assert graveyard A contains 1 "Murder"
+  assert counters any "Memnite" +1/+1 5
+}

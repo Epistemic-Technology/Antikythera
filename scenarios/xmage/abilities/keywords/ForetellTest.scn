@@ -13,6 +13,18 @@ scenario "ForetellTest.testForetellKeyword" {
   assert exile A contains 1 "Behold the Multiverse"
 }
 
+scenario "ForetellTest.testForetoldCastSameTurnAsForetold" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: 4 "Island"
+  hand A: "Behold the Multiverse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: foretell "Behold the Multiverse"
+  turn 1 postcombat_main A: check cannot_cast "Behold the Multiverse" from exile
+  run_through turn 1 end
+  assert exile A contains 1 "Behold the Multiverse"
+}
+
 scenario "ForetellTest.testForetoldCastOtherTurnAsForetold" {
   # from cards/abilities/keywords/ForetellTest.java
   battlefield A: 4 "Island"
@@ -26,6 +38,44 @@ scenario "ForetellTest.testForetoldCastOtherTurnAsForetold" {
   assert exile A lacks "Behold the Multiverse"
   assert graveyard A contains 1 "Behold the Multiverse"
   assert hand A count 2
+}
+
+scenario "ForetellTest.testDreamDevourerTrigger" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: "Dream Devourer"
+  battlefield A: 5 "Mountain"
+  hand A: "Sol Talisman"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: suspend "Sol Talisman"
+  turn 1 precombat_main A: foretell "Lightning Bolt"
+  run_through turn 1 postcombat_main
+  assert exile A contains 1 "Sol Talisman"
+  assert exile A contains 1 "Lightning Bolt"
+  assert pt any A "Dream Devourer" 2 3
+}
+
+scenario "ForetellTest.testForetellWatcherPlayerA" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: 5 "Swamp"
+  battlefield B: 5 "Swamp"
+  battlefield A: "Flamespeaker Adept"
+  battlefield B: "Chance-Met Elves"
+  hand A: "Scorn Effigy"
+  hand A: "Poison the Cup"
+  library A: "Alaborn Trooper", "Barbtooth Wurm", "Canopy Gorger", "Devilthorn Fox", "Elite Vanguard"
+  library B: "Alaborn Trooper", "Barbtooth Wurm", "Canopy Gorger", "Devilthorn Fox", "Elite Vanguard"
+  turn 1 precombat_main A: cast "Scorn Effigy" any_cost targeting auto
+  turn 1 precombat_main A: foretell "Poison the Cup"
+  turn 2 precombat_main A: check exile A contains 1 "Poison the Cup"
+  turn 3 precombat_main A: cast "Poison the Cup" from exile targeting any "Chance-Met Elves"
+  target A: "Barbtooth Wurm"
+  run_through turn 3 end
+  assert pt any A "Scorn Effigy" 2 3
+  assert graveyard A contains 1 "Poison the Cup"
+  assert graveyard B contains 1 "Chance-Met Elves"
+  assert pt any A "Flamespeaker Adept" 4 3
 }
 
 scenario "ForetellTest.testForetellWatcherPlayerB" {

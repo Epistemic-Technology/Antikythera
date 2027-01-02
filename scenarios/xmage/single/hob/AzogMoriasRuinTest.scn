@@ -69,6 +69,23 @@ scenario "AzogMoriasRuinTest.test_OnlyYouHaveArmy_OpponentCreatesToken" {
   assert pt any B "Goblin Army" 3 3
 }
 
+scenario "AzogMoriasRuinTest.test_PowerAsItLastExisted" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand B: "Giant Growth"
+  battlefield B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  turn 1 precombat_main B: cast "Giant Growth" any_cost targeting any "Hill Giant" in response to trigger "Azog, Moria's Ruin"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Hill Giant"
+  assert pt any B "Goblin Army" 6 6
+}
+
 scenario "AzogMoriasRuinTest.test_IndestructibleCreature_StillAmasses" {
   # from cards/single/hob/AzogMoriasRuinTest.java
   hand A: "Azog, Moria's Ruin"
@@ -93,6 +110,24 @@ scenario "AzogMoriasRuinTest.test_NoTarget_NothingHappens" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
   target A: none
+  run_through turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Goblin Army"
+  assert hand A count 0
+}
+
+scenario "AzogMoriasRuinTest.test_BlinkedTarget_TriggerDoesNotResolve" {
+  # from cards/single/hob/AzogMoriasRuinTest.java
+  hand A: "Azog, Moria's Ruin"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Hill Giant"
+  hand A: "Cloudshift"
+  battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Azog, Moria's Ruin" any_cost targeting auto
+  target A: "Hill Giant"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Hill Giant" in response to trigger "Azog, Moria's Ruin"
   run_through turn 1 end
   assert battlefield A contains 1 "Hill Giant"
   assert battlefield A lacks "Goblin Army"

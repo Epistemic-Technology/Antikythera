@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/ltr/TaleOfTinuvielTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TaleOfTinuvielTest.test_SimplePlay" {
+  # from cards/single/ltr/TaleOfTinuvielTest.java
+  hand A: "Tale of Tinúviel"
+  battlefield A: 5 "Plains"
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tale of Tinúviel" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main A: check has A "Grizzly Bears" indestructible
+  target A: "Memnite"
+  turn 5 upkeep A: check has A "Grizzly Bears" indestructible
+  target A: "Grizzly Bears"
+  target A: "Memnite"
+  turn 5 postcombat_main A: check has not A "Grizzly Bears" indestructible
+  turn 5 postcombat_main A: check has A "Grizzly Bears" lifelink
+  turn 5 postcombat_main A: check has A "Memnite" lifelink
+  run_through turn 6 precombat_main
+  assert has not any A "Grizzly Bears" lifelink
+  assert has not any A "Memnite" lifelink
+}

@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/ltc/GilraenDunedainProtectorTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GilraenDunedainProtectorTest.ReturnNow" {
+  # from cards/single/ltc/GilraenDunedainProtectorTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Gilraen, Dúnedain Protector"
+  battlefield A: "Ajani's Welcome"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gilraen, Dúnedain Protector" targeting any "Silvercoat Lion"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert counters any A "Silvercoat Lion" vigilance 0
+  assert counters any A "Silvercoat Lion" lifelink 0
+  assert life A 21
+}
+
+scenario "GilraenDunedainProtectorTest.ReturnLater" {
+  # from cards/single/ltc/GilraenDunedainProtectorTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Gilraen, Dúnedain Protector"
+  battlefield A: "Ajani's Welcome"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gilraen, Dúnedain Protector" targeting any "Silvercoat Lion"
+  answer A: no
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Silvercoat Lion"
+  assert life A 20
+  run_through turn 1 cleanup
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert counters any A "Silvercoat Lion" vigilance 1
+  assert counters any A "Silvercoat Lion" lifelink 1
+  assert life A 21
+}

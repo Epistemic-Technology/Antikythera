@@ -25,6 +25,25 @@ scenario "ModalDoubleFacedCardsTest.test_Playable_AsCreature" {
   run_through turn 1 end
 }
 
+scenario "ModalDoubleFacedCardsTest.test_Playable_AsLand" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Akoum Warrior"
+  hand A: "Mountain"
+  pay_by_hand A
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_activate ability "{T}: Add {R}"
+  turn 1 precombat_main A: check can_play "Mountain"
+  turn 1 precombat_main A: check hand A count 2
+  turn 1 precombat_main A: play "Akoum Teeth"
+  turn 1 precombat_main A: check hand A count 1
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Teeth"
+  turn 1 precombat_main A: check cannot_activate ability "{T}: Add {R}"
+  turn 1 precombat_main A: check cannot_play "Mountain"
+  run_through turn 1 end
+}
+
 scenario "ModalDoubleFacedCardsTest.test_PlayFromNonHand_GraveyardByYawgmothsAgenda" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   graveyard A: "Akoum Warrior"
@@ -42,6 +61,33 @@ scenario "ModalDoubleFacedCardsTest.test_PlayFromNonHand_GraveyardByYawgmothsAge
   turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
   turn 1 precombat_main A: check battlefield A lacks "Akoum Teeth"
   run_through turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_PlayFromNonHand_GraveyardByFlashback" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  graveyard A: "Emeria's Call"
+  battlefield A: 7 "Plains"
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check graveyard A contains 1 "Emeria's Call"
+  turn 1 precombat_main A: check cannot_cast "Emeria's Call"
+  turn 1 precombat_main A: check cannot_play "Emeria, Shattered Skyclave"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Emeria's Call"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Emeria's Call"
+  turn 1 precombat_main A: check can_cast "Emeria's Call" from graveyard
+  turn 1 precombat_main A: cast "Emeria's Call" from graveyard targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Emeria's Call"
+  turn 1 precombat_main A: check battlefield A lacks "Emeria's Call"
+  turn 1 precombat_main A: check battlefield A lacks "Emeria, Shattered Skyclave"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Snapcaster Mage"
 }
 
 scenario "ModalDoubleFacedCardsTest.test_ExileAndReturnToBattlefield_AsCreature" {

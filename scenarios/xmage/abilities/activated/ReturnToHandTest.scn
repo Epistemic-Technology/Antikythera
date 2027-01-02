@@ -50,3 +50,26 @@ scenario "ReturnToHandTest.VeilbornGhoulTest2" {
   assert battlefield A contains 1 "Flood Plain"
   assert hand A contains 1 "Veilborn Ghoul"
 }
+
+scenario "ReturnToHandTest.BrutalExpulsionTest" {
+  # from cards/abilities/activated/ReturnToHandTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Mountain"
+  hand A: "Brutal Expulsion"
+  battlefield B: 4 "Plains"
+  hand B: "Pillarfield Ox"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Pillarfield Ox" any_cost targeting auto
+  turn 2 precombat_main A: cast "Brutal Expulsion" any_cost targeting auto in response to "Pillarfield Ox"
+  target A: "Pillarfield Ox"
+  target A: "Silvercoat Lion"
+  answer A: "1"
+  answer A: "2"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Brutal Expulsion"
+  assert exile B contains 1 "Silvercoat Lion"
+  assert battlefield B lacks "Pillarfield Ox"
+  assert hand B contains 1 "Pillarfield Ox"
+}

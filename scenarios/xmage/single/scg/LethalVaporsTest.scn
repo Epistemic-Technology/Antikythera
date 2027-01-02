@@ -19,3 +19,20 @@ scenario "LethalVaporsTest.testPlayerADestroys" {
   assert life A 22
   assert life B 23
 }
+
+scenario "LethalVaporsTest.testPlayerBDestroys" {
+  # from cards/single/scg/LethalVaporsTest.java
+  battlefield A: "Lethal Vapors"
+  battlefield A: "Ajani's Mantra"
+  battlefield B: "Ajani's Mantra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer B: yes
+  answer A: yes
+  turn 3 precombat_main B: activate ability "{0}: Destroy" targeting auto
+  answer A: yes
+  run_through turn 4 precombat_main
+  assert life A 23
+  assert life B 21
+}

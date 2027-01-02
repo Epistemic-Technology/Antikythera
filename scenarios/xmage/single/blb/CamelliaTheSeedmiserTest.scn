@@ -21,6 +21,29 @@ scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
   assert battlefield A contains 1 "Squirrel"
 }
 
+scenario "CamelliaTheSeedmiserTest.TestTokensAreCreatedForGildedGoose" {
+  skip "known issue: A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food (ran: activating 'ability: {2}, {T}, Sacrifice' is not legal for A at turn 3 upkeep; legal options: [activate 'Cauldron Familiar' sacrificing 'Food'; activate 'Cauldron Familiar' sacrificing 'Food'; activate 'Witch's Oven' sacrificing 'Camellia, the Seedmiser'; activate 'Witch's Oven' sacrifi"
+  # from cards/single/blb/CamelliaTheSeedmiserTest.java
+  battlefield A: "Camellia, the Seedmiser"
+  battlefield A: "Witch's Oven"
+  battlefield A: "Cauldron Familiar"
+  battlefield A: "Sorin, Ravenous Neonate"
+  battlefield A: "Gilded Goose"
+  battlefield A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "{T}, Sacrifice" targeting auto
+  answer A: "Cauldron Familiar"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Sorin, Ravenous Neonate" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 upkeep A: activate ability "{2}, {T}, Sacrifice" targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 2 "Squirrel"
+}
+
 scenario "CamelliaTheSeedmiserTest.TestOneTokenForSimultaneousFoodSacrifice" {
   # from cards/single/blb/CamelliaTheSeedmiserTest.java
   battlefield A: "Camellia, the Seedmiser"

@@ -107,3 +107,25 @@ scenario "PheliaExuberantShepherdTest.test_Blink_AfterTrigger" {
   assert pt any A "Phelia, Exuberant Shepherd" 2 2
   assert battlefield A contains 1 "Memnite"
 }
+
+scenario "PheliaExuberantShepherdTest.test_Stifle" {
+  # from cards/single/mh3/PheliaExuberantShepherdTest.java
+  lenient combat
+  battlefield A: "Phelia, Exuberant Shepherd"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  hand B: "Stifle"
+  battlefield B: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Phelia, Exuberant Shepherd" at player B
+  target A: "Memnite"
+  turn 1 end B: cast "Stifle" any_cost targeting any "Phelia, Exuberant Shepherd"
+  turn 2 postcombat_main A: check exile A contains 1 "Memnite"
+  turn 3 A: attack "Phelia, Exuberant Shepherd" at player B
+  target A: "Ornithopter"
+  run_through turn 4 upkeep
+  assert pt any A "Phelia, Exuberant Shepherd" 3 3
+  assert exile A contains 1 "Memnite"
+  assert battlefield A contains 1 "Ornithopter"
+}

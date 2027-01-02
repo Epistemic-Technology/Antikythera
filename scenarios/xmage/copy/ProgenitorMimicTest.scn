@@ -2,6 +2,31 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ProgenitorMimicTest.testChangeControl" {
+  # from cards/copy/ProgenitorMimicTest.java
+  battlefield A: "Captivating Vampire"
+  battlefield A: 4 "Child of Night"
+  hand B: "Progenitor Mimic"
+  battlefield B: 3 "Island"
+  battlefield B: 3 "Forest"
+  battlefield B: "Bloodrage Vampire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Progenitor Mimic" any_cost targeting auto
+  answer B: "Captivating Vampire"
+  turn 2 postcombat_main A: activate "Captivating Vampire" targeting any "Captivating Vampire[only copy]"
+  answer A: "Captivating Vampire"
+  answer A: "Child of Night"
+  answer A: "Child of Night"
+  answer A: "Child of Night"
+  answer A: "Child of Night"
+  run_through turn 2 end
+  assert battlefield A contains 2 "Captivating Vampire"
+  assert pt any B "Bloodrage Vampire" 3 1
+  assert pt all A "Captivating Vampire" 3 3
+  assert pt all A "Child of Night" 4 3
+}
+
 scenario "ProgenitorMimicTest.testDeadbridgeChant" {
   # from cards/copy/ProgenitorMimicTest.java
   battlefield A: 3 "Swamp"

@@ -14,6 +14,17 @@ scenario "VizierOfTheMenagerieTest.testCanCastFlashEffectCreaturesOffLibrary" {
   assert battlefield A contains 1 "Llanowar Elves"
 }
 
+scenario "VizierOfTheMenagerieTest.testCantCastNonFlashEffectedCreaturesOffLibrary" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Yeva, Nature's Herald"
+  battlefield A: "Mountain"
+  library A: "Cabal Therapist"
+  library B: 30 "Mountain"
+  turn 1 begin_combat A: check cannot_cast "Cabal Therapist"
+  run_through turn 1 declare_attackers
+}
+
 scenario "VizierOfTheMenagerieTest.testCanCastFlashCreatureOffLibrary" {
   # from cards/continuous/VizierOfTheMenagerieTest.java
   battlefield A: "Vizier of the Menagerie"
@@ -24,6 +35,16 @@ scenario "VizierOfTheMenagerieTest.testCanCastFlashCreatureOffLibrary" {
   turn 1 begin_combat A: cast "Skylasher" any_cost targeting auto
   run_through turn 1 declare_attackers
   assert battlefield A contains 1 "Skylasher"
+}
+
+scenario "VizierOfTheMenagerieTest.testCantCastNonFlashCreatureOffLibrary" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Mountain"
+  library A: "Cabal Therapist"
+  library B: 30 "Mountain"
+  turn 1 begin_combat A: check cannot_cast "Cabal Therapist"
+  run_through turn 1 declare_attackers
 }
 
 scenario "VizierOfTheMenagerieTest.testCanCastCreaturesWithAnyMana" {
@@ -38,6 +59,17 @@ scenario "VizierOfTheMenagerieTest.testCanCastCreaturesWithAnyMana" {
   assert battlefield A contains 1 "Bloodcrazed Goblin"
 }
 
+scenario "VizierOfTheMenagerieTest.testCantCastNonCreatureWithAnyMana" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  battlefield A: "Vizier of the Menagerie"
+  battlefield A: "Forest"
+  hand A: "Banners Raised"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Banners Raised"
+  run_through turn 1 begin_combat
+}
+
 scenario "VizierOfTheMenagerieTest.testCanCastNonCreatureWithCorrectMana" {
   # from cards/continuous/VizierOfTheMenagerieTest.java
   battlefield A: "Vizier of the Menagerie"
@@ -48,4 +80,16 @@ scenario "VizierOfTheMenagerieTest.testCanCastNonCreatureWithCorrectMana" {
   turn 1 precombat_main A: cast "Banners Raised" any_cost targeting auto
   run_through turn 1 begin_combat
   assert pt any A "Vizier of the Menagerie" 4 4
+}
+
+scenario "VizierOfTheMenagerieTest.testOtherZones" {
+  # from cards/continuous/VizierOfTheMenagerieTest.java
+  graveyard A: "Vizier of the Menagerie"
+  hand A: "Vizier of the Menagerie"
+  hand A: "Llanowar Elves"
+  battlefield A: "Mountain"
+  library A: "Vizier of the Menagerie", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Llanowar Elves"
+  run_through turn 1 begin_combat
 }

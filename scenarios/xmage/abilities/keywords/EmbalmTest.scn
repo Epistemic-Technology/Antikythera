@@ -18,3 +18,56 @@ scenario "EmbalmTest.testCreatureWithEmbalmJustCastAndTarget" {
   assert battlefield B lacks "Yoked Ox"
   assert battlefield B contains 1 "White Knight"
 }
+
+scenario "EmbalmTest.testCreatureETBAfterEmbalm" {
+  # from cards/abilities/keywords/EmbalmTest.java
+  hand A: "Angel of Sanctions"
+  battlefield A: 11 "Plains"
+  hand B: "Doom Blade"
+  battlefield B: 2 "Swamp"
+  battlefield B: "Yoked Ox"
+  battlefield B: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Angel of Sanctions" any_cost targeting auto
+  target A: "Yoked Ox"
+  answer A: yes
+  turn 1 begin_combat B: cast "Doom Blade" any_cost targeting auto
+  target B: "Angel of Sanctions"
+  turn 1 postcombat_main A: activate "Angel of Sanctions" targeting auto
+  target A: "White Knight"
+  answer A: yes
+  run_through turn 1 end
+  assert hand B count 0
+  assert battlefield A contains 1 "Angel of Sanctions"
+  assert battlefield B contains 1 "Yoked Ox"
+  assert battlefield B lacks "White Knight"
+  assert graveyard A lacks "Angel of Sanctions"
+}
+
+scenario "EmbalmTest.testCreatureExiledByEmbalmCreatureReturns" {
+  # from cards/abilities/keywords/EmbalmTest.java
+  hand A: "Angel of Sanctions"
+  battlefield A: 11 "Plains"
+  hand B: 2 "Doom Blade"
+  battlefield B: 4 "Swamp"
+  battlefield B: "Yoked Ox"
+  battlefield B: "White Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Angel of Sanctions" any_cost targeting auto
+  target A: "Yoked Ox"
+  answer A: yes
+  turn 1 begin_combat B: cast "Doom Blade" any_cost targeting any "Angel of Sanctions"
+  turn 1 postcombat_main A: activate "Angel of Sanctions" targeting auto
+  target A: "White Knight"
+  answer A: yes
+  turn 1 end B: cast "Doom Blade" any_cost targeting any "Angel of Sanctions"
+  run_through turn 1 cleanup
+  assert hand B count 0
+  assert battlefield A lacks "Angel of Sanctions"
+  assert battlefield B contains 1 "Yoked Ox"
+  assert battlefield B contains 1 "White Knight"
+  assert graveyard A lacks "Angel of Sanctions"
+  assert graveyard B contains 2 "Doom Blade"
+}

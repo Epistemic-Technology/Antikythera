@@ -1,0 +1,90 @@
+# Converted from XMage's cards/split/CastSplitCardsWithFlashbackTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastSplitCardsWithFlashbackTest.test_Flashback_Simple" {
+  # from cards/split/CastSplitCardsWithFlashbackTest.java
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  graveyard A: "Lightning Bolt"
+  battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Lightning Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" from graveyard targeting player B
+  run_through turn 1 begin_combat
+  assert life B 17
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "CastSplitCardsWithFlashbackTest.test_Flashback_SplitLeft" {
+  # from cards/split/CastSplitCardsWithFlashbackTest.java
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  graveyard A: "Wear // Tear"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Plains"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wear" from graveyard targeting any "Bident of Thassa"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Bident of Thassa"
+  assert battlefield B contains 1 "Bow of Nylea"
+  assert exile A contains 1 "Wear // Tear"
+}
+
+scenario "CastSplitCardsWithFlashbackTest.test_Flashback_SplitLeft_ZCCChanged" {
+  # from cards/split/CastSplitCardsWithFlashbackTest.java
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  hand A: "Wear // Tear"
+  battlefield A: 4 "Mountain"
+  battlefield A: 2 "Plains"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wear" any_cost targeting any "Bow of Nylea"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wear" from graveyard targeting any "Bident of Thassa"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Bident of Thassa"
+  assert graveyard B contains 1 "Bow of Nylea"
+  assert exile A contains 1 "Wear // Tear"
+}
+
+scenario "CastSplitCardsWithFlashbackTest.test_Flashback_SplitRight" {
+  # from cards/split/CastSplitCardsWithFlashbackTest.java
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  graveyard A: "Wear // Tear"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Plains"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Tear" from graveyard targeting any "Bident of Thassa"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Bident of Thassa"
+  assert battlefield B contains 1 "Bow of Nylea"
+  assert exile A contains 1 "Wear // Tear"
+}

@@ -228,3 +228,24 @@ scenario "ManifestTest.test_ManifestNonPermanentWithCounters" {
   run_through turn 1 end
   assert pt any A "face-down creature" 4 4
 }
+
+scenario "ManifestTest.testJeskaiInfiltrator" {
+  # from cards/abilities/keywords/ManifestTest.java
+  lenient combat
+  battlefield A: 8 "Tundra"
+  battlefield A: "Jeskai Infiltrator"
+  battlefield A: "Lone Missionary"
+  hand A: "Excommunicate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Excommunicate" any_cost targeting any "Lone Missionary"
+  turn 1 A: attack "Jeskai Infiltrator" at player B
+  turn 1 postcombat_main A: check can_unmorph "Lone Missionary"
+  turn 1 postcombat_main A: check can_unmorph "Jeskai Infiltrator"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Excommunicate"
+  assert battlefield A contains 2 "face-down creature"
+  assert pt any A "face-down creature" 2 2
+  assert life A 20
+  assert life B 18
+}

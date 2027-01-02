@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/ori/JaceVrynsProdigyTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JaceVrynsProdigyTest.test_Minus3_Split" {
+  # from cards/single/ori/JaceVrynsProdigyTest.java
+  battlefield A: "Jace, Vryn's Prodigy"
+  battlefield B: "Memnite"
+  battlefield A: 2 "Island"
+  graveyard A: 4 "Taiga"
+  library A: "Fire // Ice", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Vryn's Prodigy" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate ability "-3" targeting any "Fire // Ice"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert exile A contains 1 "Fire // Ice"
+  assert hand A count 1
+  assert tapped_count "Memnite" 1
+  assert tapped_count "Island" 2
+}
+
+scenario "JaceVrynsProdigyTest.test_Minus3_MDFC" {
+  # from cards/single/ori/JaceVrynsProdigyTest.java
+  battlefield A: "Jace, Vryn's Prodigy"
+  battlefield A: 6 "Swamp"
+  graveyard A: 4 "Taiga"
+  library A: "Zof Consumption", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Vryn's Prodigy" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate ability "-3" targeting any "Zof Consumption"
+  turn 1 postcombat_main A: cast "Zof Consumption" any_cost targeting auto
+  run_through turn 1 end
+  assert exile A contains 1 "Zof Consumption"
+  assert life A 24
+  assert life B 16
+  assert tapped_count "Swamp" 6
+}

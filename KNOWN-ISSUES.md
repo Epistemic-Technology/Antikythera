@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 83 |
+| 2. Wrong in a specific interaction | 67 |
 | 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 2 |
@@ -73,6 +73,18 @@ touch the most played cards come first.
   scenario: abilities activated from a hand, graveyard or exile, and a spell
   whose kicked version has other targets, aren't asked for an X either.
   `aky scenario --legality` reports them.
+- **A bestowed Aura whose creature leaves stays an Aura until state-based
+  actions.** It should become a creature as it becomes unattached (CR 701.3d,
+  702.103f), so an effect resolving before state-based actions are checked
+  sees a creature. `BestowTest`.
+- **Wrenn and Six's emblem gives retrace to an adventurer card's Adventure.**
+  Stomp is judged as an instant card in the graveyard and offered; there the
+  card has only its creature characteristics (CR 715.4) and gets no retrace.
+  `SixTest`.
+- **A Food's ability isn't offered when Gilded Goose could pay for it by
+  sacrificing another Food.** Food's {2} can be paid with an Island and Gilded
+  Goose sacrificing the other Food (CR 601.2g, 602.2b); the ability is not
+  offered, by hand or not. `CamelliaTheSeedmiserTest`.
 - **Assist never asks the other player to pay.** "Another player can pay up to
   {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
   the opponent, who may then pay any of the generic mana. Nobody is asked, so

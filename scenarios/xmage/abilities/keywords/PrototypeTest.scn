@@ -2,6 +2,23 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PrototypeTest.testManaValueWhenCasting" {
+  # from cards/abilities/keywords/PrototypeTest.java
+  battlefield B: "Void Winnower"
+  hand A: "Fallaji Dragon Engine"
+  hand A: "Boulderbranch Golem"
+  battlefield A: 8 "Wastes"
+  hand A: "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Boulderbranch Golem"
+  turn 1 precombat_main A: play "Taiga"
+  turn 1 postcombat_main A: check can_cast "Fallaji Dragon Engine" prototyped
+  turn 1 postcombat_main A: cast "Fallaji Dragon Engine" prototyped targeting auto
+  run_through turn 1 end
+  assert pt any A "Fallaji Dragon Engine" 1 3
+}
+
 scenario "PrototypeTest.testMetamorphCopyB" {
   # from cards/abilities/keywords/PrototypeTest.java
   battlefield A: 11 "Volcanic Island"

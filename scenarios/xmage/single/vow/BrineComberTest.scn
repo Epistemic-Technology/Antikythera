@@ -15,3 +15,47 @@ scenario "BrineComberTest.test_Aura" {
   assert battlefield A contains 1 "Rancor"
   assert pt any A "Brine Comber" 3 1
 }
+
+scenario "BrineComberTest.test_DisturbAura" {
+  # from cards/single/vow/BrineComberTest.java
+  battlefield A: "Brine Comber"
+  battlefield A: 3 "Island"
+  graveyard A: "Lantern Bearer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lantern Bearer" disturbed targeting any "Brine Comber"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield A contains 1 "Lanterns' Lift"
+  assert pt any A "Brine Comber" 2 2
+}
+
+scenario "BrineComberTest.test_BestowAura" {
+  # from cards/single/vow/BrineComberTest.java
+  battlefield A: "Brine Comber"
+  battlefield A: 4 "Plains"
+  hand A: "Hopeful Eidolon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hopeful Eidolon" bestowed targeting any "Brine Comber"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield A contains 1 "Hopeful Eidolon"
+  assert pt any A "Brine Comber" 2 2
+}
+
+scenario "BrineComberTest.testDisturbSideTrigger" {
+  # from cards/single/vow/BrineComberTest.java
+  battlefield A: "Kraken Hatchling"
+  battlefield A: 3 "Tundra"
+  graveyard A: "Brine Comber"
+  hand A: "Hyena Umbra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brine Comber" disturbed targeting any "Kraken Hatchling"
+  turn 1 postcombat_main A: cast "Hyena Umbra" any_cost targeting any "Kraken Hatchling"
+  run_through turn 1 end
+  assert battlefield A contains 2 "Spirit"
+  assert battlefield A contains 1 "Brinebound Gift"
+  assert pt any A "Kraken Hatchling" 1 5
+}

@@ -14,6 +14,49 @@ scenario "CryptoplasmTest.testTransform" {
   assert battlefield A contains 2 "Craw Wurm"
 }
 
+scenario "CryptoplasmTest.testFollowedFootsteps" {
+  # from cards/copy/CryptoplasmTest.java
+  battlefield A: "Sigiled Paladin"
+  battlefield B: 5 "Island"
+  hand B: "Followed Footsteps"
+  battlefield B: "Cryptoplasm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer B: yes
+  target B: "Sigiled Paladin"
+  turn 2 precombat_main B: cast "Followed Footsteps" any_cost targeting auto
+  target B: "Sigiled Paladin[only copy]"
+  answer B: no
+  run_through turn 4 end
+  assert battlefield B contains 1 "Followed Footsteps"
+  assert battlefield B lacks "Cryptoplasm"
+  assert battlefield B contains 2 "Sigiled Paladin"
+  assert battlefield A contains 1 "Sigiled Paladin"
+}
+
+scenario "CryptoplasmTest.testDamageLifelink" {
+  # from cards/copy/CryptoplasmTest.java
+  lenient combat
+  life A 21
+  life B 8
+  battlefield A: "Divinity of Pride"
+  battlefield B: 5 "Island"
+  battlefield B: 2 "Cryptoplasm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target B: "Divinity of Pride"
+  target B: "Divinity of Pride"
+  turn 3 A: attack "Divinity of Pride"
+  turn 3 B: block "Divinity of Pride" with "Divinity of Pride"
+  turn 3 B: block "Divinity of Pride" with "Divinity of Pride"
+  run_through turn 3 postcombat_main
+  assert battlefield B lacks "Cryptoplasm"
+  assert battlefield A lacks "Divinity of Pride"
+  assert battlefield B contains 1 "Divinity of Pride"
+  assert life B 16
+  assert life A 25
+}
+
 scenario "CryptoplasmTest.testTransformMultipleTime" {
   # from cards/copy/CryptoplasmTest.java
   battlefield A: "Cryptoplasm"

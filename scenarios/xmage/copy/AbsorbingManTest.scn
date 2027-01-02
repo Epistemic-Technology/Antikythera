@@ -17,3 +17,18 @@ scenario "AbsorbingManTest.testAbsorbingManCopiesEnchantment" {
   assert is any "Absorbing Man" villain
   assert pt any A "Absorbing Man" 4 4
 }
+
+scenario "AbsorbingManTest.test_BlinkInResponse_NoCopy" {
+  # from cards/copy/AbsorbingManTest.java
+  battlefield A: "Absorbing Man"
+  battlefield A: "Impostor Syndrome"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Impostor Syndrome"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Absorbing Man" in response to trigger "Absorbing Man"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Cloudshift"
+  assert is not any "Absorbing Man" enchantment
+}

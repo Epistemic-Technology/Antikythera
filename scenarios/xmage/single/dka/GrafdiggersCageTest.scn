@@ -2,6 +2,17 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "GrafdiggersCageTest.testFlashback" {
+  # from cards/single/dka/GrafdiggersCageTest.java
+  battlefield A: "Grafdigger's Cage"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Lingering Souls"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Lingering Souls" from graveyard
+  run_through turn 1 begin_combat
+}
+
 scenario "GrafdiggersCageTest.testBeingPutOnBattlefieldFromGraveyard" {
   # from cards/single/dka/GrafdiggersCageTest.java
   battlefield A: "Grafdigger's Cage"
@@ -15,4 +26,15 @@ scenario "GrafdiggersCageTest.testBeingPutOnBattlefieldFromGraveyard" {
   assert battlefield A lacks "Craw Wurm"
   assert graveyard A contains 1 "Craw Wurm"
   assert graveyard A contains 1 "Rise from the Grave"
+}
+
+scenario "GrafdiggersCageTest.testFlashbackNonPermanent" {
+  # from cards/single/dka/GrafdiggersCageTest.java
+  battlefield A: "Grafdigger's Cage"
+  battlefield A: "Silvercoat Lion"
+  graveyard A: "Cabal Therapy"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Cabal Therapy" from graveyard
+  run_through turn 1 begin_combat
 }

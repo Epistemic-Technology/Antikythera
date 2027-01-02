@@ -87,6 +87,27 @@ scenario "StormTest.testStormSpellCountered" {
   assert life B 16
 }
 
+scenario "StormTest.testStormAndPyromancerAscension" {
+  # from cards/abilities/keywords/StormTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Island"
+  battlefield A: "Pyromancer Ascension"
+  hand A: "Sleight of Hand"
+  hand A: 3 "Shock"
+  library A: "Grapeshot", "Grapeshot", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sleight of Hand" any_cost targeting auto
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B not in response to "Shock"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B not in response to "Shock"
+  turn 1 postcombat_main A: cast "Grapeshot" any_cost targeting player B
+  run_through turn 1 end
+  assert graveyard A contains 3 "Shock"
+  assert graveyard A contains 1 "Grapeshot"
+  assert counters any "Pyromancer Ascension" quest 2
+  assert life B 8
+}
+
 scenario "StormTest.testStormAndFlashback" {
   # from cards/abilities/keywords/StormTest.java
   battlefield A: 8 "Mountain"

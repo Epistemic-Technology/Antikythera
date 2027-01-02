@@ -56,7 +56,6 @@ ConditionalManaTest.testNormalUse	prompt	payment picks which mana the source mak
 ConditionalManaTest.testConditionalManaCantSoftCounter	prompt	a cost that can't be paid isn't asked about
 PhyrexianManaTest.testKrrikOnlyUsableByController	prompt	the life is the only way to pay, so it is paid unasked
 PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana	prompt	the life is the only way to pay, so it is paid unasked
-GainProtectionTest.testGainProtectionFromAnotherColor	prompt	artifacts or a color is asked first, and the test holds for either
 PropagandaTest.test_Propaganda1	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
 PropagandaTest.test_Propaganda2	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
 CantAttackTest.sphereOfSafetyPaidCostAllowsAttack	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
@@ -134,7 +133,6 @@ MisdirectionTest.test_MisdirectionCantTargetToIllegal	prompt	with nothing legal 
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 OverlaidTerrainTest.test_Mana	prompt	payment picks which mana the source makes
-ThePrincessTakesFlightTest.test_TokenCopy	prompt	the chapter's trigger is not named by XMage's text for it; either order gives the same
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
 FluctuatorTest.testFluctuatorReducedBy2	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
@@ -181,3 +179,15 @@ TakeControlWhileSearchingLibraryTest.test_CastCardWhileSearchingLibrary_Normal	p
 CopyOfDoubleFacedCardTest.test_TransformsIntoCopyOfExiledCard_LudevicNecrogenius	prompt	X is chosen once for the mana and the cards exiled (CR 107.3a)
 LudevicNecrogeniusTest.test_TransformIntoCopyOfExiledCard	prompt	X is chosen once for the mana and the cards exiled (CR 107.3a)
 GodEternalKefnetTest.test_Reduce_NormalSpell	prompt	a drawn card that Kefnet wouldn't copy isn't asked about
+BestowTest.bestowWithFusedSpell	engine	A bestowed Aura whose creature leaves stays an Aura until state-based actions
+SixTest.test_Retrace_Adventure	engine	Wrenn and Six's emblem gives retrace to an adventurer card's Adventure
+CamelliaTheSeedmiserTest.TestTokensAreCreatedForGildedGoose	engine	A Food's ability isn't offered when Gilded Goose could pay for it by sacrificing another Food
+MutateTest.testMutateCardUnderCardMorph	rules	CR 702.140e: a mutated permanent has all abilities of each card representing it, so the face-down creature over Dreamtail Heron flies; the test expects no flying. CR 708.2 pulls the other way and no ruling was found
+SpectacleTest.testRafterDemonCopyClone	pay	cast "Rafter Demon" => "Badlands", "Badlands", "Wastes", "Wastes", "Wastes"
+DisturbTest.testDisturbAura	prompt	Alloy Myr's colour "Blue": the engine picks the colour as it pays; passes without the answer
+BalefulMasteryTest.test_BalefulMastery_CopyMustKeepAlternativeCost	prompt	"an opponent" is the only opponent, not asked; passes without the two player B targets
+OathOfLimDulTest.test_AllSacrificeNoDiscard_KeepCardInHand	prompt	the Mountain is the only permanent to sacrifice, not asked; passes without the answer "Mountain"
+TenthDistrictHeroTest.testBothAbilities	prompt	the first of two like Hill Giants is exiled as evidence unasked, so the answer takes the second; passes without the answers "Hill Giant"
+TenthDistrictHeroTest.testBothAbilitiesReversed	prompt	as testBothAbilities
+SigurdJarlOfRavensthorpeTest.testSigurd	prompt	XMage asks yes/no for "put a lore counter on or remove one", the engine which mode; passes with "1" for the yes
+PhantasmalImageTest.testCopiedFrostTitan	prompt	which Island the copied Frost Titan taps: the name does not say, and the test counts on a tapped one of B's; passes without the target "Island"

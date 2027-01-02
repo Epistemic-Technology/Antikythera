@@ -47,3 +47,19 @@ scenario "BanisherPriestTest.testReturningTargetDoesNotTriggerDieEventOfBanisher
   assert battlefield A lacks "Banisher Priest"
   assert pt any B "Rockslide Elemental" 1 1
 }
+
+scenario "BanisherPriestTest.testBanisherPriestToken" {
+  # from cards/abilities/enters/BanisherPriestTest.java
+  battlefield A: "Silvercoat Lion"
+  graveyard B: "Banisher Priest"
+  battlefield B: "Séance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer B: yes
+  target B: "Banisher Priest"
+  target B: "Silvercoat Lion"
+  run_through turn 2 precombat_main
+  assert exile B contains 1 "Banisher Priest"
+  assert battlefield B lacks "Banisher Priest"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

@@ -55,6 +55,36 @@ scenario "MistriseVillageTest.testCastCounterAfterCastingSpell" {
   assert exile A contains 1 "Stock Up"
 }
 
+scenario "MistriseVillageTest.testMultipleMistrise" {
+  # from cards/single/tdm/MistriseVillageTest.java
+  battlefield A: 2 "Mistrise Village"
+  battlefield A: 8 "Island"
+  hand A: "Narset, Parter of Veils"
+  battlefield B: 6 "Island"
+  hand B: 2 "Force of Negation"
+  library A: "Aether Spellbomb", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mistrise Village" targeting auto
+  turn 1 precombat_main A: activate "Mistrise Village" targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
+  turn 1 precombat_main B: check can_cast "Force of Negation"
+  turn 1 precombat_main B: cast "Force of Negation" targeting any "Narset, Parter of Veils"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Narset, Parter of Veils" targeting auto
+  answer A: yes
+  target A: "Aether Spellbomb"
+  turn 1 postcombat_main A: cast "Aether Spellbomb" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Force of Negation" any_cost targeting any "Aether Spellbomb"
+  run_through turn 2 end
+  assert battlefield A contains 1 "Narset, Parter of Veils"
+  assert graveyard B contains 2 "Force of Negation"
+  assert exile A contains 1 "Aether Spellbomb"
+}
+
 scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: 2 "Mistrise Village"

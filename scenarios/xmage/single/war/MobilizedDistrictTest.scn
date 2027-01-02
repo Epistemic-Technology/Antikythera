@@ -13,3 +13,22 @@ scenario "MobilizedDistrictTest.testActivate" {
   run_through turn 1 postcombat_main
   assert pt any A "Mobilized District" 3 3
 }
+
+scenario "MobilizedDistrictTest.testActivate2" {
+  # from cards/single/war/MobilizedDistrictTest.java
+  battlefield A: "Mobilized District"
+  battlefield A: 3 "Plains"
+  battlefield A: "Isamaru, Hound of Konda"
+  battlefield A: "Rhys the Redeemed"
+  hand A: "Wrath of God"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "{4}" targeting auto
+  turn 1 precombat_main A: activate ability "{4}" targeting auto
+  turn 3 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  turn 5 precombat_main A: activate ability "{4}" targeting auto
+  run_through turn 5 postcombat_main
+  assert pt any A "Mobilized District" 3 3
+  assert tapped_count "Mobilized District" 1
+  assert tapped_count "Plains" 3
+}

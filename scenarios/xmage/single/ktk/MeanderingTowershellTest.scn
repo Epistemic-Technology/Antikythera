@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/ktk/MeanderingTowershellTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MeanderingTowershellTest.test_Simple" {
+  # from cards/single/ktk/MeanderingTowershellTest.java
+  lenient combat
+  battlefield A: "Meandering Towershell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Meandering Towershell" at player B
+  turn 3 precombat_main A: check battlefield A lacks "Meandering Powershell"
+  turn 3 precombat_main B: check life B 20
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Meandering Towershell"
+  assert life B 15
+}
+
+scenario "MeanderingTowershellTest.test_TimeStop" {
+  # from cards/single/ktk/MeanderingTowershellTest.java
+  lenient combat
+  battlefield A: "Meandering Towershell"
+  battlefield A: 6 "Island"
+  hand A: "Time Stop"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Meandering Towershell" at player B
+  turn 3 precombat_main A: check battlefield A lacks "Meandering Powershell"
+  turn 3 precombat_main B: check life B 20
+  turn 3 precombat_main A: cast "Time Stop" any_cost targeting auto
+  run_through turn 6 postcombat_main
+  assert exile A contains 1 "Meandering Towershell"
+  assert battlefield A lacks "Meandering Towershell"
+  assert life B 20
+}

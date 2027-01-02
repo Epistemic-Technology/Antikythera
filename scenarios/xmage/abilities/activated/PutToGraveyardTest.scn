@@ -2,6 +2,27 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PutToGraveyardTest.testExileToGraveyard" {
+  # from cards/abilities/activated/PutToGraveyardTest.java
+  battlefield A: "Void Attendant"
+  battlefield A: 2 "Plains"
+  battlefield A: 3 "Forest"
+  hand A: "Stasis Snare"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Stasis Snare" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 postcombat_main A: activate "Void Attendant" targeting auto
+  target A: "Silvercoat Lion"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Stasis Snare"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert exile B count 0
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Eldrazi Scion"
+}
+
 scenario "PutToGraveyardTest.testExileToGraveyard2" {
   # from cards/abilities/activated/PutToGraveyardTest.java
   battlefield A: 3 "Plains"

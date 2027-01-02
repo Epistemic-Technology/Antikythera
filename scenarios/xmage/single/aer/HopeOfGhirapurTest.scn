@@ -2,6 +2,23 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "HopeOfGhirapurTest.testThatNoncreatureSpellsCannotBeCast" {
+  # from cards/single/aer/HopeOfGhirapurTest.java
+  lenient combat
+  battlefield A: "Hope of Ghirapur"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Hope of Ghirapur"
+  turn 1 postcombat_main A: activate "Hope of Ghirapur" targeting player B
+  turn 2 precombat_main B: check cannot_cast "Shock"
+  run_through turn 2 begin_combat
+  assert life A 20
+  assert life B 19
+  assert battlefield A lacks "Hope of Ghirapur"
+}
+
 scenario "HopeOfGhirapurTest.testWhenHopeOfGhirapurWasRemovedAndReturnedBack" {
   # from cards/single/aer/HopeOfGhirapurTest.java
   lenient combat

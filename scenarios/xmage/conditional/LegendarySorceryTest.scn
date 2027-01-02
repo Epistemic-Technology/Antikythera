@@ -22,6 +22,25 @@ scenario "LegendarySorceryTest.testCastSuccessful" {
   assert battlefield B contains 1 "Akroma, Angel of Wrath"
 }
 
+scenario "LegendarySorceryTest.testCastNotSuccessful" {
+  # from cards/conditional/LegendarySorceryTest.java
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Akroma, Angel of Wrath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Urza's Ruinous Blast"
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Urza's Ruinous Blast"
+  assert battlefield A contains 5 "Plains"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert battlefield A lacks "Akroma, Angel of Wrath"
+  assert battlefield B contains 1 "Akroma, Angel of Wrath"
+}
+
 scenario "LegendarySorceryTest.testCastSuccessfulFromExile" {
   # from cards/conditional/LegendarySorceryTest.java
   hand A: "Dire Fleet Daredevil"

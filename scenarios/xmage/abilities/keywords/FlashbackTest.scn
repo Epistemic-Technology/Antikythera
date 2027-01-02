@@ -16,6 +16,62 @@ scenario "FlashbackTest.testNormalWildHunger" {
   assert exile A contains 1 "Wild Hunger"
 }
 
+scenario "FlashbackTest.testSnapcasterMageWithFracturingGust" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 5 "Forest"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Fracturing Gust"
+  battlefield A: "Berserkers' Onslaught"
+  battlefield B: "Darksteel Citadel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Fracturing Gust" from graveyard targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Snapcaster Mage"
+  assert graveyard A contains 1 "Berserkers' Onslaught"
+  assert battlefield B contains 1 "Darksteel Citadel"
+  assert exile A contains 1 "Fracturing Gust"
+}
+
+scenario "FlashbackTest.testSnapcasterMageWithRepeal" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 5 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Repeal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Repeal"
+  turn 1 postcombat_main A: cast "Repeal" from graveyard targeting auto
+  answer A: x 2
+  target A: "Snapcaster Mage"
+  run_through turn 1 end
+  assert battlefield A lacks "Snapcaster Mage"
+  assert graveyard A lacks "Repeal"
+  assert exile A contains 1 "Repeal"
+}
+
+scenario "FlashbackTest.testSnapcasterMageWithBlaze" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 5 "Island"
+  battlefield A: 3 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Blaze"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Blaze"
+  turn 1 postcombat_main A: cast "Blaze" from graveyard targeting auto
+  answer A: x 1
+  target A: "Snapcaster Mage"
+  run_through turn 1 end
+  assert battlefield A lacks "Snapcaster Mage"
+  assert graveyard A lacks "Blaze"
+  assert exile A contains 1 "Blaze"
+}
+
 scenario "FlashbackTest.testUnburialRites" {
   # from cards/abilities/keywords/FlashbackTest.java
   battlefield A: "Swamp"
@@ -39,6 +95,26 @@ scenario "FlashbackTest.testUnburialRites" {
   assert exile A contains 1 "Unburial Rites"
 }
 
+scenario "FlashbackTest.testFlashbackWithConverge" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: "Island"
+  battlefield A: "Mountain"
+  battlefield A: 2 "Plains"
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Unified Front"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: tap "Plains" for white
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Unified Front" from graveyard targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Snapcaster Mage"
+  assert battlefield A contains 4 "Kor Ally"
+  assert exile A contains 1 "Unified Front"
+}
+
 scenario "FlashbackTest.testConflagrate" {
   # from cards/abilities/keywords/FlashbackTest.java
   lenient targets
@@ -55,6 +131,23 @@ scenario "FlashbackTest.testConflagrate" {
   assert life A 20
   assert life B 14
   assert exile A contains 1 "Conflagrate"
+}
+
+scenario "FlashbackTest.testFlashbackAncestralVision" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  graveyard A: "Ancestral Vision"
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Ancestral Vision"
+  turn 1 precombat_main A: check cannot_cast "Ancestral Vision" from graveyard
+  run_through turn 1 begin_combat
+  assert hand A lacks "Snapcaster Mage"
+  assert battlefield A contains 1 "Snapcaster Mage"
+  assert graveyard A contains 1 "Ancestral Vision"
+  assert hand A count 0
 }
 
 scenario "FlashbackTest.testFlashbackReturnToHandAndCastAgain" {
@@ -79,6 +172,61 @@ scenario "FlashbackTest.testFlashbackReturnToHandAndCastAgain" {
   assert exile B lacks "Silent Departure"
   assert graveyard A contains 1 "Silent Departure"
   assert graveyard A contains 1 "Runic Repetition"
+}
+
+scenario "FlashbackTest.testAltarsReap" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  graveyard A: "Altar's Reap"
+  battlefield A: 4 "Underground Sea"
+  hand A: "Snapcaster Mage"
+  library A: "Island", "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Altar's Reap" from graveyard targeting auto
+  answer A: "Snapcaster Mage"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Snapcaster Mage"
+  assert exile A contains 1 "Altar's Reap"
+}
+
+scenario "FlashbackTest.testSnapcasterMageWithIcefallRegent" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 2 "Island"
+  hand A: "Snapcaster Mage"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Swamp"
+  graveyard A: "Terminate"
+  battlefield A: "Berserkers' Onslaught"
+  battlefield B: "Icefall Regent"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Terminate"
+  turn 1 postcombat_main A: cast "Terminate" from graveyard targeting auto
+  target A: "Icefall Regent"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Snapcaster Mage"
+  assert graveyard B contains 1 "Icefall Regent"
+  assert exile A contains 1 "Terminate"
+  assert tapped_count "Mountain" 2
+  assert tapped_count "Island" 2
+  assert tapped_count "Swamp" 2
+}
+
+scenario "FlashbackTest.testSnapcasterMageWithBuyback" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 8 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Whispers of the Muse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Whispers of the Muse" from graveyard targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Snapcaster Mage"
+  assert graveyard A lacks "Whispers of the Muse"
+  assert exile A contains 1 "Whispers of the Muse"
+  assert hand A count 1
 }
 
 scenario "FlashbackTest.testCombinedFlashbackCosts" {

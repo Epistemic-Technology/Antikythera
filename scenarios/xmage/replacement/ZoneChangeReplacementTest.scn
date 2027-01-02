@@ -173,6 +173,25 @@ scenario "ZoneChangeReplacementTest.testWhipOfErebos" {
   assert exile B contains 1 "Silvercoat Lion"
 }
 
+scenario "ZoneChangeReplacementTest.testWhipOfErebosTransformPlaneswalker" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  battlefield B: "Whip of Erebos"
+  battlefield B: 4 "Swamp"
+  graveyard B: 5 "Swamp"
+  graveyard B: "Jace, Vryn's Prodigy"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Whip of Erebos" targeting any "Jace, Vryn's Prodigy"
+  turn 2 begin_combat B: activate "Jace, Vryn's Prodigy" targeting auto
+  turn 2 postcombat_main B: activate ability "+1: Up to one target creature gets -2/-0 until your next turn" targeting auto
+  run_through turn 3 untap
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Jace, Vryn's Prodigy"
+  assert battlefield B contains 1 "Jace, Telepath Unbound"
+  assert counters any "Jace, Telepath Unbound" loyalty 6
+}
+
 scenario "ZoneChangeReplacementTest.testAnafenzaExileInCombat" {
   # from cards/replacement/ZoneChangeReplacementTest.java
   lenient combat

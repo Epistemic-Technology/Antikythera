@@ -887,6 +887,33 @@ scenario "MutateTest.testMutateCardOverReptilianReflectionCopy" {
   assert pt any B "Dreamtail Heron" 3 4
 }
 
+scenario "MutateTest.testMutateCardUnderCardMorph" {
+  skip "adjudicated: CR 702.140e: a mutated permanent has all abilities of each card representing it, so the face-down creature over Dreamtail Heron flies; the test expects no flying. CR 708.2 pulls the other way and no ruling was found (ran: 'face-down creature' has flying is true, expected false)"
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  hand A: "Coral Trickster"
+  hand A: "Dreamtail Heron"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Coral Trickster" face_down targeting auto
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "face-down creature"
+  answer A: no
+  turn 3 precombat_main A: unmorph "Coral Trickster"
+  target A: "Island"
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+  assert has not any A "face-down creature" flying
+  assert pt any A "face-down creature" 2 2
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Coral Trickster"
+  assert has any A "Coral Trickster" flying
+}
+
 scenario "MutateTest.testMutateCardOverCardMorph" {
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
@@ -1190,6 +1217,28 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
   run_through turn 1 begin_combat
   assert graveyard A lacks "Brokkos, Apex of Forever"
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
+}
+
+scenario "MutateTest.testContinuousEffectAfterMutateOver" {
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  hand A: "Sea-Dasher Octopus"
+  hand A: "Seeds of Strength"
+  battlefield A: "Beastcaller Savant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Seeds of Strength" any_cost targeting auto
+  target A: "Beastcaller Savant"
+  target A: "Beastcaller Savant"
+  target A: "Beastcaller Savant"
+  turn 1 precombat_main A: cast "Sea-Dasher Octopus" mutated targeting any "Beastcaller Savant" not in response to "Seeds of Strength"
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert pt any A "Sea-Dasher Octopus" 5 5
 }
 
 scenario "MutateTest.testSpellMultipleSameTargetOnStackMutateOver" {

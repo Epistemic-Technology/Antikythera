@@ -2,8 +2,7 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
-scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
-  # Not asked here: artifacts or a color is asked first, and the test holds for either
+scenario "GainProtectionTest.testGainProtectionFromSpellColor" {
   # from cards/protection/gain/GainProtectionTest.java
   battlefield A: 2 "Plains"
   battlefield A: 2 "Forest"
@@ -12,13 +11,50 @@ scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
   hand A: "Titanic Growth"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  # XMage asks: answer A: "Black"
+  answer A: "2"
+  answer A: "Green"
+  turn 1 precombat_main A: cast "Apostle's Blessing" any_cost targeting any "Elite Vanguard"
+  turn 1 postcombat_main A: check cannot_cast "Titanic Growth"
+  run_through turn 1 end
+  assert hand A count 1
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 2 1
+}
+
+scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
+  # from cards/protection/gain/GainProtectionTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Forest"
+  battlefield A: "Elite Vanguard"
+  hand A: "Apostle's Blessing"
+  hand A: "Titanic Growth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "2"
+  answer A: "Black"
   turn 1 precombat_main A: cast "Apostle's Blessing" any_cost targeting any "Elite Vanguard"
   turn 1 postcombat_main A: cast "Titanic Growth" any_cost targeting any "Elite Vanguard"
   run_through turn 1 end
   assert hand A count 0
   assert battlefield A contains 1 "Elite Vanguard"
   assert pt any A "Elite Vanguard" 6 5
+}
+
+scenario "GainProtectionTest.testGainProtectionByEnchantment" {
+  # from cards/protection/gain/GainProtectionTest.java
+  battlefield B: 5 "Plains"
+  battlefield B: "Brago, King Eternal"
+  hand B: "Pentarch Ward"
+  hand B: "Grasp of the Hieromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Pentarch Ward" any_cost targeting any "Brago, King Eternal"
+  answer B: "White"
+  turn 2 postcombat_main B: check cannot_cast "Grasp of the Hieromancer"
+  run_through turn 2 end
+  assert battlefield B contains 1 "Pentarch Ward"
+  assert hand B contains 1 "Grasp of the Hieromancer"
+  assert hand B count 3
 }
 
 scenario "GainProtectionTest.testGainLooseProtectionByEnchantment" {

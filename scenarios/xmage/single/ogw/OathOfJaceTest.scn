@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/ogw/OathOfJaceTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OathOfJaceTest.test_scry2" {
+  # from cards/single/ogw/OathOfJaceTest.java
+  battlefield A: "Oath of Jace"
+  battlefield A: 2 "Legions of Lim-Dûl"
+  battlefield A: "Chandra Nalaar"
+  battlefield A: "Jace Beleren"
+  battlefield B: "Ajani, Caller of the Pride"
+  library A: "Baleful Strix", "Ancient Amphitheater", 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Ancient Amphitheater"
+  target A: "Baleful Strix"
+  answer A: "Baleful Strix"
+  run_through turn 1 precombat_main
+}

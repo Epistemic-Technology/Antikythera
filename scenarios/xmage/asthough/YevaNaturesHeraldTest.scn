@@ -13,3 +13,43 @@ scenario "YevaNaturesHeraldTest.testOnBattlefield" {
   run_through turn 1 end_combat
   assert battlefield A contains 1 "Llanowar Elves"
 }
+
+scenario "YevaNaturesHeraldTest.testNonGreen" {
+  # from cards/asthough/YevaNaturesHeraldTest.java
+  battlefield A: "Yeva, Nature's Herald"
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 begin_combat A: check cannot_cast "Elite Vanguard"
+  run_through turn 1 end_combat
+  assert battlefield A lacks "Elite Vanguard"
+}
+
+scenario "YevaNaturesHeraldTest.testOtherZones" {
+  # from cards/asthough/YevaNaturesHeraldTest.java
+  graveyard A: "Yeva, Nature's Herald"
+  hand A: "Yeva, Nature's Herald"
+  battlefield A: "Forest"
+  hand A: "Llanowar Elves"
+  library A: "Yeva, Nature's Herald", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 begin_combat A: check cannot_cast "Llanowar Elves"
+  run_through turn 1 end_combat
+  assert battlefield A lacks "Llanowar Elves"
+}
+
+scenario "YevaNaturesHeraldTest.testEffectGetRemovedOnExile" {
+  # from cards/asthough/YevaNaturesHeraldTest.java
+  battlefield A: "Yeva, Nature's Herald"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  hand A: "Llanowar Elves"
+  hand A: "Path to Exile"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Path to Exile" any_cost targeting any "Yeva, Nature's Herald"
+  turn 1 begin_combat A: check cannot_cast "Llanowar Elves"
+  run_through turn 1 end_combat
+  assert battlefield A lacks "Llanowar Elves"
+}

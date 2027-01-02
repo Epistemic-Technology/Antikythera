@@ -1,0 +1,92 @@
+# Converted from XMage's cards/single/mkm/CovetedFalconTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CovetedFalconTest.test_GiveControl" {
+  # from cards/single/mkm/CovetedFalconTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Grizzly Bears"
+  hand A: "Coveted Falcon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Coveted Falcon" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unmorph "Coveted Falcon"
+  target A: player B
+  target A: "Grizzly Bears"
+  target A: none
+  run_through turn 1 end
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "CovetedFalconTest.test_TargetChangesControllerInResponse" {
+  # from cards/single/mkm/CovetedFalconTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Grizzly Bears"
+  hand A: "Coveted Falcon"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn Against"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Coveted Falcon" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: unmorph "Coveted Falcon"
+  target A: player B
+  target A: "Grizzly Bears"
+  target A: none
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Turn Against" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 end
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "CovetedFalconTest.test_TargetLeavesAndReturnsUnderYourControlInResponse" {
+  # from cards/single/mkm/CovetedFalconTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Putrid Goblin"
+  hand A: "Coveted Falcon"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Coveted Falcon" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: unmorph "Coveted Falcon"
+  target A: player B
+  target A: "Putrid Goblin"
+  target A: none
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Murder" any_cost targeting any "Putrid Goblin"
+  run_through turn 1 end
+  assert battlefield B lacks "Putrid Goblin"
+  assert hand A count 0
+}
+
+scenario "CovetedFalconTest.test_TargetLeavesAndReturnsUnderOpponentsControlInResponse" {
+  # from cards/single/mkm/CovetedFalconTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Treacherous Pit-Dweller"
+  hand A: "Coveted Falcon"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Coveted Falcon" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: unmorph "Coveted Falcon"
+  target A: player B
+  target A: "Treacherous Pit-Dweller"
+  target A: none
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Murder" any_cost targeting any "Treacherous Pit-Dweller"
+  target A: player B
+  run_through turn 1 end
+  assert battlefield B contains 1 "Treacherous Pit-Dweller"
+  assert hand A count 0
+}

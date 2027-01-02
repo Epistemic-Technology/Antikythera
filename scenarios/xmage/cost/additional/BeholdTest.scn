@@ -1,0 +1,43 @@
+# Converted from XMage's cards/cost/additional/BeholdTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BeholdTest.testBeholdFromHand" {
+  # from cards/cost/additional/BeholdTest.java
+  hand A: "Champions of the Perfect"
+  hand A: "Llanowar Elves"
+  battlefield A: 4 "Forest"
+  hand A: "Fell"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Champions of the Perfect" any_cost targeting auto
+  answer A: "Llanowar Elves"
+  turn 1 postcombat_main A: cast "Fell" any_cost targeting auto
+  target A: "Champions of the Perfect"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Champions of the Perfect"
+  assert hand A contains 1 "Llanowar Elves"
+  assert exile A lacks "Llanowar Elves"
+  assert battlefield A lacks "Llanowar Elves"
+}
+
+scenario "BeholdTest.testBeholdFromBattlefield" {
+  # from cards/cost/additional/BeholdTest.java
+  hand A: "Champions of the Perfect"
+  battlefield A: "Llanowar Elves"
+  battlefield A: 4 "Forest"
+  hand A: "Fell"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Champions of the Perfect" any_cost targeting auto
+  answer A: "Llanowar Elves"
+  turn 1 postcombat_main A: cast "Fell" any_cost targeting auto
+  target A: "Champions of the Perfect"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Champions of the Perfect"
+  assert hand A contains 1 "Llanowar Elves"
+  assert exile A lacks "Llanowar Elves"
+  assert battlefield A lacks "Llanowar Elves"
+}

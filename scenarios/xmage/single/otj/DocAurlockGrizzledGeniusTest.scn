@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/otj/DocAurlockGrizzledGeniusTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DocAurlockGrizzledGeniusTest.TestPlottingCostReduction" {
+  # from cards/single/otj/DocAurlockGrizzledGeniusTest.java
+  battlefield A: "Doc Aurlock, Grizzled Genius"
+  battlefield A: 2 "Island"
+  hand A: "Djinn of Fool's Fall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: check cannot_plot "Djinn of Fool's Fall"
+  turn 1 precombat_main A: plot "Djinn of Fool's Fall"
+  turn 1 precombat_main A: check exile A contains 1 "Djinn of Fool's Fall"
+  turn 3 precombat_main A: cast "Djinn of Fool's Fall" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Djinn of Fool's Fall"
+  assert tapped_count "Island" 0
+}

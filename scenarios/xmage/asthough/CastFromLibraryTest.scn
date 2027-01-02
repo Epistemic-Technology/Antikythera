@@ -16,3 +16,22 @@ scenario "CastFromLibraryTest.testVizierOfTheMenagerieWithGenericCreatures" {
   assert battlefield A contains 1 "Silvercoat Lion"
   assert library A contains 1 "Silvercoat Lion"
 }
+
+scenario "CastFromLibraryTest.testVizierOfTheMenagerieWithDryadArbor" {
+  # from cards/asthough/CastFromLibraryTest.java
+  battlefield A: 8 "Forest"
+  hand A: "Vizier of the Menagerie"
+  library A: "Forest", "Dryad Arbor", "Dryad Arbor", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Vizier of the Menagerie" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Dryad Arbor"
+  turn 1 precombat_main A: check cannot_play "Dryad Arbor"
+  turn 1 postcombat_main A: check cannot_cast "Dryad Arbor"
+  turn 1 postcombat_main A: check cannot_play "Dryad Arbor"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Vizier of the Menagerie"
+  assert battlefield A lacks "Dryad Arbor"
+  assert library A contains 2 "Dryad Arbor"
+}

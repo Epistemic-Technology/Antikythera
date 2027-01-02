@@ -66,3 +66,50 @@ scenario "OsseousSticktwisterTest.testSacrifice" {
   assert graveyard A count 4
   assert graveyard B count 1
 }
+
+scenario "OsseousSticktwisterTest.testDamage" {
+  # from cards/triggers/damage/OsseousSticktwisterTest.java
+  battlefield A: "Osseous Sticktwister"
+  hand B: "Priest of Titania"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Sheoldred"
+  graveyard A: "Dark Ritual"
+  graveyard A: "Damn"
+  graveyard A: "Phyrexian Arena"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer B: no
+  run_through turn 2 untap
+  assert life A 22
+  assert life B 18
+  assert battlefield A count 1
+  assert battlefield B count 1
+  assert hand B count 1
+  assert graveyard A count 4
+  assert graveyard B count 0
+}
+
+scenario "OsseousSticktwisterTest.testModifiedDamage" {
+  # from cards/triggers/damage/OsseousSticktwisterTest.java
+  battlefield A: "Osseous Sticktwister"
+  hand A: "Unholy Strength"
+  battlefield A: "Swamp"
+  hand B: "Priest of Titania"
+  battlefield B: "Llanowar Elves"
+  graveyard A: "Sheoldred"
+  graveyard A: "Dark Ritual"
+  graveyard A: "Damn"
+  graveyard A: "Phyrexian Arena"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unholy Strength" any_cost targeting any "Osseous Sticktwister"
+  answer B: no
+  run_through turn 2 untap
+  assert life A 24
+  assert life B 16
+  assert battlefield A count 3
+  assert battlefield B count 1
+  assert hand B count 1
+  assert graveyard A count 4
+  assert graveyard B count 0
+}

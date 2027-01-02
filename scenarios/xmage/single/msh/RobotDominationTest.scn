@@ -63,3 +63,27 @@ scenario "RobotDominationTest.test_ThirdCounter_SacrificeAndTokens" {
   assert life A 17
   assert life B 17
 }
+
+scenario "RobotDominationTest.test_ThirdCounter_SourceRemovedInResponse_TokensAnyway" {
+  # from cards/single/msh/RobotDominationTest.java
+  battlefield A: "Robot Domination"
+  battlefield A: 3 "Grizzly Bears"
+  battlefield A: "Goblin Bombardment"
+  hand B: "Disenchant"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting player B
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting player B
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting player B
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main B: cast "Disenchant" any_cost targeting any "Robot Domination" in response to trigger "Robot Domination" ability 2
+  run_through turn 1 postcombat_main
+  assert graveyard B contains 1 "Disenchant"
+  assert graveyard A contains 1 "Robot Domination"
+  assert battlefield A contains 3 "Robot Villain"
+}

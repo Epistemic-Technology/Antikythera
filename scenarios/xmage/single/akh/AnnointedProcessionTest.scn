@@ -44,6 +44,18 @@ scenario "AnnointedProcessionTest.notTriggerWhenNotOwned" {
   assert life A 20
 }
 
+scenario "AnnointedProcessionTest.createDoubleTokenOnEmbalm" {
+  # from cards/single/akh/AnnointedProcessionTest.java
+  graveyard A: "Sacred Cat"
+  battlefield A: "Anointed Procession"
+  battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sacred Cat" targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 2 "Sacred Cat"
+}
+
 scenario "AnnointedProcessionTest.cycleStirTheSands" {
   # from cards/single/akh/AnnointedProcessionTest.java
   battlefield A: "Anointed Procession"

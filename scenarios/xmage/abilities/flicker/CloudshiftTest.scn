@@ -40,6 +40,23 @@ scenario "CloudshiftTest.testCreatureCanBlockAgainAfterCloudshift" {
   assert battlefield A lacks "Timberland Guide"
 }
 
+scenario "CloudshiftTest.testThatCardIsHandledAsNewInstanceAfterCloudshift" {
+  # from cards/abilities/flicker/CloudshiftTest.java
+  battlefield A: "Trostani, Selesnya's Voice"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Plains"
+  hand A: "Grizzly Bears"
+  hand A: "Giant Growth"
+  hand A: "Cloudshift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Grizzly Bears" in response to trigger "Trostani, Selesnya's Voice"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears" in response to top "Trostani, Selesnya's Voice"
+  run_through turn 1 postcombat_main
+  assert life A 27
+}
+
 scenario "CloudshiftTest.testReturnIfExiledByAnotherSpell" {
   # from cards/abilities/flicker/CloudshiftTest.java
   battlefield A: "Plains"

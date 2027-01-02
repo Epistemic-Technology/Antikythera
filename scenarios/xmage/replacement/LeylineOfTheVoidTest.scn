@@ -31,3 +31,19 @@ scenario "LeylineOfTheVoidTest.testMorbidAbility" {
   assert hand B count 1
   assert exile B count 1
 }
+
+scenario "LeylineOfTheVoidTest.testMorbidAbilityWithAwakeningZoneTokens" {
+  # from cards/replacement/LeylineOfTheVoidTest.java
+  battlefield A: "Awakening Zone"
+  battlefield A: "Leyline of the Void"
+  battlefield B: "Deathreap Ritual"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  turn 1 precombat_main A: activate ability "Sacrifice" targeting auto
+  answer B: yes
+  run_through turn 1 end
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert exile B count 0
+  assert hand B count 1
+}

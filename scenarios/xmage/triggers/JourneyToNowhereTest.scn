@@ -31,3 +31,46 @@ scenario "JourneyToNowhereTest.testTargetGetsExiledAndReturns" {
   assert graveyard B contains 1 "Disenchant"
   assert battlefield B contains 1 "Silvercoat Lion"
 }
+
+scenario "JourneyToNowhereTest.testTargetGetsExiledAndDoesNeverReturn" {
+  # from cards/triggers/JourneyToNowhereTest.java
+  hand A: "Journey to Nowhere"
+  battlefield A: 2 "Plains"
+  hand B: "Disenchant"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Journey to Nowhere" any_cost targeting auto
+  turn 1 precombat_main B: cast "Disenchant" any_cost targeting any "Journey to Nowhere" in response to trigger "Journey to Nowhere" ability 1
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Journey to Nowhere"
+  assert graveyard B contains 1 "Disenchant"
+  assert exile B contains 1 "Silvercoat Lion"
+}
+
+scenario "JourneyToNowhereTest.testTargetGetsExiledAndDoesNeverReturnAndJourneyPlayedAgain" {
+  # from cards/triggers/JourneyToNowhereTest.java
+  hand A: "Journey to Nowhere"
+  hand A: "Boomerang"
+  battlefield A: 4 "Plains"
+  battlefield A: 4 "Island"
+  hand B: "Disenchant"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Journey to Nowhere" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  turn 1 precombat_main A: cast "Boomerang" any_cost targeting any "Journey to Nowhere" not in response to "Journey to Nowhere"
+  turn 1 postcombat_main A: cast "Journey to Nowhere" any_cost targeting auto
+  turn 2 precombat_main B: cast "Disenchant" any_cost targeting any "Journey to Nowhere"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Boomerang"
+  assert graveyard A contains 1 "Journey to Nowhere"
+  assert graveyard B contains 1 "Disenchant"
+  assert battlefield B contains 1 "Pillarfield Ox"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert exile B contains 1 "Silvercoat Lion"
+}

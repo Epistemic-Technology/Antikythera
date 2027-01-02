@@ -18,6 +18,17 @@ scenario "ConditionalManaTest.testNormalUse" {
   assert life A 27
 }
 
+scenario "ConditionalManaTest.testNotAllowedUse" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  battlefield A: 2 "Pillar of the Paruns"
+  hand A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert hand A contains 1 "Silvercoat Lion"
+}
+
 scenario "ConditionalManaTest.testWorkingWithReflectingPool" {
   # from cards/mana/conditional/ConditionalManaTest.java
   battlefield A: "Cavern of Souls"

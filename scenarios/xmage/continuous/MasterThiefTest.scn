@@ -40,3 +40,31 @@ scenario "MasterThiefTest.testMasterThief_LostControlOnSacrifice" {
   assert battlefield B contains 1 "Accorder's Shield"
   assert battlefield B count 1
 }
+
+scenario "MasterThiefTest.testMasterThief_LostControlOnSacrificeButArtifactAttached" {
+  # from cards/continuous/MasterThiefTest.java
+  hand A: 3 "Master Thief"
+  battlefield A: 10 "Island"
+  battlefield A: "Bearer of the Heavens"
+  battlefield A: "Ashnod's Altar"
+  battlefield B: "Accorder's Shield"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Master Thief" any_cost targeting auto
+  target A: "Accorder's Shield"
+  turn 1 begin_combat A: check battlefield A contains 1 "Accorder's Shield"
+  turn 1 postcombat_main A: activate ability "Equip {3}" targeting auto
+  target A: "Bearer of the Heavens"
+  turn 1 end A: check has A "Bearer of the Heavens" vigilance
+  turn 3 precombat_main A: activate "Ashnod's Altar" targeting auto
+  answer A: "Master Thief"
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 10 "Island"
+  assert battlefield A lacks "Master Thief"
+  assert battlefield A lacks "Accorder's Shield"
+  assert battlefield A contains 1 "Ashnod's Altar"
+  assert battlefield A contains 1 "Bearer of the Heavens"
+  assert pt any A "Bearer of the Heavens" 10 13
+  assert battlefield B contains 1 "Accorder's Shield"
+  assert battlefield B count 1
+}

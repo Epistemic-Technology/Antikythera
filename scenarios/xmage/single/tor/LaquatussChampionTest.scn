@@ -44,3 +44,18 @@ scenario "LaquatussChampionTest.testDoubleZoneChange" {
   run_through turn 1 end
   assert life B 14
 }
+
+scenario "LaquatussChampionTest.testLeavesBattlefieldWhenFirstAbilityInStack" {
+  # from cards/single/tor/LaquatussChampionTest.java
+  battlefield A: 7 "Swamp"
+  battlefield A: 7 "Mountain"
+  hand A: "Laquatus's Champion"
+  hand A: "Terminate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Laquatus's Champion" any_cost targeting auto
+  target A: player B
+  turn 1 precombat_main A: cast "Terminate" any_cost targeting any "Laquatus's Champion" in response to trigger "Laquatus's Champion" ability 1
+  run_through turn 1 end
+  assert life B 20
+}

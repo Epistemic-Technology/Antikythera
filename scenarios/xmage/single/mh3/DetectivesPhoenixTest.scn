@@ -1,0 +1,66 @@
+# Converted from XMage's cards/single/mh3/DetectivesPhoenixTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DetectivesPhoenixTest.test_Cast_FromHand_Normal" {
+  # from cards/single/mh3/DetectivesPhoenixTest.java
+  battlefield A: "Memnite"
+  hand A: "Detective's Phoenix"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Detective's Phoenix"
+  turn 1 precombat_main A: check cannot_cast "Detective's Phoenix" bestowed
+  turn 1 precombat_main A: cast "Detective's Phoenix" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert tapped_count "Mountain" 3
+  assert pt any A "Detective's Phoenix" 2 2
+}
+
+scenario "DetectivesPhoenixTest.test_Cast_FromHand_Bestow" {
+  # from cards/single/mh3/DetectivesPhoenixTest.java
+  battlefield A: "Memnite"
+  hand A: "Detective's Phoenix"
+  graveyard A: "Grave Titan"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Detective's Phoenix"
+  turn 1 precombat_main A: check can_cast "Detective's Phoenix" bestowed
+  turn 1 precombat_main A: cast "Detective's Phoenix" bestowed targeting any "Memnite"
+  answer A: "Grave Titan"
+  run_through turn 1 begin_combat
+  assert tapped_count "Mountain" 1
+  assert exile A contains 1 "Grave Titan"
+  assert pt any A "Memnite" 3 3
+}
+
+scenario "DetectivesPhoenixTest.test_Cast_FromGraveyard_Normal_NotPossible" {
+  # from cards/single/mh3/DetectivesPhoenixTest.java
+  battlefield A: "Memnite"
+  graveyard A: "Detective's Phoenix"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Detective's Phoenix"
+  turn 1 precombat_main A: check cannot_cast "Detective's Phoenix" bestowed
+  run_through turn 1 begin_combat
+}
+
+scenario "DetectivesPhoenixTest.test_Cast_FromGraveyard_Bestow" {
+  # from cards/single/mh3/DetectivesPhoenixTest.java
+  battlefield A: "Memnite"
+  graveyard A: "Detective's Phoenix"
+  graveyard A: "Grave Titan"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Detective's Phoenix"
+  turn 1 precombat_main A: check can_cast "Detective's Phoenix" bestowed
+  turn 1 precombat_main A: cast "Detective's Phoenix" from graveyard bestowed targeting any "Memnite"
+  answer A: "Grave Titan"
+  run_through turn 1 begin_combat
+  assert tapped_count "Mountain" 1
+  assert exile A contains 1 "Grave Titan"
+  assert pt any A "Memnite" 3 3
+}

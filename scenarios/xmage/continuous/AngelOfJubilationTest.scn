@@ -80,6 +80,23 @@ scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreaturesAsPartOfPerman
   assert battlefield B contains 1 "Nantuko Husk"
 }
 
+scenario "AngelOfJubilationTest.testOpponentCantSacrificeAll" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Nantuko Husk"
+  battlefield B: "Corpse Traders"
+  hand B: "Soulblast"
+  battlefield B: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_cast "Soulblast"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield B contains 1 "Nantuko Husk"
+  assert battlefield B contains 1 "Corpse Traders"
+}
+
 scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreatureSource" {
   # from cards/continuous/AngelOfJubilationTest.java
   battlefield A: "Angel of Jubilation"

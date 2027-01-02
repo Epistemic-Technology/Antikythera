@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/dtk/QarsiDeceiverTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "QarsiDeceiverTest.testCostReduction" {
+  # from cards/single/dtk/QarsiDeceiverTest.java
+  battlefield A: 2 "Island"
+  hand A: "Qarsi Deceiver"
+  hand A: "Mystic of the Hidden Way"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Qarsi Deceiver" any_cost targeting auto
+  turn 3 precombat_main A: cast "Mystic of the Hidden Way" face_down targeting auto
+  turn 3 postcombat_main A: check power A "face-down creature" 2
+  turn 3 postcombat_main A: check toughness A "face-down creature" 2
+  turn 5 precombat_main A: unmorph "Mystic of the Hidden Way"
+  run_through turn 5 postcombat_main
+  assert pt any A "Mystic of the Hidden Way" 3 2
+}

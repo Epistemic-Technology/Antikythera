@@ -1,0 +1,83 @@
+# Converted from XMage's cards/single/mkm/TenthDistrictHeroTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TenthDistrictHeroTest.testFirstAblityOnly" {
+  # from cards/single/mkm/TenthDistrictHeroTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Tenth District Hero"
+  graveyard A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tenth District Hero" targeting auto
+  answer A: "Hill Giant"
+  run_through turn 1 end
+  assert pt any A "Tenth District Hero" 4 4
+  assert is any "Tenth District Hero" human
+  assert is any "Tenth District Hero" detective
+  assert has any A "Tenth District Hero" vigilance
+  assert battlefield A lacks "Mileva, the Stalwart"
+}
+
+scenario "TenthDistrictHeroTest.testSecondAblityOnly" {
+  # from cards/single/mkm/TenthDistrictHeroTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Tenth District Hero"
+  graveyard A: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tenth District Hero" ability 2 targeting auto
+  answer A: "Hill Giant"
+  run_through turn 1 end
+  assert pt any A "Tenth District Hero" 2 3
+  assert is any "Tenth District Hero" human
+  assert is not any "Tenth District Hero" detective
+  assert has not any A "Tenth District Hero" vigilance
+  assert battlefield A contains 1 "Tenth District Hero"
+  assert battlefield A lacks "Mileva, the Stalwart"
+}
+
+scenario "TenthDistrictHeroTest.testBothAbilities" {
+  # Not asked here: the first of two like Hill Giants is exiled as evidence unasked, so the answer takes the second; passes without the answers "Hill Giant"
+  # from cards/single/mkm/TenthDistrictHeroTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Tenth District Hero"
+  graveyard A: 2 "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tenth District Hero" targeting auto
+  # XMage asks: answer A: "Hill Giant"
+  answer A: done
+  turn 1 postcombat_main A: activate ability "{2}" targeting auto
+  answer A: "Hill Giant"
+  run_through turn 1 begin_combat
+  run_through turn 1 end
+  assert pt any A "Mileva, the Stalwart" 5 5
+  assert is any "Mileva, the Stalwart" human
+  assert is any "Mileva, the Stalwart" detective
+  assert has any A "Mileva, the Stalwart" vigilance
+  assert battlefield A contains 1 "Mileva, the Stalwart"
+  assert battlefield A lacks "Tenth District Hero"
+}
+
+scenario "TenthDistrictHeroTest.testBothAbilitiesReversed" {
+  # Not asked here: as testBothAbilities
+  # from cards/single/mkm/TenthDistrictHeroTest.java
+  battlefield A: 5 "Plains"
+  battlefield A: "Tenth District Hero"
+  graveyard A: 2 "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tenth District Hero" ability 2 targeting auto
+  # XMage asks: answer A: "Hill Giant"
+  answer A: done
+  turn 1 postcombat_main A: activate ability "{1}" targeting auto
+  answer A: "Hill Giant"
+  run_through turn 1 begin_combat
+  run_through turn 1 end
+  assert pt any A "Tenth District Hero" 4 4
+  assert is any "Tenth District Hero" human
+  assert is any "Tenth District Hero" detective
+  assert has any A "Tenth District Hero" vigilance
+  assert battlefield A lacks "Mileva, the Stalwart"
+}

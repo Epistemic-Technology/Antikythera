@@ -27,3 +27,41 @@ scenario "CastSplitCardsWithFuseTest.testCastTear" {
   assert graveyard A contains 1 "Wear // Tear"
   assert graveyard B contains 1 "Absolute Grace"
 }
+
+scenario "CastSplitCardsWithFuseTest.testCastingFusedSpell" {
+  # from cards/split/CastSplitCardsWithFuseTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Plains"
+  hand A: "Wear // Tear"
+  battlefield B: "Absolute Grace"
+  battlefield B: "Juggernaut"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wear // Tear" any_cost targeting auto
+  target A: "Juggernaut"
+  target A: "Absolute Grace"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Wear // Tear"
+  assert graveyard B contains 1 "Juggernaut"
+  assert graveyard B contains 1 "Absolute Grace"
+}
+
+scenario "CastSplitCardsWithFuseTest.testProtectionFromFusedSpell" {
+  # from cards/split/CastSplitCardsWithFuseTest.java
+  battlefield A: 5 "Volcanic Island"
+  hand A: "Turn // Burn"
+  battlefield B: "Keeper of Kookus"
+  battlefield B: "Suq'Ata Lancer"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Turn // Burn" any_cost targeting auto
+  target A: "Keeper of Kookus"
+  target A: "Suq'Ata Lancer"
+  turn 1 precombat_main B: activate "Keeper of Kookus" targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Turn // Burn"
+  assert graveyard B contains 1 "Suq'Ata Lancer"
+  assert battlefield B contains 1 "Keeper of Kookus"
+  assert pt any B "Keeper of Kookus" 1 1
+}

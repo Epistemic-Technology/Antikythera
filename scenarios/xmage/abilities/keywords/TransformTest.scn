@@ -2,6 +2,32 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "TransformTest.NissaVastwoodSeerTest" {
+  # from cards/abilities/keywords/TransformTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Swamp"
+  hand A: "Nissa, Vastwood Seer"
+  battlefield B: 2 "Forest"
+  battlefield B: "Rootrunner"
+  library A: "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Nissa, Vastwood Seer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Forest"
+  turn 1 postcombat_main B: activate "Rootrunner" targeting any "Swamp"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate ability "+1: Reveal" targeting auto
+  run_through turn 1 end
+  assert graveyard B contains 1 "Rootrunner"
+  assert battlefield A lacks "Nissa, Vastwood Seer"
+  assert battlefield A contains 1 "Nissa, Sage Animist"
+  assert counters any "Nissa, Sage Animist" loyalty 4
+  assert battlefield A contains 6 "Forest"
+  assert battlefield A contains 1 "Swamp"
+}
+
 scenario "TransformTest.LilianaHereticalHealer" {
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: "Silvercoat Lion"
@@ -190,6 +216,30 @@ scenario "TransformTest.testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1" {
   library B: 30 "Mountain"
   run_through turn 1 precombat_main
   assert battlefield A contains 1 "Hinterland Logger"
+}
+
+scenario "TransformTest.testHuntmaster" {
+  # from cards/abilities/keywords/TransformTest.java
+  hand A: "Huntmaster of the Fells"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Forest"
+  hand B: "Eldrazi Displacer"
+  battlefield B: 2 "Plains"
+  battlefield B: "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Huntmaster of the Fells" any_cost targeting auto
+  turn 2 precombat_main B: cast "Eldrazi Displacer" any_cost targeting auto
+  turn 4 upkeep B: activate "Eldrazi Displacer" targeting any "Huntmaster of the Fells" in response to trigger "Huntmaster of the Fells" ability 2
+  run_through turn 4 precombat_main
+  assert life A 24
+  assert battlefield A contains 2 "Wolf"
+  assert battlefield B contains 1 "Eldrazi Displacer"
+  assert battlefield A lacks "Ravager of the Fells"
+  assert battlefield A contains 1 "Huntmaster of the Fells"
+  assert pt any A "Huntmaster of the Fells" 2 2
+  assert tapped_count "Plains" 2
+  assert tapped_count "Wastes" 1
 }
 
 scenario "TransformTest.testHuntmasterTransformed" {

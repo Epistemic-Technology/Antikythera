@@ -6,7 +6,7 @@ scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
   skip "known issue: Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter (ran: copies of 'Treasure' in A's Battlefield is 1, expected 2)"
   # from cards/single/xln/TreasureCoveTest.java
   battlefield A: "Treasure Cove"
-  battlefield A: "Forging the Tyrite Sword"
+  battlefield A: "Forging the Tyrite Sword" with 1 lore
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: wait

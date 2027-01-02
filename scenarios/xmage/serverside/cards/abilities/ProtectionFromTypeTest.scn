@@ -1,0 +1,33 @@
+# Converted from XMage's serverside/cards/abilities/ProtectionFromTypeTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProtectionFromTypeTest.testProtectionFromArtifacts" {
+  # from serverside/cards/abilities/ProtectionFromTypeTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Mountain"
+  battlefield B: 2 "Plains"
+  hand B: 2 "Plains"
+  battlefield A: "Trigon of Corruption" with 3 charge
+  battlefield B: "Tel-Jilad Fallen"
+  library A: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 precombat_main A: check cannot_cast "Remove"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Tel-Jilad Fallen"
+}
+
+scenario "ProtectionFromTypeTest.testNoProtection" {
+  # from serverside/cards/abilities/ProtectionFromTypeTest.java
+  battlefield A: 5 "Mountain"
+  hand A: 5 "Mountain"
+  battlefield B: 2 "Plains"
+  hand B: 2 "Plains"
+  battlefield A: "Trigon of Corruption" with 3 charge
+  battlefield B: "Coral Merfolk"
+  library A: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  turn 1 precombat_main A: activate "Trigon of Corruption" ability 2 targeting any "Coral Merfolk"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Coral Merfolk"
+}

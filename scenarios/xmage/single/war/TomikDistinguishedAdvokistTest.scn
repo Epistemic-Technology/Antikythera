@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/war/TomikDistinguishedAdvokistTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TomikDistinguishedAdvokistTest.testCanTargetOwnLands" {
+  # from cards/single/war/TomikDistinguishedAdvokistTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Tomik, Distinguished Advokist"
+  hand A: "Awakening of Vitu-Ghazi"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Awakening of Vitu-Ghazi" any_cost targeting auto
+  target A: "Forest"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Awakening of Vitu-Ghazi"
+  assert battlefield A contains 1 "Vitu-Ghazi"
+}

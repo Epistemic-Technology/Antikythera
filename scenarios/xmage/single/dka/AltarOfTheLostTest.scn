@@ -17,3 +17,15 @@ scenario "AltarOfTheLostTest.testFlashback" {
   run_through turn 3 begin_combat
   assert battlefield A contains 2 "Spirit"
 }
+
+scenario "AltarOfTheLostTest.testCantCastFromHand" {
+  # from cards/single/dka/AltarOfTheLostTest.java
+  battlefield A: 2 "Plains"
+  battlefield A: "Altar of the Lost" tapped
+  hand A: "Lingering Souls"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: check cannot_cast "Lingering Souls"
+  run_through turn 3 begin_combat
+  assert battlefield A lacks "Spirit"
+}

@@ -2,6 +2,25 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PlotTest.TestSimplePlot" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: 4 "Island"
+  hand A: "Djinn of Fool's Fall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: check cannot_plot "Djinn of Fool's Fall"
+  turn 1 precombat_main A: plot "Djinn of Fool's Fall"
+  turn 1 precombat_main A: check exile A contains 1 "Djinn of Fool's Fall"
+  turn 1 postcombat_main A: check cannot_cast "Djinn of Fool's Fall" from exile
+  turn 2 precombat_main A: check cannot_cast "Djinn of Fool's Fall" from exile
+  turn 3 upkeep A: check cannot_cast "Djinn of Fool's Fall" from exile
+  turn 3 precombat_main A: check can_cast "Djinn of Fool's Fall" from exile
+  turn 3 precombat_main A: cast "Djinn of Fool's Fall" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Djinn of Fool's Fall"
+  assert tapped_count "Island" 0
+}
+
 scenario "PlotTest.TestSharpshooterTrigger" {
   # from cards/abilities/keywords/PlotTest.java
   battlefield A: 4 "Mountain"
@@ -31,4 +50,135 @@ scenario "PlotTest.TestKellanJoinsUpTriggerSharpshooter" {
   run_through turn 3 begin_combat
   assert battlefield A contains 1 "Longhorn Sharpshooter"
   assert life B 18
+}
+
+scenario "PlotTest.TestPlottingInstant" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Lightning Bolt"
+  turn 3 upkeep A: check cannot_cast "Lightning Bolt" from exile
+  turn 3 precombat_main A: check can_cast "Lightning Bolt" from exile
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life B 17
+}
+
+scenario "PlotTest.TestPlottingAdventure_CastRegularSide" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Bramble Familiar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Bramble Familiar"
+  turn 3 upkeep A: check cannot_cast "Bramble Familiar" from exile
+  turn 3 upkeep A: check cannot_cast "Fetch Quest" from exile
+  turn 3 precombat_main A: check can_cast "Bramble Familiar" from exile
+  turn 3 precombat_main A: check can_cast "Fetch Quest" from exile
+  turn 3 precombat_main A: cast "Bramble Familiar" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Bramble Familiar"
+}
+
+scenario "PlotTest.TestPlottingAdventure_CastAdventureSide" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Bramble Familiar"
+  library A: "Plateau", "Plateau", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Bramble Familiar"
+  turn 3 upkeep A: check cannot_cast "Bramble Familiar" from exile
+  turn 3 upkeep A: check cannot_cast "Fetch Quest" from exile
+  turn 3 precombat_main A: check can_cast "Bramble Familiar" from exile
+  turn 3 precombat_main A: check can_cast "Fetch Quest" from exile
+  turn 3 precombat_main A: cast "Fetch Quest" any_cost targeting auto
+  answer A: "Plateau"
+  run_through turn 3 begin_combat
+  assert exile A contains 1 "Bramble Familiar"
+  assert battlefield A contains 1 "Plateau"
+}
+
+scenario "PlotTest.TestPlottingSplit_CastLeft" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Wear // Tear"
+  battlefield B: "Memnite"
+  battlefield B: "Glorious Anthem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 begin_combat A: check exile A contains 1 "Wear // Tear"
+  turn 3 upkeep A: check cannot_cast "Wear" from exile
+  turn 3 upkeep A: check cannot_cast "Tear" from exile
+  turn 3 precombat_main A: check can_cast "Wear" from exile
+  turn 3 precombat_main A: check can_cast "Tear" from exile
+  turn 3 precombat_main A: cast "Wear" any_cost targeting any "Memnite"
+  run_through turn 3 begin_combat
+  assert battlefield B lacks "Memnite"
+  assert battlefield B contains 1 "Glorious Anthem"
+  assert graveyard A contains 1 "Wear // Tear"
+}
+
+scenario "PlotTest.TestPlottingSplit_CastRight" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Wear // Tear"
+  battlefield B: "Memnite"
+  battlefield B: "Glorious Anthem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Wear // Tear"
+  turn 1 begin_combat A: check exile A contains 1 "Wear // Tear"
+  turn 3 upkeep A: check cannot_cast "Wear" from exile
+  turn 3 upkeep A: check cannot_cast "Tear" from exile
+  turn 3 precombat_main A: check can_cast "Wear" from exile
+  turn 3 precombat_main A: check can_cast "Tear" from exile
+  turn 3 precombat_main A: cast "Tear" any_cost targeting any "Glorious Anthem"
+  run_through turn 3 begin_combat
+  assert battlefield B contains 1 "Memnite"
+  assert battlefield B lacks "Glorious Anthem"
+  assert graveyard A contains 1 "Wear // Tear"
+}
+
+scenario "PlotTest.TestPlottingMDFC" {
+  # from cards/abilities/keywords/PlotTest.java
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Plains"
+  hand A: "Kellan Joins Up"
+  hand A: "Tangled Florahedron // Tangled Vale"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kellan Joins Up" any_cost targeting auto
+  target A: "Tangled Florahedron"
+  turn 1 begin_combat A: check exile A contains 1 "Tangled Florahedron"
+  turn 3 upkeep A: check cannot_cast "Tangled Florahedron" from exile
+  turn 3 precombat_main A: check cannot_cast "Tangled Vale" from exile
+  turn 3 precombat_main A: check can_cast "Tangled Florahedron" from exile
+  turn 3 precombat_main A: cast "Tangled Florahedron" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Tangled Florahedron"
 }

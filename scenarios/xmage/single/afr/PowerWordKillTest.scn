@@ -13,3 +13,15 @@ scenario "PowerWordKillTest.killGrizzlyBears" {
   run_through turn 1 postcombat_main
   assert graveyard B contains 1 "Grizzly Bears"
 }
+
+scenario "PowerWordKillTest.canNotTargetChangeling" {
+  # from cards/single/afr/PowerWordKillTest.java
+  hand A: "Power Word Kill"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Avian Changeling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Power Word Kill"
+  run_through turn 1 postcombat_main
+  assert battlefield B contains 1 "Avian Changeling"
+}

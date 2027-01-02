@@ -17,6 +17,21 @@ scenario "HideousEndTest.testWithValidTarget" {
   assert life B 18
 }
 
+scenario "HideousEndTest.testWithInvalidTarget" {
+  # from cards/abilities/oneshot/destroy/HideousEndTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  battlefield A: "Swamp"
+  hand A: "Hideous End"
+  battlefield B: "Zombie Goliath"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Hideous End"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Zombie Goliath"
+  assert life B 20
+}
+
 scenario "HideousEndTest.testWithPossibleProtection" {
   # from cards/abilities/oneshot/destroy/HideousEndTest.java
   battlefield A: "Swamp"

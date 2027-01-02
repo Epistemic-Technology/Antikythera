@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/mkm/ProjektorInspectorTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProjektorInspectorTest.test_Trigger_FaceUp" {
+  # from cards/single/mkm/ProjektorInspectorTest.java
+  battlefield A: "Projektor Inspector"
+  hand A: "Basilica Stalker"
+  battlefield A: 8 "Swamp"
+  library A: "Healing Salve", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Basilica Stalker" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unmorph "Basilica Stalker"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Healing Salve"
+}

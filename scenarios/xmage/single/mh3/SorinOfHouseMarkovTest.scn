@@ -16,3 +16,42 @@ scenario "SorinOfHouseMarkovTest.test_Gain2Life_NoTrigger" {
   assert battlefield A contains 1 "Sorin of House Markov"
   assert life A 22
 }
+
+scenario "SorinOfHouseMarkovTest.test_Gain3Life_Trigger_ThenMinus1" {
+  # from cards/single/mh3/SorinOfHouseMarkovTest.java
+  battlefield A: "Sorin of House Markov"
+  battlefield A: 5 "Plains"
+  hand A: "Courier Griffin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Courier Griffin" any_cost targeting auto
+  answer A: yes
+  turn 1 begin_combat A: check battlefield A contains 1 "Sorin of House Markov"
+  turn 1 postcombat_main A: wait one
+  turn 1 postcombat_main A: activate ability "-1" targeting player B
+  run_through turn 1 end
+  assert battlefield A contains 1 "Courier Griffin"
+  assert life A 23
+  assert life B 16
+  assert battlefield A contains 1 "Sorin, Ravenous Neonate"
+  assert counters any A "Sorin, Ravenous Neonate" loyalty 2
+}
+
+scenario "SorinOfHouseMarkovTest.test_Plus2_Plus2_Minus1" {
+  # from cards/single/mh3/SorinOfHouseMarkovTest.java
+  battlefield A: "Sorin, Ravenous Neonate"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sorin, Ravenous Neonate" targeting auto
+  turn 3 precombat_main A: activate "Sorin, Ravenous Neonate" targeting auto
+  turn 5 upkeep A: activate ability "{2}, {T}, Sacrifice" targeting auto
+  turn 5 upkeep A: activate ability "{2}, {T}, Sacrifice" targeting auto
+  turn 5 precombat_main A: activate "Sorin, Ravenous Neonate" ability 2 targeting auto
+  target A: player B
+  run_through turn 5 begin_combat
+  assert life A 26
+  assert life B 14
+  assert battlefield A contains 1 "Sorin, Ravenous Neonate"
+  assert counters any A "Sorin, Ravenous Neonate" loyalty 6
+}

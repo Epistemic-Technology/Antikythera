@@ -12,3 +12,17 @@ scenario "MayhemTest.testCastRegular" {
   run_through turn 1 end
   assert battlefield A contains 1 "Spider-Islanders"
 }
+
+scenario "MayhemTest.testCastDiscarded" {
+  # from cards/abilities/keywords/MayhemTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Putrid Imp"
+  hand A: "Spider-Islanders"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Putrid Imp" targeting auto
+  answer A: "Spider-Islanders"
+  turn 1 postcombat_main A: cast "Spider-Islanders" from graveyard any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Spider-Islanders"
+}

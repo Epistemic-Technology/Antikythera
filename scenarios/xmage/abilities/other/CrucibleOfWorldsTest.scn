@@ -1,0 +1,31 @@
+# Converted from XMage's cards/abilities/other/CrucibleOfWorldsTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CrucibleOfWorldsTest.testPlayLand" {
+  # from cards/abilities/other/CrucibleOfWorldsTest.java
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Swamp"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Swamp"
+  assert graveyard A lacks "Swamp"
+}
+
+scenario "CrucibleOfWorldsTest.testCantPlayMoreThanOneLandPerTurn" {
+  # from cards/abilities/other/CrucibleOfWorldsTest.java
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Swamp"
+  graveyard A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 postcombat_main A: check cannot_play "Plains"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Swamp"
+  assert graveyard A lacks "Swamp"
+  assert battlefield A lacks "Plains"
+  assert graveyard A contains 1 "Plains"
+}

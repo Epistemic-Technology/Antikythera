@@ -21,3 +21,23 @@ scenario "ValkiGodOfLiesTest.testBecomeCopyOfExiledCreatureCard" {
   assert pt any A "Kraken Hatchling" 0 4
   assert battlefield A count 4
 }
+
+scenario "ValkiGodOfLiesTest.ephmerateTest" {
+  # from cards/single/khm/ValkiGodOfLiesTest.java
+  battlefield A: 7 "Badlands"
+  hand A: "Plains"
+  hand A: "Valki, God of Lies"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: "Ephemerate"
+  turn 1 precombat_main A: cast "Tibalt, Cosmic Impostor" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate ability "+2: Exile the top card of each player's library." targeting auto
+  turn 1 postcombat_main A: play "Plains"
+  turn 1 postcombat_main A: cast "Ephemerate" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Tibalt, Cosmic Impostor"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Ephemerate"
+}

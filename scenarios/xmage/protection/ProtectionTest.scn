@@ -1,0 +1,16 @@
+# Converted from XMage's cards/protection/ProtectionTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProtectionTest.testProtectionFromColoredSpells" {
+  # from cards/protection/ProtectionTest.java
+  battlefield A: 5 "Swamp"
+  hand A: "Murderous Cut"
+  battlefield B: "Emrakul, the Aeons Torn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Murderous Cut"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Emrakul, the Aeons Torn"
+  assert hand A contains 1 "Murderous Cut"
+}

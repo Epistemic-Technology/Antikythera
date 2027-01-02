@@ -2,6 +2,24 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "MageDuelTest.testCostReductionNotAlwaysOn" {
+  # from cards/single/stx/MageDuelTest.java
+  hand A: "Mage Duel"
+  hand A: "Forest"
+  battlefield A: 2 "Forest"
+  battlefield A: "Akroan Jailer"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Mage Duel"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: cast "Mage Duel" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert pt any A "Akroan Jailer" 2 3
+  assert battlefield A contains 1 "Akroan Jailer"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
 scenario "MageDuelTest.testInstantCostReduction" {
   # from cards/single/stx/MageDuelTest.java
   hand A: "Mage Duel"

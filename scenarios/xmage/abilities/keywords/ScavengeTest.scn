@@ -32,3 +32,37 @@ scenario "ScavengeTest.SimpleScavengeWithCostReduction" {
   assert tapped_count "Forest" 5
   assert untapped_count "Forest" 1
 }
+
+scenario "ScavengeTest.ScavengeWithVaroz" {
+  # from cards/abilities/keywords/ScavengeTest.java
+  battlefield A: 4 "Plains"
+  graveyard A: "Pillarfield Ox"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Varolz, the Scar-Striped"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "Scavenge" targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Pillarfield Ox"
+  assert exile A contains 1 "Pillarfield Ox"
+  assert pt any A "Silvercoat Lion" 4 4
+  assert tapped_count "Plains" 4
+}
+
+scenario "ScavengeTest.ScavengeWithVarozAndCostReduction" {
+  # from cards/abilities/keywords/ScavengeTest.java
+  battlefield A: 4 "Plains"
+  graveyard A: "Pillarfield Ox"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Varolz, the Scar-Striped"
+  battlefield A: "Embalmer's Tools"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "Scavenge" targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Pillarfield Ox"
+  assert exile A contains 1 "Pillarfield Ox"
+  assert pt any A "Silvercoat Lion" 4 4
+  assert tapped_count "Plains" 3
+  assert untapped_count "Plains" 1
+}

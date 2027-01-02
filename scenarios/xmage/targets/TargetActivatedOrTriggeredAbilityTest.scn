@@ -100,6 +100,21 @@ scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_PeterPa
   assert life B 16
 }
 
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CounterAbility_NimbleObstructionist" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  hand A: "Nimble Obstructionist"
+  battlefield A: 3 "Island"
+  battlefield B: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Prodigal Pyromancer" targeting player A
+  turn 2 precombat_main A: activate "Nimble Obstructionist" targeting auto
+  target A: "Prodigal Pyromancer"
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Nimble Obstructionist"
+  assert life A 20
+}
+
 scenario "TargetActivatedOrTriggeredAbilityTest.test_CounterAbilityNotSpell_NimbleObstructionist" {
   # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
   hand A: "Nimble Obstructionist"

@@ -17,6 +17,22 @@ scenario "RetraceTest.SimpleRetrace" {
   assert graveyard B contains 1 "Silvercoat Lion"
 }
 
+scenario "RetraceTest.RetraceCostIncreaseCantPay" {
+  # from cards/abilities/keywords/RetraceTest.java
+  battlefield A: "Swamp"
+  graveyard A: "Raven's Crime"
+  hand A: "Swamp"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Raven's Crime"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Raven's Crime"
+  assert graveyard A lacks "Swamp"
+  assert graveyard B lacks "Silvercoat Lion"
+}
+
 scenario "RetraceTest.RetraceCostIncreaseCanPay" {
   # from cards/abilities/keywords/RetraceTest.java
   battlefield A: 2 "Swamp"

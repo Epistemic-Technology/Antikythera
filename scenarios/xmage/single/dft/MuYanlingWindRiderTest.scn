@@ -16,3 +16,32 @@ scenario "MuYanlingWindRiderTest.testToken" {
   assert battlefield A contains 1 "Vehicle"
   assert has any A "Vehicle" flying
 }
+
+scenario "MuYanlingWindRiderTest.testDraw" {
+  # from cards/single/dft/MuYanlingWindRiderTest.java
+  lenient targets
+  lenient combat
+  battlefield A: 4 "Island"
+  hand A: "Mu Yanling, Wind Rider"
+  hand A: "Memnite"
+  battlefield A: "Ankle Biter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mu Yanling, Wind Rider" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 3 precombat_main A: activate ability "Crew 1" targeting auto
+  answer A: "Memnite"
+  answer A: done
+  turn 3 A: attack "Vehicle" at player B
+  turn 3 A: attack "Mu Yanling, Wind Rider" at player B
+  turn 3 A: attack "Ankle Biter" at player B
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Mu Yanling, Wind Rider"
+  assert battlefield A contains 1 "Vehicle"
+  assert has any A "Vehicle" flying
+  assert hand A count 2
+}

@@ -1,0 +1,132 @@
+# Converted from XMage's cards/abilities/keywords/DisturbTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DisturbTest.test_SpellAttributesTrigger" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Faithbound Judge"
+  battlefield A: 7 "Plains"
+  battlefield A: "Firebrand Archer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Faithbound Judge" disturbed targeting player B
+  run_through turn 1 end
+  assert battlefield A count 9
+  assert battlefield A contains 1 "Sinner's Judgment"
+  assert life B 19
+}
+
+scenario "DisturbTest.test_SpellAttributesIndirectTrigger" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Baithook Angler"
+  battlefield A: 2 "Island"
+  battlefield A: "Lys Alana Huntmaster"
+  battlefield A: "Maskwood Nexus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Baithook Angler" disturbed targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Elf Warrior"
+}
+
+scenario "DisturbTest.test_ConditionalCostModifications" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Faithbound Judge"
+  battlefield A: 7 "Plains"
+  battlefield A: "Transcendent Envoy"
+  battlefield B: "Reidane, God of the Worthy"
+  battlefield A: "Pearl Medallion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Faithbound Judge" disturbed targeting player B
+  run_through turn 1 end
+  assert battlefield A contains 1 "Sinner's Judgment"
+  assert tapped_count "Plains" 5
+}
+
+scenario "DisturbTest.test_CopySpell" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Baithook Angler"
+  battlefield A: 2 "Island"
+  hand A: "Double Major"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Hook-Haunt Drifter" disturbed
+  turn 1 precombat_main A: cast "Baithook Angler" disturbed targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Hook-Haunt Drifter" in response to "Hook-Haunt Drifter"
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Hook-Haunt Drifter"
+  run_through turn 1 end
+}
+
+scenario "DisturbTest.test_Counter" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Baithook Angler"
+  battlefield A: 2 "Island"
+  hand A: "Counterspell"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Hook-Haunt Drifter" disturbed
+  turn 1 precombat_main A: cast "Baithook Angler" disturbed targeting auto
+  turn 1 precombat_main A: cast "Counterspell" any_cost targeting any "Hook-Haunt Drifter" in response to "Hook-Haunt Drifter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Hook-Haunt Drifter"
+  turn 1 precombat_main A: check exile A contains 1 "Baithook Angler"
+  run_through turn 1 end
+}
+
+scenario "DisturbTest.testDisturbAura" {
+  # Not asked here: Alloy Myr's colour "Blue": the engine picks the colour as it pays; passes without the answer
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Mirrorhall Mimic"
+  battlefield A: "Alloy Myr"
+  battlefield A: "Island"
+  battlefield A: 4 "Mountain"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mirrorhall Mimic" disturbed targeting auto
+  target A: "Alloy Myr"
+  # XMage asks: answer A: "Blue"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Alloy Myr"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Ghastly Mimicry"
+  run_through turn 1 postcombat_main
+  assert exile A contains 1 "Mirrorhall Mimic"
+}
+
+scenario "DisturbTest.test_DisturbAura_TwinbladeGeist" {
+  # from cards/abilities/keywords/DisturbTest.java
+  lenient combat
+  graveyard A: "Twinblade Geist"
+  battlefield A: 3 "Plains"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Twinblade Geist" disturbed targeting auto
+  target A: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert attached any "Twinblade Invocation" to any "Grizzly Bears"
+  assert has any A "Grizzly Bears" double_strike
+  assert life B 16
+}
+
+scenario "DisturbTest.test_DisturbAuraWithoutTarget_TwinbladeGeist" {
+  # from cards/abilities/keywords/DisturbTest.java
+  graveyard A: "Twinblade Geist"
+  battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Twinblade Invocation" disturbed
+  run_through turn 1 end
+}

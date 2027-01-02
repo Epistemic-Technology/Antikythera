@@ -134,3 +134,25 @@ scenario "EntersTheBattlefieldTappedUnlessTest.test_EldraineAdamantLands_Met" {
   run_through turn 1 begin_combat
   assert untapped all "Dwarven Mine"
 }
+
+scenario "EntersTheBattlefieldTappedUnlessTest.test_LTRLegendary_NotMet" {
+  # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
+  hand A: "Barad-dûr"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Barad-dûr"
+  run_through turn 1 begin_combat
+  assert tapped all "Barad-dûr"
+}
+
+scenario "EntersTheBattlefieldTappedUnlessTest.test_LTRLegendary_Met" {
+  # from cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java
+  hand A: "Barad-dûr"
+  battlefield A: "Six"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Barad-dûr"
+  run_through turn 1 begin_combat
+  assert untapped all "Barad-dûr"
+}

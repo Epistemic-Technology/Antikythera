@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/lgn/InfernalCaretakerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "InfernalCaretakerTest.testInfernalCaretaker" {
+  # from cards/single/lgn/InfernalCaretakerTest.java
+  battlefield A: 10 "Swamp"
+  battlefield A: "Walking Corpse"
+  hand A: "Infernal Caretaker"
+  graveyard A: 4 "Walking Corpse"
+  graveyard A: 4 "Storm Crow"
+  graveyard B: 4 "Festering Goblin"
+  graveyard B: 4 "Elvish Visionary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Infernal Caretaker" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unmorph "Infernal Caretaker"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Infernal Caretaker"
+  assert battlefield A contains 1 "Walking Corpse"
+  assert hand A contains 4 "Walking Corpse"
+  assert hand A lacks "Storm Crow"
+  assert hand A lacks "Festering Goblin"
+  assert hand A lacks "Elvish Visionary"
+  assert graveyard A count 4
+  assert battlefield B lacks "Infernal Caretaker"
+  assert battlefield B lacks "Walking Corpse"
+  assert hand B lacks "Walking Corpse"
+  assert hand B lacks "Storm Crow"
+  assert hand B contains 4 "Festering Goblin"
+  assert hand B lacks "Elvish Visionary"
+  assert graveyard B count 4
+}

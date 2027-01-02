@@ -1,0 +1,55 @@
+# Converted from XMage's lki/LastKnownInformationTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LastKnownInformationTest.testTrostaniSelesnyasVoice1" {
+  # from lki/LastKnownInformationTest.java
+  battlefield A: "Trostani, Selesnya's Voice"
+  battlefield A: 3 "Forest"
+  hand A: "Giant Growth"
+  hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Grizzly Bears" not in response to "Grizzly Bears"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Giant Growth"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life A 25
+}
+
+scenario "LastKnownInformationTest.testTrostaniSelesnyasVoice2" {
+  # from lki/LastKnownInformationTest.java
+  battlefield A: "Trostani, Selesnya's Voice"
+  battlefield A: 3 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Giant Growth"
+  hand A: "Cloudshift"
+  hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Grizzly Bears" not in response to "Grizzly Bears"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears" in response to "Giant Growth"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life A 24
+}
+
+scenario "LastKnownInformationTest.testTrostaniSelesnyasVoice3" {
+  # from lki/LastKnownInformationTest.java
+  battlefield A: "Trostani, Selesnya's Voice"
+  battlefield A: 3 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Giant Growth"
+  hand A: "Cloudshift"
+  hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Grizzly Bears" not in response to "Grizzly Bears"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears" not in response to "Giant Growth"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life A 27
+}

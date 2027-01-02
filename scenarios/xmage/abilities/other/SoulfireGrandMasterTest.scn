@@ -128,6 +128,24 @@ scenario "SoulfireGrandMasterTest.testSoulfireLeft" {
   assert life A 20
 }
 
+scenario "SoulfireGrandMasterTest.testSoulfireStokeTheFlames" {
+  # from cards/abilities/other/SoulfireGrandMasterTest.java
+  battlefield A: 8 "Mountain"
+  hand A: "Stoke the Flames"
+  battlefield A: "Soulfire Grand Master"
+  battlefield B: "Whisperwood Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Soulfire Grand Master" targeting auto
+  turn 1 postcombat_main A: cast "Stoke the Flames" any_cost targeting any "Whisperwood Elemental"
+  turn 1 postcombat_main B: activate "Whisperwood Elemental" targeting auto in response to "Stoke the Flames"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Stoke the Flames"
+  assert graveyard B contains 1 "Whisperwood Elemental"
+  assert life B 20
+  assert life A 20
+}
+
 scenario "SoulfireGrandMasterTest.testSoulfireCounteredSpellDontGoesBack" {
   # from cards/abilities/other/SoulfireGrandMasterTest.java
   battlefield A: 8 "Mountain"

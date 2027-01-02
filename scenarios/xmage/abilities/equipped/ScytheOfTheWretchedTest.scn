@@ -43,3 +43,29 @@ scenario "ScytheOfTheWretchedTest.testEquipDiedInCombat" {
   assert pt any B "Serra Angel" 6 6
   assert graveyard B contains 1 "Silvercoat Lion"
 }
+
+scenario "ScytheOfTheWretchedTest.testEquipDiedInCombat2" {
+  # from cards/abilities/equipped/ScytheOfTheWretchedTest.java
+  lenient combat
+  battlefield A: "Serra Angel"
+  battlefield A: 2 "Plains"
+  hand A: "Disenchant"
+  battlefield B: 4 "Plains"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Scythe of the Wretched"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Scythe of the Wretched" targeting any "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Serra Angel"
+  turn 2 combat_damage A: cast "Disenchant" any_cost targeting any "Scythe of the Wretched" in response to trigger "Scythe of the Wretched"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Disenchant"
+  assert graveyard B contains 1 "Scythe of the Wretched"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B contains 1 "Serra Angel"
+  assert pt any B "Serra Angel" 4 4
+  assert graveyard B contains 1 "Silvercoat Lion"
+}

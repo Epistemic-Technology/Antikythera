@@ -54,3 +54,24 @@ scenario "MimicVatTest.TestPhyrexianMetamorph" {
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield B contains 1 "Silvercoat Lion"
 }
+
+scenario "MimicVatTest.TestExileFails" {
+  # from cards/copy/MimicVatTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Mimic Vat"
+  hand A: "Lightning Bolt"
+  battlefield B: 2 "Swamp"
+  battlefield B: "Silvercoat Lion"
+  hand B: "Shred Memory"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  answer A: yes
+  turn 1 precombat_main B: cast "Shred Memory" any_cost targeting any "Silvercoat Lion" in response to trigger "Mimic Vat"
+  turn 3 precombat_main A: activate "Mimic Vat" targeting auto
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Shred Memory"
+  assert exile B contains 1 "Silvercoat Lion"
+  assert battlefield A lacks "Silvercoat Lion"
+}

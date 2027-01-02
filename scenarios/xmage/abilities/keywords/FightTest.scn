@@ -88,3 +88,18 @@ scenario "FightTest.testFightEvent" {
   assert counters any A "Foe-Razer Regent" +1/+1 2
   assert counters any B "Mammoth Spider" +1/+1 0
 }
+
+scenario "FightTest.testFightSelf" {
+  # from cards/abilities/keywords/FightTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Daybreak Ranger"
+  battlefield B: 3 "Dampening Pulse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate ability "{R}, {T}: {this} fights target creature." targeting auto
+  target A: "Nightfall Predator"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert damage any A "Nightfall Predator" 2
+}

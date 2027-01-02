@@ -15,6 +15,21 @@ scenario "AfflictTest.testBecomesBlocked" {
   assert life B 19
 }
 
+scenario "AfflictTest.testBecomesDoubleBlocked" {
+  # from cards/abilities/keywords/AfflictTest.java
+  lenient combat
+  battlefield A: "Khenra Eternal"
+  battlefield B: 2 "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Khenra Eternal"
+  turn 1 B: block "Khenra Eternal" with "Llanowar Elves"
+  turn 1 B: block "Khenra Eternal" with "Llanowar Elves"
+  answer A: done
+  run_through turn 1 postcombat_main
+  assert life B 19
+}
+
 scenario "AfflictTest.testNotBlocked" {
   # from cards/abilities/keywords/AfflictTest.java
   lenient combat

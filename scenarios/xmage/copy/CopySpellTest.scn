@@ -123,6 +123,27 @@ scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetSecond" {
   assert life A 18
 }
 
+scenario "CopySpellTest.ZadaHedronGrinderBoostWithCharm" {
+  # from cards/copy/CopySpellTest.java
+  hand A: "Cryptic Command"
+  battlefield A: 4 "Island"
+  battlefield A: "Zada, Hedron Grinder"
+  battlefield A: "Pillarfield Ox"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cryptic Command" any_cost targeting auto
+  target A: "Zada, Hedron Grinder"
+  answer A: "2"
+  answer A: "4"
+  run_through turn 1 begin_combat
+  assert pt any B "Silvercoat Lion" 2 2
+  assert graveyard A contains 1 "Cryptic Command"
+  assert battlefield A lacks "Zada, Hedron Grinder"
+  assert battlefield A lacks "Pillarfield Ox"
+  assert hand A count 4
+}
+
 scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
   # from cards/copy/CopySpellTest.java
   hand A: "Evermind"
@@ -159,6 +180,35 @@ scenario "CopySpellTest.testCurseOfEchoes" {
   assert graveyard B contains 1 "Lightning Bolt"
   assert life A 17
   assert life B 17
+}
+
+scenario "CopySpellTest.testOnlyCopyFizzles" {
+  # from cards/copy/CopySpellTest.java
+  battlefield A: 2 "Island"
+  battlefield A: "Atraxa, Praetors' Voice"
+  hand A: "Walking Ballista"
+  battlefield B: "Silvercoat Lion"
+  hand B: "Flame Slash"
+  hand B: "Dualcaster Mage"
+  battlefield B: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Walking Ballista" any_cost targeting auto
+  answer A: x 1
+  answer A: "Walking Ballista"
+  turn 2 precombat_main B: cast "Flame Slash" any_cost targeting any "Atraxa, Praetors' Voice"
+  turn 2 precombat_main B: cast "Dualcaster Mage" any_cost targeting auto
+  target B: "Flame Slash"
+  answer B: yes
+  target B: "Walking Ballista"
+  turn 2 precombat_main A: activate "Walking Ballista" ability 2 targeting any "Silvercoat Lion" in response to copy "Flame Slash"
+  turn 2 precombat_main A: activate "Walking Ballista" ability 2 targeting any "Silvercoat Lion" in response to copy "Flame Slash"
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Dualcaster Mage"
+  assert battlefield A lacks "Atraxa, Praetors' Voice"
+  assert battlefield A lacks "Walking Ballista"
+  assert graveyard B contains 1 "Flame Slash"
 }
 
 scenario "CopySpellTest.testSevinnesReclamation" {

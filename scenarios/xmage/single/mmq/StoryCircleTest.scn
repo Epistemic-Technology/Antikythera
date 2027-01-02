@@ -112,3 +112,79 @@ scenario "StoryCircleTest.test_SpellNotChosenColorDamageOnYou_NoPrevent" {
   assert graveyard B contains 1 "Lightning Bolt"
   assert tapped_count "Plains" 4
 }
+
+scenario "StoryCircleTest.test_TriggerDamageOnYou_Prevent" {
+  # from cards/single/mmq/StoryCircleTest.java
+  hand A: "Story Circle"
+  hand B: "Blisterstick Shaman"
+  battlefield A: 4 "Plains"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
+  answer A: "Red"
+  turn 2 precombat_main B: cast "Blisterstick Shaman" any_cost targeting auto
+  target B: player A
+  turn 2 precombat_main A: activate "Story Circle" targeting auto in response to trigger "Blisterstick Shaman"
+  answer A: "Blisterstick Shaman"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert battlefield B contains 1 "Blisterstick Shaman"
+  assert tapped_count "Plains" 4
+}
+
+scenario "StoryCircleTest.test_TriggerNotChosenColorDamageOnYou_NoPrevent" {
+  # from cards/single/mmq/StoryCircleTest.java
+  hand A: "Story Circle"
+  hand B: "Blisterstick Shaman"
+  battlefield A: 4 "Plains"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
+  answer A: "Green"
+  turn 2 precombat_main B: cast "Blisterstick Shaman" any_cost targeting auto
+  target B: player A
+  turn 2 precombat_main A: activate "Story Circle" targeting auto in response to trigger "Blisterstick Shaman"
+  run_through turn 2 postcombat_main
+  assert life A 19
+  assert battlefield B contains 1 "Blisterstick Shaman"
+  assert tapped_count "Plains" 4
+}
+
+scenario "StoryCircleTest.test_ActivationDamageOnYou_Prevent" {
+  # from cards/single/mmq/StoryCircleTest.java
+  hand A: "Story Circle"
+  battlefield B: "Anaba Shaman"
+  battlefield A: 4 "Plains"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
+  answer A: "Red"
+  turn 2 precombat_main B: activate "Anaba Shaman" targeting player A
+  turn 2 precombat_main A: activate "Story Circle" targeting auto in response to trigger "Anaba Shaman"
+  answer A: "Anaba Shaman"
+  run_through turn 2 postcombat_main
+  assert tapped_count "Anaba Shaman" 1
+  assert life A 20
+  assert tapped_count "Plains" 4
+}
+
+scenario "StoryCircleTest.test_ActivationNotChosenColorDamageOnYou_NoPrevent" {
+  # from cards/single/mmq/StoryCircleTest.java
+  hand A: "Story Circle"
+  battlefield B: "Anaba Shaman"
+  battlefield A: 4 "Plains"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Story Circle" any_cost targeting auto
+  answer A: "Green"
+  turn 2 precombat_main B: activate "Anaba Shaman" targeting player A
+  turn 2 precombat_main A: activate "Story Circle" targeting auto in response to trigger "Anaba Shaman"
+  run_through turn 2 postcombat_main
+  assert tapped_count "Anaba Shaman" 1
+  assert life A 19
+  assert tapped_count "Plains" 4
+}

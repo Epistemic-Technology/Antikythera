@@ -74,6 +74,17 @@ scenario "SuspendTest.test_Single_Delay" {
   assert battlefield A contains 1 "Silvercoat Lion"
 }
 
+scenario "SuspendTest.test_Single_AncestralVisionCantBeCastDirectly" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Ancestral Vision"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Ancestral Vision"
+  run_through turn 1 begin_combat
+  assert hand A count 1
+  assert hand A contains 1 "Ancestral Vision"
+}
+
 scenario "SuspendTest.test_CostManipulation" {
   # from cards/abilities/keywords/SuspendTest.java
   hand A: "Rift Bolt"
@@ -152,4 +163,52 @@ scenario "SuspendTest.test_Delay_SplitSingle" {
   turn 7 precombat_main B: check battlefield B contains 1 "Bow of Nylea"
   turn 7 precombat_main A: check graveyard A contains 1 "Wear // Tear"
   run_through turn 7 end
+}
+
+scenario "SuspendTest.test_Delay_SplitFused" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Delay"
+  battlefield A: 5 "Island"
+  hand A: "Wear // Tear"
+  battlefield A: 5 "Mountain"
+  battlefield A: 5 "Plains"
+  battlefield B: "Bident of Thassa"
+  battlefield B: "Bow of Nylea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wear // Tear" any_cost targeting auto
+  target A: "Bident of Thassa"
+  target A: "Bow of Nylea"
+  turn 1 precombat_main A: cast "Delay" any_cost targeting any "Wear // Tear" in response to "Wear // Tear"
+  turn 1 postcombat_main B: check battlefield B contains 1 "Bident of Thassa"
+  turn 1 postcombat_main B: check battlefield B contains 1 "Bow of Nylea"
+  turn 1 postcombat_main A: check exile A contains 1 "Wear // Tear"
+  answer A: yes
+  answer A: "Cast Wear"
+  target A: "Bident of Thassa"
+  turn 7 precombat_main B: check battlefield B lacks "Bident of Thassa"
+  turn 7 precombat_main B: check battlefield B contains 1 "Bow of Nylea"
+  turn 7 precombat_main A: check graveyard A contains 1 "Wear // Tear"
+  run_through turn 7 end
+}
+
+scenario "SuspendTest.test_OnlyOwnerCanActivateSuspend" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Durkwood Baloth"
+  battlefield A: "Forest"
+  battlefield B: "Forest"
+  hand B: "Mox Tantalite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_suspend "Durkwood Baloth"
+  turn 1 precombat_main A: check cannot_suspend "Mox Tantalite"
+  turn 1 precombat_main B: check cannot_suspend "Mox Tantalite"
+  turn 1 precombat_main B: check cannot_suspend "Durkwood Baloth"
+  turn 2 precombat_main A: check cannot_suspend "Durkwood Baloth"
+  turn 2 precombat_main A: check cannot_suspend "Mox Tantalite"
+  turn 2 precombat_main B: check can_suspend "Mox Tantalite"
+  turn 2 precombat_main B: check cannot_suspend "Durkwood Baloth"
+  turn 2 postcombat_main B: suspend "Mox Tantalite"
+  run_through turn 2 end
+  assert exile B contains 1 "Mox Tantalite"
 }

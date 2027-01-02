@@ -1,0 +1,50 @@
+# Converted from XMage's cards/planeswalker/LilianaDefiantNecromancerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LilianaDefiantNecromancerTest.testMinusAbilityShouldNotReturnLegendaryCreature" {
+  # from cards/planeswalker/LilianaDefiantNecromancerTest.java
+  battlefield A: "Alesha, Who Smiles at Death"
+  battlefield A: 3 "Swamp"
+  hand A: "Liliana, Heretical Healer"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Liliana, Heretical Healer" any_cost targeting auto
+  turn 1 begin_combat B: cast "Lightning Bolt" any_cost targeting auto
+  target B: "Alesha, Who Smiles at Death"
+  turn 1 postcombat_main A: check cannot_activate ability "-X:"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A lacks "Liliana, Heretical Healer"
+  assert battlefield A contains 1 "Zombie"
+  assert battlefield A lacks "Alesha, Who Smiles at Death"
+  assert graveyard A contains 1 "Alesha, Who Smiles at Death"
+  assert counters any "Liliana, Defiant Necromancer" loyalty 3
+  assert battlefield A contains 1 "Liliana, Defiant Necromancer"
+}
+
+scenario "LilianaDefiantNecromancerTest.testMinusAbilityShouldReturnNonLegendaryCreature" {
+  # from cards/planeswalker/LilianaDefiantNecromancerTest.java
+  battlefield A: "Bronze Sable"
+  battlefield A: 3 "Swamp"
+  hand A: "Liliana, Heretical Healer"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Liliana, Heretical Healer" any_cost targeting auto
+  turn 1 begin_combat B: cast "Lightning Bolt" any_cost targeting auto
+  target B: "Bronze Sable"
+  turn 1 postcombat_main A: activate ability "-X:" targeting auto
+  answer A: x 2
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A lacks "Liliana, Heretical Healer"
+  assert battlefield A contains 1 "Zombie"
+  assert battlefield A contains 1 "Bronze Sable"
+  assert graveyard A lacks "Bronze Sable"
+  assert battlefield A contains 1 "Liliana, Defiant Necromancer"
+  assert counters any "Liliana, Defiant Necromancer" loyalty 1
+}

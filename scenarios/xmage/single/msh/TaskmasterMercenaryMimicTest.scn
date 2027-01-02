@@ -96,3 +96,33 @@ scenario "TaskmasterMercenaryMimicTest.test_UpToOne_CopyNothing" {
   run_through turn 1 end
   assert pt any A "Taskmaster, Mercenary Mimic" 3 5
 }
+
+scenario "TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureOnBattlefield_NoCopy" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  battlefield B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Vampire Nighthawk"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Taskmaster, Mercenary Mimic" in response to trigger "Taskmaster, Mercenary Mimic"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Cloudshift"
+  assert pt any A "Taskmaster, Mercenary Mimic" 3 5
+}
+
+scenario "TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureCardInGraveyard_NoCopy" {
+  # from cards/single/msh/TaskmasterMercenaryMimicTest.java
+  battlefield A: "Taskmaster, Mercenary Mimic"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  graveyard B: "Vampire Nighthawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Vampire Nighthawk"
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Taskmaster, Mercenary Mimic" in response to trigger "Taskmaster, Mercenary Mimic"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Cloudshift"
+  assert pt any A "Taskmaster, Mercenary Mimic" 3 5
+}

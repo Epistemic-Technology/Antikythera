@@ -30,3 +30,47 @@ scenario "ActivateAbilityOnlyLimitedTimesTest.testAbilityCantBeActivatedTwice" {
   assert life A 20
   assert life B 20
 }
+
+scenario "ActivateAbilityOnlyLimitedTimesTest.testAbilityCanBeActivatedTwiceIfBlinked" {
+  # from cards/rules/ActivateAbilityOnlyLimitedTimesTest.java
+  hand A: 2 "Wall of Wood"
+  hand A: "Momentary Blink"
+  battlefield A: 2 "Plains"
+  battlefield A: "Wall of Roots"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wall of Wood" any_cost targeting auto
+  turn 1 precombat_main A: cast "Momentary Blink" any_cost targeting any "Wall of Roots" in response to "Wall of Wood"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Wall of Wood" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert pt any A "Wall of Roots" 0 4
+  assert hand A lacks "Momentary Blink"
+  assert battlefield A contains 2 "Wall of Wood"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "ActivateAbilityOnlyLimitedTimesTest.test_MaxActivationsIncrease" {
+  # from cards/rules/ActivateAbilityOnlyLimitedTimesTest.java
+  hand A: "Wonder Man, Hollywood Hero"
+  battlefield A: 12 "Mountain"
+  battlefield A: "Aerial Doombot"
+  battlefield A: 18 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_activate ability "Power-up &mdash; {5}{U}"
+  turn 1 precombat_main A: activate ability "Power-up &mdash; {5}{U}" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check cannot_activate ability "Power-up &mdash; {5}{U}"
+  turn 3 precombat_main A: check cannot_activate ability "Power-up &mdash; {5}{U}"
+  turn 3 precombat_main A: cast "Wonder Man, Hollywood Hero" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: check can_activate ability "Power-up &mdash; {5}{U}"
+  turn 3 precombat_main A: activate ability "Power-up &mdash; {5}{U}" targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: check cannot_activate ability "Power-up &mdash; {5}{U}"
+  turn 5 precombat_main A: check cannot_activate ability "Power-up &mdash; {5}{U}"
+  run_through turn 5 end
+}

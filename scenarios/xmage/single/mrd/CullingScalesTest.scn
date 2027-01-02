@@ -27,3 +27,20 @@ scenario "CullingScalesTest.testCullingScalesPlusHexproof" {
   assert battlefield A contains 1 "Culling Scales"
   assert battlefield B contains 1 "Siege Rhino"
 }
+
+scenario "CullingScalesTest.testCullingScalesFizzleByMakingLowerCostedPermanent" {
+  # from cards/single/mrd/CullingScalesTest.java
+  hand B: "Raise the Alarm"
+  battlefield B: "Elvish Visionary"
+  battlefield B: 5 "Plains"
+  battlefield A: "Culling Scales"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Elvish Visionary"
+  turn 1 upkeep B: cast "Raise the Alarm" any_cost targeting auto in response to trigger "Culling Scales"
+  run_through turn 1 precombat_main
+  assert battlefield B contains 2 "Soldier"
+  assert battlefield B contains 1 "Elvish Visionary"
+  assert battlefield B contains 5 "Plains"
+  assert battlefield A contains 1 "Culling Scales"
+}

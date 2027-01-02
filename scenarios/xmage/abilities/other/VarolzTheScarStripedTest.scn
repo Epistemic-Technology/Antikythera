@@ -1,0 +1,30 @@
+# Converted from XMage's cards/abilities/other/VarolzTheScarStripedTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VarolzTheScarStripedTest.testUseScavenge" {
+  # from cards/abilities/other/VarolzTheScarStripedTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Varolz, the Scar-Striped"
+  battlefield A: "Goblin Roughrider"
+  graveyard A: "Goblin Roughrider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "Scavenge" targeting any "Goblin Roughrider"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Goblin Roughrider"
+  assert graveyard A lacks "Goblin Roughrider"
+  assert exile A contains 1 "Goblin Roughrider"
+  assert counters any "Goblin Roughrider" +1/+1 3
+}
+
+scenario "VarolzTheScarStripedTest.testNoManaCost" {
+  # from cards/abilities/other/VarolzTheScarStripedTest.java
+  battlefield A: "Varolz, the Scar-Striped"
+  battlefield A: "Goblin Roughrider"
+  graveyard A: "Asmoranomardicadaistinaculdacar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_activate ability "Scavenge"
+  run_through turn 1 begin_combat
+}

@@ -2,6 +2,50 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "BrutalExpulsionTest.test_useSecondModeOnCreature" {
+  # from cards/single/bfz/BrutalExpulsionTest.java
+  hand A: "Brutal Expulsion"
+  battlefield A: "Island"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Augmenting Automaton"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Razorclaw Bear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brutal Expulsion" any_cost targeting auto
+  target A: "Augmenting Automaton"
+  answer A: "2"
+  run_through turn 1 end_combat
+  assert hand A count 0
+  assert battlefield A lacks "Brutal Expulsion"
+  assert battlefield B lacks "Augmenting Automaton"
+  assert battlefield B contains 1 "Balduvian Bears"
+  assert battlefield B contains 1 "Razorclaw Bear"
+}
+
+scenario "BrutalExpulsionTest.test_useSecondModeOnPlaneswalker" {
+  # from cards/single/bfz/BrutalExpulsionTest.java
+  hand A: "Brutal Expulsion"
+  battlefield A: "Island"
+  battlefield A: 3 "Mountain"
+  battlefield B: "Augmenting Automaton"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Razorclaw Bear"
+  battlefield B: "Kiora, the Crashing Wave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brutal Expulsion" any_cost targeting auto
+  target A: "Kiora, the Crashing Wave"
+  answer A: "2"
+  run_through turn 1 end_combat
+  assert hand A count 0
+  assert battlefield A lacks "Brutal Expulsion"
+  assert battlefield B contains 1 "Augmenting Automaton"
+  assert battlefield B contains 1 "Balduvian Bears"
+  assert battlefield B contains 1 "Razorclaw Bear"
+  assert battlefield B lacks "Kiora, the Crashing Wave"
+}
+
 scenario "BrutalExpulsionTest.test_useSpellOnPlaneswalker" {
   # from cards/single/bfz/BrutalExpulsionTest.java
   hand A: "Shock"
@@ -20,4 +64,25 @@ scenario "BrutalExpulsionTest.test_useSpellOnPlaneswalker" {
   assert battlefield B contains 1 "Balduvian Bears"
   assert battlefield B contains 1 "Razorclaw Bear"
   assert battlefield B lacks "Kiora, the Crashing Wave"
+}
+
+scenario "BrutalExpulsionTest.testPlaneswalkerExile" {
+  # from cards/single/bfz/BrutalExpulsionTest.java
+  hand A: "Brutal Expulsion"
+  battlefield A: "Island"
+  battlefield A: 3 "Mountain"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  battlefield B: "Gideon, Ally of Zendikar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Brutal Expulsion" any_cost targeting auto
+  target A: "Gideon, Ally of Zendikar"
+  answer A: "2"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Gideon, Ally of Zendikar"
+  run_through turn 1 end_combat
+  assert hand A count 0
+  assert battlefield A lacks "Shock"
+  assert battlefield B lacks "Gideon, Ally of Zendikar"
+  assert exile B contains 1 "Gideon, Ally of Zendikar"
 }

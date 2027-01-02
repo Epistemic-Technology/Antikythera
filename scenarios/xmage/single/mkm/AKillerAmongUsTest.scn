@@ -44,3 +44,48 @@ scenario "AKillerAmongUsTest.test_TargetNotChosenCreatureType" {
   assert counters any A "Human" +1/+1 0
   assert has not any A "Human" deathtouch
 }
+
+scenario "AKillerAmongUsTest.test_CopyTrigger_TargetLastChosenCreatureType" {
+  # from cards/single/mkm/AKillerAmongUsTest.java
+  lenient combat
+  battlefield A: 7 "Taiga"
+  battlefield A: "Lithoform Engine"
+  hand A: "A Killer Among Us"
+  hand A: "Tremor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "A Killer Among Us" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate "Lithoform Engine" targeting any "A Killer Among Us"
+  answer A: "Human"
+  answer A: "Merfolk"
+  turn 3 A: attack "Merfolk"
+  turn 3 declare_blockers A: activate "A Killer Among Us" targeting any "Merfolk"
+  turn 3 postcombat_main A: cast "Tremor" any_cost targeting auto
+  run_through turn 3 postcombat_main
+  assert counters any A "Merfolk" +1/+1 3
+  assert has any A "Merfolk" deathtouch
+}
+
+scenario "AKillerAmongUsTest.test_CopyTrigger_TargetNotLastChosenCreatureType" {
+  # from cards/single/mkm/AKillerAmongUsTest.java
+  lenient combat
+  battlefield A: 7 "Taiga"
+  battlefield A: "Lithoform Engine"
+  hand A: "A Killer Among Us"
+  hand A: "Tremor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "A Killer Among Us" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate "Lithoform Engine" targeting any "A Killer Among Us"
+  answer A: "Human"
+  answer A: "Merfolk"
+  turn 3 A: attack "Human"
+  turn 3 declare_blockers A: activate "A Killer Among Us" targeting any "Human"
+  turn 3 postcombat_main A: cast "Tremor" any_cost targeting auto
+  run_through turn 3 postcombat_main
+  assert battlefield A lacks "Human"
+}

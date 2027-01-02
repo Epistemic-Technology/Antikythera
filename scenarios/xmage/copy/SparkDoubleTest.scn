@@ -2,6 +2,29 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "SparkDoubleTest.test_CopyOfSparksCopy_BySpell" {
+  # from cards/copy/SparkDoubleTest.java
+  hand A: "Spark Double"
+  battlefield A: 4 "Island"
+  battlefield A: "Akroma, Angel of Wrath"
+  hand A: "Eyes in the Skies"
+  battlefield A: 4 "Plains"
+  hand A: "Quasiduplicate"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
+  answer A: yes
+  answer A: "Akroma, Angel of Wrath"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Akroma, Angel of Wrath"
+  turn 1 precombat_main A: cast "Quasiduplicate" any_cost targeting auto
+  target A: "Akroma, Angel of Wrath[only copy]"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check battlefield A contains 3 "Akroma, Angel of Wrath"
+  run_through turn 1 end_combat
+}
+
 scenario "SparkDoubleTest.test_SparkCopyEachOther" {
   # from cards/copy/SparkDoubleTest.java
   hand A: 2 "Spark Double"

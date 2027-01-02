@@ -24,3 +24,14 @@ scenario "KarfellHarbingerTest.testSpellMana" {
   run_through turn 1 end
   assert graveyard A contains 1 "Obsessive Search"
 }
+
+scenario "KarfellHarbingerTest.testOtherMana" {
+  # from cards/single/khm/KarfellHarbingerTest.java
+  battlefield A: "Karfell Harbinger"
+  hand A: "Flying Men"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Flying Men"
+  run_through turn 1 end
+  assert hand A contains 1 "Flying Men"
+}

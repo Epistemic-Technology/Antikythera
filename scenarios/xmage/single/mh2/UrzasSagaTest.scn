@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/mh2/UrzasSagaTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UrzasSagaTest.test_SimplePlay" {
+  # from cards/single/mh2/UrzasSagaTest.java
+  hand A: "Urza's Saga"
+  hand A: "Sol Ring"
+  library A: "Plateau", "Plateau", "Black Lotus", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Urza's Saga"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Sol Ring" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main A: activate ability "{2}" targeting auto
+  turn 3 postcombat_main A: check battlefield A contains 1 "Construct"
+  turn 5 precombat_main A: activate ability "{2}" targeting auto
+  target A: "Black Lotus"
+  run_through turn 5 postcombat_main
+  assert graveyard A contains 1 "Urza's Saga"
+  assert battlefield A contains 1 "Black Lotus"
+  assert battlefield A contains 2 "Construct"
+  assert pt any A "Construct" 4 4
+}

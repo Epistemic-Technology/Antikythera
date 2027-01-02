@@ -2,6 +2,36 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "UseAlternateSourceCostsTest.test_Playable_WithMana" {
+  # from cards/cost/alternate/UseAlternateSourceCostsTest.java
+  hand A: "Abolish"
+  battlefield A: 3 "Plains"
+  hand A: "Plains"
+  battlefield B: "Alpha Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Abolish"
+  turn 1 precombat_main A: cast "Abolish" alternative targeting any "Alpha Myr"
+  answer A: "Plains"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Alpha Myr"
+  assert untapped_count "Plains" 3
+}
+
+scenario "UseAlternateSourceCostsTest.test_Playable_WithoutMana" {
+  # from cards/cost/alternate/UseAlternateSourceCostsTest.java
+  hand A: "Abolish"
+  hand A: "Plains"
+  battlefield B: "Alpha Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Abolish"
+  turn 1 precombat_main A: cast "Abolish" alternative targeting any "Alpha Myr"
+  answer A: "Plains"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Alpha Myr"
+}
+
 scenario "UseAlternateSourceCostsTest.test_Playable_WithoutManaAndCost" {
   # from cards/cost/alternate/UseAlternateSourceCostsTest.java
   hand A: "Abolish"

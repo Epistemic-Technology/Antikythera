@@ -1,0 +1,23 @@
+# Converted from XMage's cards/copy/EssenceOfTheWildCopyTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EssenceOfTheWildCopyTest.testCopyFromTheCopy" {
+  # from cards/copy/EssenceOfTheWildCopyTest.java
+  battlefield A: "Essence of the Wild"
+  battlefield A: 4 "Plains"
+  hand A: 2 "Silvercoat Lion"
+  hand B: "Terror"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 begin_combat B: cast "Terror" any_cost targeting any "Essence of the Wild[no copy]"
+  turn 1 postcombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard B contains 1 "Terror"
+  assert graveyard A contains 1 "Essence of the Wild"
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt all A "Essence of the Wild" 6 6
+}

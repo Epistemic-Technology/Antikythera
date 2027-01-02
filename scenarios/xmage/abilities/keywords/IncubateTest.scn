@@ -1,0 +1,56 @@
+# Converted from XMage's cards/abilities/keywords/IncubateTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IncubateTest.test_Transform_Normal" {
+  # from cards/abilities/keywords/IncubateTest.java
+  hand A: "Eyes of Gitaxias"
+  battlefield A: 3 "Island"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check battlefield A lacks "Incubator"
+  turn 1 precombat_main A: check battlefield A lacks "Phyrexian Token"
+  turn 1 precombat_main A: check cannot_activate ability "{2}: Transform"
+  turn 1 precombat_main A: cast "Eyes of Gitaxias" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Incubator"
+  turn 1 precombat_main A: check battlefield A lacks "Phyrexian Token"
+  turn 1 precombat_main A: check can_activate ability "{2}: Transform"
+  turn 1 precombat_main A: activate ability "{2}: Transform" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Incubator"
+  turn 1 precombat_main A: check battlefield A contains 1 "Phyrexian Token"
+  turn 1 precombat_main A: check cannot_activate ability "{2}: Transform"
+  turn 1 precombat_main A: check power A "Phyrexian Token" 3
+  turn 1 precombat_main A: check toughness A "Phyrexian Token" 3
+  run_through turn 1 end
+}
+
+scenario "IncubateTest.test_Abilities_BackFaceOfIncubatorTokenMustNotHaveTransform" {
+  # from cards/abilities/keywords/IncubateTest.java
+  hand A: "Sculpted Perfection"
+  battlefield A: 3 "Plains"
+  battlefield A: "Swamp"
+  battlefield A: 10 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check battlefield A lacks "Incubator"
+  turn 1 precombat_main A: check battlefield A lacks "Phyrexian Token"
+  turn 1 precombat_main A: check cannot_activate ability "{2}: Transform"
+  turn 1 precombat_main A: cast "Sculpted Perfection" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Incubator"
+  turn 1 precombat_main A: check battlefield A lacks "Phyrexian Token"
+  turn 1 precombat_main A: check can_activate ability "{2}: Transform"
+  turn 1 precombat_main A: activate ability "{2}: Transform" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A lacks "Incubator"
+  turn 1 precombat_main A: check battlefield A contains 1 "Phyrexian Token"
+  turn 1 precombat_main A: check cannot_activate ability "{2}: Transform"
+  run_through turn 1 begin_combat
+}

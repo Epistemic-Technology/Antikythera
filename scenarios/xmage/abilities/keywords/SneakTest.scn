@@ -1,0 +1,191 @@
+# Converted from XMage's cards/abilities/keywords/SneakTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SneakTest.test_Sneak_AttackSamePlayer" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  hand A: "Foot Ninjas"
+  battlefield A: 4 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Foot Ninjas" sneaked targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped all "Foot Ninjas"
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 15
+  assert life A 23
+}
+
+scenario "SneakTest.test_Sneak_AttackSamePlaneswalker" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  hand A: "Foot Ninjas"
+  battlefield A: 4 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_blockers A: cast "Foot Ninjas" sneaked targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped all "Foot Ninjas"
+  assert graveyard B contains 1 "Jace Beleren"
+  assert life B 20
+  assert life A 23
+}
+
+scenario "SneakTest.test_SneakAndCopy_DoubleMajor" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  hand A: "Foot Ninjas"
+  battlefield A: 4 "Plains"
+  hand A: "Double Major"
+  battlefield A: "Forest"
+  battlefield A: "Island"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Foot Ninjas" sneaked targeting auto
+  answer A: "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Double Major" any_cost targeting any "Foot Ninjas" in response to "Foot Ninjas"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert battlefield A contains 2 "Foot Ninjas"
+  assert tapped_count "Foot Ninjas" 2
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 10
+  assert life A 26
+}
+
+scenario "SneakTest.test_SneakFromGraveyard_NinjaTeen" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  battlefield A: "Ninja Teen"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Hill Giant"
+  battlefield A: 4 "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Hill Giant" from graveyard sneaked targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped all "Hill Giant"
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 15
+}
+
+scenario "SneakTest.test_SneakFromGraveyardAndModalDoubleFaced_NinjaTeen" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  battlefield A: "Ninja Teen"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Tergrid, God of Fright"
+  battlefield A: 4 "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Tergrid, God of Fright" from graveyard sneaked targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped all "Tergrid, God of Fright"
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 14
+}
+
+scenario "SneakTest.test_SneakFromGraveyardAndTransformingDoubleFaced_NinjaTeen" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  battlefield A: "Ninja Teen"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Delver of Secrets"
+  battlefield A: 4 "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Ninja Teen" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Delver of Secrets" from graveyard sneaked targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped all "Delver of Secrets"
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 17
+}
+
+scenario "SneakTest.test_SneakAndEntersTrigger_TurncoatKunoichi" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  hand A: "Turncoat Kunoichi"
+  battlefield A: 3 "Plains"
+  battlefield A: "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  battlefield B: "Hill Giant"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "Turncoat Kunoichi" sneaked targeting auto
+  answer A: "Grizzly Bears"
+  target A: "Hill Giant"
+  turn 1 end_combat B: cast "Lightning Bolt" any_cost targeting any "Turncoat Kunoichi"
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Turncoat Kunoichi"
+  assert exile B contains 1 "Hill Giant"
+  assert counters any B "Jace Beleren" loyalty 3
+  assert life B 17
+}
+
+scenario "SneakTest.test_SneakAndTokensAttackChosenDefenders_TheLastRoninsTechnique" {
+  # from cards/abilities/keywords/SneakTest.java
+  lenient combat
+  hand A: "The Last Ronin's Technique"
+  battlefield A: 2 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_blockers A: cast "The Last Ronin's Technique" sneaked targeting auto
+  answer A: "Grizzly Bears"
+  target A: "Jace Beleren"
+  target A: player B
+  target A: player B
+  run_through turn 1 end_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert tapped_count "Ninja Turtle Spirit" 3
+  assert counters any B "Jace Beleren" loyalty 2
+  assert life B 18
+}

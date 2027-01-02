@@ -27,3 +27,17 @@ scenario "ClergyOfTheHolyNimbusTest.testCannotBeRegeneratedSpell" {
   assert graveyard A contains 1 "Wrath of God"
   assert graveyard B contains 1 "Clergy of the Holy Nimbus"
 }
+
+scenario "ClergyOfTheHolyNimbusTest.testOpponentPaysOneToNotAllowRegeneration" {
+  # from cards/replacement/ClergyOfTheHolyNimbusTest.java
+  battlefield B: "Clergy of the Holy Nimbus"
+  hand A: "Doom Blade"
+  battlefield A: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate ability "{1}:" targeting auto
+  turn 1 postcombat_main A: cast "Doom Blade" any_cost targeting any "Clergy of the Holy Nimbus"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Doom Blade"
+  assert graveyard B contains 1 "Clergy of the Holy Nimbus"
+}

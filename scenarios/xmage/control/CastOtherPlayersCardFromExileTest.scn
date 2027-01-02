@@ -2,6 +2,33 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitor" {
+  # from cards/control/CastOtherPlayersCardFromExileTest.java
+  lenient combat
+  battlefield A: 3 "Swamp"
+  battlefield A: "Thada Adel, Acquisitor"
+  battlefield B: 3 "Swamp"
+  battlefield B: 2 "Forest"
+  hand B: "Wildwood Rebirth"
+  library A: 30 "Mountain"
+  library B: "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", "Bottle Gnomes", 30 "Mountain"
+  turn 1 A: attack "Thada Adel, Acquisitor"
+  target A: "Bottle Gnomes"
+  turn 1 postcombat_main A: cast "Bottle Gnomes" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate ability "Sacrifice" targeting auto
+  turn 2 precombat_main B: cast "Wildwood Rebirth" any_cost targeting any "Bottle Gnomes"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Bottle Gnomes" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert life B 18
+  assert life A 23
+  assert graveyard B contains 1 "Wildwood Rebirth"
+  assert battlefield B contains 1 "Bottle Gnomes"
+}
+
 scenario "CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitorReturnedFromBattlefield" {
   # from cards/control/CastOtherPlayersCardFromExileTest.java
   lenient combat

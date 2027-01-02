@@ -1,0 +1,30 @@
+# Converted from XMage's cards/triggers/dies/XathridNecromancerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "XathridNecromancerTest.testDiesTriggeredAbility" {
+  # from cards/triggers/dies/XathridNecromancerTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  battlefield A: "Xathrid Necromancer"
+  hand A: "Gather the Townsfolk"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  battlefield B: "Siege Mastodon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: cast "Gather the Townsfolk" any_cost targeting auto
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Pillarfield Ox"
+  turn 2 B: attack "Siege Mastodon"
+  turn 2 A: block "Silvercoat Lion" with "Human"
+  turn 2 A: block "Pillarfield Ox" with "Human"
+  turn 2 A: block "Siege Mastodon" with "Xathrid Necromancer"
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Xathrid Necromancer"
+  assert graveyard A contains 1 "Gather the Townsfolk"
+  assert battlefield A lacks "Human"
+  assert battlefield A contains 3 "Zombie"
+  assert life A 20
+  assert life B 20
+}

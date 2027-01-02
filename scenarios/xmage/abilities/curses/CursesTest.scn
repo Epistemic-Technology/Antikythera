@@ -33,6 +33,22 @@ scenario "CursesTest.testCurseOfEchoes" {
   assert hand B count 3
 }
 
+scenario "CursesTest.testCurseOfExhaustion1" {
+  # from cards/abilities/curses/CursesTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Curse of Exhaustion"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Exhaustion" any_cost targeting player B
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 postcombat_main B: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert life B 20
+  assert life A 17
+}
+
 scenario "CursesTest.testCurseOfExhaustion2" {
   # from cards/abilities/curses/CursesTest.java
   battlefield A: 4 "Mountain"
@@ -47,6 +63,52 @@ scenario "CursesTest.testCurseOfExhaustion2" {
   run_through turn 1 end
   assert life A 20
   assert life B 14
+}
+
+scenario "CursesTest.testCurseOfExhaustion3" {
+  # from cards/abilities/curses/CursesTest.java
+  battlefield A: 4 "Plains"
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Curse of Exhaustion"
+  hand A: 2 "Lightning Bolt"
+  hand B: "Copy Enchantment"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Exhaustion" any_cost targeting player B
+  turn 4 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 4 precombat_main B: cast "Copy Enchantment" any_cost targeting auto
+  turn 4 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 4 end
+  assert hand B lacks "Copy Enchantment"
+  assert graveyard B lacks "Copy Enchantment"
+  assert battlefield A contains 1 "Curse of Exhaustion"
+  assert battlefield B contains 1 "Curse of Exhaustion"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "CursesTest.testCurseOfExhaustion4" {
+  # from cards/abilities/curses/CursesTest.java
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: 2 "Lightning Bolt"
+  graveyard B: "Curse of Exhaustion"
+  hand B: "Obzedat's Aid"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Obzedat's Aid" any_cost targeting any "Curse of Exhaustion"
+  answer B: "PlayerA"
+  turn 2 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 2 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 2 end
+  assert hand B lacks "Obzedat's Aid"
+  assert graveyard B contains 1 "Obzedat's Aid"
+  assert graveyard B lacks "Curse of Exhaustion"
+  assert battlefield B contains 1 "Curse of Exhaustion"
+  assert life A 20
+  assert life B 17
 }
 
 scenario "CursesTest.testCurseOfThirst1" {

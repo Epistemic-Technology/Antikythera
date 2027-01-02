@@ -26,6 +26,49 @@ scenario "MorphTest.testCastFaceDown" {
   assert pt any A "face-down creature" 2 2
 }
 
+scenario "MorphTest.testTurnFaceUpTrigger" {
+  # from cards/abilities/keywords/MorphTest.java
+  lenient combat
+  hand A: "Pine Walker"
+  battlefield A: 5 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 3 A: attack "face-down creature"
+  turn 3 postcombat_main A: unmorph "Pine Walker"
+  run_through turn 3 end
+  assert life B 18
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Pine Walker"
+  assert pt any A "Pine Walker" 5 5
+  assert untapped all "Pine Walker"
+}
+
+scenario "MorphTest.testDoesNotTriggerFaceDown" {
+  # from cards/abilities/keywords/MorphTest.java
+  lenient combat
+  hand A: "Pine Walker"
+  hand A: "Icefeather Aven"
+  battlefield A: 3 "Forest"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 1 precombat_main A: cast "Icefeather Aven" face_down targeting auto not in response to "Pine Walker"
+  turn 3 A: attack "face-down creature"
+  turn 3 A: attack "face-down creature"
+  turn 3 declare_blockers A: unmorph "Icefeather Aven"
+  answer A: no
+  run_through turn 3 postcombat_main
+  assert life A 20
+  assert life B 16
+  assert hand A lacks "Pine Walker"
+  assert hand A lacks "Icefeather Aven"
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield A contains 1 "Icefeather Aven"
+  assert tapped all "Icefeather Aven"
+}
+
 scenario "MorphTest.testMorphedRemovesAttributesCreature" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Ponyback Brigade"
@@ -59,6 +102,110 @@ scenario "MorphTest.testCopyAMorphedCreature" {
   assert pt any B "face-down creature" 2 2
 }
 
+scenario "MorphTest.testPineWalkerWithUnboostEffect" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Pine Walker"
+  battlefield A: 8 "Forest"
+  hand B: "Doomwake Giant"
+  battlefield B: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 2 precombat_main B: cast "Doomwake Giant" any_cost targeting auto
+  turn 2 postcombat_main A: unmorph "Pine Walker"
+  run_through turn 2 end
+  assert life B 20
+  assert hand A lacks "Pine Walker"
+  assert hand B lacks "Doomwake Giant"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield B contains 1 "Doomwake Giant"
+  assert battlefield A contains 1 "Pine Walker"
+  assert pt any A "Pine Walker" 4 4
+}
+
+scenario "MorphTest.testDoomwakeGiantEffect" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Ponyback Brigade"
+  battlefield A: 6 "Swamp"
+  battlefield A: 6 "Plains"
+  battlefield A: 6 "Mountain"
+  hand B: "Doomwake Giant"
+  battlefield B: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ponyback Brigade" face_down targeting auto
+  turn 2 precombat_main B: cast "Doomwake Giant" any_cost targeting auto
+  turn 2 postcombat_main A: unmorph "Ponyback Brigade"
+  run_through turn 2 end
+  assert life B 20
+  assert hand A lacks "Ponyback Brigade"
+  assert hand B lacks "Doomwake Giant"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 3 "Goblin"
+  assert pt any A "Goblin" 1 1
+  assert battlefield B contains 1 "Doomwake Giant"
+  assert battlefield A contains 1 "Ponyback Brigade"
+  assert pt any A "Ponyback Brigade" 1 1
+}
+
+scenario "MorphTest.testCloneFaceUpMorphEffect" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Sagu Mauler"
+  hand A: "Clone"
+  battlefield A: 2 "Island"
+  battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sagu Mauler" face_down targeting auto
+  turn 3 precombat_main A: unmorph "Sagu Mauler"
+  turn 5 precombat_main A: cast "Clone" any_cost targeting auto
+  answer A: "Sagu Mauler"
+  run_through turn 5 end_combat
+  assert life B 20
+  assert hand A lacks "Sagu Mauler"
+  assert hand A lacks "Clone"
+  assert battlefield A contains 2 "Sagu Mauler"
+  assert pt any A "Sagu Mauler" 6 6
+}
+
+scenario "MorphTest.testCounterCastWithMorphEffect" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Sagu Mauler"
+  battlefield A: 3 "Forest"
+  hand B: "Disdainful Stroke"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sagu Mauler" face_down targeting auto
+  turn 1 precombat_main A: check cannot_cast "Disdainful Stroke"
+  run_through turn 1 begin_combat
+  assert life B 20
+  assert hand A lacks "Sagu Mauler"
+  assert hand B contains 1 "Disdainful Stroke"
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "MorphTest.testEchoingDecaySameNameEffect" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: 2 "Sagu Mauler"
+  battlefield A: 6 "Forest"
+  hand B: "Echoing Decay"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sagu Mauler" face_down targeting auto
+  turn 1 precombat_main A: cast "Sagu Mauler" face_down targeting auto not in response to "Sagu Mauler"
+  turn 1 postcombat_main B: cast "Echoing Decay" any_cost targeting any "face-down creature"
+  run_through turn 1 end
+  assert life B 20
+  assert hand B lacks "Echoing Decay"
+  assert graveyard B contains 1 "Echoing Decay"
+  assert hand A lacks "Sagu Mauler"
+  assert hand B lacks "Echoing Decay"
+  assert battlefield A contains 1 "face-down creature"
+  assert graveyard A contains 1 "Sagu Mauler"
+}
+
 scenario "MorphTest.testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbilities" {
   # from cards/abilities/keywords/MorphTest.java
   lenient targets
@@ -88,6 +235,25 @@ scenario "MorphTest.testDragonlordKolaghan" {
   run_through turn 1 begin_combat
   assert life A 20
   assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "MorphTest.testTurnFaceUpWithLinvala" {
+  # from cards/abilities/keywords/MorphTest.java
+  lenient combat
+  hand A: "Pine Walker"
+  battlefield A: 5 "Forest"
+  battlefield B: "Linvala, Keeper of Silence"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 3 A: attack "face-down creature"
+  turn 3 postcombat_main A: unmorph "Pine Walker"
+  run_through turn 3 end
+  assert life B 18
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains 1 "Pine Walker"
+  assert pt any A "Pine Walker" 5 5
+  assert untapped all "Pine Walker"
 }
 
 scenario "MorphTest.test_ReflectorMageCantStopMorphToCast_TryMorph" {
@@ -158,6 +324,20 @@ scenario "MorphTest.test_LandWithMorph_PlayLand" {
   assert battlefield A contains 1 "Zoetic Cavern"
 }
 
+scenario "MorphTest.test_LandWithMorph_Morph" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Zoetic Cavern"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_play "Zoetic Cavern"
+  turn 1 precombat_main A: check cannot_activate ability "Morph"
+  turn 1 precombat_main A: cast "Zoetic Cavern" face_down targeting auto
+  run_through turn 1 end
+  assert battlefield A lacks "Zoetic Cavern"
+  assert battlefield A contains 1 "face-down creature"
+}
+
 scenario "MorphTest.test_LandWithMorph_MorphAfterLand" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Zoetic Cavern"
@@ -175,6 +355,20 @@ scenario "MorphTest.test_LandWithMorph_MorphAfterLand" {
   assert battlefield A contains 1 "face-down creature"
 }
 
+scenario "MorphTest.test_LandWithMorph_MorphFromLibrary" {
+  # from cards/abilities/keywords/MorphTest.java
+  battlefield A: "Future Sight"
+  battlefield A: 3 "Mountain"
+  library A: "Zoetic Cavern"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_play "Zoetic Cavern"
+  turn 1 precombat_main A: check cannot_activate ability "Morph"
+  turn 1 precombat_main A: cast "Zoetic Cavern" face_down targeting auto
+  run_through turn 1 end
+  assert battlefield A lacks "Zoetic Cavern"
+  assert battlefield A contains 1 "face-down creature"
+}
+
 scenario "MorphTest.test_CantActivateOnOpponentTurn" {
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Willbender"
@@ -184,6 +378,49 @@ scenario "MorphTest.test_CantActivateOnOpponentTurn" {
   turn 1 precombat_main A: check can_cast "Willbender"
   turn 2 precombat_main A: check cannot_cast "Willbender"
   run_through turn 2 end
+}
+
+scenario "MorphTest.test_MorphWithCostReductionMustBePlayable_NormalCondition" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Willbender"
+  battlefield A: 2 "Swamp"
+  battlefield A: "Nylea, Keen-Eyed"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Willbender"
+  turn 1 precombat_main A: cast "Willbender" face_down targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "MorphTest.test_MorphWithCostReductionMustBePlayable_MorphCondition1" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Willbender"
+  battlefield A: 2 "Swamp"
+  battlefield A: "Dream Chisel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Willbender" face_down
+  turn 1 precombat_main A: cast "Willbender" face_down targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "MorphTest.test_MorphWithCostReductionMustBePlayable_MorphCondition2" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: 2 "Willbender"
+  battlefield A: "Kadena, Slinking Sorcerer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Willbender" face_down
+  turn 1 precombat_main A: cast "Willbender" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Willbender" face_down
+  turn 2 precombat_main A: check cannot_cast "Willbender" face_down
+  turn 3 precombat_main A: check can_cast "Willbender" face_down
+  run_through turn 3 end
+  assert battlefield A contains 1 "face-down creature"
 }
 
 scenario "MorphTest.test_MorphIsColorlessFlash" {
@@ -198,4 +435,59 @@ scenario "MorphTest.test_MorphIsColorlessFlash" {
   turn 1 begin_combat A: cast "Zoetic Cavern" face_down targeting auto
   run_through turn 1 end
   assert battlefield A contains 2 "face-down creature"
+}
+
+scenario "MorphTest.testLoseAbilities" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Monastery Flock"
+  hand A: "Tamiyo's Compleation"
+  battlefield A: "Secret Plans"
+  battlefield A: 7 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Monastery Flock" face_down targeting auto
+  turn 1 begin_combat A: check power A "face-down creature" 2
+  turn 1 begin_combat A: check toughness A "face-down creature" 3
+  turn 1 begin_combat A: check can_unmorph "Monastery Flock"
+  turn 1 postcombat_main A: cast "Tamiyo's Compleation" any_cost targeting any "face-down creature"
+  turn 1 postcombat_main A: check cannot_unmorph "Monastery Flock"
+  run_through turn 1 end
+  assert tapped all "face-down creature"
+  assert attached any "Tamiyo's Compleation" to any "face-down creature"
+  assert pt any A "face-down creature" 2 3
+}
+
+scenario "MorphTest.testBecomeTreasure" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Sage-Eye Harrier"
+  hand A: "Minimus Containment"
+  battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sage-Eye Harrier" face_down targeting auto
+  turn 1 begin_combat A: check power A "face-down creature" 2
+  turn 1 begin_combat A: check toughness A "face-down creature" 2
+  turn 1 begin_combat A: check can_unmorph "Sage-Eye Harrier"
+  turn 1 postcombat_main A: cast "Minimus Containment" any_cost targeting any "face-down creature"
+  turn 1 postcombat_main A: check cannot_unmorph "Sage-Eye Harrier"
+  turn 1 end A: check can_activate ability "{T}, Sacrifice "
+  run_through turn 2 upkeep
+  assert is any "face-down creature" treasure
+  assert is any "face-down creature" artifact
+  assert is not any "face-down creature" creature
+  assert attached any "Minimus Containment" to any "face-down creature"
+}
+
+scenario "MorphTest.test_Morph_HoodedHydra" {
+  # from cards/abilities/keywords/MorphTest.java
+  hand A: "Hooded Hydra"
+  battlefield A: 8 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hooded Hydra" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 postcombat_main A: unmorph "Hooded Hydra"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Hooded Hydra"
+  assert pt any A "Hooded Hydra" 5 5
 }

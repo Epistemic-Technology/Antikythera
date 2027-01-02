@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/big/EsotericDuplicatorTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EsotericDuplicatorTest.testEsotericDuplicator" {
+  # from cards/single/big/EsotericDuplicatorTest.java
+  battlefield B: "Esoteric Duplicator"
+  hand A: "Sculpting Steel"
+  battlefield A: 7 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sculpting Steel" any_cost targeting auto
+  answer A: yes
+  answer A: "Esoteric Duplicator"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate ability "{2}, Sacrifice" targeting auto
+  answer A: yes
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Esoteric Duplicator"
+}

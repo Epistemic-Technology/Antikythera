@@ -20,7 +20,7 @@ scenario "EarthbendTest.testMultipleEarthbend" {
 
 scenario "EarthbendTest.testEarthbendTDFC" {
   # from cards/abilities/keywords/EarthbendTest.java
-  battlefield A: "Azusa's Many Journeys"
+  battlefield A: "Azusa's Many Journeys" with 1 lore
   battlefield A: "Ashaya, Soul of the Wild"
   hand A: "Earthbending Lesson"
   battlefield A: 4 "Forest"

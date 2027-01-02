@@ -1,0 +1,38 @@
+# Converted from XMage's cards/planeswalker/NissaVastwoodSeerTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NissaVastwoodSeerTest.NissaVastwoodSeerAnimationTest" {
+  # from cards/planeswalker/NissaVastwoodSeerTest.java
+  battlefield A: 5 "Forest"
+  battlefield A: "Swamp"
+  hand A: "Nissa, Vastwood Seer"
+  library A: "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Nissa, Vastwood Seer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  target A: "Forest"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 postcombat_main A: activate ability "+1: Reveal" targeting auto
+  turn 3 postcombat_main A: activate ability "+1: Reveal" targeting auto
+  turn 5 postcombat_main A: activate ability "+1: Reveal" targeting auto
+  turn 7 postcombat_main A: activate ability "+1: Reveal" targeting auto
+  turn 9 postcombat_main A: activate ability "-7: Untap up to six target" targeting auto
+  target A: "Forest"
+  target A: "Forest"
+  target A: "Forest"
+  target A: "Forest"
+  target A: "Forest"
+  target A: "Forest"
+  run_through turn 9 end
+  assert battlefield A lacks "Nissa, Vastwood Seer"
+  assert battlefield A lacks "Nissa, Sage Animist"
+  assert graveyard A contains 1 "Nissa, Vastwood Seer"
+  assert battlefield A contains 1 "Swamp"
+  assert is any "Forest" creature
+  assert is any "Forest" elemental
+  assert battlefield A contains 6 "Forest"
+  assert pt all A "Forest" 6 6
+}

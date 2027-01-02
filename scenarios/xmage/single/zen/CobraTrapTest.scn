@@ -18,3 +18,17 @@ scenario "CobraTrapTest.testCard" {
   assert battlefield A contains 1 "Forest"
   assert battlefield A contains 4 "Snake"
 }
+
+scenario "CobraTrapTest.testCardNegative" {
+  # from cards/single/zen/CobraTrapTest.java
+  battlefield A: 2 "Forest"
+  hand A: "Cobra Trap"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: check cannot_cast "Cobra Trap"
+  run_through turn 2 end
+  assert battlefield A contains 2 "Forest"
+  assert battlefield A lacks "Snake"
+}

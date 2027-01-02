@@ -15,3 +15,27 @@ scenario "PossibilityStormTest.TestWithZoeticCavern" {
   assert library A contains 1 "Zoetic Cavern"
   assert battlefield A contains 1 "Silvercoat Lion"
 }
+
+scenario "PossibilityStormTest.TestWithCrypticCommand" {
+  # from cards/triggers/PossibilityStormTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Mountain"
+  battlefield A: "Possibility Storm"
+  hand A: "Izzet Charm"
+  hand A: "Remand"
+  battlefield B: "Silvercoat Lion"
+  library A: "Pact of Negation", "Cryptic Command", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Izzet Charm" any_cost targeting auto
+  answer A: "3"
+  turn 1 precombat_main A: cast "Remand" any_cost targeting any "Izzet Charm" in response to trigger "Possibility Storm"
+  answer A: no
+  answer A: yes
+  answer A: "3"
+  answer A: "4"
+  run_through turn 1 begin_combat
+  assert exile A count 0
+  assert graveyard A contains 1 "Cryptic Command"
+  assert tapped all "Silvercoat Lion"
+  assert hand A count 1
+}

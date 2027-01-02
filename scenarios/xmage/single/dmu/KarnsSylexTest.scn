@@ -14,6 +14,16 @@ scenario "KarnsSylexTest.blockPhyrexianMana" {
   assert life A 20
 }
 
+scenario "KarnsSylexTest.blockBolassCitadel" {
+  # from cards/single/dmu/KarnsSylexTest.java
+  battlefield A: "Bolas's Citadel"
+  battlefield A: "Karn's Sylex" tapped
+  library A: "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 1 postcombat_main
+}
+
 scenario "KarnsSylexTest.allowsManaAbilities" {
   # Not asked here: XMage asks which of Thran Portal's "as enters" effects to apply first; the engine asks only for the land type
   # from cards/single/dmu/KarnsSylexTest.java

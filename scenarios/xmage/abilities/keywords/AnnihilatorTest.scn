@@ -22,3 +22,25 @@ scenario "AnnihilatorTest.testCardsSacrificedToAnnihilatorTrigger" {
   assert life A 5
   assert battlefield A count 1
 }
+
+scenario "AnnihilatorTest.testCardItThatBetrays" {
+  # from cards/abilities/keywords/AnnihilatorTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  hand A: "Cauldron Haze"
+  battlefield A: "Academy Rector"
+  battlefield B: "It That Betrays"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "It That Betrays"
+  answer A: "Academy Rector"
+  answer A: "Plains"
+  turn 2 declare_attackers A: cast "Cauldron Haze" any_cost targeting any "Academy Rector" in response to trigger "It That Betrays"
+  answer B: "Whenever an opponent"
+  answer A: "persist"
+  answer A: no
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Cauldron Haze"
+  assert battlefield B lacks "Academy Rector"
+  assert pt any A "Academy Rector" 0 1
+}

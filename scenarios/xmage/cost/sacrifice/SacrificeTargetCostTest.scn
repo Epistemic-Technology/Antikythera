@@ -16,6 +16,19 @@ scenario "SacrificeTargetCostTest.testSimpleCost" {
   assert graveyard A contains 1 "Karumonix, the Rat King"
 }
 
+scenario "SacrificeTargetCostTest.testSimpleCostOtherPlayerActivate" {
+  # from cards/cost/sacrifice/SacrificeTargetCostTest.java
+  battlefield A: "Excavation"
+  battlefield B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: activate ability "{1}" targeting auto
+  answer B: "Forest"
+  run_through turn 1 begin_combat
+  assert hand B count 1
+  assert graveyard B contains 1 "Forest"
+}
+
 scenario "SacrificeTargetCostTest.testDoUnlessSacrificeTrigger" {
   # from cards/cost/sacrifice/SacrificeTargetCostTest.java
   hand A: 2 "Demanding Dragon"

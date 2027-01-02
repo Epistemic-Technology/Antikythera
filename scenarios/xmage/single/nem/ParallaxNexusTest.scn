@@ -1,0 +1,45 @@
+# Converted from XMage's cards/single/nem/ParallaxNexusTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ParallaxNexusTest.testExileAndReturn" {
+  # from cards/single/nem/ParallaxNexusTest.java
+  hand A: "Parallax Nexus"
+  battlefield A: 3 "Swamp"
+  hand A: "Fortress Crab"
+  hand B: "Craw Wurm"
+  hand B: "Runeclaw Bear"
+  battlefield B: "Vampire Hexmage"
+  battlefield B: 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Parallax Nexus" any_cost targeting auto
+  turn 1 begin_combat A: check counters A "Parallax Nexus" fade 5
+  turn 1 postcombat_main A: activate "Parallax Nexus" targeting auto
+  target A: player B
+  target B: "Runeclaw Bear"
+  turn 1 end B: check exile B contains 1 "Runeclaw Bear"
+  turn 1 end A: check counters A "Parallax Nexus" fade 4
+  turn 2 precombat_main B: cast "Zealous Conscripts" any_cost targeting auto
+  target B: "Parallax Nexus"
+  turn 2 postcombat_main B: activate ability "Remove a fade" targeting auto
+  target B: player A
+  target A: "Fortress Crab"
+  turn 2 end A: check exile A contains 1 "Fortress Crab"
+  turn 2 end B: check counters B "Parallax Nexus" fade 3
+  turn 3 draw A: check counters A "Parallax Nexus" fade 2
+  turn 3 precombat_main A: activate "Parallax Nexus" targeting auto
+  target A: player B
+  target B: "Craw Wurm"
+  turn 3 begin_combat B: check exile B contains 1 "Craw Wurm"
+  turn 3 begin_combat A: check counters A "Parallax Nexus" fade 1
+  turn 4 postcombat_main B: activate "Vampire Hexmage" targeting auto
+  target B: "Parallax Nexus"
+  run_through turn 5 draw
+  assert graveyard A contains 1 "Parallax Nexus"
+  assert graveyard B contains 1 "Vampire Hexmage"
+  assert hand A contains 1 "Fortress Crab"
+  assert hand B contains 1 "Runeclaw Bear"
+  assert hand B contains 1 "Craw Wurm"
+}

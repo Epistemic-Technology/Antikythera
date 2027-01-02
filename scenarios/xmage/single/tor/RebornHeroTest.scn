@@ -23,3 +23,25 @@ scenario "RebornHeroTest.test_ReturnUnderYourControl" {
   assert battlefield A contains 1 "Reborn Hero"
   assert battlefield B lacks "Reborn Hero"
 }
+
+scenario "RebornHeroTest.test_Return_NewObjectInGraveyard" {
+  # from cards/single/tor/RebornHeroTest.java
+  battlefield A: "Reborn Hero"
+  graveyard A: 7 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: 2 "Disfigure"
+  hand A: "Makeshift Mannequin"
+  battlefield A: 6 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Disfigure" any_cost targeting any "Reborn Hero"
+  turn 1 precombat_main A: cast "Makeshift Mannequin" any_cost targeting any "Reborn Hero" in response to trigger "Reborn Hero"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Disfigure" any_cost targeting any "Reborn Hero" in response to trigger "Reborn Hero"
+  answer A: no
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Reborn Hero"
+  assert graveyard A contains 1 "Reborn Hero"
+}

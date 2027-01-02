@@ -13,3 +13,36 @@ scenario "KickerWithFlashbackTest.test_SimpleKicker" {
   turn 1 end B: check life B 16
   run_through turn 1 end
 }
+
+scenario "KickerWithFlashbackTest.test_SimpleFlashback" {
+  # from cards/abilities/keywords/KickerWithFlashbackTest.java
+  battlefield A: 2 "Island"
+  hand A: "Snapcaster Mage"
+  battlefield A: "Mountain"
+  graveyard A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Lightning Bolt"
+  turn 1 begin_combat A: cast "Lightning Bolt" from graveyard targeting auto
+  target A: player B
+  turn 1 end B: check life B 17
+  run_through turn 1 end
+}
+
+scenario "KickerWithFlashbackTest.test_KickerWithFlashback" {
+  # from cards/abilities/keywords/KickerWithFlashbackTest.java
+  battlefield A: 2 "Island"
+  hand A: "Snapcaster Mage"
+  battlefield A: 5 "Mountain"
+  graveyard A: "Burst Lightning"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Burst Lightning"
+  turn 1 begin_combat A: cast "Burst Lightning" from graveyard targeting auto
+  answer A: yes
+  target A: player B
+  turn 1 end B: check life B 16
+  run_through turn 1 end
+}

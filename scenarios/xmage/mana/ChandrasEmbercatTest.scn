@@ -37,3 +37,15 @@ scenario "ChandrasEmbercatTest.testCantCastNonChandraPlaneswalkerWithMana" {
   run_through turn 1 begin_combat
   assert battlefield A lacks "Jace, the Mind Sculptor"
 }
+
+scenario "ChandrasEmbercatTest.testCantCastNonElementalCreatureWithMana" {
+  # from cards/mana/ChandrasEmbercatTest.java
+  battlefield A: "Island"
+  battlefield A: "Chandra's Embercat"
+  hand A: "Raptor Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Raptor Hatchling"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Raptor Hatchling"
+}

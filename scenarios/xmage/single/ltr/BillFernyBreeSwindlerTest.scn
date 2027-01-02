@@ -20,3 +20,28 @@ scenario "BillFernyBreeSwindlerTest.giveAHorseTest" {
   assert battlefield A contains 1 "Bill Ferny, Bree Swindler"
   assert battlefield A contains 3 "Treasure"
 }
+
+scenario "BillFernyBreeSwindlerTest.phantasmalImageTest" {
+  # from cards/single/ltr/BillFernyBreeSwindlerTest.java
+  lenient combat
+  battlefield A: "Bill Ferny, Bree Swindler"
+  battlefield A: "Armored Warhorse"
+  battlefield A: "Horseshoe Crab"
+  battlefield A: 2 "Island"
+  hand A: "Phantasmal Image"
+  battlefield B: "Iron Golem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
+  answer A: yes
+  answer A: "Armored Warhorse"
+  turn 1 A: attack "Bill Ferny, Bree Swindler"
+  answer A: "2"
+  target A: player B
+  target A: "Armored Warhorse[only copy]"
+  run_through turn 1 postcombat_main
+  assert battlefield B lacks "Armored Warhorse"
+  assert battlefield A lacks "Bill Ferny, Bree Swindler"
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains 1 "Armored Warhorse"
+}

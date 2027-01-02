@@ -20,6 +20,23 @@ scenario "JacesMachinationsTest.test_ActivateJaceLoyaltyOnOpponentTurn" {
   assert counters any A "Jace" loyalty 8
 }
 
+scenario "JacesMachinationsTest.test_NonJacePlaneswalkerIsNotAffected" {
+  # from cards/single/fra/JacesMachinationsTest.java
+  battlefield A: 3 "Island"
+  battlefield A: "Ajani Goldmane"
+  hand A: "Jace's Machinations"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 upkeep A: cast "Jace's Machinations" any_cost targeting auto
+  turn 2 upkeep A: wait
+  turn 2 upkeep B: wait
+  turn 2 draw A: check cannot_activate "Ajani Goldmane" ability 1
+  turn 2 draw A: check can_activate ability "-3:"
+  run_through turn 2 end
+  assert counters any A "Ajani Goldmane" loyalty 4
+  assert life A 20
+}
+
 scenario "JacesMachinationsTest.test_EffectEndsAtEndOfTurn" {
   # from cards/single/fra/JacesMachinationsTest.java
   battlefield A: 3 "Island"

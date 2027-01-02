@@ -24,3 +24,17 @@ scenario "UrzasIncubatorTest.testEldraziCostReduction" {
   assert battlefield A contains 1 "Eldrazi Displacer"
   assert battlefield A contains 2 "Eldrazi Mimic"
 }
+
+scenario "UrzasIncubatorTest.testEldraziCostReductionWastesRequirement" {
+  # from cards/single/uds/UrzasIncubatorTest.java
+  hand A: "Urza's Incubator"
+  hand A: "Thought-Knot Seer"
+  battlefield A: 5 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Urza's Incubator" any_cost targeting auto
+  answer A: "Eldrazi"
+  turn 1 postcombat_main A: check cannot_cast "Thought-Knot Seer"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Urza's Incubator"
+}

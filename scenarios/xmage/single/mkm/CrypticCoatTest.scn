@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/mkm/CrypticCoatTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CrypticCoatTest.test_CloakCreature" {
+  # from cards/single/mkm/CrypticCoatTest.java
+  battlefield A: 6 "Island"
+  hand A: "Cryptic Coat"
+  hand B: "Lightning Bolt"
+  battlefield B: 3 "Mountain"
+  library A: "Ancient Crab", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cryptic Coat" any_cost targeting auto
+  turn 1 begin_combat A: check power A "face-down creature" 3
+  turn 1 begin_combat A: check toughness A "face-down creature" 2
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting any "face-down creature"
+  answer B: yes
+  turn 2 precombat_main A: unmorph "Ancient Crab"
+  run_through turn 2 begin_combat
+  assert pt any A "Ancient Crab" 2 5
+  assert damage any A "Ancient Crab" 3
+  assert tapped_count "Mountain" 3
+  assert tapped_count "Island" 6
+}

@@ -20,3 +20,39 @@ scenario "JackdawSaviorTest.test_Simultaneous" {
   assert battlefield A contains 1 "Jackdaw Savior"
   assert battlefield A contains 1 "Memnite"
 }
+
+scenario "JackdawSaviorTest.test_Clones" {
+  # from cards/single/blb/JackdawSaviorTest.java
+  battlefield A: "Jackdaw Savior"
+  battlefield A: "Air Elemental"
+  battlefield A: "Spidersilk Armor"
+  hand A: 2 "Phantasmal Image"
+  hand A: 2 "Murder"
+  battlefield A: 10 "Underground Sea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
+  answer A: yes
+  answer A: "Air Elemental"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting auto
+  target A: "Air Elemental[only copy]"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
+  answer A: yes
+  answer A: "Air Elemental"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Murder" any_cost targeting auto
+  target A: "Air Elemental[only copy]"
+  target A: "Phantasmal Image"
+  answer A: no
+  run_through turn 1 begin_combat
+  assert graveyard A contains 2 "Murder"
+  assert graveyard A contains 1 "Phantasmal Image"
+  assert battlefield A contains 1 "Phantasmal Image"
+  assert battlefield A contains 1 "Jackdaw Savior"
+  assert battlefield A contains 1 "Air Elemental"
+}

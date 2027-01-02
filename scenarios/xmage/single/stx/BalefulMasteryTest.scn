@@ -18,3 +18,30 @@ scenario "BalefulMasteryTest.test_BalefulMastery_AlternativeCost" {
   assert hand B count 1
   assert exile B contains 1 "Goblin Piker"
 }
+
+scenario "BalefulMasteryTest.test_BalefulMastery_CopyMustKeepAlternativeCost" {
+  # Not asked here: "an opponent" is the only opponent, not asked; passes without the two player B targets
+  # from cards/single/stx/BalefulMasteryTest.java
+  hand A: "Baleful Mastery"
+  battlefield A: 2 "Swamp"
+  hand A: "Twincast"
+  battlefield A: 2 "Island"
+  battlefield B: "Goblin Piker"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Baleful Mastery" alternative targeting any "Goblin Piker"
+  turn 1 precombat_main A: cast "Twincast" any_cost targeting any "Baleful Mastery" in response to "Baleful Mastery"
+  answer A: yes
+  target A: "Grizzly Bears"
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait one
+  # XMage asks: target A: player B
+  turn 1 precombat_main A: check stack count 1
+  turn 1 precombat_main A: wait one
+  # XMage asks: target A: player B
+  turn 1 precombat_main A: check stack count 0
+  run_through turn 1 end
+}

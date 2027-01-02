@@ -14,3 +14,18 @@ scenario "DisguiseTest.testCostReduction" {
   assert pt any A "face-down creature" 2 2
   assert life A 20
 }
+
+scenario "DisguiseTest.testCostAdjuster" {
+  # from cards/abilities/keywords/DisguiseTest.java
+  hand A: "Fugitive Codebreaker"
+  graveyard A: 3 "Lightning Bolt"
+  battlefield A: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Fugitive Codebreaker" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: unmorph "Fugitive Codebreaker"
+  run_through turn 1 end
+  assert hand A count 3
+}

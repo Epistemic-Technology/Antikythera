@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/acr/SigurdJarlOfRavensthorpeTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SigurdJarlOfRavensthorpeTest.testSigurd" {
+  # Not asked here: XMage asks yes/no for "put a lore counter on or remove one", the engine which mode; passes with "1" for the yes
+  # from cards/single/acr/SigurdJarlOfRavensthorpeTest.java
+  lenient combat
+  battlefield A: "Sigurd, Jarl of Ravensthorpe"
+  battlefield A: "Bear Cub"
+  hand A: "Urza's Saga"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Urza's Saga"
+  target A: "Bear Cub"
+  answer A: "Urza's Saga"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check counters A "Urza's Saga" lore 1
+  turn 1 precombat_main A: check counters A "Bear Cub" +1/+1 1
+  turn 1 A: attack "Sigurd, Jarl of Ravensthorpe"
+  turn 1 postcombat_main A: activate ability "Boast &mdash; {1}: " targeting any "Urza's Saga"
+  # XMage asks: answer A: yes
+  answer A: "Urza's Saga"
+  target A: "Bear Cub"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check counters A "Urza's Saga" lore 2
+  turn 1 postcombat_main A: check counters A "Bear Cub" +1/+1 2
+  run_through turn 1 end
+}

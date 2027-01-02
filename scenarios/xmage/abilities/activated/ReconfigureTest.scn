@@ -18,6 +18,22 @@ scenario "ReconfigureTest.testAttach" {
   assert has any A "Silvercoat Lion" trample
 }
 
+scenario "ReconfigureTest.testAttachDetach" {
+  # from cards/abilities/activated/ReconfigureTest.java
+  battlefield A: 10 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Bronzeplate Boar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Bronzeplate Boar" targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: activate ability "{5}:" targeting auto
+  run_through turn 1 end
+  assert is any "Bronzeplate Boar" creature
+  assert is any "Bronzeplate Boar" equipment
+  assert pt any A "Silvercoat Lion" 2 2
+  assert has not any A "Silvercoat Lion" trample
+}
+
 scenario "ReconfigureTest.testSigardasAid" {
   # from cards/abilities/activated/ReconfigureTest.java
   battlefield A: 3 "Mountain"

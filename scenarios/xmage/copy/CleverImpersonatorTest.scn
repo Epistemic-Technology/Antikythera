@@ -2,6 +2,53 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CleverImpersonatorTest.testCopyPlaneswalker" {
+  # from cards/copy/CleverImpersonatorTest.java
+  hand A: "Clever Impersonator"
+  battlefield A: 4 "Island"
+  battlefield B: "Liliana, Defiant Necromancer"
+  hand A: "Balduvian Bears"
+  hand B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  answer A: "Liliana, Defiant Necromancer"
+  turn 1 precombat_main A: activate ability "+2: Each player discards a card" targeting auto
+  target A: "Balduvian Bears"
+  target B: "Balduvian Bears"
+  run_through turn 1 begin_combat
+  assert hand A lacks "Clever Impersonator"
+  assert counters any B "Liliana, Defiant Necromancer" loyalty 3
+  assert battlefield B contains 1 "Liliana, Defiant Necromancer"
+  assert battlefield A contains 1 "Liliana, Defiant Necromancer"
+  assert counters any A "Liliana, Defiant Necromancer" loyalty 5
+}
+
+scenario "CleverImpersonatorTest.testCopyPlaneswalkerFromGraveyard" {
+  # from cards/copy/CleverImpersonatorTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  battlefield A: "Alesha, Who Smiles at Death"
+  graveyard A: "Clever Impersonator"
+  battlefield B: "Liliana, Defiant Necromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Alesha, Who Smiles at Death"
+  answer A: "Liliana, Defiant Necromancer"
+  turn 1 postcombat_main A: activate ability "+2: Each player discards a card" targeting auto
+  run_through turn 1 end
+  assert tapped all "Alesha, Who Smiles at Death"
+  assert life B 17
+  assert graveyard A lacks "Clever Impersonator"
+  assert counters any B "Liliana, Defiant Necromancer" loyalty 3
+  assert battlefield B contains 1 "Liliana, Defiant Necromancer"
+  assert battlefield A contains 1 "Liliana, Defiant Necromancer"
+  assert counters any A "Liliana, Defiant Necromancer" loyalty 5
+}
+
 scenario "CleverImpersonatorTest.testCopyCreatureOfFlipPlaneswalker" {
   # from cards/copy/CleverImpersonatorTest.java
   battlefield A: 4 "Island"

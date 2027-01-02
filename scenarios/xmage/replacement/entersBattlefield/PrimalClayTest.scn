@@ -81,6 +81,32 @@ scenario "PrimalClayTest.testAquamorphEntityETB" {
   assert pt any A "Aquamorph Entity" 5 1
 }
 
+scenario "PrimalClayTest.testAquamorphEntityUnmorph" {
+  # from cards/replacement/entersBattlefield/PrimalClayTest.java
+  hand A: "Aquamorph Entity"
+  battlefield A: 6 "Forest"
+  hand A: "Island"
+  hand A: "Savage Swipe"
+  battlefield B: "Siege Mastodon"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Aquamorph Entity" face_down targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Savage Swipe" any_cost targeting auto
+  target A: "face-down creature"
+  target A: "Siege Mastodon"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Island"
+  turn 1 precombat_main A: unmorph "Aquamorph Entity"
+  answer A: "a 1/5 creature"
+  run_through turn 1 begin_combat
+  assert pt any A "Aquamorph Entity" 3 7
+  assert damage any A "Aquamorph Entity" 3
+  assert damage any B "Siege Mastodon" 4
+}
+
 scenario "PrimalClayTest.testClayFlicker" {
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"

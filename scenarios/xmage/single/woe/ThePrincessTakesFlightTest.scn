@@ -57,7 +57,6 @@ scenario "ThePrincessTakesFlightTest.testFlicker" {
 }
 
 scenario "ThePrincessTakesFlightTest.test_TokenCopy" {
-  # Not asked here: the chapter's trigger is not named by XMage's text for it; either order gives the same
   # from cards/single/woe/ThePrincessTakesFlightTest.java
   hand A: "The Princess Takes Flight"
   hand A: "Swords to Plowshares"
@@ -68,15 +67,15 @@ scenario "ThePrincessTakesFlightTest.test_TokenCopy" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "The Princess Takes Flight" any_cost targeting auto
-  answer A: "I - "
+  answer A: "The Princess Takes Flight"
   target A: "Memnite"
-  # XMage asks: answer A: yes
+  answer A: yes
   target A: "Grizzly Bears"
   turn 1 postcombat_main B: check exile B contains 1 "Memnite"
   turn 1 postcombat_main B: check exile A contains 1 "Grizzly Bears"
   turn 2 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Ondu Spiritdancer"
-  answer A: "II - "
-  # XMage asks: answer A: "III - "
+  answer A: "The Princess Takes Flight"
+  answer A: "The Princess Takes Flight"
   run_through turn 5 postcombat_main
   assert exile A lacks "Grizzly Bears"
   assert exile B lacks "Memnite"
@@ -100,8 +99,8 @@ scenario "ThePrincessTakesFlightTest.test_SpellCopy" {
   turn 1 postcombat_main B: check exile B contains 1 "Memnite"
   turn 1 postcombat_main B: check exile A contains 1 "Grizzly Bears"
   turn 2 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "The Sixth Doctor"
-  answer A: "II - "
-  answer A: "III - "
+  answer A: "The Princess Takes Flight"
+  answer A: "The Princess Takes Flight"
   run_through turn 5 postcombat_main
   assert exile A lacks "Grizzly Bears"
   assert exile B lacks "Memnite"

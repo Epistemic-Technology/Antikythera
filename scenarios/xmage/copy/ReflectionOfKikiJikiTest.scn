@@ -1,0 +1,24 @@
+# Converted from XMage's cards/copy/ReflectionOfKikiJikiTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReflectionOfKikiJikiTest.testTokenNotSacrificedIfNotControlled" {
+  # from cards/copy/ReflectionOfKikiJikiTest.java
+  battlefield A: "Island"
+  hand A: "Blustersquall"
+  battlefield B: "Mountain"
+  battlefield B: "Fable of the Mirror-Breaker" with 1 lore
+  battlefield B: "Humble Defector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 6 upkeep A: cast "Blustersquall" any_cost targeting any "Humble Defector"
+  turn 6 precombat_main B: activate ability "{1}, {T}: Create a token that's a copy of another target nonlegendary creature you control" targeting any "Humble Defector"
+  turn 6 postcombat_main B: activate "Humble Defector" targeting auto
+  run_through turn 7 upkeep
+  assert life A 20
+  assert life B 20
+  assert hand B count 5
+  assert graveyard A contains 1 "Blustersquall"
+  assert battlefield B contains 1 "Humble Defector"
+  assert battlefield A contains 1 "Humble Defector"
+}

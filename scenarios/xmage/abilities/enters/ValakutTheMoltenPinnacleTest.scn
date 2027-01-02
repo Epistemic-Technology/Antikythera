@@ -32,6 +32,25 @@ scenario "ValakutTheMoltenPinnacleTest.fiveMountainsDamageToPlayerB" {
   assert life B 17
 }
 
+scenario "ValakutTheMoltenPinnacleTest.enteringMountainLeavesBeforeResolution" {
+  # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
+  battlefield A: "Valakut, the Molten Pinnacle" tapped
+  battlefield A: 5 "Mountain"
+  hand A: "Stomping Ground"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Stomping Ground"
+  answer A: no
+  target A: player B
+  turn 1 precombat_main B: cast "Boomerang" any_cost targeting any "Stomping Ground" in response to trigger "Valakut, the Molten Pinnacle"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert hand A contains 1 "Stomping Ground"
+  assert life B 17
+}
+
 scenario "ValakutTheMoltenPinnacleTest.sixEnterWithScapeshiftDamageToPlayerB" {
   # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
   battlefield A: "Valakut, the Molten Pinnacle" tapped

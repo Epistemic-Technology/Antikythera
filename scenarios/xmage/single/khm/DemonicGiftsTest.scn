@@ -17,3 +17,24 @@ scenario "DemonicGiftsTest.test_Return" {
   assert battlefield A contains 1 "Grizzly Bears"
   assert pt any A "Grizzly Bears" 2 2
 }
+
+scenario "DemonicGiftsTest.test_Return_NewObjectInGraveyard" {
+  # from cards/single/khm/DemonicGiftsTest.java
+  hand A: "Demonic Gifts"
+  battlefield A: "Grizzly Bears"
+  hand A: 2 "Disfigure"
+  hand A: "Makeshift Mannequin"
+  battlefield A: 8 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Demonic Gifts" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: cast "Makeshift Mannequin" any_cost targeting any "Grizzly Bears" in response to trigger "Grizzly Bears"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears" in response to trigger "Grizzly Bears"
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains 1 "Grizzly Bears"
+}

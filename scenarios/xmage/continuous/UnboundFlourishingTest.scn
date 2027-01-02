@@ -106,6 +106,27 @@ scenario "UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2" {
   run_through turn 1 end
 }
 
+scenario "UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2Counter" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  battlefield A: "Cinder Elemental"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check life A 20
+  turn 1 precombat_main A: activate "Cinder Elemental" targeting player A
+  answer A: x 3
+  turn 1 precombat_main B: cast "Stifle" any_cost targeting auto
+  target B: "Cinder Elemental"
+  answer A: yes
+  target A: player B
+  turn 1 begin_combat A: check life A 20
+  turn 1 begin_combat B: check life B 17
+  run_through turn 1 end
+}
+
 scenario "UnboundFlourishingTest.test_MultipleXInstances" {
   # from cards/continuous/UnboundFlourishingTest.java
   battlefield A: 2 "Swamp"

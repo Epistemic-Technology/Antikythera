@@ -47,3 +47,35 @@ scenario "TragicSlipTest.testCreatureDiedBefore" {
   assert battlefield A lacks "Silvercoat Lion"
   assert battlefield A lacks "Pillarfield Ox"
 }
+
+scenario "TragicSlipTest.testPlayedWithFlashbackAgain" {
+  # from cards/conditional/TragicSlipTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Mountain"
+  hand A: "Tragic Slip"
+  hand A: "Snapcaster Mage"
+  hand A: "Lightning Bolt"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Tarmogoyf"
+  graveyard B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tragic Slip" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: cast "Snapcaster Mage" any_cost targeting auto
+  target A: "Tragic Slip"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Snapcaster Mage"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Tragic Slip" from graveyard targeting auto
+  target A: "Tarmogoyf"
+  run_through turn 1 end
+  assert hand A lacks "Tragic Slip"
+  assert battlefield A lacks "Snapcaster Mage"
+  assert exile A contains 1 "Tragic Slip"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert pt any B "Silvercoat Lion" 1 1
+  assert graveyard B contains 1 "Tarmogoyf"
+}

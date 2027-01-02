@@ -46,3 +46,28 @@ scenario "JumpStartTest.testCastFromGraveyardCountered" {
   assert life A 20
   assert life B 20
 }
+
+scenario "JumpStartTest.testWithExperimentalFrenzy" {
+  # from cards/abilities/keywords/JumpStartTest.java
+  hand A: "Direct Current"
+  hand A: "Experimental Frenzy"
+  battlefield A: 12 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Direct Current" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Experimental Frenzy" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Direct Current" from graveyard any_cost targeting player B
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Experimental Frenzy"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert graveyard A lacks "Direct Current"
+  assert exile A contains 1 "Direct Current"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life A 20
+  assert life B 18
+}

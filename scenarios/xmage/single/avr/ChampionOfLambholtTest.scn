@@ -13,3 +13,15 @@ scenario "ChampionOfLambholtTest.testThatEffectIsTriggeredByControllingPlayer" {
   run_through turn 1 begin_combat
   assert pt any A "Champion of Lambholt" 6 6
 }
+
+scenario "ChampionOfLambholtTest.testThatEffectIsNotTriggeredByOpponentPlayer" {
+  # from cards/single/avr/ChampionOfLambholtTest.java
+  battlefield A: "Champion of Lambholt"
+  battlefield B: 5 "Plains"
+  hand B: "Increasing Devotion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_cast "Increasing Devotion"
+  run_through turn 1 begin_combat
+  assert pt any A "Champion of Lambholt" 1 1
+}

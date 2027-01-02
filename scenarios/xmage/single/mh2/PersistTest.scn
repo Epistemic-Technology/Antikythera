@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/mh2/PersistTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PersistTest.test_Persist_Card" {
+  # from cards/single/mh2/PersistTest.java
+  graveyard A: "Cathedral Sanctifier"
+  battlefield A: 2 "Swamp"
+  hand A: "Persist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Persist" any_cost targeting any "Cathedral Sanctifier"
+  run_through turn 1 end
+  assert battlefield A lacks "Cathedral Sanctifier"
+  assert graveyard A contains 1 "Cathedral Sanctifier"
+  assert life A 23
+}

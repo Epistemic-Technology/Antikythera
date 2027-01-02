@@ -53,6 +53,42 @@ scenario "ReturnToBattlefieldEffectsTest.testMarchesatheBlackRoseAfterExile" {
   assert exile A contains 1 "Arcbound Worker"
 }
 
+scenario "ReturnToBattlefieldEffectsTest.testDeathmistRaptor" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  graveyard A: "Deathmist Raptor"
+  hand A: "Pine Walker"
+  battlefield A: 5 "Forest"
+  battlefield B: "Forest"
+  battlefield B: "Swamp"
+  battlefield B: "Pharika, God of Affliction"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pine Walker" face_down targeting auto
+  turn 3 postcombat_main A: unmorph "Pine Walker"
+  turn 3 postcombat_main B: activate "Pharika, God of Affliction" targeting any "Deathmist Raptor" in response to trigger "Deathmist Raptor"
+  run_through turn 3 end
+  assert battlefield B contains 1 "Pharika, God of Affliction"
+  assert battlefield A contains 1 "Snake"
+  assert battlefield A contains 1 "Pine Walker"
+  assert exile A contains 1 "Deathmist Raptor"
+}
+
+scenario "ReturnToBattlefieldEffectsTest.testNecroskitter1" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  lenient combat
+  battlefield A: "Necroskitter"
+  battlefield B: "Reassembling Skeleton"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Reassembling Skeleton"
+  turn 2 A: block "Reassembling Skeleton" with "Necroskitter"
+  turn 2 combat_damage B: activate "Reassembling Skeleton" targeting auto in response to trigger "Necroskitter"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert battlefield B contains 1 "Reassembling Skeleton"
+}
+
 scenario "ReturnToBattlefieldEffectsTest.testReturnAttachedToBattlefield" {
   # from cards/triggers/ReturnToBattlefieldEffectsTest.java
   battlefield A: "Resurrection Orb"

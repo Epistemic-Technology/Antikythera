@@ -18,3 +18,24 @@ scenario "AuraSwapTest.testAuraSwap1" {
   assert battlefield A contains 1 "Eldrazi Conscription"
   assert pt any A "Silvercoat Lion" 12 12
 }
+
+scenario "AuraSwapTest.testAuraSwap2" {
+  # from cards/abilities/keywords/AuraSwapTest.java
+  battlefield A: 5 "Island"
+  hand A: "Arcanum Wings"
+  hand A: "Eldrazi Conscription"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcanum Wings" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main A: activate "Arcanum Wings" targeting auto
+  turn 1 postcombat_main B: cast "Disenchant" any_cost targeting any "Arcanum Wings" in response to trigger "Arcanum Wings"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Disenchant"
+  assert graveyard A contains 1 "Arcanum Wings"
+  assert battlefield A lacks "Eldrazi Conscription"
+  assert hand A contains 1 "Eldrazi Conscription"
+  assert pt any A "Silvercoat Lion" 2 2
+}

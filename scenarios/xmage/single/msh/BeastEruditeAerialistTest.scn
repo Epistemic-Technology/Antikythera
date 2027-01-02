@@ -30,3 +30,24 @@ scenario "BeastEruditeAerialistTest.test_CounterOnAnotherCreature_NoFlying" {
   run_through turn 1 begin_combat
   assert has not any A "Beast, Erudite Aerialist" flying
 }
+
+scenario "BeastEruditeAerialistTest.test_CopyOfBeast_GainsFlying" {
+  # from cards/single/msh/BeastEruditeAerialistTest.java
+  battlefield A: "Beast, Erudite Aerialist"
+  hand B: "Clone"
+  hand B: "Battlegrowth"
+  battlefield B: 4 "Island"
+  battlefield B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  answer B: yes
+  answer B: "Beast, Erudite Aerialist"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Battlegrowth" any_cost targeting any "Beast, Erudite Aerialist[only copy]"
+  run_through turn 2 begin_combat
+  assert counters any B "Beast, Erudite Aerialist" +1/+1 1
+  assert has any B "Beast, Erudite Aerialist" flying
+  assert has not any A "Beast, Erudite Aerialist" flying
+}

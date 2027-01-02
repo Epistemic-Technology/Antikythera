@@ -2,6 +2,25 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CounterbalanceTest.testCommand" {
+  # from cards/abilities/oneshot/counterspell/CounterbalanceTest.java
+  hand A: "Death Grasp"
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Plains"
+  battlefield B: "Counterbalance"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: "Desert Twister", 30 "Mountain"
+  turn 1 precombat_main A: cast "Death Grasp" any_cost targeting player B
+  answer A: x 4
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Death Grasp"
+  assert graveyard A count 1
+  assert graveyard B count 0
+}
+
 scenario "CounterbalanceTest.testSplitCard" {
   # from cards/abilities/oneshot/counterspell/CounterbalanceTest.java
   hand A: "Nessian Courser"

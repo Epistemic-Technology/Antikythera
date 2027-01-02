@@ -2,6 +2,21 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "EscalateTest.testUseOneMode" {
+  # from cards/abilities/keywords/EscalateTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Savage Alliance"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Savage Alliance" any_cost targeting auto
+  target A: "Silvercoat Lion"
+  answer A: "2"
+  run_through turn 1 postcombat_main
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Savage Alliance"
+}
+
 scenario "EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode" {
   # from cards/abilities/keywords/EscalateTest.java
   battlefield B: "Gaddock Teeg"
@@ -15,4 +30,52 @@ scenario "EscalateTest.testGaddockTeegInteraction_ThreeCMC_OneMode" {
   assert battlefield B contains 1 "Gaddock Teeg"
   assert graveyard A contains 1 "Collective Defiance"
   assert life B 17
+}
+
+scenario "EscalateTest.testGaddockTeegInteraction_ThreeCMC_TwoModes" {
+  # from cards/abilities/keywords/EscalateTest.java
+  battlefield B: "Gaddock Teeg"
+  hand A: "Collective Defiance"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Collective Defiance" any_cost targeting auto
+  target A: "Gaddock Teeg"
+  target A: player B
+  answer A: "2"
+  answer A: "3"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Collective Defiance"
+  assert graveyard B contains 1 "Gaddock Teeg"
+  assert life B 17
+}
+
+scenario "EscalateTest.testSpellQuellerInteraction_ThreeCMC_ThreeModes" {
+  # from cards/abilities/keywords/EscalateTest.java
+  lenient targets
+  hand B: "Spell Queller"
+  battlefield B: "Wall of Omens"
+  battlefield B: 2 "Island"
+  battlefield B: "Plains"
+  hand A: "Collective Defiance"
+  battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Collective Defiance" any_cost targeting auto
+  target A: "Wall of Omens"
+  answer A: "1"
+  answer A: "2"
+  answer A: "3"
+  target A: player B
+  target A: player B
+  turn 1 precombat_main B: cast "Spell Queller" any_cost targeting auto
+  target B: "Collective Defiance"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Spell Queller"
+  assert hand A lacks "Collective Defiance"
+  assert exile A contains 1 "Collective Defiance"
+  assert graveyard A lacks "Collective Defiance"
+  assert battlefield B contains 1 "Wall of Omens"
+  assert life A 20
+  assert life B 20
 }

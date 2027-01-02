@@ -1,0 +1,32 @@
+# Converted from XMage's cards/abilities/keywords/EmergeTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EmergeTest.testCastWithEmerge" {
+  # from cards/abilities/keywords/EmergeTest.java
+  battlefield A: 4 "Island"
+  hand A: "Wretched Gryff"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wretched Gryff" alternative targeting auto
+  answer A: "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert battlefield A contains 1 "Wretched Gryff"
+}
+
+scenario "EmergeTest.testGainEmerge" {
+  # from cards/abilities/keywords/EmergeTest.java
+  battlefield A: "Herigast, Erupting Nullkite"
+  battlefield A: "Forest"
+  battlefield A: "Air Elemental"
+  hand A: "Vastwood Gorger"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Vastwood Gorger" alternative targeting auto
+  answer A: "Air Elemental"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Air Elemental"
+  assert battlefield A contains 1 "Vastwood Gorger"
+}

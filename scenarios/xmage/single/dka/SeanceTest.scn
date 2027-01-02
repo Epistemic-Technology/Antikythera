@@ -1,0 +1,29 @@
+# Converted from XMage's cards/single/dka/SeanceTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SeanceTest.testCard" {
+  # from cards/single/dka/SeanceTest.java
+  battlefield A: "Séance"
+  graveyard A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 draw
+  assert life A 20
+  assert life B 20
+  assert exile A contains 1 "Craw Wurm"
+  assert battlefield A contains 1 "Craw Wurm"
+}
+
+scenario "SeanceTest.testCard1" {
+  # from cards/single/dka/SeanceTest.java
+  battlefield A: "Séance"
+  graveyard A: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 2 draw
+  assert life A 20
+  assert life B 20
+  assert exile A contains 1 "Craw Wurm"
+  assert battlefield A lacks "Craw Wurm"
+}

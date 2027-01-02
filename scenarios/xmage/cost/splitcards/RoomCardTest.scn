@@ -20,6 +20,83 @@ scenario "RoomCardTest.testBottomlessPoolETB" {
   assert is any "Bottomless Pool" room
 }
 
+scenario "RoomCardTest.testBottomlessPoolUnlock" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  battlefield A: 6 "Island"
+  battlefield A: 2 "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Locker Room" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_unlock "Bottomless Pool"
+  turn 1 precombat_main A: unlock "Bottomless Pool"
+  target A: "Memnite"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Memnite"
+  assert hand A contains 1 "Memnite"
+  assert battlefield A contains 1 "Bottomless Pool // Locker Room"
+  assert is any "Bottomless Pool // Locker Room" enchantment
+  assert is any "Bottomless Pool // Locker Room" room
+}
+
+scenario "RoomCardTest.testFlickerCanBeUnlockedAgain" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "Felidar Guardian"
+  battlefield A: 5 "Island"
+  battlefield A: "Plains"
+  battlefield A: "Memnite"
+  battlefield A: "Black Knight"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Felidar Guardian" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  target A: "Bottomless Pool"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_unlock "Bottomless Pool"
+  turn 1 precombat_main A: unlock "Bottomless Pool"
+  target A: "Black Knight"
+  run_through turn 1 end
+  assert hand A contains 1 "Memnite"
+  assert hand A contains 1 "Black Knight"
+  assert battlefield A contains 1 "Bottomless Pool"
+  assert battlefield A contains 1 "Felidar Guardian"
+}
+
+scenario "RoomCardTest.testEerie" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  battlefield A: 6 "Island"
+  battlefield A: "Erratic Apparition"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "When you unlock"
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unlock "Locker Room"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 end
+  assert battlefield A contains 1 "Bottomless Pool // Locker Room"
+  assert battlefield A contains 1 "Erratic Apparition"
+  assert pt any A "Erratic Apparition" 3 5
+}
+
 scenario "RoomCardTest.testCopyOnStack" {
   # from cards/cost/splitcards/RoomCardTest.java
   hand A: "Bottomless Pool // Locker Room"
@@ -34,6 +111,36 @@ scenario "RoomCardTest.testCopyOnStack" {
   answer A: "1"
   target A: "Bottomless Pool"
   target A: "Memnite"
+  target A: "Ornithopter"
+  run_through turn 1 end
+  assert hand A contains 1 "Memnite"
+  assert hand A contains 1 "Ornithopter"
+  assert battlefield A contains 2 "Bottomless Pool"
+}
+
+scenario "RoomCardTest.testCopyOnBattlefield" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "Clever Impersonator"
+  battlefield A: 6 "Island"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Memnite"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  answer A: "Bottomless Pool"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unlock "Bottomless Pool"
   target A: "Ornithopter"
   run_through turn 1 end
   assert hand A contains 1 "Memnite"
@@ -61,6 +168,78 @@ scenario "RoomCardTest.testNameMatchOnStack" {
   turn 1 precombat_main A: activate "Mindreaver" targeting auto
   target A: "Bottomless Pool"
   run_through turn 1 end
+}
+
+scenario "RoomCardTest.testPithingNeedleActivatedAbility" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "Pithing Needle"
+  battlefield A: "Opalescence"
+  battlefield A: "Diviner's Wand"
+  battlefield A: 20 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Diviner's Wand" targeting auto
+  target A: "Bottomless Pool"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Pithing Needle" any_cost targeting auto
+  answer A: "Locker Room"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_activate ability "{4}: Draw a card."
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unlock "Locker Room"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate ability "{4}: Draw a card."
+  run_through turn 1 end
+  assert battlefield A contains 1 "Bottomless Pool // Locker Room"
+}
+
+scenario "RoomCardTest.testUnlockingPermanentMakeCopyOfOtherRoom" {
+  # from cards/cost/splitcards/RoomCardTest.java
+  lenient combat
+  hand A: "Bottomless Pool // Locker Room"
+  hand A: "Surgical Suite // Hospital Room"
+  battlefield A: "Mirage Mirror"
+  battlefield A: 20 "Tundra"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bottomless Pool" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: none
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unlock "Locker Room"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Surgical Suite" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Mirage Mirror" targeting auto
+  target A: "Bottomless Pool // Locker Room"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: unlock "Locker Room"
+  turn 3 precombat_main A: activate "Mirage Mirror" targeting auto
+  target A: "Surgical Suite"
+  turn 3 A: attack "Memnite"
+  target A: "Memnite"
+  run_through turn 3 end
+  assert battlefield A contains 1 "Bottomless Pool // Locker Room"
+  assert battlefield A contains 1 "Surgical Suite"
+  assert battlefield A contains 1 "Hospital Room"
+  assert pt any A "Memnite" 2 2
 }
 
 scenario "RoomCardTest.testSakashimaCopiesRoomCard" {

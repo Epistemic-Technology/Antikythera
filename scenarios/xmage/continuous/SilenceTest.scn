@@ -1,0 +1,17 @@
+# Converted from XMage's cards/continuous/SilenceTest.java (commit d9b802438a24661ed9a5761f37360096a866adc9) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SilenceTest.testSilence" {
+  # from cards/continuous/SilenceTest.java
+  battlefield A: "Plains"
+  hand A: "Silence"
+  battlefield B: 2 "Plains"
+  hand B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 upkeep A: cast "Silence" any_cost targeting auto
+  turn 2 precombat_main B: check cannot_cast "Silvercoat Lion"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Silence"
+}

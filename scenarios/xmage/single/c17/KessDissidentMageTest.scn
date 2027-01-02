@@ -31,6 +31,33 @@ scenario "KessDissidentMageTest.test_Split_OnePart" {
   assert exile A contains 1 "Alive // Well"
 }
 
+scenario "KessDissidentMageTest.test_Split_Check" {
+  # from cards/single/c17/KessDissidentMageTest.java
+  hand A: "Alive // Well"
+  battlefield A: 4 "Forest"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Alive // Well"
+  turn 1 precombat_main A: cast "Alive // Well" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Centaur"
+  assert life A 22
+  assert graveyard A contains 1 "Alive // Well"
+}
+
+scenario "KessDissidentMageTest.test_Split_CantPlay" {
+  # from cards/single/c17/KessDissidentMageTest.java
+  battlefield A: "Kess, Dissident Mage"
+  graveyard A: "Alive // Well"
+  battlefield A: 4 "Forest"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Alive // Well"
+  run_through turn 1 end
+}
+
 scenario "KessDissidentMageTest.testKessCastAdventure" {
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"

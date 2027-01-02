@@ -135,6 +135,62 @@ scenario "EntersTheBattlefieldTriggerTest.testNoxiousGhoul1" {
   assert graveyard B contains 1 "Zephyr Falcon"
 }
 
+scenario "EntersTheBattlefieldTriggerTest.testNoxiousGhoul2" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 8 "Swamp"
+  hand A: "Noxious Ghoul"
+  hand A: "Scathe Zombies"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: 3 "Island"
+  hand B: "Ego Erasure"
+  battlefield B: "Zephyr Falcon"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Scathe Zombies"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Noxious Ghoul" any_cost targeting auto
+  turn 1 precombat_main B: cast "Ego Erasure" any_cost targeting player A in response to trigger "Noxious Ghoul"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Scathe Zombies" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Noxious Ghoul"
+  assert graveyard B contains 1 "Ego Erasure"
+  assert pt any A "Noxious Ghoul" -1 1
+  assert battlefield A contains 1 "Scathe Zombies"
+  assert pt any B "Scathe Zombies" 2 2
+  assert graveyard B contains 1 "Zephyr Falcon"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert graveyard A contains 1 "Silvercoat Lion"
+}
+
+scenario "EntersTheBattlefieldTriggerTest.testCopyNoxiousGhoul" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: 9 "Island"
+  hand A: "Noxious Ghoul"
+  hand A: "Clone"
+  battlefield A: "Carnivorous Plant"
+  battlefield B: 3 "Island"
+  hand B: "Ego Erasure"
+  battlefield B: "Zephyr Falcon"
+  battlefield B: "Carnivorous Plant"
+  battlefield B: "Scathe Zombies"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Noxious Ghoul" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Clone" any_cost targeting auto
+  answer A: "Noxious Ghoul"
+  turn 1 postcombat_main B: cast "Ego Erasure" any_cost targeting player A in response to trigger "Noxious Ghoul"
+  run_through turn 1 end
+  assert battlefield A contains 2 "Noxious Ghoul"
+  assert graveyard B contains 1 "Ego Erasure"
+  assert pt all A "Noxious Ghoul" -1 1
+  assert graveyard B contains 1 "Zephyr Falcon"
+  assert pt any B "Carnivorous Plant" 1 2
+  assert pt any A "Carnivorous Plant" -1 2
+}
+
 scenario "EntersTheBattlefieldTriggerTest.testHearthcageGiant" {
   # from cards/triggers/EntersTheBattlefieldTriggerTest.java
   hand A: "Hearthcage Giant"
