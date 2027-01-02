@@ -1,0 +1,282 @@
+# A shortcut is about whole actions (CR 732.2a: "At any point in the game, the
+# player with priority may suggest a shortcut by describing a sequence of game
+# choices, for all players, that may be legally taken based on the current
+# game state and the predictable results of the sequence of choices"). Nobody
+# has priority while a spell is cast or an ability activated (CR 601.2, 602.2),
+# so picking alike cards, creatures or Treasures for one cost is never a loop.
+#
+# The engine watches for loops once an ability has been activated twice in the
+# turn, which is what the first activations here are for.
+
+# --- Picks of one cost ---
+
+scenario "Woe Strider's escape: alike cards exiled one after the other are not a loop" {
+  battlefield A: 5 "Swamp", "Viscera Seer", 2 "Memnite"
+  graveyard A: "Woe Strider", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Woe Strider" from graveyard
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Woe Strider"
+  assert exile A contains 4 "Plains"
+}
+
+scenario "Phlage's escape: five of seven alike cards exiled are not a loop" {
+  battlefield A: 2 "Mountain", 2 "Plains", "Psychic Frog"
+  hand A: 2 "Memnite"
+  graveyard A: "Phlage, Titan of Fire's Fury", 7 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Psychic Frog" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Phlage, Titan of Fire's Fury" from graveyard
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "Murktide Regent's delve: alike cards exiled are not a loop" {
+  battlefield A: 4 "Island", "Viscera Seer", 2 "Memnite"
+  hand A: "Murktide Regent"
+  graveyard A: 7 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Murktide Regent"
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Murktide Regent"
+}
+
+scenario "Chatterfang's X Squirrels: alike tokens sacrificed are not a loop" {
+  battlefield A: "Chatterfang, Squirrel General", "Swamp", "Viscera Seer", 2 "Memnite", 5 "Squirrel"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Chatterfang, Squirrel General" x 3 targeting "Hill Giant"
+  answer A: "Squirrel"
+  answer A: "Squirrel"
+  answer A: "Squirrel"
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 2 "Squirrel"
+}
+
+scenario "Convoke by hand: alike creatures tapped are not a loop" {
+  battlefield A: "Viscera Seer", 2 "Memnite", 8 "Grizzly Bears"
+  hand A: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Siege Wurm"
+  turn 1 A: pay with "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+}
+
+scenario "Treasures by hand: alike tokens sacrificed for mana are not a loop" {
+  battlefield A: "Viscera Seer", 2 "Memnite", 6 "Treasure", "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: pay with "Treasure" for red, "Treasure" for red, "Treasure" for red, "Treasure" for red
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Mountain"
+}
+
+# --- Real loops around such a cost ---
+
+# Devoted Druid untaps for nothing beside Vizier of Remedies. The two times
+# round after the spell are enough: picking its cards didn't count as any.
+scenario "A loop of two actions is offered right after a delve" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies", 2 "Island"
+  hand A: "Murktide Regent", "Walking Ballista"
+  graveyard A: 7 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Murktide Regent"
+  answer A: "Opt"
+  answer A: "Opt"
+  answer A: "Opt"
+  answer A: "Opt"
+  answer A: "Opt"
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: loop 38
+  turn 1 A: cast "Walking Ballista" x 20
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 20
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Murktide Regent"
+}
+
+scenario "A loop of two actions is offered right after an escape" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies", 5 "Swamp"
+  hand A: "Walking Ballista"
+  graveyard A: "Woe Strider", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Woe Strider" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: loop 38
+  turn 1 A: cast "Walking Ballista" x 20
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 20
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Woe Strider"
+}
+
+scenario "A loop of two actions is offered right after convoke by hand" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies", 8 "Grizzly Bears"
+  hand A: "Siege Wurm", "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Siege Wurm"
+  turn 1 A: pay with "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: loop 40
+  turn 1 A: cast "Walking Ballista" x 20
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 20
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+}
+
+scenario "Paying by hand in a turn with a real loop earlier" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies", 8 "Grizzly Bears"
+  hand A: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: loop 3
+  turn 1 postcombat_main A: cast "Siege Wurm"
+  turn 1 postcombat_main A: pay with "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  illegal turn 1 postcombat_main A: loop 1
+  run_to turn 1 end
+  assert battlefield A contains "Siege Wurm"
+}
+
+# The payment by hand is a part of each time round, and is repeated with it.
+scenario "A loop in which a spell is paid for by hand each time" {
+  battlefield A: "Phyrexian Altar", "Gravecrawler", "Diregraf Ghoul", "Blood Artist", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Gravecrawler"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Gravecrawler" from graveyard
+  turn 1 A: pay with pool black
+  turn 1 A: wait
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Gravecrawler"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Gravecrawler" from graveyard
+  turn 1 A: pay with pool black
+  turn 1 A: wait
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Gravecrawler"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Gravecrawler" from graveyard
+  turn 1 A: pay with pool black
+  turn 1 A: wait
+  turn 1 A: loop 10
+  run_to turn 1 begin_combat
+  assert life B 7
+  assert untapped "Swamp"
+  assert battlefield A contains "Gravecrawler"
+}
+
+# --- Triggers alone ---
+
+# No action is taken in this loop, only a target chosen each time as a trigger
+# is put on the stack; the player can be asked when they next have priority,
+# with the trigger on the stack. Exiling the Memnite instead ends it.
+scenario "A loop of triggers with a choice of target is offered with priority" {
+  battlefield A: 6 "Plains", "Oblivion Ring", "Memnite"
+  hand A: 2 "Oblivion Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: wait
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting oldest "Oblivion Ring"
+  turn 1 A: loop 7
+  turn 1 A: trigger "Oblivion Ring" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert exile A contains "Memnite"
+}

@@ -1,0 +1,1835 @@
+# Modern matches: Dimir Murktide / Frog tempo and Ruby Storm.
+
+# Murktide Regent: "Whenever an instant or sorcery card leaves your graveyard,
+# put a +1/+1 counter on this creature." Each card is an event of its own
+# (CR 603.2c), also when they leave as a cost.
+scenario "Psychic Frog exiling three instants puts three counters on Murktide Regent" {
+  battlefield A: "Psychic Frog", "Murktide Regent"
+  graveyard A: "Opt", "Consider", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Psychic Frog" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Murktide Regent" +1/+1 3
+  assert pt "Murktide Regent" 6 6
+  assert has "Psychic Frog" flying
+  assert exile A count 3
+}
+
+scenario "a second Murktide Regent: what it delves grows the first, and it enters with its own counters" {
+  battlefield A: "Murktide Regent", 4 "Island"
+  graveyard A: "Opt", "Consider", "Grizzly Bears"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt oldest A "Murktide Regent" 5 5
+  assert pt newest A "Murktide Regent" 5 5
+  assert exile A count 3
+}
+
+scenario "Surgical Extraction on a Murktide Regent player's graveyard: a counter for each card exiled from it" {
+  battlefield A: "Murktide Regent"
+  graveyard A: 2 "Opt", "Consider"
+  hand A: "Opt"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Surgical Extraction" targeting oldest A "Opt"
+  run_to turn 1 begin_combat
+  assert exile A contains 3 "Opt"
+  assert hand A count 0
+  assert counters "Murktide Regent" +1/+1 2
+  assert life B 18
+}
+
+# CR 601.2a: the spell is put on the stack first, so a card cast from the
+# graveyard no longer counts there.
+scenario "Drown in the Loch: Past in Flames cast from a graveyard of five leaves four cards, enough" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: 5 "Mountain"
+  hand A: "Drown in the Loch"
+  graveyard B: "Past in Flames", "Pyretic Ritual", 3 "Arid Mesa"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames" from graveyard
+  turn 2 A: cast "Drown in the Loch" mode 1 targeting "Past in Flames" in response to "Past in Flames"
+  run_to turn 2 begin_combat
+  assert exile B contains "Past in Flames"
+  assert graveyard A contains "Drown in the Loch"
+  assert graveyard B count 4
+}
+
+scenario "Drown in the Loch: Past in Flames cast from a graveyard of four leaves three cards, too few" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: 5 "Mountain"
+  hand A: "Drown in the Loch"
+  graveyard B: "Past in Flames", "Pyretic Ritual", 2 "Arid Mesa"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames" from graveyard
+  illegal turn 2 A: cast "Drown in the Loch" mode 1 targeting "Past in Flames" in response to "Past in Flames"
+  run_to turn 2 begin_combat
+  assert hand A contains "Drown in the Loch"
+}
+
+# CR 608.2b: the target is illegal once its mana value is above the count.
+scenario "Drown in the Loch on a ritual: another flashback in response shrinks the graveyard and it doesn't resolve" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: 8 "Mountain"
+  hand A: "Drown in the Loch"
+  hand B: "Past in Flames", "Hill Giant", "Goblin Piker"
+  graveyard B: "Pyretic Ritual", "Desperate Ritual"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames"
+  turn 2 B: wait
+  turn 2 B: cast "Pyretic Ritual" from graveyard
+  turn 2 A: cast "Drown in the Loch" mode 1 targeting "Pyretic Ritual" in response to "Pyretic Ritual"
+  turn 2 B: cast "Desperate Ritual" from graveyard in response to "Drown in the Loch"
+  turn 2 B: wait
+  turn 2 B: cast "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Drown in the Loch"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Goblin Piker"
+}
+
+# CR 601.2f: the reduction depends on the target chosen.
+scenario "Mystical Dispute with one Island: castable on Psychic Frog, which is blue" {
+  battlefield A: "Island"
+  battlefield B: "Island", "Swamp"
+  hand A: "Mystical Dispute"
+  hand B: "Psychic Frog"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Psychic Frog"
+  turn 2 A: cast "Mystical Dispute" targeting "Psychic Frog" in response to "Psychic Frog"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Psychic Frog"
+}
+
+scenario "Mystical Dispute with one Island: not castable on Ral, Monsoon Mage" {
+  battlefield A: "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Mystical Dispute"
+  hand B: "Ral, Monsoon Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ral, Monsoon Mage"
+  illegal turn 2 A: cast "Mystical Dispute" targeting "Ral, Monsoon Mage" in response to "Ral, Monsoon Mage"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Ral, Monsoon Mage"
+}
+
+# The end step ability is a delayed triggered ability; countered, the cards
+# simply stay exiled (CR 603.7).
+scenario "Consign to Memory on Glimpse the Impossible's end step trigger: the cards stay exiled, no Spawn" {
+  battlefield A: "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Consign to Memory"
+  hand B: "Glimpse the Impossible"
+  library B: 3 "Hill Giant", 10 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Glimpse the Impossible"
+  turn 2 end A: cast "Consign to Memory" targeting "Glimpse the Impossible" in response to trigger "Glimpse the Impossible"
+  run_to turn 3 upkeep
+  assert exile B contains 3 "Hill Giant"
+  assert battlefield B lacks "Eldrazi Spawn"
+}
+
+# Replicate (CR 702.56a): the copy may have a new target.
+scenario "Consign to Memory replicated counters both Grapeshot's storm and Ral's trigger" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain", "Ral, Monsoon Mage"
+  hand A: "Consign to Memory"
+  hand B: "Shock", "Grapeshot"
+  start turn 2 B upkeep
+  turn 2 upkeep B: cast "Shock" targeting player A
+  turn 2 B: cast "Grapeshot" targeting player A
+  turn 2 B: trigger "Ral, Monsoon Mage"
+  turn 2 A: cast "Consign to Memory" replicated 1 targeting "Grapeshot" in response to "Grapeshot"
+  turn 2 A: choose "Ral, Monsoon Mage"
+  seed 2
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Consign to Memory"
+  assert life A 17
+  # Seed 2 loses both flips: one point for the Shock, none for the Grapeshot.
+  assert life B 19
+  assert battlefield B contains "Ral, Monsoon Mage"
+}
+
+# One trigger for each card drawn.
+scenario "Orcish Bowmasters against Valakut Awakening: two cards put back, three drawn, three triggers" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: 3 "Mountain"
+  hand B: "Valakut Awakening", 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Valakut Awakening"
+  turn 2 B: choose "Forest"
+  turn 2 B: choose "Forest"
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 17
+  assert hand B count 3
+  assert counters "Orc Army" +1/+1 3
+}
+
+# "except the first one they draw in each of their draw steps"
+scenario "Orcish Bowmasters: a second card drawn in the draw step triggers it" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: "Island"
+  hand B: "Consider"
+  start turn 2 B upkeep
+  turn 2 draw B: cast "Consider"
+  turn 2 draw A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 19
+  assert counters "Orc Army" +1/+1 1
+}
+
+scenario "Psychic Frog connects under an opposing Orcish Bowmasters: the card drawn costs the Frog a damage" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Orcish Bowmasters" tapped
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Psychic Frog"
+  turn 1 combat_damage B: trigger "Orcish Bowmasters" targeting "Psychic Frog"
+  turn 1 combat_damage A: activate "Psychic Frog" ability 1 discarding "Island" in response to trigger "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+  assert damage "Psychic Frog" 1
+  assert pt "Psychic Frog" 2 3
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "Psychic Frog attacking Ral, Leyline Prodigy draws a card" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Ral, Leyline Prodigy" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Psychic Frog" at "Ral, Leyline Prodigy"
+  run_to turn 1 postcombat_main
+  assert counters "Ral, Leyline Prodigy" loyalty 2
+  assert hand A count 1
+  assert life B 20
+}
+
+scenario "Force of Negation on a flashed back Past in Flames: exiled, and free on the opponent's turn" {
+  battlefield B: 5 "Mountain"
+  hand A: "Force of Negation", "Consider"
+  graveyard B: "Past in Flames", "Pyretic Ritual"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames" from graveyard
+  turn 2 A: cast "Force of Negation" alternative targeting "Past in Flames" in response to "Past in Flames"
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Pyretic Ritual"
+  run_to turn 2 begin_combat
+  assert exile B contains "Past in Flames"
+  assert exile A contains "Consider"
+}
+
+scenario "Nihil Spellbomb in response to Past in Flames: only Past in Flames itself can be flashed back" {
+  battlefield A: "Nihil Spellbomb"
+  battlefield B: 9 "Mountain"
+  hand B: "Past in Flames"
+  graveyard B: 2 "Pyretic Ritual", "Grapeshot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames"
+  turn 2 A: activate "Nihil Spellbomb" targeting player B in response to "Past in Flames"
+  turn 2 B: wait
+  turn 2 B: cast "Past in Flames" from graveyard
+  run_to turn 2 begin_combat
+  assert exile B contains 2 "Pyretic Ritual"
+  assert exile B contains "Past in Flames"
+  assert graveyard B count 0
+}
+
+scenario "Toxic Deluge for two: Psychic Frog discards two cards in response and lives; tokens die" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Psychic Frog", "Eldrazi Spawn", "Ral, Monsoon Mage"
+  hand A: "Toxic Deluge"
+  hand B: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 2
+  turn 1 B: activate "Psychic Frog" ability 1 discarding "Island" in response to "Toxic Deluge"
+  turn 1 B: activate "Psychic Frog" ability 1 discarding "Island" in response to "Toxic Deluge"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert pt "Psychic Frog" 1 2
+  assert pt "Ral, Monsoon Mage" -1 1
+  assert battlefield B lacks "Eldrazi Spawn"
+}
+
+# Mana value of a transformed card is its front face's (CR 202.3b); tokens'
+# is 0 (CR 202.3a).
+scenario "Engineered Explosives on two: a transformed Ral, Ruby Medallion and Psychic Frog go, tokens and Tamiyo stay" {
+  battlefield A: "Island", "Swamp", 2 "Mountain", "Psychic Frog", "Tamiyo, Seasoned Scholar" with 2 loyalty
+  battlefield B: "Ral, Leyline Prodigy" with 3 loyalty, "Ruby Medallion", "Goblin", "Blood Moon"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  turn 1 A: wait
+  turn 1 A: check counters "Engineered Explosives" charge 2
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Ral, Leyline Prodigy"
+  assert graveyard B contains "Ral, Monsoon Mage"
+  assert battlefield B lacks "Ruby Medallion"
+  assert battlefield B contains "Goblin"
+  assert battlefield B contains "Blood Moon"
+  assert graveyard A contains "Psychic Frog"
+  assert battlefield A contains "Tamiyo, Seasoned Scholar"
+}
+
+scenario "Engineered Explosives for zero: Goblins, Spawn and the Orc Army go, Orcish Bowmasters stays" {
+  battlefield A: 2 "Island", "Orcish Bowmasters", "Orc Army" with 2 +1/+1
+  battlefield B: 2 "Goblin", "Eldrazi Spawn", "Ral, Monsoon Mage"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 0
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert battlefield B count 1
+  assert battlefield A lacks "Orc Army"
+  assert battlefield A contains "Orcish Bowmasters"
+}
+
+# "for each legendary creature you control"
+scenario "Otawara's channel costs {3} with Tamiyo a creature" {
+  battlefield A: 3 "Island", "Tamiyo, Inquisitive Student"
+  battlefield B: "Ruby Medallion"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert hand B contains "Ruby Medallion"
+}
+
+scenario "Otawara's channel costs {3}{U} with Tamiyo a planeswalker" {
+  battlefield A: 3 "Island", "Tamiyo, Seasoned Scholar" with 2 loyalty
+  battlefield B: "Ruby Medallion"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Otawara, Soaring City" targeting "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Ruby Medallion"
+}
+
+scenario "Tamiyo flips as the Clue from her attack is the third card, and is removed from combat" {
+  battlefield A: 3 "Island", "Tamiyo, Inquisitive Student"
+  hand A: "Preordain"
+  start turn 3 A untap
+  turn 3 A: cast "Preordain"
+  turn 3 A: attack "Tamiyo, Inquisitive Student"
+  turn 3 declare_attackers A: wait
+  turn 3 declare_attackers A: activate "Clue"
+  run_to turn 3 postcombat_main
+  assert counters "Tamiyo, Seasoned Scholar" loyalty 2
+  assert life B 20
+  assert hand A count 3
+}
+
+scenario "Tamiyo, Seasoned Scholar's +2: four Goblins attack for nothing" {
+  battlefield A: "Tamiyo, Seasoned Scholar" with 2 loyalty
+  battlefield B: 4 "Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Seasoned Scholar" ability 1
+  turn 2 B: attack "Goblin", "Goblin"
+  turn 2 B: attack "Goblin" at "Tamiyo, Seasoned Scholar"
+  turn 2 B: attack "Goblin" at "Tamiyo, Seasoned Scholar"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Tamiyo, Seasoned Scholar" loyalty 4
+}
+
+scenario "Takenuma finds the Psychic Frog it just milled" {
+  battlefield A: 4 "Swamp"
+  hand A: "Takenuma, Abandoned Mire"
+  library A: "Opt", "Psychic Frog", "Island", 5 "Swamp"
+  graveyard A: "Tamiyo, Inquisitive Student"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  turn 1 A: choose "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert hand A contains "Psychic Frog"
+  assert graveyard A count 4
+}
+
+scenario "Subtlety evoked on Ral, Monsoon Mage: his owner puts him on the bottom" {
+  battlefield B: 2 "Mountain"
+  hand A: "Subtlety", "Consider"
+  hand B: "Ral, Monsoon Mage"
+  library B: 3 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ral, Monsoon Mage"
+  turn 2 A: cast "Subtlety" evoked in response to "Ral, Monsoon Mage"
+  turn 2 A: trigger "Subtlety" targeting "Ral, Monsoon Mage"
+  turn 2 B: decline "Ral, Monsoon Mage"
+  run_to turn 4 precombat_main
+  assert library B contains "Ral, Monsoon Mage"
+  assert hand B contains "Mountain"
+  assert graveyard A contains "Subtlety"
+}
+
+scenario "Thoughtseize takes Valakut Awakening: in the hand it is an instant card" {
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Valakut Awakening", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Valakut Awakening"
+  assert life A 18
+}
+
+scenario "Spell Snare on one Grapeshot copy: the other copy and the card still resolve" {
+  battlefield A: "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Spell Snare"
+  hand B: 2 "Shock", "Grapeshot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Grapeshot" targeting player A
+  turn 2 A: wait one
+  turn 2 A: cast "Spell Snare" targeting any "Grapeshot" in response to "Grapeshot"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Spell Snare"
+  assert life A 14
+}
+
+# The kill: four lands and a Medallion. Storm is 7 for the first Grapeshot
+# (rituals, Manamorphose, Past in Flames, three flashbacks) and 9 for the
+# second (with the first Grapeshot and Past in Flames flashed back): 8 + 10.
+scenario "Ruby Storm's kill: rituals, Past in Flames twice, Grapeshot twice for eighteen" {
+  life B 18
+  battlefield A: "Ruby Medallion", 4 "Mountain"
+  hand A: "Pyretic Ritual", "Desperate Ritual", "Manamorphose", "Past in Flames", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Desperate Ritual" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Manamorphose" from graveyard
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 10
+  turn 1 A: check cannot_cast "Grapeshot"
+  turn 1 A: cast "Past in Flames" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  run_to end
+  assert winner A
+}
+
+# Ruling: if he is exiled and returns while another instance of his trigger
+# is on the stack, it still resolves; winning that flip does nothing. Losing
+# it, he still deals the damage, by last known information (CR 608.2h).
+scenario "Ral, Monsoon Mage: two triggers, both flips won; the second finds no Ral" {
+  seed 1
+  battlefield A: "Ral, Monsoon Mage", 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert counters "Ral, Leyline Prodigy" loyalty 4
+}
+
+# Nothing of the loop rule (CR 732) applies to rituals: each uses up a card.
+scenario "four Pyretic Rituals in a row are no loop" {
+  battlefield A: "Ruby Medallion", "Mountain"
+  hand A: 4 "Pyretic Ritual", "Hill Giant", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  illegal turn 1 A: loop 1
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Goblin Piker"
+}
+
+# The Talent's trigger resolves before the spell that set it off.
+scenario "Artist's Talent discards Grapeshot to Past in Flames, which gives it flashback" {
+  battlefield A: "Artist's Talent", "Ruby Medallion", 4 "Mountain"
+  hand A: "Past in Flames", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: accept "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Grapeshot"
+  assert hand A count 1
+}
+
+# Ruby Medallion reduces spells, not abilities.
+scenario "Ruby Medallion doesn't reduce Artist's Talent's level up" {
+  battlefield A: "Artist's Talent", "Ruby Medallion", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Artist's Talent"
+  run_to turn 1 begin_combat
+  assert untapped_count "Mountain" 2
+}
+
+scenario "Artist's Talent levels to two and the same turn's Reckless Impulse costs {R} less generic" {
+  battlefield A: "Artist's Talent", 4 "Mountain"
+  hand A: "Reckless Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Impulse"
+  run_to turn 1 begin_combat
+  assert exile A count 2
+}
+
+scenario "two Wishes let two cards be cast from outside, and no third" {
+  battlefield A: "Ruby Medallion", 7 "Mountain"
+  hand A: 2 "Wish"
+  sideboard A: "Grapeshot", "Empty the Warrens", "Meltdown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Meltdown" x 0
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Empty the Warrens"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert untapped_count "Mountain" 1
+}
+
+scenario "Wish's permission is gone the next turn" {
+  battlefield A: 5 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 3 A: check cannot_cast "Pyroclasm"
+  run_to turn 3 begin_combat
+  assert untapped_count "Mountain" 5
+}
+
+# CR 115.7a: any legal target; Untimely Malfunction is itself a spell on the
+# stack as it resolves. Counterspell then has no legal target (CR 608.2b).
+scenario "Untimely Malfunction turns Counterspell on Untimely Malfunction itself" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Wish", "Untimely Malfunction"
+  hand B: "Counterspell"
+  sideboard A: "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 B: cast "Counterspell" targeting "Wish" in response to "Wish"
+  turn 1 A: cast "Untimely Malfunction" mode 2 targeting "Counterspell" in response to "Counterspell"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Untimely Malfunction moves Fatal Push from Ral to Psychic Frog" {
+  battlefield A: 2 "Mountain", "Ral, Monsoon Mage"
+  battlefield B: "Swamp", "Psychic Frog"
+  hand A: "Untimely Malfunction"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Ral, Monsoon Mage"
+  turn 2 A: cast "Untimely Malfunction" mode 2 targeting "Fatal Push" in response to "Fatal Push"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Ral, Monsoon Mage"
+  assert graveyard B contains "Psychic Frog"
+}
+
+scenario "Untimely Malfunction moves Orcish Bowmasters' trigger onto the Bowmasters" {
+  battlefield A: 2 "Mountain", "Ral, Monsoon Mage"
+  battlefield B: 2 "Swamp"
+  hand A: "Untimely Malfunction"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  turn 2 B: trigger "Orcish Bowmasters" targeting "Ral, Monsoon Mage"
+  turn 2 A: cast "Untimely Malfunction" mode 2 targeting "Orcish Bowmasters" in response to trigger "Orcish Bowmasters"
+  turn 2 A: choose "Orcish Bowmasters"
+  run_to turn 2 begin_combat
+  assert damage "Ral, Monsoon Mage" 0
+  assert graveyard B contains "Orcish Bowmasters"
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "Reckless Impulse: an exiled Manamorphose is cast on the opponent's turn, the land on one's own" {
+  battlefield A: 4 "Mountain"
+  hand A: "Reckless Impulse"
+  library A: "Manamorphose", "Arid Mesa", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 2 upkeep A: cast "Manamorphose"
+  turn 3 A: play "Arid Mesa"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Manamorphose"
+  assert battlefield A contains "Arid Mesa"
+  assert hand A count 2
+}
+
+# "for each card put into your graveyard this way": none is, under Leyline.
+scenario "Glimpse the Impossible under Leyline of the Void: the cards stay in exile and no Spawn comes" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Glimpse the Impossible"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  run_to turn 2 upkeep
+  assert exile A count 4
+  assert graveyard A count 0
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Glimpse the Impossible exiles another, which is cast: two cards and three cards make five Spawn" {
+  battlefield A: 6 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Glimpse the Impossible", 2 "Hill Giant", 3 "Goblin Piker", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Glimpse the Impossible" from exile
+  run_to turn 2 upkeep
+  assert battlefield A contains 5 "Eldrazi Spawn"
+  assert graveyard A count 7
+}
+
+scenario "Glimpse the Impossible: a Spawn from it may be sacrificed for the next turn's Medallion" {
+  battlefield A: 3 "Mountain" tapped, 2 "Eldrazi Spawn"
+  hand A: "Ruby Medallion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: cast "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ruby Medallion"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# {X}{W} with X=2 under Ral: {1}{W}, two colors spent (CR 601.2f).
+scenario "Prismatic Ending with Ral: X is 2 for two lands, two colors, and a two-drop is exiled" {
+  battlefield A: "Ral, Monsoon Mage", "Plains", "Mountain"
+  battlefield B: "Psychic Frog"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert exile B contains "Psychic Frog"
+}
+
+scenario "Prismatic Ending for {W} exiles Tamiyo, Seasoned Scholar: her mana value is 1" {
+  battlefield A: "Plains"
+  battlefield B: "Tamiyo, Seasoned Scholar" with 2 loyalty
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 0 targeting "Tamiyo, Seasoned Scholar"
+  run_to turn 1 begin_combat
+  assert exile B contains "Tamiyo, Inquisitive Student"
+}
+
+scenario "Meltdown for two under a Ruby Medallion costs two and takes the Medallion too" {
+  battlefield A: "Ruby Medallion", 2 "Mountain"
+  battlefield B: "Engineered Explosives" with 2 charge, "Nihil Spellbomb"
+  hand A: "Meltdown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meltdown" x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ruby Medallion"
+  assert battlefield B lacks "Engineered Explosives"
+  assert battlefield B lacks "Nihil Spellbomb"
+}
+
+# CR 614.12: a land entering under Blood Moon already is a Mountain without
+# its own "enters tapped" or enters ability.
+scenario "Blood Moon: Undercity Sewers enters untapped and surveils nothing" {
+  battlefield A: "Blood Moon"
+  battlefield B: "Island"
+  hand B: "Undercity Sewers", "Goblin Piker"
+  library B: "Forest", 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: play "Undercity Sewers"
+  turn 2 B: cast "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Goblin Piker"
+  assert graveyard B count 0
+  assert stack count 0
+}
+
+scenario "Blood Moon: Valakut Stoneforge enters untapped" {
+  battlefield A: "Blood Moon"
+  hand A: "Valakut Awakening", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: play "Valakut Stoneforge"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Blood Moon: Gemstone Caverns with its luck counter makes only red" {
+  battlefield A: "Gemstone Caverns" with 1 luck, "Blood Moon"
+  hand A: "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Opt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# Ral's own rulings: free casting follows the timing rules; the permission
+# doesn't need him to stay (he has no loyalty left).
+scenario "Ral, Leyline Prodigy's -8: free rituals, then a free Grapeshot for three" {
+  battlefield A: "Ral, Leyline Prodigy" with 8 loyalty
+  library A: "Grapeshot", 2 "Pyretic Ritual", 5 "Mountain", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from exile targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Ral, Monsoon Mage"
+}
+
+scenario "Grapeshot flashed back and countered is exiled; its copy resolves" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Past in Flames"
+  graveyard A: "Grapeshot"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" from graveyard targeting player B
+  turn 1 B: cast "Counterspell" targeting "Grapeshot" in response to trigger "Grapeshot"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert exile A contains "Grapeshot"
+}
+
+# {1}{R} + {1}{R}, less {1} for Ral and {1} for the Medallion: {R}{R}.
+scenario "Desperate Ritual spliced onto another with Ral and a Medallion costs {R}{R} and makes six" {
+  battlefield A: "Ral, Monsoon Mage", "Ruby Medallion", 2 "Mountain"
+  hand A: 2 "Desperate Ritual", 2 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert hand A contains "Desperate Ritual"
+}
+
+# CR 704.5j: the legend rule goes by name.
+scenario "a second Ral, Monsoon Mage beside Ral, Leyline Prodigy: both stay" {
+  battlefield A: "Ral, Leyline Prodigy" with 3 loyalty, 2 "Mountain"
+  hand A: "Ral, Monsoon Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ral, Monsoon Mage"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ral, Leyline Prodigy"
+  assert battlefield A contains "Ral, Monsoon Mage"
+}
+
+scenario "Galvanic Relay from Wish: both cards are playable on the next turn and not before" {
+  battlefield A: "Ruby Medallion", 4 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Galvanic Relay"
+  library A: "Shock", "Pyretic Ritual", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Galvanic Relay"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 2 upkeep A: check cannot_cast "Shock"
+  turn 3 upkeep A: cast "Shock" targeting player B
+  turn 3 A: cast "Pyretic Ritual"
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert graveyard A contains "Pyretic Ritual"
+}
+
+scenario "Grapeshot's copies split: Tamiyo the planeswalker, Orcish Bowmasters and the player" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Tamiyo, Seasoned Scholar" with 1 loyalty, "Orcish Bowmasters"
+  hand A: 2 "Shock", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: choose "Tamiyo, Seasoned Scholar"
+  turn 1 A: choose "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert battlefield B count 0
+}
+
+# Wish: "You may play a card you own from outside the game this turn." A modal
+# double-faced card may be played as either face (Valakut Awakening's ruling).
+scenario "Wish: Valakut Awakening from outside is played as a land" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Valakut Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: play "Valakut Stoneforge"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Valakut Stoneforge"
+  assert tapped "Valakut Stoneforge"
+}
+
+scenario "Wish: with the turn's land already played, no land from outside" {
+  battlefield A: 2 "Mountain"
+  hand A: "Wish", "Mountain"
+  sideboard A: "Valakut Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Valakut Stoneforge"
+  run_to turn 1 begin_combat
+  assert battlefield A count 3
+}
+
+# CR 712.8a: in the graveyard a modal double-faced card has its front face's
+# characteristics, and an adventurer card is a creature card (CR 715.4).
+scenario "Murktide Regent delves Sink into Stupor, an instant card, and Brazen Borrower, which isn't one" {
+  battlefield A: 2 "Island"
+  graveyard A: "Sink into Stupor", "Brazen Borrower", 3 "Polluted Delta"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert exile A count 5
+  assert pt "Murktide Regent" 4 4
+}
+
+scenario "Ashiok mills four and exiles the graveyard: Murktide Regent's owner gets a counter for each instant and sorcery" {
+  battlefield A: "Ashiok, Dream Render" with 5 loyalty
+  battlefield B: "Murktide Regent"
+  graveyard B: "Opt"
+  library B: "Consider", "Island", "Preordain", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Dream Render" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B count 5
+  assert counters "Murktide Regent" +1/+1 3
+}
+
+scenario "Tamiyo's -3 takes an instant out of the graveyard: Murktide Regent grows" {
+  battlefield A: "Tamiyo, Seasoned Scholar" with 4 loyalty, "Murktide Regent"
+  graveyard A: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Seasoned Scholar" ability 2 targeting "Counterspell"
+  run_to turn 1 begin_combat
+  assert hand A contains "Counterspell"
+  assert counters "Murktide Regent" +1/+1 1
+  assert counters "Tamiyo, Seasoned Scholar" loyalty 1
+}
+
+# The flashback cost equals the mana cost, here {B/P} (CR 107.4f).
+scenario "Past in Flames gives Surgical Extraction flashback for two life" {
+  battlefield A: 4 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Surgical Extraction"
+  graveyard B: 2 "Opt"
+  hand B: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Surgical Extraction" from graveyard targeting oldest B "Opt"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert exile B contains 3 "Opt"
+  assert exile A contains "Surgical Extraction"
+}
+
+scenario "Past in Flames: Prismatic Ending is flashed back with X and counts the colors spent" {
+  battlefield A: "Ruby Medallion", 4 "Mountain", "Plains"
+  battlefield B: "Psychic Frog"
+  hand A: "Past in Flames"
+  graveyard A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Prismatic Ending" from graveyard x 1 targeting "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert exile B contains "Psychic Frog"
+  assert exile A contains "Prismatic Ending"
+}
+
+scenario "Past in Flames: Orim's Chant flashed back may be kicked" {
+  battlefield A: 4 "Mountain", 2 "Plains"
+  battlefield B: "Plains"
+  hand A: "Past in Flames"
+  graveyard A: "Orim's Chant"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Orim's Chant" from graveyard kicked targeting player B
+  turn 1 A: wait
+  turn 1 B: check cannot_cast "Swords to Plowshares"
+  run_to turn 1 begin_combat
+  assert exile A contains "Orim's Chant"
+  assert tapped_count "Plains" 2
+}
+
+scenario "Engineered Explosives paid with Manamorphose's red and green: two counters" {
+  battlefield A: "Ruby Medallion", "Mountain"
+  hand A: "Manamorphose", "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: choose red
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Engineered Explosives" x 2
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "Mystical Dispute on Reckless Impulse: floating ritual mana pays the {3}" {
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Mystical Dispute"
+  hand B: "Pyretic Ritual", "Reckless Impulse"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyretic Ritual"
+  turn 2 B: wait
+  turn 2 B: cast "Reckless Impulse"
+  turn 2 A: cast "Mystical Dispute" targeting "Reckless Impulse" in response to "Reckless Impulse"
+  turn 2 B: accept "Mystical Dispute"
+  run_to turn 2 begin_combat
+  assert exile B count 2
+  assert graveyard A contains "Mystical Dispute"
+}
+
+# CR 605.3a: a mana ability may be activated while paying as a spell resolves.
+scenario "Mystical Dispute: three Eldrazi Spawn pay the {3}" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain", 3 "Eldrazi Spawn"
+  hand A: "Mystical Dispute"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Mystical Dispute" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 B: accept "Mystical Dispute"
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert battlefield B lacks "Eldrazi Spawn"
+}
+
+scenario "Gemstone Caverns without a counter helps pay for Ruby Medallion" {
+  battlefield A: "Gemstone Caverns", "Mountain"
+  hand A: "Ruby Medallion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ruby Medallion"
+  assert tapped "Gemstone Caverns"
+}
+
+scenario "Consign to Memory can't counter a fetch land's activated ability" {
+  battlefield A: "Island"
+  battlefield B: "Arid Mesa"
+  hand A: "Consign to Memory"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Arid Mesa"
+  illegal turn 2 A: cast "Consign to Memory" targeting "Arid Mesa" in response to trigger "Arid Mesa"
+  run_to turn 2 begin_combat
+  assert hand A contains "Consign to Memory"
+}
+
+# CR 715.3d: only an Adventure that resolves is exiled.
+scenario "Spell Snare on Petty Theft: the card goes to the graveyard, no Brazen Borrower" {
+  battlefield A: 5 "Island"
+  battlefield B: "Island", "Ruby Medallion"
+  hand A: "Brazen Borrower"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Ruby Medallion"
+  turn 1 B: cast "Spell Snare" targeting "Petty Theft" in response to "Petty Theft"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Brazen Borrower"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Brazen Borrower"
+}
+
+scenario "Petty Theft on Ral, Leyline Prodigy: he comes back as Ral, Monsoon Mage" {
+  battlefield A: 2 "Island"
+  battlefield B: "Ral, Leyline Prodigy" with 3 loyalty, 2 "Mountain"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Ral, Leyline Prodigy"
+  turn 2 B: cast "Ral, Monsoon Mage"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Ral, Monsoon Mage"
+  assert exile A contains "Brazen Borrower"
+}
+
+# Revolt: "if a permanent left the battlefield under your control this turn".
+scenario "Fatal Push with revolt from a sacrificed Spawn token kills a Hill Giant" {
+  battlefield A: "Swamp", "Eldrazi Spawn"
+  battlefield B: "Hill Giant"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eldrazi Spawn"
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Fatal Push: the opponent's sacrificed Spawn is no revolt" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant", "Eldrazi Spawn"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Hill Giant"
+  turn 1 B: activate "Eldrazi Spawn" in response to "Fatal Push"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Ral, Leyline Prodigy's -2 kills Orcish Bowmasters and the Orc Army at once" {
+  battlefield A: "Ral, Leyline Prodigy" with 3 loyalty
+  battlefield B: "Orcish Bowmasters", "Orc Army" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 2 targeting "Orcish Bowmasters", "Orc Army" dividing 1, 1
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert hand A count 0
+  assert counters "Ral, Leyline Prodigy" loyalty 1
+}
+
+# Ral's trigger goes on the stack above the spell; he is a planeswalker before
+# the sorcery resolves, and his static reduction is gone.
+scenario "after Ral flips, his front face's reduction no longer applies" {
+  seed 1
+  battlefield A: "Ral, Monsoon Mage", 3 "Mountain"
+  hand A: "Shock", "Reckless Impulse", "Pyretic Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Ral, Leyline Prodigy"
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Pyretic Ritual"
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Ral, Leyline Prodigy" loyalty 4
+}
+
+scenario "Toxic Deluge kills a Murktide Regent delved for five instants at X = 8, not at 7" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 2 "Island"
+  graveyard B: 5 "Opt"
+  hand A: 2 "Toxic Deluge"
+  hand B: "Murktide Regent"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murktide Regent"
+  turn 3 A: check pt "Murktide Regent" 8 8
+  turn 3 A: cast "Toxic Deluge" x 7
+  turn 3 A: wait
+  turn 3 A: check pt "Murktide Regent" 1 1
+  turn 3 A: cast "Toxic Deluge" x 1
+  run_to turn 3 begin_combat
+  assert life A 12
+  assert graveyard B contains "Murktide Regent"
+}
+
+# The exiled cards' permission ends before the trigger puts the rest away;
+# an instant may be cast in response to the trigger.
+scenario "Glimpse the Impossible: a ritual cast in response to the end step trigger makes one Spawn fewer" {
+  battlefield A: 5 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Pyretic Ritual", 7 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 end A: cast "Pyretic Ritual" in response to trigger "Glimpse the Impossible"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert graveyard A count 4
+}
+
+scenario "Past in Flames from Glimpse the Impossible's exile, then flashed back from the graveyard" {
+  battlefield A: 12 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Past in Flames", 7 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from graveyard
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Past in Flames"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Eldrazi Spawn"
+}
+
+scenario "Orcish Bowmasters answers Manamorphose mid-combo: the trigger kills a flipped Ral at one loyalty" {
+  battlefield A: 2 "Mountain", "Ral, Leyline Prodigy" with 1 loyalty
+  battlefield B: 2 "Swamp"
+  hand A: "Manamorphose"
+  hand B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manamorphose"
+  turn 1 B: cast "Orcish Bowmasters" in response to "Manamorphose"
+  turn 1 B: trigger "Orcish Bowmasters" targeting "Ral, Leyline Prodigy"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ral, Monsoon Mage"
+  assert life A 19
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "Artist's Talent at level 3: Ral's -2 deals three and three, the flip he loses deals one to his controller" {
+  seed 2
+  battlefield A: "Artist's Talent", "Ral, Leyline Prodigy" with 3 loyalty, "Ral, Monsoon Mage", 7 "Mountain"
+  battlefield B: "Murktide Regent"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 2 targeting "Murktide Regent", player B dividing 1, 1
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Artist's Talent"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 13
+  assert graveyard B contains "Murktide Regent"
+}
+
+scenario "Untimely Malfunction turns Thoughtseize back on its caster" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Untimely Malfunction", "Grapeshot"
+  hand B: "Thoughtseize", "Murktide Regent"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 A: cast "Untimely Malfunction" mode 2 targeting "Thoughtseize" in response to "Thoughtseize"
+  run_to turn 2 begin_combat
+  assert hand A contains "Grapeshot"
+  assert graveyard B contains "Murktide Regent"
+  assert life B 18
+}
+
+# Ruling: the target can't be changed to an illegal one. Psychic Frog's
+# controller has one card in the graveyard, and its mana value is 2.
+scenario "Untimely Malfunction can't move Drown in the Loch to a creature it couldn't target" {
+  battlefield A: 2 "Mountain", "Ral, Monsoon Mage"
+  battlefield B: "Island", "Swamp", "Psychic Frog"
+  graveyard A: 3 "Arid Mesa"
+  graveyard B: "Polluted Delta"
+  hand A: "Untimely Malfunction"
+  hand B: "Drown in the Loch"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Drown in the Loch" mode 2 targeting "Ral, Monsoon Mage"
+  turn 2 A: cast "Untimely Malfunction" mode 2 targeting "Drown in the Loch" in response to "Drown in the Loch"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Ral, Monsoon Mage"
+  assert battlefield B contains "Psychic Frog"
+}
+
+# {1}{R} three times is {3}{R}{R}{R}, one less for Ral: five lands, nine red.
+scenario "Desperate Ritual with two more spliced onto it: nine red mana for five" {
+  battlefield A: "Ral, Monsoon Mage", 5 "Mountain"
+  hand A: 3 "Desperate Ritual", 2 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual", "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert hand A contains 2 "Desperate Ritual"
+  assert tapped_count "Mountain" 5
+}
+
+# Ruling: the legend rule takes the extra one before the first priority.
+scenario "two Gemstone Caverns in the opening hand: each exiles a card, and the legend rule leaves one" {
+  opening hand
+  hand B: 2 "Gemstone Caverns", "Shock", "Opt", "Hill Giant"
+  start turn 1 A upkeep
+  turn 1 B: accept "Gemstone Caverns"
+  turn 1 B: accept "Gemstone Caverns"
+  turn 1 B: choose "Opt"
+  turn 1 B: choose "Hill Giant"
+  turn 1 upkeep B: cast "Shock" targeting player A
+  run_to turn 1 precombat_main
+  assert battlefield B contains 1 "Gemstone Caverns"
+  assert graveyard B contains 1 "Gemstone Caverns"
+  assert exile B count 2
+  assert life A 18
+}
+
+# Ruling: a loyalty ability only with the stack empty (CR 606.3).
+scenario "Ral flips above Reckless Impulse: no loyalty ability until it has resolved" {
+  seed 1
+  battlefield A: "Ral, Monsoon Mage", 1 "Mountain"
+  hand A: "Reckless Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait one
+  turn 1 A: check cannot_activate "Ral, Leyline Prodigy"
+  turn 1 A: wait
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Ral, Leyline Prodigy" loyalty 4
+}
+
+scenario "Ral attacks and flips in combat: no combat damage, a loyalty ability in the second main phase" {
+  seed 1
+  battlefield A: "Ral, Monsoon Mage", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ral, Monsoon Mage"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check cannot_activate "Ral, Leyline Prodigy"
+  turn 1 postcombat_main A: activate "Ral, Leyline Prodigy" ability 2 targeting player B dividing 2
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Ral, Leyline Prodigy" loyalty 1
+}
+
+scenario "Engineered Explosives for three with two Islands and a Swamp: two colors, two counters" {
+  battlefield A: 2 "Island", "Swamp"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 3
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "Tamiyo's +2 goes on after she is dead" {
+  battlefield A: "Tamiyo, Seasoned Scholar" with 1 loyalty
+  battlefield B: "Goblin", "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Seasoned Scholar" ability 1
+  turn 2 B: cast "Lightning Bolt" targeting "Tamiyo, Seasoned Scholar"
+  turn 2 B: attack "Goblin", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tamiyo, Inquisitive Student"
+  assert life A 18
+}
+
+# CR 608.2b and 707.10: a copy keeps its own target.
+scenario "Grapeshot's own target dies to the copies: the card does nothing, the rest landed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Psychic Frog"
+  hand A: "Shock", "Grapeshot"
+  graveyard B: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Psychic Frog"
+  assert life B 18
+}
+
+# One token for one Edict.
+scenario "Empty the Warrens with two spells before it into Sheoldred's Edict's token mode: one Goblin is lost" {
+  battlefield A: 2 "Mountain", "Ruby Medallion", "Mountain", "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: 2 "Manamorphose", "Empty the Warrens"
+  hand B: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Manamorphose"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Empty the Warrens"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 6 "Goblin"
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 2
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 5 "Goblin"
+}
+
+# {X}{W}, X = 1, Ral: {W} alone, one color, so a two-drop stays (converge).
+scenario "Prismatic Ending with Ral and X = 1: one color spent, Psychic Frog stays" {
+  battlefield A: "Ral, Monsoon Mage", "Plains", "Mountain"
+  battlefield B: "Psychic Frog"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Psychic Frog"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Psychic Frog"
+  assert untapped "Mountain"
+}
+
+scenario "Spell Snare hits Meltdown with X = 1 though a Medallion made it cost one" {
+  battlefield A: "Ruby Medallion", "Mountain"
+  battlefield B: "Island", "Nihil Spellbomb"
+  hand A: "Meltdown"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meltdown" x 1
+  turn 1 B: cast "Spell Snare" targeting "Meltdown" in response to "Meltdown"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Nihil Spellbomb"
+  assert graveyard A contains "Meltdown"
+}
+
+# A Murktide Regent that is countered delved its cards all the same, and the
+# first one's triggers were from the cast (CR 601.2h).
+scenario "Counterspell on a second Murktide Regent: the first keeps the counters from its delve" {
+  battlefield A: "Murktide Regent", 2 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: 5 "Opt"
+  hand A: "Murktide Regent"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 B: cast "Counterspell" targeting any "Murktide Regent" in response to "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt "Murktide Regent" 8 8
+  assert graveyard A contains "Murktide Regent"
+}
+
+# A token's mana value is 0 (CR 202.3a), and 0 is at most 0.
+scenario "Drown in the Loch destroys a Goblin token though its controller's graveyard is empty" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Goblin", "Ral, Monsoon Mage"
+  hand A: "Drown in the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Goblin"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Goblin"
+}
+
+# Evoke's sacrifice is a triggered ability (CR 702.74a).
+scenario "Consign to Memory on Subtlety's evoke trigger keeps the 3/3" {
+  battlefield A: "Island"
+  hand A: "Subtlety", "Consider", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Subtlety" evoked
+  turn 1 A: cast "Consign to Memory" targeting newest "Subtlety" in response to trigger "Subtlety"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Consign to Memory"
+  assert battlefield A contains "Subtlety"
+}
+
+# "the first one they draw in each of their draw steps": this is the
+# opponent's draw step.
+scenario "Orcish Bowmasters: a card drawn in its controller's own draw step triggers it" {
+  battlefield A: "Orcish Bowmasters"
+  battlefield B: "Island"
+  hand B: "Consider"
+  start turn 3 A upkeep
+  turn 3 draw B: cast "Consider"
+  turn 3 draw A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+}
+
+# The source is the sorcery (Artist's Talent's ruling: the same source deals
+# the extra damage), and only what opponents control takes more.
+scenario "Artist's Talent at level 3 and Brotherhood's End: five to the opponent's, three to one's own" {
+  battlefield A: "Artist's Talent", 9 "Mountain", "Serra Angel"
+  battlefield B: "Murktide Regent" with 2 +1/+1, "Ashiok, Dream Render" with 5 loyalty
+  hand A: "Brotherhood's End"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Artist's Talent"
+  turn 1 A: wait
+  turn 1 A: cast "Brotherhood's End" mode 1
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert battlefield A contains "Serra Angel"
+  assert damage "Serra Angel" 3
+}
+
+# CR 704.5b only for a draw; exiling from a short library isn't one.
+scenario "Glimpse the Impossible with two cards in the library: two Spawn and no loss" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert library A count 0
+  assert not game_over
+}
+
+scenario "Manamorphose with an empty library loses the game" {
+  battlefield A: 2 "Mountain"
+  hand A: "Manamorphose", "Shock"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manamorphose"
+  run_to end
+  assert winner B
+}
+
+scenario "Ral, Monsoon Mage: a lost flip at one life loses before the lethal Shock resolves" {
+  seed 2
+  life A 1
+  life B 2
+  battlefield A: "Ral, Monsoon Mage", 2 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to end
+  assert winner B
+}
+
+# Orim's Chant stops casting, not copying (CR 707.10).
+scenario "Orim's Chant in response to Grapeshot's storm trigger: the copies come anyway" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Shock", "Grapeshot"
+  hand B: "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 B: cast "Orim's Chant" targeting player A in response to trigger "Grapeshot"
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+# Triggers of one player go on the stack in the order they choose (CR 603.3b).
+scenario "Artist's Talent and Ral trigger together: the Talent's may be put on top" {
+  seed 1
+  battlefield A: "Artist's Talent", "Ral, Monsoon Mage", "Mountain"
+  hand A: "Shock", "Mountain"
+  library A: "Hill Giant", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Ral, Monsoon Mage"
+  turn 1 A: accept "Artist's Talent"
+  turn 1 A: wait one
+  turn 1 A: check hand A contains "Hill Giant"
+  turn 1 A: check battlefield A contains "Ral, Monsoon Mage"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ral, Leyline Prodigy"
+}
+
+scenario "Force of Negation can't be aimed at a creature spell" {
+  battlefield B: 2 "Mountain"
+  hand A: "Force of Negation", "Consider"
+  hand B: "Ral, Monsoon Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ral, Monsoon Mage"
+  illegal turn 2 A: cast "Force of Negation" alternative targeting "Ral, Monsoon Mage" in response to "Ral, Monsoon Mage"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Ral, Monsoon Mage"
+}
+
+# CR 702.66a with a cost increase: {1} more can be delved for.
+scenario "Murktide Regent under Sphere of Resistance: six cards delved" {
+  battlefield A: 2 "Island"
+  battlefield B: "Sphere of Resistance"
+  graveyard A: 6 "Opt"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt "Murktide Regent" 9 9
+}
+
+# CR 601.2f: a pool mana kept for later. Paid by hand, the ritual's red stays.
+scenario "paying by hand: Reckless Impulse from the lands, the floating red for Grapeshot" {
+  battlefield A: 4 "Mountain"
+  hand A: "Pyretic Ritual", "Reckless Impulse", "Grapeshot"
+  start turn 1 A precombat_main
+  pay_by_hand A
+  turn 1 A: cast "Pyretic Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: pay with "Mountain", "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Blood Moon resolves with a fetch land in play: cracked in response it finds a basic" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Polluted Delta"
+  hand A: "Blood Moon"
+  hand B: "Counterspell"
+  library B: "Watery Grave", "Island", 5 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 B: activate "Polluted Delta" in response to "Blood Moon"
+  turn 1 B: choose "Island"
+  turn 2 B: check cannot_cast "Counterspell"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Island"
+  assert life B 19
+}
+
+scenario "Blood Moon: an untapped Polluted Delta can't be cracked any more" {
+  battlefield A: "Blood Moon"
+  battlefield B: "Polluted Delta"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_activate "Polluted Delta"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Polluted Delta"
+}
+
+
+# Ral's ruling: only the cards exiled by the ability are free; a flashback cost is paid (CR 702.34a). Exiled lands aren't played.
+scenario "Ral's -8: free Valakut Awakening, Manamorphose and Past in Flames, then a flashback that is paid for" {
+  battlefield A: "Ral, Leyline Prodigy" with 8 loyalty, 3 "Mountain"
+  library A: "Past in Flames", "Valakut Awakening", "Manamorphose", 5 "Mountain", 5 "Island"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ral, Leyline Prodigy" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Valakut Awakening" from exile
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: cast "Manamorphose" from exile
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Valakut Awakening" from graveyard
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Mountain"
+  run_to turn 1 begin_combat
+  assert exile A contains "Valakut Awakening"
+  assert hand A count 4
+}
+
+# "this turn" lasts to the cleanup step (CR 514.2).
+scenario "Wish: an instant from outside is cast in the end step of the same turn" {
+  battlefield A: 5 "Mountain"
+  hand A: "Wish"
+  sideboard A: "Untimely Malfunction"
+  battlefield B: "Ruby Medallion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 end A: cast "Untimely Malfunction" mode 1 targeting "Ruby Medallion"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Ruby Medallion"
+}
+
+# Wish's ruling: you must follow all normal timing rules.
+scenario "Wish: a sorcery from outside waits for the stack to empty" {
+  battlefield A: 9 "Mountain"
+  hand A: "Wish", "Shock"
+  sideboard A: "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_cast "Grapeshot"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+# "leaves your graveyard"
+scenario "Past in Flames flashed back: only its owner's Murktide Regent grows" {
+  battlefield A: "Murktide Regent"
+  battlefield B: "Murktide Regent", 5 "Mountain"
+  graveyard B: "Past in Flames"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Past in Flames" from graveyard
+  run_to turn 2 begin_combat
+  assert counters A "Murktide Regent" +1/+1 0
+  assert counters B "Murktide Regent" +1/+1 1
+}
+
+# Half of nine rounded up is five; each card drawn is a trigger (CR 121.2).
+scenario "Tamiyo's -7 into Orcish Bowmasters: nine cards in the library, five drawn, five damage" {
+  battlefield A: "Tamiyo, Seasoned Scholar" with 7 loyalty, "Orcish Bowmasters"
+  battlefield B: "Orcish Bowmasters"
+  library A: 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Seasoned Scholar" ability 3
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 upkeep
+  assert hand A count 5
+  assert life A 15
+  assert counters B "Orc Army" +1/+1 5
+}
+
+# It searches all three zones of the owner.
+scenario "Surgical Extraction takes Grapeshot from graveyard, hand and library" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: "Grapeshot"
+  hand B: "Grapeshot", "Shock"
+  library B: "Grapeshot", 4 "Mountain", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Grapeshot"
+  run_to turn 1 begin_combat
+  assert exile B contains 4 "Grapeshot"
+  assert life A 20
+}
+
+# CR 509.1h: a blocked creature stays blocked.
+scenario "Psychic Frog gains flying after blocks: it stays blocked and draws nothing" {
+  battlefield A: "Psychic Frog"
+  battlefield B: "Ral, Monsoon Mage"
+  graveyard A: 3 "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Psychic Frog"
+  turn 1 B: block "Psychic Frog" with "Ral, Monsoon Mage"
+  turn 1 declare_blockers A: activate "Psychic Frog" ability 2
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 0
+  assert damage "Ral, Monsoon Mage" 1
+}
+
+# CR 400.7: a new object.
+scenario "Petty Theft on Murktide Regent: recast for full mana with an empty graveyard it is a 3/3" {
+  battlefield A: 2 "Island"
+  battlefield B: "Murktide Regent" with 4 +1/+1, 7 "Island"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Murktide Regent"
+  turn 2 B: cast "Murktide Regent"
+  run_to turn 2 begin_combat
+  assert pt "Murktide Regent" 3 3
+}
+
+# CR 509.1h, 510.1c.
+scenario "a Spawn blocks for Ral and is sacrificed: the blocked Orc Army deals no damage to him" {
+  battlefield A: "Ral, Leyline Prodigy" with 3 loyalty, "Eldrazi Spawn"
+  battlefield B: "Murktide Regent", "Orc Army" with 3 +1/+1
+  start turn 2 B precombat_main
+  turn 2 B: attack "Orc Army" at "Ral, Leyline Prodigy"
+  turn 2 B: attack "Murktide Regent" at player A
+  turn 2 A: block "Orc Army" with "Eldrazi Spawn"
+  turn 2 declare_blockers A: activate "Eldrazi Spawn"
+  run_to turn 2 postcombat_main
+  assert counters "Ral, Leyline Prodigy" loyalty 3
+  assert life A 17
+}
+
+# "target triggered ability or colorless spell"
+scenario "Consign to Memory counters Ruby Medallion, a colorless spell" {
+  battlefield A: "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Consign to Memory"
+  hand B: "Ruby Medallion"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ruby Medallion"
+  turn 2 A: cast "Consign to Memory" targeting "Ruby Medallion" in response to "Ruby Medallion"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Ruby Medallion"
+}
+
+# CR 702.47a: the card is only revealed.
+scenario "a spliced Desperate Ritual stays in hand when the spell is countered" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: 2 "Desperate Ritual"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual" splicing "Desperate Ritual"
+  turn 1 B: cast "Counterspell" targeting "Desperate Ritual" in response to "Desperate Ritual"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A count 1
+}
+
+# "During your next turn, you may play that card."
+scenario "Galvanic Relay's second card, not played on the next turn, stays exiled" {
+  battlefield A: 5 "Mountain"
+  hand A: "Shock", "Galvanic Relay"
+  library A: 2 "Shock", 7 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Galvanic Relay"
+  turn 3 A: cast "Shock" from exile targeting player B
+  turn 5 upkeep A: check cannot_cast "Shock"
+  run_to turn 5 draw
+  assert life B 16
+  assert exile A count 1
+}
+
+# "Red spells you cast"
+scenario "Ruby Medallion doesn't reduce Engineered Explosives, which is colorless" {
+  battlefield A: "Ruby Medallion", 2 "Mountain"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Engineered Explosives" x 3
+  run_to turn 1 begin_combat
+}
+
+# CR 305.7.
+scenario "Blood Moon: Sacred Foundry and Elegant Parlor make no white for Prismatic Ending" {
+  battlefield A: "Sacred Foundry", "Elegant Parlor"
+  battlefield B: "Blood Moon"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Prismatic Ending"
+  run_to turn 1 begin_combat
+}
+
+# The Talent's trigger and Manamorphose each draw a card with the Bowmasters in play.
+scenario "Orcish Bowmasters in response to Manamorphose with Artist's Talent: enters, loot and draw, three triggers" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Mountain", "Artist's Talent"
+  hand A: "Orcish Bowmasters"
+  hand B: "Manamorphose", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Manamorphose"
+  turn 2 A: cast "Orcish Bowmasters" in response to "Manamorphose"
+  turn 2 B: accept "Artist's Talent"
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  turn 2 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 17
+  assert counters "Orc Army" +1/+1 3
+}
+
+# Past in Flames's ruling: with several instances of flashback any of the
+# costs may be paid; the one given is {3}{R}.
+scenario "Past in Flames gives another in the graveyard flashback for {3}{R}" {
+  battlefield A: 8 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from graveyard permitted
+  run_to turn 1 begin_combat
+  assert exile A contains "Past in Flames"
+  assert graveyard A contains "Past in Flames"
+  assert tapped_count "Mountain" 8
+}
+scenario "Past in Flames in the graveyard, flashed back with four lands left after another" {
+  battlefield A: 8 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Past in Flames" from graveyard
+  run_to turn 1 begin_combat
+  assert exile A contains "Past in Flames"
+}
+scenario "Past in Flames gives itself no flashback: four lands are too few for its own {4}{R}" {
+  battlefield A: 8 "Mountain"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Past in Flames"
+  run_to turn 1 begin_combat
+}
+
+scenario "two Eldrazi Spawn pay for Ruby Medallion" {
+  battlefield A: 2 "Eldrazi Spawn"
+  hand A: "Ruby Medallion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ruby Medallion"
+}
+scenario "an Eldrazi Spawn pays the generic mana of Pyretic Ritual" {
+  battlefield A: "Mountain", "Eldrazi Spawn"
+  hand A: "Pyretic Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyretic Ritual"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Pyretic Ritual"
+}
+scenario "Pyretic Ritual is paid with two Mountains, not the Spawn" {
+  battlefield A: 2 "Mountain", "Eldrazi Spawn"
+  hand A: "Pyretic Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyretic Ritual"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Eldrazi Spawn"
+}
+scenario "three Eldrazi Spawn pay the generic mana of Otawara's channel" {
+  battlefield A: "Island", 3 "Eldrazi Spawn"
+  battlefield B: "Ruby Medallion"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Ruby Medallion"
+  run_to turn 1 begin_combat
+  assert hand B contains "Ruby Medallion"
+}
+scenario "Gemstone Caverns with its counter pays Orim's Chant's kicker" {
+  battlefield A: "Gemstone Caverns" with 1 luck, "Plains"
+  hand A: "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orim's Chant" kicked targeting player B
+  run_to turn 1 begin_combat
+  assert tapped "Gemstone Caverns"
+}
+scenario "Ruby Medallion is paid with Mountains, keeping Gemstone Caverns for Orim's Chant" {
+  battlefield A: "Gemstone Caverns" with 1 luck, 2 "Mountain"
+  hand A: "Ruby Medallion", "Orim's Chant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruby Medallion"
+  turn 1 A: wait
+  turn 1 A: cast "Orim's Chant" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Orim's Chant"
+}

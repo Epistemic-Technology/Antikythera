@@ -12,6 +12,8 @@ How the engine handles CR 732 (taking shortcuts) and CR 104.4b (a loop of mandat
 
 The same choices made twice in a row, coming back to the same place in the turn (step, stack, player to act) with nothing the player making them used up: not life, energy, mana, cards in hand or graveyard, permanents, untapped permanents, or counters. What grows (tokens, life, mana) and what happens to the opponent may differ. So six activations of firebreathing aren't a loop, since the lands stay tapped.
 
+A loop is made of whole actions: casting a spell, activating an ability, passing so that something resolves. "The player with priority may suggest a shortcut", and it ends where a player has priority (CR 732.2a), so each time round begins and ends at a decision with priority, and the question is only asked there. What is chosen in the middle of an action is repeated with it, but never makes a loop of its own: exiling alike cards for one delve or escape cost, sacrificing alike tokens for one X, or paying for one spell by hand with alike creatures or Treasures. When triggers alone keep a loop going and the player only chooses their targets, it begins at the pass that lets one resolve.
+
 "The same choice" is the same option, or one that looks the same by card, controller, zone and tapped status and stands in the same place among those alike. That covers a card that is blinked and comes back as a new object, and "the newest token".
 
 The engine doesn't prove that the next time round will work. It takes the choices one at a time through the ordinary step function, and stops as soon as one isn't on offer, so nothing illegal can happen and a trigger nobody expected gets its decision.

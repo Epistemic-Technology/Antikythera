@@ -29,7 +29,7 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ManaPool, ManaRequirement};
 use crate::mana::{ColorSet, Mana};
-use crate::state::{Chosen, GameState};
+use crate::state::{Chosen, GameState, Zone};
 
 use super::casting::{Barred, EffectCtx, Sources, leaves_as_cost};
 
@@ -75,6 +75,10 @@ const MANY_SYMS: usize = 32;
 /// mana abilities add to (`AbilityDef::ManaTrigger`): no ability of the
 /// pool.
 const BOOSTED_TAP: AbilityId = AbilityId(u32::MAX);
+/// The same of a source of restricted mana (CR 106.6) that the cost being
+/// paid may be paid with: its own mana pays that cost and no other
+/// ability's.
+pub(super) const RESTRICTED_TAP: AbilityId = AbilityId(u32::MAX - 1);
 
 /// A triggered mana ability that triggers as a permanent is tapped for
 /// mana (`GameState::mana_boosts`).
@@ -585,8 +589,55 @@ impl GameState {
     #[cold]
     fn boosted_taps(&self, p: PlayerId, barred: Barred<'_>, out: &mut Vec<AbilityMana>) {
         let sources = self.mana_sources(p);
+        self.boosted_taps_of(p, &sources, BOOSTED_TAP, barred, out);
+    }
+
+    /// The taps of `sources`, what a cost may be paid with, that make
+    /// restricted mana (CR 106.6: Delighted Halfling's "one mana of any
+    /// color. Spend this mana only to cast a legendary spell") and that
+    /// triggered mana abilities add to, as `boosted_taps`. What they add
+    /// isn't restricted. Not under a multiplier, whose extra mana is.
+    #[cold]
+    fn restricted_taps(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        barred: Barred<'_>,
+        out: &mut Vec<AbilityMana>,
+    ) {
+        let restricted: Sources = sources
+            .iter()
+            .copied()
+            .filter(|(id, m)| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.restriction_on(*id, *m).is_some()
+                    // An entry of a creature or an artifact may be the
+                    // tap of convoke or improvise, which makes no mana of
+                    // any color.
+                    && (*m == Mana::Any
+                        || self
+                            .characteristics(*id)
+                            .is_some_and(|c| !c.is_creature() && !c.types.contains(crate::card::CardType::Artifact)))
+                    && self.mana_boosts(*id).1 == 1
+            })
+            .collect();
+        self.boosted_taps_of(p, &restricted, RESTRICTED_TAP, barred, out);
+    }
+
+    /// `boosted_taps` of the permanents of `sources`, as the ability `tap`.
+    #[cold]
+    fn boosted_taps_of(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        tap: AbilityId,
+        barred: Barred<'_>,
+        out: &mut Vec<AbilityMana>,
+    ) {
         let mut seen: SmallVec<[ObjId; 8]> = SmallVec::new();
-        for (id, _) in &sources {
+        for (id, _) in sources {
             if Some(*id) == barred.source || seen.contains(id) {
                 continue;
             }
@@ -607,11 +658,11 @@ impl GameState {
             let extra = self.boost_outs(p, *id, &[own]);
             let foreseen = extra.is_some();
             let (extra, tie) = extra.unwrap_or_default();
-            let mut made: Outs = smallvec::smallvec![own];
-            made.extend(extra);
-            let tap = AbilityMana {
+            let mut runs: Outs = smallvec::smallvec![own];
+            runs.extend(extra);
+            let made = AbilityMana {
                 id: *id,
-                ability: BOOSTED_TAP,
+                ability: tap,
                 cost: ManaRequirement::default(),
                 life: 0,
                 tap: true,
@@ -629,7 +680,7 @@ impl GameState {
                 gives_up: false,
                 whole: SmallVec::new(),
                 times: 1,
-                out: made,
+                out: runs,
                 tie,
                 boosted: foreseen,
                 own: 1,
@@ -637,9 +688,9 @@ impl GameState {
                 weight: 1,
             };
             if foreseen {
-                out.push(tap);
+                out.push(made);
             } else {
-                self.one_kind_boosts(p, &tap, out);
+                self.one_kind_boosts(p, &made, out);
             }
         }
     }
@@ -2172,6 +2223,9 @@ impl GameState {
         barred: Barred<'_>,
     ) -> Option<AbilityPlan> {
         let mut abilities = self.ability_mana(p, barred);
+        if self.mana_trigger_sources > 0 && self.restricted_mana_sources > 0 {
+            self.restricted_taps(p, sources, barred, &mut abilities);
+        }
         let mut base = self.mana_sources(p);
         // "Spend only mana produced by creatures to cast this spell."
         if let Some(from) = barred.only {
@@ -2880,7 +2934,11 @@ fn matching(
             for _ in 0..(run.n as usize).min(syms.len()) {
                 units.push(Unit {
                     kinds: run.kinds,
-                    cost_kinds: if feed { run.kinds } else { 0 },
+                    cost_kinds: if feed && !(k == 0 && acts[ai].ability == RESTRICTED_TAP) {
+                        run.kinds
+                    } else {
+                        0
+                    },
                     snow: run.snow,
                     from: From::Out(ai, k),
                 });
@@ -3025,6 +3083,13 @@ fn matching(
         if let Some(ai) = s.act {
             plan_acts[ai].spend.add(m);
         }
+    }
+    // Restricted mana isn't left in the pool, to be spent on anything.
+    let left = |(ai, a): (usize, &&AbilityMana)| {
+        a.ability == RESTRICTED_TAP && !spent.iter().any(|(i, k, _)| (*i, *k) == (ai, 0))
+    };
+    if acts.iter().enumerate().any(left) {
+        return None;
     }
     for (ai, act) in plan_acts.iter_mut().enumerate() {
         let mut runs = outs[ai].len();

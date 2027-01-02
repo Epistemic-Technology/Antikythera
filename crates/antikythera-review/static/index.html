@@ -113,6 +113,24 @@
   .cost { white-space: nowrap; flex: none; }
   #stack { border: 1px dashed var(--accent); border-radius: 6px; margin-bottom: 8px; background: var(--panel); }
   #stack.empty { border-color: var(--line); color: var(--dim); }
+  #strip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 0 0; }
+  #strip:empty, #notice:empty { display: none; }
+  #strip button.on { border-color: var(--accent); background: var(--sel); font-weight: 600; }
+  #strip .score { font-weight: 700; font-size: 15px; margin-right: 6px; }
+  #notice { border: 1px solid var(--new); border-radius: 6px; background: var(--panel); padding: 6px 10px; margin-bottom: 8px; }
+  #notice pre, .refused pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; margin: 6px 0; max-height: 300px; overflow: auto; }
+  body.noGame .controls { display: none; }
+  .refused { border: 1px solid var(--new); border-radius: 6px; background: var(--panel); padding: 8px 12px; margin-top: 12px; }
+  .scoreline { display: flex; gap: 14px; align-items: baseline; font-size: 17px; font-weight: 700; margin: 12px 0 2px; flex-wrap: wrap; }
+  .scoreline .n { font-size: 24px; }
+  .mgame { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin: 10px 0; }
+  .mgame > .head { padding: 6px 10px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .mgame .body { padding: 6px 10px; }
+  .side { display: flex; gap: 8px; padding: 2px 0; }
+  .side > :first-child { flex: none; width: 24px; font-weight: 700; }
+  .in { color: #2e8b57; font-weight: 600; } .out { color: #c9433a; font-weight: 600; }
+  .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 6px 0; }
+  .lists ul { margin: 2px 0 6px; padding-left: 0; list-style: none; columns: 2; }
   pre.text { white-space: pre-wrap; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 
   aside { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 4px 10px 12px; min-width: 0; }
@@ -133,10 +151,10 @@
   .hint { color: var(--dim); font-size: 11px; margin-top: 10px; line-height: 1.8; }
 </style>
 </head>
-<body>
+<body class="noGame">
 <header>
   <strong>antikythera-review</strong>
-  <span id="title">Pick a game.</span>
+  <span id="title">Pick a game or a match.</span>
   <span id="store"></span>
 </header>
 
@@ -148,6 +166,7 @@
   <div class="pane on" id="paneGames">
     <div class="bar">
       <input type="search" id="q" placeholder="filter: deck, agent, result, id">
+      <select id="kind" title="What to list"><option value="">all</option><option value="game">games</option><option value="match">matches</option></select>
       <span id="count" class="meta"></span>
     </div>
     <div class="list" id="games"></div>
@@ -161,6 +180,7 @@
 </nav>
 
 <main>
+  <div id="strip"></div>
   <div class="controls">
     <button id="first" title="First step (Home)">⏮</button>
     <button id="prevTurn" title="Previous turn (PageUp)">« turn</button>
@@ -177,6 +197,7 @@
     <label title="The board as text, as the model in seat 1 is given it"><input type="checkbox" id="showModel"> model's view</label>
     </div>
   </div>
+  <div id="notice"></div>
   <div id="board"></div>
 </main>
 
@@ -201,7 +222,10 @@ const STEPS = ["Untap", "Upkeep", "Draw", "PrecombatMain", "BeginningOfCombat", 
 const STEP_NAMES = { PrecombatMain: "Main 1", BeginningOfCombat: "Combat", DeclareAttackers: "Attackers", DeclareBlockers: "Blockers",
   FirstStrikeDamage: "First strike", CombatDamage: "Damage", EndOfCombat: "End combat", PostcombatMain: "Main 2" };
 
-let games = [], gameId = null, meta = null, replay = null, steps = [], i = 0, pinned = null;
+// `match` and `gameNo` are set while the record open is a match: the match,
+// and the number of the game shown (0: the match itself).
+let games = [], gameId = null, gameNo = 0, meta = null, match = null, replay = null, steps = [], i = 0, pinned = null;
+let forced = false, opening = 0, listing = 0, rows = [], turnSteps = new Map();
 
 // ----- games ---------------------------------------------------------------
 
@@ -210,49 +234,191 @@ function seatName(m, n) {
   return `${deck || "?"}${agent ? ` (${agent})` : ""}`;
 }
 
+const wonText = (r) => r === "P1" || r === "P2" ? `${r} won` : r;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 function resultText(m) {
-  if (m.result === "P1" || m.result === "P2") return `${m.result} won`;
-  return m.result;
+  if (m.kind !== "match") return wonText(m.result);
+  const score = `${m.wins[0]}–${m.wins[1]}${m.draws ? ` (${m.draws} drawn)` : ""}`;
+  if (m.result === "unfinished") return `unfinished, ${score}`;
+  return `${m.result === "draw" ? "drawn" : wonText(m.result)} ${score}${m.ending === "game_cap" ? ", at the game cap" : ""}`;
 }
 
 async function loadGames() {
-  const r = await fetch(`/api/games?q=${encodeURIComponent($("q").value)}`);
+  const mine = ++listing;
+  const r = await fetch(`/api/games?q=${encodeURIComponent($("q").value)}&kind=${$("kind").value}`);
+  if (!r.ok || mine !== listing) return;
   const body = await r.json();
+  if (mine !== listing) return;
   games = body.games;
-  $("store").textContent = body.store;
+  $("store").textContent = `${body.store} · engine ${body.engine}`;
   $("count").textContent = `${games.length}`;
-  $("games").innerHTML = games.map(g => {
+  const unread = body.unread.length ? `<div class="game"><small title="${esc(body.unread.map(u => `${u.file}: ${u.why}`).join("\n"))}">${plural(body.unread.length, "file")}
+    here can't be read as a record by this version: ${esc(body.unread.slice(0, 3).map(u => u.file).join(", "))}${body.unread.length > 3 ? ", …" : ""}</small></div>` : "";
+  $("games").innerHTML = (games.map(g => {
     const when = g.imported ? new Date(g.imported * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+    const size = g.kind === "match" ? plural(g.games, "game") : plural(g.turns, "turn");
+    const other = g.engine_version !== body.engine ? ` <span class="tag" title="Recorded by another engine version">engine ${esc(g.engine_version)}</span>` : "";
     return `<div class="game${g.id === gameId ? " sel" : ""}" data-id="${esc(g.id)}">
-      <div><span class="p1">${esc(seatName(g, 0))}</span> vs <span class="p2">${esc(seatName(g, 1))}</span></div>
-      <small>${esc(resultText(g))} · ${g.turns} turns · ${g.actions} steps${g.source ? " · " + esc(g.source) : ""}</small>
-      <small>${esc(g.id)} · ${esc(when)}</small></div>`;
-  }).join("") || `<div class="game"><small>No games here. Record some with <code>aky sim --record-dir</code>.</small></div>`;
+      <div>${g.kind === "match" ? `<span class="tag hot">match</span> ` : ""}<span class="p1">${esc(seatName(g, 0))}</span> vs <span class="p2">${esc(seatName(g, 1))}</span></div>
+      <small>${esc(resultText(g))} · ${size} · ${plural(g.actions, "step")}${g.source ? " · " + esc(g.source) : ""}</small>
+      ${g.format ? `<small>${esc(g.format)}</small>` : ""}<small>${esc(g.id)} · ${esc(when)}${other}</small></div>`;
+  }).join("") || `<div class="game"><small>${$("q").value || $("kind").value ? "Nothing matches." : "No records here. Make some with <code>aky sim --record-dir</code>."}</small></div>`) + unread;
 }
 
-async function openGame(id, step) {
-  gameId = id;
+// Leave nothing of the last game on the page.
+function clearGame(text) {
+  replay = null; steps = []; rows = []; i = 0; pinned = null;
+  document.body.classList.add("noGame");
+  for (const id of ["notice", "events", "timeline", "pos"]) $(id).innerHTML = "";
+  for (const id of ["decision", "detail"]) { $(id).className = "meta"; $(id).textContent = "—"; }
+  $("board").textContent = text;
+}
+
+// Open a record: a game, or a match at its game `n` (0: the match itself).
+// `force` plays back a record that this engine does not reproduce.
+async function openGame(id, n, step, force) {
+  const mine = ++opening;
+  gameId = id; gameNo = n; forced = !!force;
   for (const e of $("games").querySelectorAll(".game")) e.classList.toggle("sel", e.dataset.id === id);
-  $("board").textContent = "Replaying…";
-  const r = await fetch(`/api/games/${encodeURIComponent(id)}/replay`);
-  if (!r.ok) {
-    replay = null; steps = [];
-    $("title").textContent = id;
-    $("board").textContent = `This record does not replay: ${await r.text()}`;
-    return;
+  clearGame("Replaying…");
+  const query = new URLSearchParams();
+  if (n) query.set("game", n);
+  if (force) query.set("best_effort", "1");
+  let r, body;
+  try {
+    r = await fetch(`/api/games/${encodeURIComponent(id)}/replay?${query}`);
+    body = (r.headers.get("content-type") || "").includes("json") ? await r.json() : { error: await r.text() };
+  } catch (e) {
+    body = { error: `the server does not answer (${e.message})` };
   }
-  ({ meta, replay } = await r.json());
+  if (mine !== opening) return;
+  meta = body.meta || null;
+  match = body.match || null;
+  if (!match) gameNo = 0;
+  titles();
+  strip();
+  setHash();
+  if (body.error !== undefined) return refused(body);
+  if (!body.replay) return renderMatch();
+  replay = body.replay;
   steps = replay.steps;
-  pinned = null;
-  $("title").innerHTML = `<span class="p1">P1 ${esc(seatName(meta, 0))}</span> vs <span class="p2">P2 ${esc(seatName(meta, 1))}</span>
-    · ${esc(resultText(meta))} · ${meta.turns} turns · seed ${meta.seed} · <span class="meta">${esc(meta.id)}</span>`;
-  document.title = `${meta.deck_a || "?"} vs ${meta.deck_b || "?"} · antikythera-review`;
-  $("scrub").max = steps.length - 1;
+  turnSteps = new Map();
+  steps.forEach((s, k) => turnSteps.has(s.turn) ? turnSteps.get(s.turn).push(k) : turnSteps.set(s.turn, [k]));
   const view = VIEWS[replay.kind];
-  if (!view) { $("board").textContent = `No view for a "${replay.kind}" record yet.`; return; }
+  if (!view) { clearGame(`No view for a "${replay.kind}" record yet.`); return; }
+  document.body.classList.remove("noGame");
+  $("scrub").max = steps.length - 1;
+  notice();
   view.timeline();
+  rows = [...$("timeline").querySelectorAll(".row")];
   showTab("timeline");
   go(step || 0);
+}
+
+function titles() {
+  if (!meta) { $("title").textContent = gameId; return; }
+  const size = meta.kind === "match" ? meta.format : plural(meta.turns, "turn");
+  $("title").innerHTML = `<span class="p1">P1 ${esc(seatName(meta, 0))}</span> vs <span class="p2">P2 ${esc(seatName(meta, 1))}</span>
+    · ${esc(resultText(meta))} · ${esc(size)} · seed ${meta.seed} · <span class="meta">${esc(meta.id)}</span>`;
+  document.title = `${meta.deck_a || "?"} vs ${meta.deck_b || "?"} · antikythera-review`;
+}
+
+// Why a record is not shown, and the way to see it anyway.
+function refused(body) {
+  const c = body.check;
+  if (!c) { clearGame(`This record does not replay: ${body.error}`); return; }
+  const why = c.problem ? "This engine does not reproduce the recorded game, so it is not shown as that game."
+    : "Another build made this record, and nothing in it tells whether this engine replays the same game.";
+  clearGame("");
+  $("board").innerHTML = `<div class="refused"><b>${why}</b>
+    <div class="meta">Recorded by engine ${esc(c.recorded_by)}; this is ${esc(c.engine)}.</div>
+    <pre>${esc(body.error)}</pre>
+    <button id="force">${c.stops_at == null ? "Play it back anyway" : `Show the ${plural(body.steps, "step")} before it differs`}</button></div>`;
+  $("force").onclick = () => openGame(gameId, gameNo, 0, true);
+}
+
+function notice() {
+  const c = replay.check;
+  if (c.ok && !c.mismatches.length) { $("notice").innerHTML = ""; return; }
+  $("notice").innerHTML = c.ok
+    ? `Another build made this record (engine ${esc(c.recorded_by)}; this is ${esc(c.engine)}). Every decision was checked and is as recorded.`
+    : `<b>${c.stops_at == null ? "This may not be the recorded game." : `Only the steps before the replay differs are shown: it stops at step ${c.stops_at}.`}</b>
+      <span class="meta">Recorded by engine ${esc(c.recorded_by)}; this is ${esc(c.engine)}.</span>
+      <details><summary>What differs</summary><pre>${esc([...c.mismatches, c.problem || ""].join("\n"))}</pre></details>`;
+}
+
+// ----- matches -------------------------------------------------------------
+
+const seatTag = (n) => `<span class="p${n + 1}">P${n + 1}</span>`;
+
+// The line above a game of a match: the score and the match's games.
+function strip() {
+  if (!match) { $("strip").innerHTML = ""; return; }
+  $("strip").innerHTML = `<span class="score"><span class="p1">${match.wins[0]}</span>–<span class="p2">${match.wins[1]}</span></span>
+    <button data-n="0" class="${gameNo ? "" : "on"}">Match</button>`
+    + match.games.map(g => `<button data-n="${g.number}" class="${g.number === gameNo ? "on" : ""}" title="${esc(gameEnd(g))}">Game ${g.number} · ${esc(g.result)}</button>`).join("");
+}
+
+// How a game of a match ended, in words.
+function gameEnd(g) {
+  if (g.ending === "turn_limit") return `drawn at the limit of ${match.max_turns} turns`;
+  if (g.ending === "decision_limit") return `drawn at the limit of ${match.max_decisions} decisions`;
+  return g.result === "draw" ? "drawn" : g.result === "unfinished" ? "not finished" : wonText(g.result);
+}
+
+function matchEnd() {
+  const ahead = match.wins[0] === match.wins[1] ? "the players level" : `P${match.wins[0] > match.wins[1] ? 1 : 2} ahead`;
+  if (match.result === "unfinished") return `Not finished: the record stops with ${ahead}.`;
+  if (match.ending === "game_cap") return `Ended after ${plural(match.games.length, "game")}, the most it may take, with ${ahead}: ${match.result === "draw" ? "a draw" : wonText(match.result)}.`;
+  return `${wonText(match.result)} the match.`;
+}
+
+const cardList = (list, cls, sign) => list.map(c => `<span class="${cls}">${sign}${c.count} ${esc(c.name)}</span>`).join(", ");
+const moved = (ins, outs) => [cardList(ins, "in", "+"), cardList(outs, "out", "−")].filter(Boolean).join(" · ");
+
+// One player's sideboarding before game `g`.
+function sideHtml(g, n) {
+  const s = g.seats[n];
+  let text = moved(s.brought_in, s.took_out);
+  if (!text) text = s.asked ? `<span class="meta">kept the same ${s.deck.main.reduce((t, c) => t + c.count, 0)} cards</span>`
+    : `<span class="meta">not asked: no other deck to present</span>`;
+  const whole = moved(s.added, s.removed);
+  if (g.number > 2 && whole !== moved(s.brought_in, s.took_out))
+    text += `<div class="meta">against the registered deck: ${whole || "no change"}</div>`;
+  return `<div class="side">${seatTag(n)}<div>${text}</div></div>`;
+}
+
+function deckHtml(d, n) {
+  const list = (cards) => `<ul>${cards.map(c => `<li>${c.count} ${esc(c.name)}</li>`).join("")}</ul>`;
+  const size = (cards) => cards.reduce((t, c) => t + c.count, 0);
+  return `<div>${seatTag(n)} <span class="meta">main deck, ${size(d.main)}</span>${list(d.main)}
+    ${d.sideboard.length ? `<span class="meta">sideboard, ${size(d.sideboard)}</span>${list(d.sideboard)}` : `<span class="meta">no sideboard</span>`}</div>`;
+}
+const decksHtml = (title, decks) => `<details><summary>${title}</summary><div class="lists">${decks.map(deckHtml).join("")}</div></details>`;
+
+function renderMatch() {
+  clearGame("");
+  const sideboarded = (g) => g.number > 1 || g.seats.some(s => s.asked);
+  const why = (g) => {
+    const before = match.games[g.number - 2];
+    if (!before) return "";
+    return before.result === "draw" ? " (as before the drawn game)" : ` (lost game ${before.number})`;
+  };
+  const gamesHtml = match.games.map(g => `<div class="mgame"><div class="head">
+      <button data-n="${g.number}">Game ${g.number} ▸</button> <b class="${g.result === "P1" ? "p1" : g.result === "P2" ? "p2" : ""}">${esc(gameEnd(g))}</b>
+      ${g.ending === "turn_limit" ? "" : `<span>${plural(g.turns, "turn")}</span>`}<span>${plural(g.actions, "step")}</span><span class="meta">score ${g.score[0]}–${g.score[1]} · seed ${g.seed}</span></div>
+    <div class="body">${sideboarded(g) ? `<div class="meta">Sideboarding for game ${g.number}</div>${sideHtml(g, 0)}${sideHtml(g, 1)}` : ""}
+      <div>${seatTag(g.chooser)} chose to <b>${esc(g.choice || "?")}</b>${why(g)}${g.starting_player == null ? "" : `; ${seatTag(g.starting_player)} took the first turn`}.</div>
+      ${decksHtml("Decks played in this game", g.seats.map(s => s.deck))}</div></div>`).join("");
+  const pending = match.pending.length ? `<div class="mgame"><div class="head"><b>Game ${match.pending[0].game}</b> <span class="meta">not started; answered so far</span></div>
+    <div class="body">${match.pending.map(a => `<div class="side">${seatTag(a.player)}<div>${esc(a.choice)}</div></div>`).join("")}</div></div>` : "";
+  $("board").innerHTML = `<div class="scoreline"><span class="p1">${esc(seatName(meta, 0))}</span>
+      <span class="n"><span class="p1">${match.wins[0]}</span>–<span class="p2">${match.wins[1]}</span></span><span class="p2">${esc(seatName(meta, 1))}</span></div>
+    <div><b>${esc(matchEnd())}</b></div>
+    <div class="meta">Best of ${match.best_of}, ${esc(match.rules)}; first to ${plural(match.wins_needed, "win")}, at most ${plural(match.max_games, "game")}${match.draws ? `; ${match.draws} drawn` : ""}.
+      Recorded by engine ${esc(match.engine_version)}${match.engine_version === match.engine ? "" : ` (this is ${esc(match.engine)})`}.</div>
+    ${decksHtml("Registered decks", match.registered)}${gamesHtml || `<p class="meta">No game was started.</p>`}${pending}`;
 }
 
 // ----- cards ---------------------------------------------------------------
@@ -369,6 +535,17 @@ function arrived(k) {
 const dull = (s) => !s.decision || s.decision.options.length < 2 || s.decision.options[s.decision.chosen] === "pass";
 const quiet = (s, k) => dull(s) && !arrived(k).length;
 
+// What a step with nothing decided at it is: the game's end, or the
+// record's.
+function endText(s) {
+  if (s.over) return `Game over: ${wonText(s.over)}`;
+  if (replay.check.stops_at != null) return "From here the replay is not the recorded game";
+  const g = match && match.games[gameNo - 1];
+  if (g && g.ending && g.ending !== "played") return `Game over: ${gameEnd(g)}`;
+  return "The record stops here: the game was not finished";
+}
+const isEnd = (s) => !s.decision || s.decision.chosen == null;
+
 function seatHtml(n, s, prev) {
   const p = s.board.players[n], was = prev && prev.board.players[n];
   const mine = s.board.battlefield.filter(o => o.controller === n);
@@ -412,25 +589,25 @@ function renderGame() {
 
   $("pos").innerHTML = `<b>Turn ${s.turn}</b> <span class="p${s.active_player + 1}">P${s.active_player + 1}</span>
     <span class="steps">${STEPS.map(x => `<span class="${x === s.step ? "on" : ""}">${STEP_NAMES[x] || x}</span>`).join("")}</span>
-    <span class="meta">step ${i} of ${steps.length - 1}</span>${s.over ? ` <b>Game over: ${esc(s.over)}</b>` : ""}`;
+    <span class="meta">step ${i} of ${steps.length - 1}</span>${isEnd(s) ? ` <b>${esc(endText(s))}</b>` : ""}`;
 
   const d = s.decision;
+  const ending = isEnd(s) ? `<div><b>${esc(endText(s))}</b></div>${match && match.games[gameNo] ? `<button data-n="${gameNo + 1}">Game ${gameNo + 1} ▸</button>` : ""}` : "";
   if (d) {
     const n = d.note;
     $("decision").className = "";
-    $("decision").innerHTML = `<div><b class="p${d.player + 1}">P${d.player + 1}</b> · ${esc(d.question || d.kind)} · ${d.options.length} option${d.options.length === 1 ? "" : "s"}</div>`
+    $("decision").innerHTML = ending + `<div><b class="p${d.player + 1}">P${d.player + 1}</b> · ${esc(d.question || d.kind)} · ${d.options.length} option${d.options.length === 1 ? "" : "s"}</div>`
       + d.options.map((o, k) => `<div class="opt${d.chosen === k ? " chosen" : ""}">${k + 1}. ${esc(o)}</div>`).join("")
       + (n ? `<h3>Model</h3>${n.reasoning ? `<div class="note">${esc(n.reasoning)}</div>` : ""}
           <div class="meta">${n.input_tokens} in · ${n.output_tokens} out · ${n.latency_ms} ms${n.invalid ? ` · ${n.invalid} invalid repl${n.invalid === 1 ? "y" : "ies"}` : ""}${n.fallback ? " · fell back to the greedy agent" : ""}</div>` : "");
   } else {
     $("decision").className = "";
-    $("decision").innerHTML = `<b>Game over: ${esc(s.over)}</b>`;
+    $("decision").innerHTML = ending;
   }
 
   // The events of the whole turn, so a jump of several steps loses nothing.
   let ev = "";
-  for (let k = 0; k < steps.length; k++) {
-    if (steps[k].turn !== s.turn) continue;
+  for (const k of turnSteps.get(s.turn)) {
     for (const line of steps[k].events) ev += `<div class="ev${k === i ? " cur" : k > i ? " later" : ""}" data-k="${k}">${esc(line)}</div>`;
   }
   $("events").innerHTML = ev || `<span class="meta">nothing yet</span>`;
@@ -447,10 +624,10 @@ function timelineGame() {
       html += `<div class="turnhead">Turn ${turn} · <span class="p${s.active_player + 1}">P${s.active_player + 1}</span></div>`;
     }
     const d = s.decision;
-    const what = d ? `<span class="p${d.player + 1}">P${d.player + 1}</span> ${esc(d.options[d.chosen] ?? "?")}` : `<b>game over: ${esc(s.over)}</b>`;
+    const what = isEnd(s) ? `<b>${esc(endText(s))}</b>` : `<span class="p${d.player + 1}">P${d.player + 1}</span> ${esc(d.options[d.chosen] ?? "?")}`;
     const onStack = arrived(k).map(o => esc(o.name)).join(", ");
     const shown = onStack ? `<span class="arrived">${onStack} on the stack</span> · ${what}` : what;
-    html += `<div class="row${quiet(s, k) && d ? " quiet" : ""}" data-k="${k}"><span class="n">${k}</span><span>${shown}</span></div>`;
+    html += `<div class="row${quiet(s, k) && !isEnd(s) ? " quiet" : ""}" data-k="${k}"><span class="n">${k}</span><span>${shown}</span></div>`;
   });
   $("timeline").innerHTML = html;
 }
@@ -465,10 +642,17 @@ function go(n) {
   i = Math.max(0, Math.min(steps.length - 1, n));
   $("scrub").value = i;
   VIEWS[replay.kind].render();
-  for (const e of $("timeline").querySelectorAll(".row.cur")) e.classList.remove("cur");
-  const row = $("timeline").querySelector(`.row[data-k="${i}"]`);
+  const was = $("timeline").querySelector(".row.cur");
+  if (was) was.classList.remove("cur");
+  const row = rows[i];
   if (row) { row.classList.add("cur"); row.scrollIntoView({ block: "nearest" }); }
-  history.replaceState(null, "", `#g=${encodeURIComponent(gameId)}&s=${i}`);
+  setHash();
+}
+
+// The address names the record, a match's game and the step.
+function setHash() {
+  const n = gameNo ? `&n=${gameNo}` : "", s = steps.length ? `&s=${i}` : "", f = forced ? "&force=1" : "";
+  history.replaceState(null, "", `#g=${encodeURIComponent(gameId)}${n}${s}${f}`);
 }
 
 function seek(dir, pred) {
@@ -510,7 +694,11 @@ $("hideQuiet").onchange = (e) => $("timeline").classList.toggle("hideQuiet", e.t
 $("tabGames").onclick = () => showTab("games");
 $("tabTimeline").onclick = () => showTab("timeline");
 $("q").oninput = () => loadGames();
-$("games").onclick = (e) => { const g = e.target.closest(".game[data-id]"); if (g) openGame(g.dataset.id, 0); };
+$("kind").onchange = () => loadGames();
+$("games").onclick = (e) => { const g = e.target.closest(".game[data-id]"); if (g) openGame(g.dataset.id, 0, 0); };
+// Every button that names a game of the open match.
+for (const id of ["strip", "board", "decision"])
+  $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) openGame(gameId, +b.dataset.n, 0); });
 $("timeline").onclick = (e) => { const r = e.target.closest(".row"); if (r) go(+r.dataset.k); };
 $("events").onclick = (e) => { const r = e.target.closest(".ev"); if (r) go(+r.dataset.k); };
 
@@ -541,11 +729,11 @@ document.addEventListener("keydown", (e) => {
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
 });
 
-// The address names the game and step, so a reload or a shared link lands there.
+// A reload or a shared link lands on the record, game and step it names.
 function fromHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  const id = h.get("g"), step = +h.get("s") || 0;
-  if (id && id !== gameId) openGame(id, step);
+  const id = h.get("g"), n = +h.get("n") || 0, step = +h.get("s") || 0;
+  if (id && (id !== gameId || n !== gameNo)) openGame(id, n, step, h.get("force") === "1");
   else if (id && step !== i) go(step);
 }
 window.addEventListener("hashchange", fromHash);

@@ -1,0 +1,1833 @@
+scenario "Death's Shadow and Toxic Deluge: life paid for X grows the Shadow by as much as it shrinks" {
+  # 12 life: 1/1. X=5 is paid as a cost: 7 life, 6/6, then -5/-5: 1/1 and lives.
+  life A 12
+  battlefield A: 3 "Swamp", "Death's Shadow"
+  battlefield B: "Serra Angel", "Colossal Dreadmaw"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 5
+  run_to turn 1 postcombat_main
+  assert life A 7
+  assert pt "Death's Shadow" 1 1
+  assert graveyard B contains "Serra Angel"
+  assert pt "Colossal Dreadmaw" 1 1
+}
+scenario "Toxic Deluge: X up to the whole life total may be paid, and the caster loses before it resolves" {
+  # CR 119.4: may pay if life total is greater than or equal to the amount.
+  life A 3
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 3
+  run_to end
+  assert winner B
+}
+scenario "Toxic Deluge: X above the life total can't be paid" {
+  life A 3
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Toxic Deluge" x 4
+  run_to turn 1 postcombat_main
+  assert not game_over
+}
+scenario "Temur Battle Rage: Street Wraith cycled between the damage steps makes the second hit bigger" {
+  # 8 life: Shadow 5/5. First strike 5, cycle: 6 life, 7/7, 7 more.
+  life A 8
+  battlefield A: "Mountain", "Mountain", "Death's Shadow"
+  hand A: "Temur Battle Rage", "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Death's Shadow"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  turn 1 first_strike_damage A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert life A 6
+  assert life B 8
+}
+scenario "Death's Shadow with damage marked dies when its controller gains life" {
+  # 8 life: 5/5; 3 damage from Lightning Bolt-like Hill Giant block; gain 3 : 2/2 with 3 damage.
+  life A 8
+  battlefield A: "Death's Shadow", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Death's Shadow"
+  turn 1 B: block "Death's Shadow" with "Hill Giant"
+  turn 1 postcombat_main A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 end
+  assert life A 11
+  assert graveyard A contains "Death's Shadow"
+}
+scenario "Stubborn Denial: cycling Street Wraith with it on the stack turns ferocious on" {
+  # 10 life: 3/3. Cycled in response: 8 life, 5/5: counter outright, though B has mana.
+  life A 10
+  battlefield A: "Island", "Death's Shadow"
+  battlefield B: 5 "Forest"
+  hand A: "Stubborn Denial", "Street Wraith"
+  hand B: "Explore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  turn 2 A: activate "Street Wraith" in response to "Stubborn Denial"
+  run_to turn 2 postcombat_main
+  assert life A 8
+  assert untapped_count "Forest" 3
+  assert hand B count 0
+}
+scenario "Stubborn Denial: the {1} may be paid by sacrificing a Treasure as it resolves" {
+  # CR 605.3a: mana abilities may be activated when a payment is asked for.
+  battlefield A: "Island"
+  battlefield B: 2 "Forest", "Treasure"
+  hand A: "Stubborn Denial"
+  hand B: "Explore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Treasure"
+  assert hand B count 1
+}
+scenario "Stubborn Denial: a Dryad Arbor just played can't pay the {1}" {
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Explore", "Dryad Arbor"
+  start turn 2 B precombat_main
+  turn 2 B: play "Dryad Arbor"
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  run_to turn 2 postcombat_main
+  assert untapped "Dryad Arbor"
+  assert hand B count 0
+}
+scenario "Stubborn Denial counters Summoner's Pact: nothing is owed next upkeep" {
+  battlefield A: "Island"
+  hand A: "Stubborn Denial"
+  hand B: "Summoner's Pact"
+  library B: "Forest", "Primeval Titan", 10 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Summoner's Pact"
+  turn 2 A: cast "Stubborn Denial" targeting "Summoner's Pact"
+  run_to turn 4 precombat_main
+  assert not game_over
+  assert library B contains "Primeval Titan"
+}
+scenario "Summoner's Pact: its delayed trigger countered by Consign to Memory, the game goes on" {
+  battlefield A: "Island"
+  hand A: "Summoner's Pact", "Consign to Memory"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 1 A: choose "Primeval Titan"
+  turn 3 upkeep A: cast "Consign to Memory" targeting "Summoner's Pact"
+  run_to turn 3 postcombat_main
+  assert not game_over
+  assert hand A contains "Primeval Titan"
+}
+scenario "Summoner's Pact cast in the opponent's turn is paid in one's own next upkeep, with Dryad making the Mountains green" {
+  battlefield A: 4 "Mountain", "Dryad of the Ilysian Grove"
+  hand A: "Summoner's Pact"
+  library A: "Forest", "Dryad Arbor", 10 "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Summoner's Pact"
+  turn 2 A: choose "Dryad Arbor"
+  turn 3 upkeep A: accept "Summoner's Pact"
+  turn 3 A: check tapped_count "Mountain" 4
+  run_to turn 3 postcombat_main
+  assert not game_over
+  assert hand A contains "Dryad Arbor"
+}
+scenario "Summoner's Pact: the Dryad dies in response to the upkeep trigger, no green mana, the game is lost" {
+  battlefield A: 4 "Mountain", "Dryad of the Ilysian Grove"
+  battlefield B: 2 "Mountain"
+  hand A: "Summoner's Pact"
+  hand B: "Flame Slash", "Roast", "Lightning Strike", "Puncture Blast", "Unholy Heat"
+  graveyard B: "Forest", "Ornithopter", "Opt", "Explore", "Flight"
+  library A: "Forest", "Dryad Arbor", 10 "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Summoner's Pact"
+  turn 2 A: choose "Dryad Arbor"
+  turn 3 upkeep B: cast "Unholy Heat" targeting "Dryad of the Ilysian Grove" in response to trigger "Summoner's Pact"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+scenario "Veil of Summer in response to Thoughtseize: the target is illegal, so no life is lost" {
+  # CR 608.2b: with its only target illegal the spell doesn't resolve.
+  battlefield A: "Swamp"
+  battlefield B: "Forest"
+  hand A: "Thoughtseize"
+  hand B: "Veil of Summer", "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 B: cast "Veil of Summer" in response to "Thoughtseize"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand B contains "Scapeshift"
+  assert hand B count 2
+}
+scenario "Thoughtseize: a hand of lands loses nothing, its caster loses 2" {
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Forest", "Valakut, the Molten Pinnacle", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand B count 3
+}
+scenario "Street Wraith: cycled at 2 life it is paid for and the game is lost; at 1 life it can't be" {
+  life A 2
+  life B 1
+  hand A: "Street Wraith"
+  hand B: "Street Wraith"
+  start turn 1 A precombat_main
+  illegal turn 1 B: activate "Street Wraith"
+  turn 1 postcombat_main A: activate "Street Wraith"
+  run_to end
+  assert winner B
+}
+scenario "Street Wraith can't be blocked while the defender's Dryad makes the lands Swamps" {
+  battlefield A: "Street Wraith"
+  battlefield B: "Mountain", "Dryad of the Ilysian Grove"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Street Wraith"
+  illegal turn 1 B: block "Street Wraith" with "Dryad of the Ilysian Grove"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "A fetch land can be cracked at 1 life, losing the game, and a shock land found at 2 life may be paid for" {
+  life A 1
+  battlefield A: "Polluted Delta"
+  library A: "Watery Grave", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polluted Delta"
+  run_to end
+  assert winner B
+}
+scenario "A shock land at 1 life enters tapped: 2 life can't be paid" {
+  life A 2
+  battlefield A: "Polluted Delta"
+  library A: "Watery Grave", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: choose "Watery Grave"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert tapped "Watery Grave"
+}
+scenario "Dismember paid with 4 life grows the caster's own Shadow and makes the next Denial ferocious" {
+  life A 12
+  battlefield A: "Island", "Mountain", "Death's Shadow"
+  battlefield B: "Primeval Titan", 8 "Forest"
+  hand A: "Dismember", "Stubborn Denial"
+  hand B: "Explore"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Dismember" paying_life 2 targeting "Primeval Titan"
+  turn 2 A: pay with "Mountain"
+  turn 2 B: wait
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore" in response to "Explore"
+  run_to turn 2 postcombat_main
+  assert life A 8
+  assert pt "Death's Shadow" 5 5
+  assert pt "Primeval Titan" 1 1
+  assert untapped_count "Forest" 6
+  assert hand B count 0
+}
+scenario "Scapeshift with Dryad: two Valakuts among seven lands each see all seven, themselves included" {
+  # Valakut ruling: each ability counts the other Mountains that entered at the same time.
+  # Dryad: every land is a Mountain. 7 lands x 2 Valakuts = 14 triggers, 42 damage.
+  life B 43
+  battlefield A: 7 "Forest", "Dryad of the Ilysian Grove"
+  hand A: "Scapeshift"
+  library A: 2 "Valakut, the Molten Pinnacle", 5 "Forest", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Valakut, the Molten Pinnacle"
+  assert graveyard A contains 7 "Forest"
+  assert life B 1
+}
+scenario "Scapeshift: Valakut sacrificed for Mountains doesn't see them enter" {
+  # CR 603.6a: enters abilities look at the battlefield after the event; Valakut left before.
+  battlefield A: "Valakut, the Molten Pinnacle", 3 "Mountain", 4 "Forest"
+  hand A: "Scapeshift"
+  library A: 8 "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Valakut, the Molten Pinnacle"
+  assert life B 20
+}
+scenario "Scapeshift sacrificing one Mountain of six with Valakut staying: the new one sees five others" {
+  battlefield A: "Valakut, the Molten Pinnacle", 6 "Mountain", "Forest", "Forest"
+  hand A: "Scapeshift"
+  library A: "Stomping Ground", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose done
+  turn 1 A: choose "Stomping Ground"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Mountain"
+  assert life B 17
+}
+scenario "Scapeshift fetching a shock land: 2 life may be paid but it still enters tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Scapeshift"
+  library A: "Stomping Ground", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Stomping Ground"
+  run_to turn 1 postcombat_main
+  assert tapped "Stomping Ground"
+}
+scenario "Dryad then Blood Moon: nonbasic lands are only Mountains, basics keep every type" {
+  # CR 613.7: both apply in layer 4, by timestamp: the later Blood Moon replaces the types.
+  battlefield A: "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", "Forest"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Valakut, the Molten Pinnacle" mountain
+  assert is not "Valakut, the Molten Pinnacle" island
+  assert is "Forest" island
+  assert is "Forest" mountain
+}
+scenario "Blood Moon then Dryad: nonbasic lands are every type, and Valakut still has no trigger" {
+  # CR 305.7: Blood Moon takes Valakut's own abilities; Dryad adds the types and their mana.
+  battlefield B: "Blood Moon"
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain", "Cinder Glade"
+  hand A: "Dryad of the Ilysian Grove", "Mountain", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: check cannot_cast "Dryad of the Ilysian Grove"
+  run_to turn 1 postcombat_main
+  assert is not "Cinder Glade" forest
+}
+scenario "Blood Moon out first, Dryad cast with a basic Forest: Valakut is every type without its trigger" {
+  battlefield B: "Blood Moon"
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain", "Forest"
+  hand A: "Dryad of the Ilysian Grove", "Mountain", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dryad of the Ilysian Grove"
+  turn 1 A: pay with "Mountain", "Mountain", "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: tap "Valakut, the Molten Pinnacle" for blue
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert is "Valakut, the Molten Pinnacle" island
+  assert is "Valakut, the Molten Pinnacle" mountain
+  assert life B 20
+  assert graveyard A contains "Opt"
+}
+scenario "Valakut played under Blood Moon enters untapped" {
+  battlefield B: "Blood Moon"
+  hand A: "Valakut, the Molten Pinnacle", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: play "Valakut, the Molten Pinnacle"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "Scapeshift under Blood Moon: fetched Valakut and nonbasic Mountains make no triggers" {
+  battlefield B: "Blood Moon"
+  battlefield A: 7 "Forest"
+  hand A: "Scapeshift"
+  library A: "Valakut, the Molten Pinnacle", 4 "Stomping Ground", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Primeval Titan: attacks with Dryad out, two lands enter, each triggers Valakut and the blocker dies before blocks" {
+  battlefield A: "Primeval Titan", "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", 3 "Forest"
+  battlefield B: "Siege Mastodon"
+  library A: "Breeding Pool", "Boseiju, Who Endures", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Primeval Titan"
+  turn 1 declare_attackers A: choose "Breeding Pool"
+  turn 1 declare_attackers A: choose "Boseiju, Who Endures"
+  turn 1 declare_attackers A: trigger "Valakut, the Molten Pinnacle" targeting "Siege Mastodon"
+  turn 1 declare_attackers A: trigger "Valakut, the Molten Pinnacle" targeting "Siege Mastodon"
+  run_to turn 1 postcombat_main
+  # Valakut + 3 Forests + the two new: each new land sees five others.
+  assert graveyard B contains "Siege Mastodon"
+  assert tapped "Breeding Pool"
+  assert life B 14
+}
+scenario "Through the Breach: a hasty Titan finds two lands entering and two attacking, then is sacrificed" {
+  battlefield A: 5 "Mountain"
+  hand A: "Through the Breach", "Primeval Titan"
+  library A: 4 "Forest", 4 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Through the Breach"
+  turn 1 A: choose "Primeval Titan"
+  turn 1 A: attack "Primeval Titan"
+  run_to turn 2 upkeep
+  assert life B 14
+  assert battlefield A contains 4 "Forest"
+  assert graveyard A contains "Primeval Titan"
+}
+scenario "Through the Breach spliced onto another: two creatures, {4}{R} and {2}{R}{R}" {
+  battlefield A: 9 "Mountain"
+  hand A: 2 "Through the Breach", "Primeval Titan", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Through the Breach" splicing "Through the Breach"
+  turn 1 A: choose "Primeval Titan"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: attack "Primeval Titan", "Craw Wurm"
+  run_to turn 2 upkeep
+  assert life B 8
+  assert hand A contains "Through the Breach"
+  assert graveyard A contains "Primeval Titan"
+  assert graveyard A contains "Craw Wurm"
+}
+scenario "Cultivator Colossus with Dryad and Valakut: a land triggers only if five others were there as it entered" {
+  # CR 603.4: the condition is checked as each land enters. Valakut + 3 Forests; three lands put one at a time.
+  battlefield A: "Valakut, the Molten Pinnacle", 3 "Forest", "Dryad of the Ilysian Grove", 5 "Sol Ring"
+  hand A: "Through the Breach", "Cultivator Colossus", 3 "Plains"
+  library A: 10 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Through the Breach"
+  turn 1 A: choose "Cultivator Colossus"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Plains"
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  # Fifth land: four others, none. Sixth: five others; seventh: six others.
+  assert life B 14
+  assert pt "Cultivator Colossus" 7 7
+  assert hand A contains 3 "Grizzly Bears"
+}
+scenario "Green Sun's Zenith for 0 finds Dryad Arbor, a Mountain under Dryad that triggers Valakut" {
+  battlefield A: "Valakut, the Molten Pinnacle", 4 "Forest", "Dryad of the Ilysian Grove"
+  hand A: "Green Sun's Zenith"
+  library A: "Plains", "Dryad Arbor", "Llanowar Elves", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 0
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad Arbor"
+  assert untapped "Dryad Arbor"
+  assert library A contains "Green Sun's Zenith"
+  assert life B 17
+}
+scenario "Consign to Memory with replicate counters two Valakut triggers" {
+  battlefield A: "Valakut, the Molten Pinnacle", 4 "Mountain", "Forest", "Dryad of the Ilysian Grove"
+  battlefield B: 2 "Island"
+  hand A: "Explore", "Mountain", "Forest"
+  hand B: "Consign to Memory"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 B: cast "Consign to Memory" replicated 0 targeting "Valakut, the Molten Pinnacle" in response to trigger "Valakut, the Molten Pinnacle"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "Valakut's 3 damage at a 4/4 Death's Shadow: its controller fetches in response and it lives" {
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain"
+  battlefield B: "Death's Shadow", "Polluted Delta"
+  life B 10
+  hand A: "Mountain"
+  library B: "Watery Grave", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting "Death's Shadow"
+  turn 1 B: activate "Polluted Delta" in response to trigger "Valakut, the Molten Pinnacle"
+  turn 1 B: choose "Watery Grave"
+  turn 1 B: accept "Watery Grave"
+  run_to turn 1 postcombat_main
+  assert life B 7
+  assert pt "Death's Shadow" 6 6
+  assert damage "Death's Shadow" 3
+}
+scenario "Anger of the Gods exiles the Shadow it kills, Dryad Arbor too" {
+  battlefield A: 3 "Mountain", "Dryad Arbor", "Primeval Titan"
+  battlefield B: "Death's Shadow", "Dragon's Rage Channeler"
+  life B 10
+  hand A: "Anger of the Gods"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anger of the Gods"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Death's Shadow"
+  assert exile B contains "Dragon's Rage Channeler"
+  assert exile A contains "Dryad Arbor"
+  assert damage "Primeval Titan" 3
+}
+scenario "Anger of the Gods, then the Shadow dies later in the turn as its controller's life rises: exiled" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Death's Shadow"
+  life B 8
+  hand A: "Anger of the Gods", "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anger of the Gods"
+  turn 1 postcombat_main A: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 1 end
+  assert life B 11
+  assert exile B contains "Death's Shadow"
+}
+scenario "Wish, then the sideboard's Scapeshift is cast for its cost the same turn" {
+  # Wish ruling: you still pay all costs and follow the timing rules.
+  battlefield A: 7 "Mountain", 1 "Forest", "Dryad of the Ilysian Grove"
+  sideboard A: "Scapeshift", "Anger of the Gods"
+  hand A: "Wish"
+  library A: "Valakut, the Molten Pinnacle", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Anger of the Gods"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Scapeshift"
+  assert graveyard A contains "Wish"
+}
+scenario "Wish: an instant from the sideboard may be cast in combat, but not in the next turn" {
+  battlefield A: 6 "Mountain", "Forest"
+  sideboard A: "Veil of Summer", "Lightning Bolt"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 end A: check can_cast "Lightning Bolt"
+  turn 2 upkeep A: check cannot_cast "Lightning Bolt"
+  run_to turn 2 precombat_main
+  assert life B 20
+}
+scenario "Wish: a sideboard Boseiju may be played as a land but not channeled" {
+  # Channel is an activated ability from the hand (CR 602); Wish lets you only play the card.
+  battlefield A: 6 "Mountain", "Forest"
+  battlefield B: "Blood Moon"
+  sideboard A: "Boseiju, Who Endures"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check can_play "Boseiju, Who Endures"
+  illegal turn 1 A: activate "Boseiju, Who Endures"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Blood Moon"
+}
+scenario "Two Wishes let two cards be played; the second land needs Dryad's extra land" {
+  battlefield A: 6 "Mountain", "Dryad of the Ilysian Grove"
+  sideboard A: "Boseiju, Who Endures", "Forest", "Island"
+  hand A: 2 "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: play "Boseiju, Who Endures"
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+scenario "Wish for Consign to Memory: its replicate cost can be paid, the copy and the spell each countering a trigger" {
+  battlefield A: 6 "Mountain", "Dryad of the Ilysian Grove"
+  sideboard A: "Consign to Memory", "Opt"
+  hand A: "Wish", "Ornithopter", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Consign to Memory" replicated 1 targeting "Ornithopter" in response to "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard A contains "Consign to Memory"
+  assert tapped_count "Mountain" 5
+}
+scenario "Wish for Force of Vigor: its free cost is only for the opponent's turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Blood Moon"
+  sideboard A: "Force of Vigor"
+  hand A: "Wish", "Primeval Titan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Force of Vigor"
+  run_to turn 1 postcombat_main
+}
+scenario "Wish for Through the Breach, with Desperate Ritual spliced from hand" {
+  battlefield A: 10 "Mountain"
+  sideboard A: "Through the Breach"
+  hand A: "Wish", "Desperate Ritual", "Craw Wurm", "Lightning Strike", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Through the Breach" splicing "Desperate Ritual"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Strike" targeting player B
+  turn 1 A: attack "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert hand A contains "Desperate Ritual"
+}
+scenario "Explore, then Dryad: three land plays in a turn, and not a fourth" {
+  battlefield A: 5 "Forest"
+  hand A: "Explore", "Dryad of the Ilysian Grove", 4 "Mountain"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explore"
+  turn 1 A: wait
+  turn 1 A: cast "Dryad of the Ilysian Grove"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Mountain"
+}
+scenario "Dryad killed after one land was played: no second land play" {
+  battlefield A: "Dryad of the Ilysian Grove"
+  battlefield B: 2 "Swamp"
+  hand A: 2 "Mountain"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: check can_play "Mountain"
+  turn 1 begin_combat B: cast "Doom Blade" targeting "Dryad of the Ilysian Grove"
+  turn 1 postcombat_main A: check cannot_play "Mountain"
+  run_to turn 1 end
+}
+scenario "Arboreal Grazer and Growth Spiral put lands in without using the land play; each Mountain triggers Valakut" {
+  battlefield A: "Valakut, the Molten Pinnacle", 4 "Mountain", "Breeding Pool", "Dryad of the Ilysian Grove"
+  hand A: "Arboreal Grazer", "Growth Spiral", 3 "Forest"
+  library A: 5 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  turn 1 A: wait
+  turn 1 A: cast "Growth Spiral"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+scenario "Summoner's Pact can find Dryad Arbor, a green creature card, but not Arboreal-less lands" {
+  hand A: "Summoner's Pact"
+  library A: "Forest", "Hill Giant", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dryad Arbor"
+}
+scenario "Two Pacts: seven lands can't pay both, so the second loses the game" {
+  battlefield A: 7 "Forest"
+  hand A: 2 "Summoner's Pact"
+  library A: "Plains", "Primeval Titan", "Dryad Arbor", 5 "Plains"
+  start turn 1 A postcombat_main
+  turn 1 postcombat_main A: cast "Summoner's Pact"
+  turn 1 postcombat_main A: cast "Summoner's Pact"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+scenario "Boseiju channeled by Dryad's mana destroys Blood Moon; its controller may fetch a land with a basic type" {
+  battlefield A: 2 "Mountain", "Dryad of the Ilysian Grove"
+  battlefield B: "Blood Moon"
+  hand A: "Boseiju, Who Endures"
+  library B: "Valakut, the Molten Pinnacle", "Watery Grave", "Polluted Delta"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Blood Moon"
+  illegal turn 1 B: choose "Polluted Delta"
+  turn 1 B: choose "Watery Grave"
+  turn 1 B: accept "Watery Grave"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Moon"
+  assert battlefield B contains "Watery Grave"
+}
+scenario "Boseiju: a basic land or the channeler's own permanents aren't targets, a Dryad'd basic neither" {
+  battlefield A: 2 "Forest", "Sol Ring"
+  battlefield B: "Forest", "Dryad of the Ilysian Grove"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Boseiju, Who Endures" targeting B "Forest"
+  illegal turn 1 A: activate "Boseiju, Who Endures" targeting "Sol Ring"
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Dryad of the Ilysian Grove"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad of the Ilysian Grove"
+}
+scenario "Field of the Dead ruling: Scapeshift for two Fields, five basics and another land, sixteen Zombies" {
+  battlefield A: 8 "Forest"
+  hand A: "Scapeshift"
+  library A: 2 "Field of the Dead", "Plains", "Island", "Swamp", "Mountain", "Forest", "Breeding Pool"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 16 "Zombie"
+}
+scenario "Primeval Titan's trigger countered by Consign to Memory; the attack trigger still searches" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Island"
+  hand A: "Primeval Titan"
+  hand B: "Consign to Memory"
+  library A: 6 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 B: cast "Consign to Memory" targeting "Primeval Titan" in response to trigger "Primeval Titan"
+  turn 3 A: attack "Primeval Titan"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Mountain"
+}
+scenario "Consign to Memory can't target the green Primeval Titan spell" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Island"
+  hand A: "Primeval Titan"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  illegal turn 1 B: cast "Consign to Memory" targeting "Primeval Titan" in response to "Primeval Titan"
+  run_to turn 1 postcombat_main
+}
+scenario "pay: Treasure is the only blue source for Stubborn Denial, offered without paying by hand" {
+  battlefield A: "Treasure", "Mountain"
+  hand A: "Stubborn Denial"
+  hand B: "Explore"
+  battlefield B: 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert hand B count 0
+}
+scenario "pay: Murktide Regent with two Treasures for the blue and five cards delved" {
+  battlefield A: 2 "Treasure"
+  hand A: "Murktide Regent"
+  graveyard A: "Opt", "Shock", "Explore", "Island", "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert pt "Murktide Regent" 6 6
+  assert graveyard A count 0
+}
+scenario "pay: Murktide Regent from a Treasure, an Island and four cards isn't enough; a Mountain makes it" {
+  battlefield A: "Treasure", "Island"
+  battlefield B: "Treasure", "Island", "Mountain"
+  hand A: "Murktide Regent"
+  hand B: "Murktide Regent"
+  graveyard A: "Opt", "Shock", "Explore", "Island"
+  graveyard B: "Opt", "Shock", "Explore", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Murktide Regent"
+  turn 2 B: cast "Murktide Regent"
+  run_to turn 2 postcombat_main
+  assert pt "Murktide Regent" 6 6
+}
+scenario "pay: Dismember with a Treasure and 4 life, a Treasure a land and 2 life" {
+  battlefield A: "Treasure"
+  battlefield B: "Siege Mastodon"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" targeting "Siege Mastodon"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert graveyard B contains "Siege Mastodon"
+}
+scenario "pay: Dryad Arbor among the lands pays for the Dryad, and then every land makes black for Dismember" {
+  battlefield A: "Dryad Arbor", 2 "Mountain", 3 "Valakut, the Molten Pinnacle"
+  battlefield B: "Siege Mastodon"
+  hand A: "Dryad of the Ilysian Grove", "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dryad of the Ilysian Grove"
+  turn 1 A: wait
+  turn 1 A: cast "Dismember" paying_life 0 targeting "Siege Mastodon"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Siege Mastodon"
+}
+scenario "pay: a fetch land under Dryad taps for mana, and can be tapped then not cracked" {
+  battlefield A: "Wooded Foothills", "Dryad of the Ilysian Grove"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Wooded Foothills"
+  run_to turn 1 postcombat_main
+  assert tapped "Wooded Foothills"
+}
+scenario "pay: Force of Vigor cast free exiling a green card; the card cast isn't the one exiled, Dryad Arbor is green" {
+  battlefield B: "Blood Moon", "Mishra's Bauble"
+  hand A: "Force of Vigor", "Dryad Arbor"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Force of Vigor" alternative targeting "Blood Moon", "Mishra's Bauble"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Dryad Arbor"
+  assert graveyard B count 2
+}
+scenario "pay: Force of Vigor alone in hand can't exile itself" {
+  battlefield B: "Blood Moon"
+  hand A: "Force of Vigor", "Valakut, the Molten Pinnacle"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Force of Vigor" alternative targeting "Blood Moon"
+  run_to turn 2 postcombat_main
+}
+scenario "pay: Green Sun's Zenith X counts a Treasure and a Dryad Arbor" {
+  battlefield A: "Treasure", "Dryad Arbor", 2 "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Plains", "Dryad of the Ilysian Grove", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad of the Ilysian Grove"
+  assert battlefield A lacks "Treasure"
+}
+scenario "Kolaghan's Command: no creature card and no artifact anywhere, only discard and damage together" {
+  battlefield A: 3 "Blood Crypt"
+  hand A: "Kolaghan's Command"
+  hand B: "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kolaghan's Command" mode 5 targeting player B, player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Scapeshift"
+}
+scenario "Kolaghan's Command: returning Street Wraith and 2 damage to a Shadow's controller's own face" {
+  life A 7
+  battlefield A: 3 "Blood Crypt", "Death's Shadow"
+  graveyard A: "Street Wraith", "Shock"
+  hand A: "Kolaghan's Command"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kolaghan's Command" mode 3 targeting "Street Wraith", player A
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert life A 3
+  assert pt "Death's Shadow" 10 10
+}
+scenario "Kolaghan's Command in the draw step: the land drawn is discarded before it can be played" {
+  battlefield A: 3 "Blood Crypt"
+  battlefield B: "Engineered Explosives"
+  hand A: "Kolaghan's Command"
+  library B: "Valakut, the Molten Pinnacle", "Forest"
+  start turn 2 B upkeep
+  turn 2 draw A: cast "Kolaghan's Command" mode 4 targeting player B, "Engineered Explosives"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Valakut, the Molten Pinnacle"
+  assert graveyard B contains "Engineered Explosives"
+}
+scenario "Drown in the Loch counters Scapeshift with four cards in its controller's graveyard, not with three" {
+  battlefield A: "Watery Grave", "Swamp", "Island"
+  battlefield B: 8 "Forest"
+  graveyard B: "Explore", "Forest", "Forest"
+  hand A: "Drown in the Loch"
+  hand B: "Explore", "Scapeshift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Explore"
+  turn 2 B: wait
+  turn 2 B: cast "Scapeshift"
+  turn 2 A: cast "Drown in the Loch" targeting "Scapeshift" in response to "Scapeshift"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Scapeshift"
+  assert battlefield B contains 8 "Forest"
+}
+scenario "Drown in the Loch: three cards aren't enough for Scapeshift, and the cast isn't offered" {
+  battlefield A: "Watery Grave", "Island"
+  battlefield B: 8 "Forest"
+  graveyard B: "Explore", "Forest", "Forest"
+  hand A: "Drown in the Loch"
+  hand B: "Scapeshift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scapeshift"
+  illegal turn 2 A: cast "Drown in the Loch" targeting "Scapeshift" in response to "Scapeshift"
+  turn 2 postcombat_main A: check cannot_cast "Drown in the Loch"
+  run_to turn 2 end
+}
+scenario "Unholy Heat with delirium kills Primeval Titan, whose lands stay" {
+  battlefield A: "Mountain"
+  battlefield B: "Primeval Titan"
+  graveyard A: "Mishra's Bauble", "Opt", "Thoughtseize", "Polluted Delta"
+  hand A: "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Primeval Titan"
+}
+scenario "Fatal Push with revolt from a fetch land kills the Dryad; without, mana value 3 lives" {
+  battlefield A: "Swamp", "Polluted Delta"
+  battlefield B: "Dryad of the Ilysian Grove"
+  hand A: 2 "Fatal Push"
+  library A: "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Dryad of the Ilysian Grove"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Dryad of the Ilysian Grove"
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Dryad of the Ilysian Grove"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad of the Ilysian Grove"
+}
+scenario "Two Mishra's Baubles in one turn: two draws in the next upkeep" {
+  battlefield A: 2 "Mishra's Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: activate "Mishra's Bauble" targeting player A
+  run_to turn 2 draw
+  assert hand A count 2
+  assert known A "Plains"
+}
+scenario "Meltdown for 0 destroys Mishra's Bauble and a Treasure, not Nihil Spellbomb; for 1 the Spellbomb draws" {
+  battlefield A: 2 "Mountain", "Swamp", "Nihil Spellbomb"
+  battlefield B: "Mishra's Bauble", "Treasure", "Mind Stone"
+  hand A: "Meltdown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meltdown" x 1
+  turn 1 A: pay with "Mountain", "Mountain"
+  turn 1 A: accept "Nihil Spellbomb"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mishra's Bauble"
+  assert battlefield B lacks "Treasure"
+  assert battlefield B contains "Mind Stone"
+  assert graveyard A contains "Nihil Spellbomb"
+  assert hand A count 1
+}
+scenario "Blood Moon in play: Ragavan's Treasure is the blue for Stubborn Denial" {
+  battlefield A: "Blood Moon", "Watery Grave", "Ragavan, Nimble Pilferer"
+  battlefield B: 2 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Explore"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert untapped "Watery Grave"
+}
+scenario "Engineered Explosives under Dryad: three Mountains can pay three colors, sunburst 3" {
+  battlefield A: 3 "Mountain", "Dryad of the Ilysian Grove"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 3
+  turn 1 A: pay with "Mountain" for white, "Mountain" for blue, "Mountain" for black
+  run_to turn 1 postcombat_main
+  assert counters "Engineered Explosives" charge 3
+}
+scenario "Engineered Explosives for one destroys Shadow, Channeler and Ragavan, not Dryad Arbor" {
+  battlefield A: 3 "Watery Grave"
+  battlefield B: "Death's Shadow", "Dragon's Rage Channeler", "Ragavan, Nimble Pilferer", "Dryad Arbor", "Mishra's Bauble", "Nihil Spellbomb"
+  life B 8
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 1
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert battlefield B contains "Dryad Arbor"
+  assert battlefield B contains "Mishra's Bauble"
+}
+scenario "Death's Shadow cast at 20 life dies at once and turns on revolt for Fatal Push" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Dryad of the Ilysian Grove"
+  hand A: "Death's Shadow", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Death's Shadow"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Dryad of the Ilysian Grove"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Death's Shadow"
+  assert graveyard B contains "Dryad of the Ilysian Grove"
+}
+scenario "Death's Shadow with lifelink: 5 damage gains 5 and the Shadow shrinks to death" {
+  life A 8
+  battlefield A: "Death's Shadow", "Basilisk Collar", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Basilisk Collar" targeting "Death's Shadow"
+  turn 1 A: attack "Death's Shadow"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 13
+  assert graveyard A contains "Death's Shadow"
+}
+scenario "Ragavan exiles Summoner's Pact: cast by the thief, who owes the payment in the thief's upkeep" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B: "Summoner's Pact", 5 "Forest"
+  library A: 4 "Plains", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Summoner's Pact"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+scenario "Ragavan exiles Valakut: a land can't be cast, and the land play doesn't help" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B: "Valakut, the Molten Pinnacle", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_play "Valakut, the Molten Pinnacle"
+  run_to turn 1 end
+  assert exile B contains "Valakut, the Molten Pinnacle"
+}
+scenario "Ragavan exiles Wish: the thief plays a card from the thief's own sideboard" {
+  battlefield A: "Ragavan, Nimble Pilferer", 4 "Mountain"
+  sideboard A: "Lightning Bolt"
+  sideboard B: "Shock"
+  library B: "Wish", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Wish"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_cast "Shock"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard B contains "Wish"
+  assert graveyard A contains "Lightning Bolt"
+}
+scenario "Veil of Summer: after it, Scapeshift can't be countered by a ferocious Denial" {
+  life A 8
+  battlefield A: "Island", "Death's Shadow", "Swamp"
+  battlefield B: 6 "Forest"
+  hand A: "Stubborn Denial", "Fatal Push"
+  hand B: "Veil of Summer", "Scapeshift"
+  library B: 12 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scapeshift"
+  turn 2 A: cast "Stubborn Denial" targeting "Scapeshift" in response to "Scapeshift"
+  turn 2 B: cast "Veil of Summer" in response to "Stubborn Denial"
+  turn 2 B: choose "Forest"
+  turn 2 B: choose done
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mountain"
+  assert graveyard A contains "Stubborn Denial"
+}
+scenario "Valakut: Dryad dies in response, the Forest that triggered stops being a Mountain, five real Mountains remain: damage" {
+  # CR 603.4: on resolution only "at least five other Mountains" is checked.
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain", "Dryad of the Ilysian Grove"
+  battlefield B: 2 "Swamp"
+  hand A: "Forest"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 B: cast "Doom Blade" targeting "Dryad of the Ilysian Grove" in response to trigger "Valakut, the Molten Pinnacle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad of the Ilysian Grove"
+  assert life B 17
+}
+scenario "Harbinger of the Seas: Valakut and Stomping Ground are Islands, no trigger" {
+  battlefield B: "Harbinger of the Seas"
+  battlefield A: "Valakut, the Molten Pinnacle", 6 "Mountain"
+  hand A: "Stomping Ground"
+  start turn 1 A precombat_main
+  turn 1 A: play "Stomping Ground"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Stomping Ground"
+}
+scenario "Titan fetches a second Boseiju under Dryad: it triggers Valakut, then the legend rule takes one" {
+  battlefield A: 6 "Forest", "Valakut, the Molten Pinnacle", "Boseiju, Who Endures", "Dryad of the Ilysian Grove"
+  hand A: "Primeval Titan"
+  library A: "Boseiju, Who Endures", 4 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boseiju, Who Endures"
+  assert life B 17
+}
+scenario "Titan may find one land, or none" {
+  battlefield A: 6 "Forest", "Primeval Titan"
+  hand A: "Primeval Titan"
+  library A: 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose done
+  turn 1 A: attack "Primeval Titan"
+  turn 1 declare_attackers A: decline "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Mountain"
+}
+scenario "Scapeshift after floating the lands' mana: the sacrificed lands pay for Anger of the Gods" {
+  battlefield A: 4 "Forest", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Scapeshift", "Anger of the Gods"
+  library A: 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: pay with "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Anger of the Gods"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 7 "Plains"
+  assert exile B contains "Hill Giant"
+}
+scenario "Otawara's and Boseiju's channel cost {1} less with Ragavan" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Breeding Pool"
+  battlefield B: "Blood Moon", "Death's Shadow"
+  life B 9
+  hand A: "Otawara, Soaring City", "Boseiju, Who Endures"
+  hand B: "Opt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Boseiju, Who Endures" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+}
+scenario "Otawara channeled for three with Ragavan: back to hand" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Mountain", "Island"
+  battlefield B: "Death's Shadow"
+  life B 9
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Death's Shadow"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Death's Shadow"
+}
+scenario "Summoner's Pact paid with a Treasure, a Dryad Arbor and two lands" {
+  battlefield A: "Treasure", "Dryad Arbor", 2 "Forest"
+  hand A: "Summoner's Pact"
+  library A: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 3 upkeep A: accept "Summoner's Pact"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Treasure"
+  assert not game_over
+}
+scenario "Summoner's Pact: declining to pay loses though four lands are untapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Summoner's Pact"
+  library A: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 3 upkeep A: decline "Summoner's Pact"
+  run_to end
+  assert winner B
+}
+scenario "Nihil Spellbomb sacrificed: the {B} for its draw can come from a Treasure" {
+  battlefield A: "Nihil Spellbomb", "Treasure", "Mountain"
+  graveyard B: "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nihil Spellbomb" targeting player B
+  turn 1 A: accept "Nihil Spellbomb"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard B count 0
+  assert battlefield A lacks "Treasure"
+}
+scenario "Dismember with a Swamp and two Treasures: no life need be paid" {
+  battlefield A: "Swamp", 2 "Treasure"
+  battlefield B: "Siege Mastodon"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 0 targeting "Siege Mastodon"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A lacks "Treasure"
+}
+scenario "Stubborn Denial may target its controller's own spell, but not the Dryad, a creature spell" {
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: 3 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Dryad of the Ilysian Grove"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dryad of the Ilysian Grove"
+  turn 2 A: check cannot_cast "Stubborn Denial"
+  run_to turn 2 postcombat_main
+}
+scenario "Orcish Bowmasters with Colossus: each card drawn in the one trigger is a ping after it finishes" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Cultivator Colossus", 2 "Forest"
+  library A: 8 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cultivator Colossus"
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert power "Cultivator Colossus" 9
+  assert battlefield B contains "Orc Army"
+  assert hand A count 2
+}
+scenario "Temur Battle Rage on a Shadow at 9 life: a fetch and a shock between the strikes" {
+  life A 9
+  battlefield A: 2 "Mountain", "Scalding Tarn", "Death's Shadow"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temur Battle Rage"
+  library A: "Steam Vents", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Death's Shadow"
+  turn 1 B: block "Death's Shadow" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting "Death's Shadow"
+  turn 1 first_strike_damage A: assign "Death's Shadow" to "Grizzly Bears" 2, player B 2
+  turn 1 first_strike_damage A: activate "Scalding Tarn"
+  turn 1 first_strike_damage A: choose "Steam Vents"
+  turn 1 first_strike_damage A: accept "Steam Vents"
+  run_to turn 1 postcombat_main
+  # 4/4: 2 on the Bears, 2 through; then 6 life, 7/7, blocker gone: 7.
+  assert life A 6
+  assert life B 11
+}
+scenario "Vesuva found beside Valakut by Scapeshift can't copy it, only a land that stayed" {
+  # Vesuva ruling: only a land already on the battlefield.
+  battlefield A: 6 "Forest"
+  hand A: "Scapeshift"
+  library A: "Valakut, the Molten Pinnacle", "Vesuva", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Vesuva"
+  turn 1 A: copy "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Valakut, the Molten Pinnacle"
+  assert battlefield A contains 5 "Forest"
+}
+scenario "Vesuva as a second Valakut under Dryad: both see the next land" {
+  battlefield A: "Valakut, the Molten Pinnacle", 3 "Forest", "Dryad of the Ilysian Grove"
+  hand A: "Vesuva", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Valakut, the Molten Pinnacle"
+  turn 1 A: play "Plains"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  # Vesuva is the fifth land: four others, nothing. Plains is the sixth: both trigger.
+  assert life B 14
+}
+scenario "Shatterskull Smashing for X=1 can't have two targets" {
+  # CR 601.2d: each chosen target must be assigned at least 1 damage.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Dragon's Rage Channeler"
+  hand A: "Shatterskull Smashing"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shatterskull Smashing" x 1 targeting "Hill Giant", "Dragon's Rage Channeler"
+  turn 1 postcombat_main A: cast "Shatterskull Smashing" x 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 1
+}
+scenario "Shatterskull Smashing for X=0 takes no target and resolves" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Ragavan, Nimble Pilferer"
+  hand A: "Shatterskull Smashing"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shatterskull Smashing" x 0 targeting "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Shatterskull Smashing" x 0 targeting none, none
+  run_to turn 1 end
+  assert graveyard A contains "Shatterskull Smashing"
+}
+scenario "Shatterskull Smashing for X=6 divides twelve" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Primeval Titan", "Cultivator Colossus", 6 "Forest"
+  hand A: "Shatterskull Smashing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 6 targeting "Primeval Titan", "Cultivator Colossus" dividing 6, 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Primeval Titan"
+  assert graveyard B contains "Cultivator Colossus"
+}
+scenario "Wish for a modal double-faced card: it may be played as a land or cast" {
+  battlefield A: 6 "Mountain"
+  sideboard A: "Shatterskull Smashing"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Shatterskull Smashing"
+  turn 1 A: play "Shatterskull, the Hammer Pass"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shatterskull, the Hammer Pass"
+}
+scenario "Wish: Search for Tomorrow can't be suspended from the sideboard" {
+  # CR 702.62a: suspend works from the hand.
+  battlefield A: 4 "Mountain", "Forest"
+  sideboard A: "Search for Tomorrow"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Search for Tomorrow"
+  illegal turn 1 postcombat_main A: suspend "Search for Tomorrow"
+  run_to turn 1 end
+}
+scenario "Scapeshift under Spelunking: the lands enter untapped, Valakut by its controller's choice" {
+  # Spelunking ruling: a land simply put onto the battlefield tapped always enters untapped.
+  battlefield A: 6 "Forest", "Spelunking"
+  hand A: "Scapeshift"
+  library A: 2 "Mountain", 4 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert untapped_count "Mountain" 2
+}
+scenario "Castle Garenbrig and four lands pay for Primeval Titan under Dryad" {
+  battlefield A: "Castle Garenbrig", 3 "Mountain", "Valakut, the Molten Pinnacle", "Dryad of the Ilysian Grove"
+  hand A: "Primeval Titan"
+  library A: 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Castle Garenbrig" ability 2
+  turn 1 A: cast "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Primeval Titan"
+}
+scenario "Search for Tomorrow suspended on turn one: the Mountain it finds enters untapped and triggers Valakut" {
+  battlefield A: "Forest", "Valakut, the Molten Pinnacle", 5 "Mountain"
+  hand A: "Search for Tomorrow"
+  library A: 4 "Plains", "Mountain", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Search for Tomorrow"
+  turn 5 upkeep A: choose "Mountain"
+  turn 5 upkeep A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 5 precombat_main
+  assert life B 17
+  assert untapped_count "Mountain" 6
+}
+scenario "Dismember at 4 life may be paid wholly with life, which loses the game" {
+  # CR 119.4: 4 life can pay 4.
+  life A 4
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" targeting "Hill Giant"
+  run_to end
+  assert winner B
+}
+scenario "Bloodghast returns once though Scapeshift brings three lands" {
+  battlefield A: 4 "Forest"
+  graveyard A: "Bloodghast"
+  hand A: "Scapeshift"
+  library A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Bloodghast"
+}
+scenario "Nethergoyf escapes past the Murktide fuel; its own card isn't among the types exiled" {
+  battlefield A: 3 "Swamp", "Murktide Regent"
+  graveyard A: "Nethergoyf", "Mishra's Bauble", "Opt", "Thoughtseize", "Polluted Delta"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nethergoyf" from graveyard
+  run_to turn 1 postcombat_main
+  # Opt and Thoughtseize left the graveyard: two counters. Nethergoyf with an empty graveyard is 0/1.
+  assert pt "Murktide Regent" 5 5
+  assert pt "Nethergoyf" 0 1
+}
+scenario "Nethergoyf can't escape when it would be the fourth type itself" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Nethergoyf", "Opt", "Thoughtseize", "Polluted Delta"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nethergoyf" from graveyard
+  run_to turn 1 postcombat_main
+}
+scenario "Troll of Khazad-dum swampcycles for a shock land" {
+  battlefield A: "Mountain"
+  hand A: "Troll of Khazad-dûm"
+  library A: "Island", "Watery Grave", "Valakut, the Molten Pinnacle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Troll of Khazad-dûm"
+  illegal turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Watery Grave"
+}
+scenario "Scapeshift resolves with an opponent's Stubborn Denial paid by the eighth land" {
+  battlefield A: "Island"
+  battlefield B: 5 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Scapeshift"
+  library B: "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scapeshift"
+  turn 2 A: cast "Stubborn Denial" targeting "Scapeshift" in response to "Scapeshift"
+  turn 2 B: choose "Forest"
+  turn 2 B: choose done
+  turn 2 B: choose "Mountain"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mountain"
+}
+scenario "Stubborn Denial: the spell's controller may decline to pay" {
+  battlefield A: "Island"
+  battlefield B: 5 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Scapeshift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scapeshift"
+  turn 2 A: cast "Stubborn Denial" targeting "Scapeshift" in response to "Scapeshift"
+  turn 2 B: decline "Stubborn Denial"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Scapeshift"
+  assert battlefield B contains 5 "Forest"
+}
+scenario "Two Death's Shadows: both grow for one life payment, a Battle Rage on one is ferocious through the other" {
+  life A 9
+  battlefield A: 2 "Death's Shadow", 2 "Mountain"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Temur Battle Rage", "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: attack "Death's Shadow"
+  turn 1 B: block "Death's Shadow" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting any "Death's Shadow"
+  turn 1 first_strike_damage A: assign "Death's Shadow" to "Hill Giant" 3, player B 3
+  run_to turn 1 postcombat_main
+  assert pt all "Death's Shadow" 6 6
+  assert life B 11
+}
+scenario "Toxic Deluge with two Shadows at 9 life, X=4: 5 life, 8/8 less 4" {
+  life A 9
+  battlefield A: 3 "Swamp", 2 "Death's Shadow"
+  battlefield B: "Primeval Titan", "Dryad of the Ilysian Grove"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 4
+  run_to turn 1 postcombat_main
+  assert pt all "Death's Shadow" 4 4
+  assert graveyard B contains "Dryad of the Ilysian Grove"
+  assert pt "Primeval Titan" 2 2
+}
+scenario "Valakut's triggers one by one: the first two at the face grow the Shadow before the third reaches it" {
+  # Each trigger resolves alone; life 10 -> 7 -> 4: Shadow 9/9 survives 3.
+  life B 10
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain", 4 "Forest"
+  battlefield B: "Death's Shadow"
+  hand A: "Scapeshift"
+  library A: 3 "Mountain", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting "Death's Shadow"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 4
+  assert damage "Death's Shadow" 3
+  assert pt "Death's Shadow" 9 9
+}
+scenario "Valakut first at the 3/3 Shadow, then the face: the Shadow is dead before the life falls" {
+  life B 10
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain", 4 "Forest"
+  battlefield B: "Death's Shadow"
+  hand A: "Scapeshift"
+  library A: 2 "Mountain", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting "Death's Shadow"
+  run_to turn 1 postcombat_main
+  assert life B 7
+  assert graveyard B contains "Death's Shadow"
+}
+scenario "Nihil Spellbomb in response to Unholy Heat takes its controller's delirium away: 2 damage" {
+  battlefield A: "Mountain"
+  battlefield B: "Primeval Titan", "Nihil Spellbomb"
+  graveyard A: "Mishra's Bauble", "Opt", "Thoughtseize", "Polluted Delta"
+  hand A: "Unholy Heat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Heat" targeting "Primeval Titan"
+  turn 1 B: activate "Nihil Spellbomb" targeting player A in response to "Unholy Heat"
+  run_to turn 1 postcombat_main
+  assert damage "Primeval Titan" 2
+}
+scenario "Green Sun's Zenith brought by Wish is shuffled into the library" {
+  battlefield A: 3 "Mountain", 4 "Forest"
+  sideboard A: "Green Sun's Zenith"
+  hand A: "Wish"
+  library A: "Dryad of the Ilysian Grove", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad of the Ilysian Grove"
+  assert library A contains "Green Sun's Zenith"
+}
+scenario "Wish countered: nothing from outside may be played" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  sideboard A: "Lightning Bolt"
+  hand A: "Wish"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 B: cast "Counterspell" targeting "Wish"
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+}
+scenario "Dragon's Rage Channeler: a free Force of Vigor and a Pact each surveil" {
+  battlefield A: "Dragon's Rage Channeler"
+  battlefield B: "Blood Moon"
+  hand A: "Force of Vigor", "Explore", "Summoner's Pact"
+  library A: "Shock", "Opt", "Primeval Titan", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Force of Vigor" alternative targeting "Blood Moon"
+  turn 2 A: surveil "Shock"
+  turn 2 A: wait
+  turn 2 A: cast "Summoner's Pact"
+  turn 2 A: surveil "Opt"
+  run_to turn 2 postcombat_main
+  assert graveyard A count 4
+  assert hand A contains "Primeval Titan"
+}
+scenario "Thoughtseize may take Summoner's Pact but the Pact can be cast in response" {
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Summoner's Pact"
+  library B: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 B: cast "Summoner's Pact" in response to "Thoughtseize"
+  turn 1 precombat_main A: discard "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Primeval Titan"
+  assert life A 18
+}
+scenario "Murktide Regent: the caster taps every land and delves one card, leaving the other instants for later counters" {
+  battlefield A: 2 "Island", 4 "Mountain"
+  hand A: "Murktide Regent"
+  graveyard A: "Mishra's Bauble", "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 A: pay with "Mountain", "Mountain", "Mountain", "Mountain", "Island", "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert battlefield A contains "Murktide Regent"
+}
+scenario "Dismember with one Mana Confluence at 4 life costs 5 life in all: not castable" {
+  life A 4
+  battlefield A: "Mana Confluence"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dismember"
+  run_to turn 1 postcombat_main
+}
+scenario "Dismember with two Mana Confluences at 5 life: one symbol by life, 4 life in all" {
+  life A 5
+  battlefield A: 2 "Mana Confluence"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Dismember with two Mana Confluences at 3 life: 4 life is too much" {
+  life A 3
+  battlefield A: 2 "Mana Confluence"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dismember"
+  run_to turn 1 postcombat_main
+}
+scenario "Fiery Islet under Dryad pays no life: its Mountain and Island types make the mana" {
+  life A 1
+  battlefield A: 2 "Fiery Islet", 2 "Mana Confluence", "Dryad of the Ilysian Grove"
+  battlefield B: "Siege Mastodon"
+  hand A: "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard A contains "Scapeshift"
+}
+scenario "Fiery Islet: automatic payment with a Dryad and plenty of life still pays none" {
+  battlefield A: "Fiery Islet", "Mana Confluence", "Dryad of the Ilysian Grove"
+  hand A: "Explore"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explore"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+scenario "Fiery Islet makes Stubborn Denial castable for 1 life, which at 10 life makes the Shadow ferocious" {
+  life A 10
+  battlefield A: "Fiery Islet", "Death's Shadow"
+  battlefield B: 5 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Explore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Explore"
+  turn 2 A: cast "Stubborn Denial" targeting "Explore"
+  run_to turn 2 postcombat_main
+  assert life A 9
+  assert hand B count 0
+  assert untapped_count "Forest" 3
+}
+scenario "Urborg makes a fetch land pay for Dismember's black, and Street Wraith walks by it" {
+  battlefield A: "Urborg, Tomb of Yawgmoth", "Polluted Delta", "Mountain", "Street Wraith"
+  battlefield B: "Siege Mastodon", "Hill Giant", "Valakut, the Molten Pinnacle"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 0 targeting "Siege Mastodon"
+  turn 1 A: attack "Street Wraith"
+  illegal turn 1 B: block "Street Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+scenario "Magus of the Moon dies in response to a Scapeshift: the lands found have their abilities" {
+  battlefield A: 6 "Forest", "Mountain", "Mountain"
+  battlefield B: "Magus of the Moon"
+  hand A: "Scapeshift", "Lightning Bolt"
+  library A: "Valakut, the Molten Pinnacle", 5 "Mountain", "Stomping Ground"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: pay with "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting "Magus of the Moon" in response to "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Stomping Ground"
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  # Two Mountains stayed, four entered: each sees five others.
+  assert life B 8
+}
+scenario "Scapeshift sacrifices Dryad Arbor as a land, and Blood Artist sees it die" {
+  battlefield A: 4 "Forest", "Dryad Arbor", "Blood Artist"
+  hand A: "Scapeshift"
+  library A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose done
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert life B 19
+}
+scenario "Titan dies with its trigger on the stack: the lands are still found" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Swamp", "Swamp"
+  hand A: "Primeval Titan"
+  hand B: "Go for the Throat"
+  library A: 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 B: cast "Go for the Throat" targeting "Primeval Titan" in response to trigger "Primeval Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Primeval Titan"
+  assert battlefield A contains 2 "Mountain"
+}
+scenario "Summoner's Pact: both players have cast one, each pays in their own upkeep" {
+  battlefield A: 4 "Forest"
+  battlefield B: 4 "Mountain"
+  hand A: "Summoner's Pact"
+  hand B: "Summoner's Pact"
+  library A: "Plains", "Primeval Titan", 5 "Plains"
+  library B: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 1 B: cast "Summoner's Pact" in response to "Summoner's Pact"
+  run_to end
+  assert winner A
+  assert turn 2
+}
+scenario "Consign to Memory on the delayed Pact trigger after the payment was possible: nothing is paid" {
+  battlefield A: 4 "Forest", "Island"
+  hand A: "Summoner's Pact", "Consign to Memory"
+  library A: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 3 upkeep A: cast "Consign to Memory" targeting "Summoner's Pact"
+  run_to turn 3 precombat_main
+  assert untapped_count "Forest" 4
+}
+scenario "Vesuva under Blood Moon enters untapped as a Mountain, not as a copy" {
+  # Blood Moon ruling: a nonbasic land loses abilities that modify how it enters before they can apply.
+  battlefield A: "Valakut, the Molten Pinnacle"
+  battlefield B: "Blood Moon"
+  hand A: "Vesuva", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: tap "Vesuva" for red
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vesuva"
+  assert life B 18
+}
+scenario "Vesuva copying Dryad Arbor is a tapped green creature land" {
+  battlefield A: "Dryad Arbor"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dryad Arbor"
+  assert tapped newest A "Dryad Arbor"
+  assert is newest A "Dryad Arbor" creature
+}
+scenario "Force of Vigor may be cast with no target, one, or two; the Dryad, an enchantment, is one" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Dryad of the Ilysian Grove", "Hill Giant"
+  hand A: 2 "Force of Vigor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Force of Vigor" targeting none, none
+  turn 1 A: wait
+  turn 1 A: cast "Force of Vigor" targeting "Dryad of the Ilysian Grove", none
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Force of Vigor"
+  assert graveyard B contains "Dryad of the Ilysian Grove"
+}
+scenario "Endurance evoked with no target player: it is still sacrificed" {
+  hand A: "Endurance", "Explore"
+  graveyard B: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" evoked
+  turn 1 A: trigger "Endurance" targeting none
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Endurance"
+  assert graveyard B contains "Opt"
+}
+scenario "Endurance puts the graveyard away in response to Murktide's controller: the spells leaving grow it" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Murktide Regent"
+  graveyard B: "Opt", "Shock", "Polluted Delta"
+  hand A: "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance"
+  turn 1 A: trigger "Endurance" targeting player B
+  run_to turn 1 postcombat_main
+  assert pt "Murktide Regent" 5 5
+}
+scenario "Blood Moon resolves with a Dryad out: every basic is still a Mountain that counts for Valakut's absent trigger" {
+  battlefield A: 3 "Mountain", "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", 3 "Forest"
+  hand A: "Blood Moon", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: play "Plains"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert is "Plains" mountain
+}
+scenario "Boseiju destroys Valakut with its trigger on the stack; its controller's fetched Mountain can't trigger it" {
+  battlefield A: "Valakut, the Molten Pinnacle", 5 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Mountain"
+  hand B: "Boseiju, Who Endures"
+  library A: "Stomping Ground", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Valakut, the Molten Pinnacle" targeting player B
+  turn 1 B: activate "Boseiju, Who Endures" targeting "Valakut, the Molten Pinnacle" in response to trigger "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Stomping Ground"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stomping Ground"
+  assert life B 17
+}
+scenario "Summoner's Pact can be paid with Castle Garenbrig's {G} but not its six restricted mana" {
+  battlefield A: "Castle Garenbrig", 3 "Forest"
+  hand A: "Summoner's Pact"
+  library A: "Plains", "Primeval Titan", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  run_to turn 3 precombat_main
+  assert tapped "Castle Garenbrig"
+  assert not game_over
+}
+scenario "Khalni Heart Expedition: two Mountains fetched at once each see the other for Valakut" {
+  battlefield A: "Valakut, the Molten Pinnacle", 4 "Mountain", "Khalni Heart Expedition" with 3 quest
+  library A: 2 "Mountain", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Khalni Heart Expedition"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

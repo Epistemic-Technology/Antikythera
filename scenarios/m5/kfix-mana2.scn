@@ -223,3 +223,27 @@ scenario "one creature doesn't pay Phyrexian Altar and Village Rites" {
   illegal turn 1 A: cast "Village Rites"
   run_to turn 1 postcombat_main
 }
+
+scenario "a Goblin only Skirk Prospector's sacrifices can pay for is offered" {
+  battlefield A: 2 "Mountain", "Skirk Prospector", 2 "Goblin Guide"
+  hand A: "Goblin Ringleader"
+  turn 1 A: cast "Goblin Ringleader"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Ringleader"
+  assert battlefield A contains "Skirk Prospector"
+  assert graveyard A contains "Goblin Guide"
+}
+
+scenario "Mana Leak's {3} is paid with Skirk Prospector's sacrifices" {
+  battlefield A: "Mountain", "Skirk Prospector", 3 "Goblin Guide"
+  battlefield B: 2 "Island"
+  hand A: "Raging Goblin"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 B: cast "Mana Leak" targeting "Raging Goblin" in response to "Raging Goblin"
+  turn 1 A: accept "Mana Leak"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Raging Goblin"
+  assert graveyard A contains "Goblin Guide"
+  assert graveyard B contains "Mana Leak"
+}

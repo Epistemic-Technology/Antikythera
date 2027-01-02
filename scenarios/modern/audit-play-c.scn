@@ -1,0 +1,1657 @@
+# Play audit play-c (2027-01-01): Domain Zoo and Living End.
+
+# ---- Ragavan, Nimble Pilferer
+
+# Ruling: "You must still follow all timing restrictions and pay all costs when
+# casting the exiled card." CR 118.9: an alternative cost such as evoke may be
+# paid; the card exiled for it comes from the caster's hand.
+scenario "play-c: Subtlety exiled by Ragavan is cast for its evoke cost, exiling a blue card from your own hand" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  hand A: "Stubborn Denial"
+  library B: "Subtlety", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Subtlety" evoked
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Stubborn Denial"
+  assert graveyard B contains "Subtlety"
+  assert battlefield A contains "Treasure"
+}
+
+# CR 702.185a: "You may cast this card from your hand by paying [cost] rather
+# than its mana cost". From exile there is no warp.
+scenario "play-c: Quantum Riddler exiled by Ragavan can't be cast for its warp cost" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Island"
+  library B: "Quantum Riddler", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_cast "Quantum Riddler"
+  run_to turn 1 end
+  assert exile B contains "Quantum Riddler"
+}
+
+scenario "play-c: Quantum Riddler exiled by Ragavan is cast for its mana cost with the Treasure's help" {
+  battlefield A: "Ragavan, Nimble Pilferer", 4 "Island"
+  library B: "Quantum Riddler", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  # Empty hand: one card plus one (the Riddler's own trigger is a draw with one or fewer in hand).
+  assert hand A count 2
+  assert battlefield A lacks "Treasure"
+}
+
+# Living End's ruling: a card with no mana cost can't be cast normally.
+scenario "play-c: Living End exiled by Ragavan can't be cast, nor suspended" {
+  battlefield A: "Ragavan, Nimble Pilferer", 6 "Swamp"
+  library B: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_cast "Living End"
+  illegal turn 1 end A: suspend "Living End"
+  run_to turn 2 upkeep
+  assert exile B contains "Living End"
+}
+
+# Cascade is the caster's: "exile cards from the top of your library"
+# (CR 702.85a, 109.5).
+scenario "play-c: Violent Outburst exiled by Ragavan cascades through the caster's library" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Forest", "Mountain"
+  library A: "Scion of Draco", "Lightning Bolt", "Plains"
+  library B: "Violent Outburst", "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 end_combat A: cast "Violent Outburst"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert library A count 2
+  assert library B count 2
+  assert graveyard B contains "Violent Outburst"
+  assert graveyard A contains "Lightning Bolt"
+  assert pt "Ragavan, Nimble Pilferer" 3 1
+}
+
+# Force of Negation: "If it's not your turn".
+scenario "play-c: Force of Negation exiled by Ragavan isn't free on your own turn" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  battlefield B: "Mountain"
+  hand A: "Stubborn Denial"
+  hand B: "Lightning Bolt"
+  library B: "Force of Negation", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  illegal turn 1 postcombat_main A: cast "Force of Negation" alternative targeting "Lightning Bolt"
+  run_to turn 1 end
+  assert life A 17
+  assert exile B contains "Force of Negation"
+}
+
+# Ruling: "You'll create a Treasure token even if that player has no cards
+# left in their library to exile."
+scenario "play-c: Ragavan makes a Treasure off an empty library" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+  assert exile B count 0
+}
+
+# Scion of Draco: each creature you control has trample if it's green, first
+# strike if it's red, lifelink if it's black. CR 702.19b.
+scenario "play-c: Scion and Leyline of the Guildpact: a blocked Ragavan tramples over, gains life and steals" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Scion of Draco", "Leyline of the Guildpact"
+  battlefield B: "Memnite"
+  library B: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 B: block "Ragavan, Nimble Pilferer" with "Memnite"
+  turn 1 first_strike_damage A: assign "Ragavan, Nimble Pilferer" to "Memnite" 1, player B 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 22
+  assert battlefield A contains "Treasure"
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+  assert graveyard B contains "Memnite"
+  assert exile B contains "Lightning Bolt"
+}
+
+# Ruling: the dash return happens only if the card is still on the battlefield.
+# A card that left and came back is a new object (CR 400.7): no haste, no return.
+scenario "play-c: a dashed Ragavan exiled by Leyline Binding comes back for good when the Binding leaves" {
+  battlefield A: "Mountain", "Mountain"
+  battlefield B: "Plains", "Indatha Triome", "Ketria Triome", "Plains", "Island", "Swamp", "Teferi, Time Raveler" with 1 loyalty
+  hand A: "Ragavan, Nimble Pilferer"
+  hand B: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 begin_combat B: cast "Leyline Binding"
+  turn 1 begin_combat B: trigger "Leyline Binding" targeting "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check exile A contains "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert exile A contains "Ragavan, Nimble Pilferer"
+  assert hand A lacks "Ragavan, Nimble Pilferer"
+}
+
+# CR 603.7: the dash return is a delayed triggered ability; Consign to Memory
+# counters a triggered ability.
+scenario "play-c: Consign to Memory on your own dash trigger keeps Ragavan" {
+  battlefield A: "Mountain", "Mountain", "Island"
+  hand A: "Ragavan, Nimble Pilferer", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 end A: cast "Consign to Memory" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+  assert has "Ragavan, Nimble Pilferer" haste
+}
+
+# ---- Quantum Riddler
+
+scenario "play-c: Consign to Memory on your own warp trigger keeps Quantum Riddler" {
+  battlefield A: 3 "Island"
+  hand A: "Quantum Riddler", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 end A: cast "Consign to Memory" targeting "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  assert exile A count 0
+}
+
+# CR 702.185a: "Its owner may cast this card after the current turn has ended".
+scenario "play-c: a warped Quantum Riddler is cast again from exile for {3}{U}{U}, and stays" {
+  battlefield A: 5 "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 2 upkeep A: check exile A contains "Quantum Riddler"
+  turn 3 A: cast "Quantum Riddler"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Quantum Riddler"
+}
+
+# The replacement looks at the hand as the draw would happen: the cycled card
+# is discarded as a cost, leaving one card. Draw two.
+scenario "play-c: Quantum Riddler: cycling with one other card in hand draws two" {
+  battlefield A: "Quantum Riddler", "Island"
+  hand A: "Striped Riverwinder", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Striped Riverwinder"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "play-c: Quantum Riddler: two other cards in hand, cycling draws one" {
+  battlefield A: "Quantum Riddler", "Island"
+  hand A: "Striped Riverwinder", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Striped Riverwinder"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+# CR 616.1: two Riddlers each replace the draw once: one plus one plus one.
+scenario "play-c: two Quantum Riddlers and an empty hand: three cards for the draw step" {
+  battlefield A: 2 "Quantum Riddler"
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+
+# Territorial Kavu: the discard happens first; with one card left in hand the
+# draw is then two.
+scenario "play-c: Kavu's rummage with Quantum Riddler: discard the second card, draw two" {
+  battlefield A: "Quantum Riddler", "Territorial Kavu", "Plains", "Island"
+  hand A: "Plains", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 declare_attackers A: trigger "Territorial Kavu" mode 1
+  turn 1 declare_attackers A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert graveyard A count 1
+}
+
+# A Riddler warped in, sacrificed to Living End and brought back by a second
+# one is a new object (CR 400.7): the warp trigger doesn't exile it.
+scenario "play-c: a warped Quantum Riddler blinked through Leyline Binding isn't exiled at end of turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Plains", "Indatha Triome", "Ketria Triome", "Forest", "Forest"
+  hand A: "Quantum Riddler"
+  hand B: "Leyline Binding", "Force of Vigor", "Generous Ent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 begin_combat B: cast "Leyline Binding"
+  turn 1 begin_combat B: trigger "Leyline Binding" targeting "Quantum Riddler"
+  turn 1 postcombat_main B: cast "Force of Vigor" alternative discarding "Generous Ent" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  assert exile A count 0
+  # Each enters trigger: one plus one (hand 0), then one (hand 2).
+  assert hand A count 3
+}
+
+# ---- Arena of Glory
+
+# Ruling: mana from the last ability spent on any part of a creature spell's
+# cost gives it haste.
+scenario "play-c: Arena of Glory: Scion of Draco for {R}{R} has haste" {
+  battlefield A: "Arena of Glory", "Indatha Triome", "Ketria Triome" tapped, "Sacred Foundry"
+  hand A: "Scion of Draco"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Scion of Draco"
+  turn 1 A: attack "Scion of Draco"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert untapped "Indatha Triome"
+}
+
+# CR 701.43a: an exerted permanent doesn't untap during its controller's next
+# untap step.
+scenario "play-c: Arena of Glory exerted stays tapped for one untap step" {
+  battlefield A: "Arena of Glory", "Mountain"
+  hand A: "Territorial Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  run_to turn 3 precombat_main
+  assert tapped "Arena of Glory"
+  assert untapped "Mountain"
+  run_to turn 5 precombat_main
+  assert untapped "Arena of Glory"
+}
+
+# Ruling: "You must already control a Mountain as Arena of Glory enters".
+scenario "play-c: Arena of Glory with Leyline of the Guildpact and no other land enters tapped" {
+  battlefield A: "Leyline of the Guildpact"
+  hand A: "Arena of Glory"
+  start turn 1 A precombat_main
+  turn 1 A: play "Arena of Glory"
+  run_to turn 1 begin_combat
+  assert tapped "Arena of Glory"
+}
+
+scenario "play-c: Arena of Glory with Leyline of the Guildpact and a Plains enters untapped" {
+  battlefield A: "Leyline of the Guildpact", "Plains"
+  hand A: "Arena of Glory"
+  start turn 1 A precombat_main
+  turn 1 A: play "Arena of Glory"
+  run_to turn 1 begin_combat
+  assert untapped "Arena of Glory"
+}
+
+# ---- Leyline Binding
+
+# Leyline Binding: "until this enchantment leaves the battlefield"; the card
+# returns immediately after the Binding leaves (ruling).
+scenario "play-c: Leyline Binding on the opponent's Leyline Binding gives the first creature back" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains"
+  battlefield B: "Indatha Triome", "Ketria Triome", "Plains", "Plains"
+  battlefield A: "Scion of Draco"
+  hand A: "Leyline Binding"
+  hand B: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leyline Binding"
+  turn 2 B: trigger "Leyline Binding" targeting "Scion of Draco"
+  turn 2 postcombat_main A: cast "Leyline Binding"
+  turn 2 postcombat_main A: trigger "Leyline Binding" targeting B "Leyline Binding"
+  turn 2 postcombat_main A: check exile A contains "Scion of Draco"
+  run_to turn 2 end
+  assert battlefield A contains "Scion of Draco"
+  assert exile B contains "Leyline Binding"
+  assert exile A count 0
+}
+
+# Ruling: if the Binding leaves before its trigger resolves, nothing is exiled.
+# A second Binding answering the first one's trigger.
+scenario "play-c: Leyline Binding in response to Leyline Binding's trigger saves the Scion" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains", "Scion of Draco"
+  battlefield B: "Indatha Triome", "Ketria Triome", "Plains", "Plains"
+  hand A: "Leyline Binding"
+  hand B: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leyline Binding"
+  turn 2 B: trigger "Leyline Binding" targeting "Scion of Draco"
+  turn 2 A: cast "Leyline Binding" in response to trigger "Leyline Binding"
+  turn 2 A: trigger "Leyline Binding" targeting B "Leyline Binding"
+  run_to turn 2 end
+  assert battlefield A contains "Scion of Draco"
+  assert battlefield A contains "Leyline Binding"
+  assert exile B contains "Leyline Binding"
+}
+
+# Scion gives hexproof to blue creatures; Leyline makes them blue. Hexproof
+# protects creatures only: the Leyline of the Guildpact itself can be taken.
+scenario "play-c: Scion with Leyline of the Guildpact can't be targeted by Leyline Binding, the Leyline can, and then the Scion loses hexproof" {
+  battlefield A: "Scion of Draco", "Leyline of the Guildpact", "Territorial Kavu", "Plains"
+  battlefield B: "Indatha Triome", "Ketria Triome", 3 "Plains"
+  hand B: 2 "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leyline Binding"
+  illegal turn 2 B: trigger "Leyline Binding" targeting "Scion of Draco"
+  turn 2 B: trigger "Leyline Binding" targeting "Leyline of the Guildpact"
+  turn 2 postcombat_main B: cast "Leyline Binding"
+  turn 2 postcombat_main B: trigger "Leyline Binding" targeting "Scion of Draco"
+  run_to turn 2 end
+  assert exile A contains "Leyline of the Guildpact"
+  assert exile A contains "Scion of Draco"
+  # Domain falls from five to one.
+  assert pt "Territorial Kavu" 1 1
+}
+
+# CR 701.8, and the Binding's return is after the destruction: the returned
+# creature wasn't on the battlefield for the Wrath.
+scenario "play-c: Wrath of the Skies for 6 destroys Leyline Binding, and the exiled creature comes back alive" {
+  battlefield A: 8 "Plains"
+  battlefield B: "Leyline Binding", "Indatha Triome", "Hill Giant"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 6
+  turn 1 A: choose "6"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Leyline Binding"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "play-c: Wrath of the Skies on the opponent's Binding returns your Scion, which survives" {
+  battlefield A: 9 "Plains", "Scion of Draco"
+  battlefield B: "Indatha Triome", "Ketria Triome", "Plains", "Ragavan, Nimble Pilferer"
+  hand A: "Wrath of the Skies"
+  hand B: "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Leyline Binding"
+  turn 2 B: trigger "Leyline Binding" targeting "Scion of Draco"
+  turn 3 A: cast "Wrath of the Skies" x 7
+  turn 3 A: choose "6"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Scion of Draco"
+  assert graveyard B contains "Leyline Binding"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert energy A 1
+}
+
+# Ruling: a token exiled ceases to exist. Leyline Binding takes a Treasure.
+scenario "play-c: Wrath of the Skies with X=0 destroys tokens only" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Treasure", "Food", "Ragavan, Nimble Pilferer", "Memnite"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 0
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Treasure"
+  assert battlefield B lacks "Food"
+  assert graveyard B contains "Memnite"
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+}
+
+# Teferi's -3 on your own Leyline Binding: the first target comes back; the
+# Binding is cast again.
+scenario "play-c: Teferi returns your own Binding, draws, and the Binding takes something better" {
+  battlefield A: "Teferi, Time Raveler", "Indatha Triome", "Ketria Triome", 2 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Leyline Binding"
+  library A: "Lightning Bolt", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting A "Leyline Binding"
+  turn 1 postcombat_main A: cast "Leyline Binding"
+  turn 1 postcombat_main A: trigger "Leyline Binding" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+  assert hand A contains "Lightning Bolt"
+  assert counters "Teferi, Time Raveler" loyalty 1
+}
+
+# Ruling: with no target you just draw; with a target gone you don't.
+scenario "play-c: Teferi's -3 whose target leaves in response doesn't draw" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Nihil Spellbomb", "Mountain"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting "Nihil Spellbomb"
+  turn 1 B: activate "Nihil Spellbomb" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard B contains "Nihil Spellbomb"
+}
+
+# Teferi +1: sorceries as though they had flash until your next turn.
+scenario "play-c: Teferi's +1: Tribal Flames on the opponent's turn, not on the turn after your next begins" {
+  battlefield A: "Teferi, Time Raveler", "Indatha Triome", "Ketria Triome"
+  hand A: "Tribal Flames", "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 upkeep A: cast "Tribal Flames" targeting player B
+  turn 3 upkeep A: check cannot_cast "Tribal Flames"
+  run_to turn 3 draw
+  assert life B 15
+}
+
+# ---- Stubborn Denial and Consign to Memory against Living End
+
+scenario "play-c: Stubborn Denial with a Scion out counters Living End off cascade though the caster has mana" {
+  battlefield A: "Forest", "Island", "Swamp", "Island", "Island"
+  battlefield B: "Scion of Draco", "Island"
+  hand A: "Shardless Agent"
+  hand B: "Stubborn Denial"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Stubborn Denial" targeting "Living End" in response to "Living End"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Living End"
+  assert battlefield B contains "Scion of Draco"
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+# Shardless Agent is a creature spell: no Stubborn Denial.
+scenario "play-c: Stubborn Denial can't target Shardless Agent or Scion of Draco" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Scion of Draco", "Island"
+  hand A: "Shardless Agent"
+  hand B: "Stubborn Denial"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 B: cast "Stubborn Denial" targeting "Shardless Agent" in response to "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+}
+
+# CR 702.56a: "you may choose new targets for any of the copies".
+scenario "play-c: Consign to Memory replicated once counters two different triggers after Living End" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Violent Outburst"
+  hand B: "Consign to Memory"
+  graveyard A: "Generous Ent", "Foundation Breaker"
+  battlefield B: "Nihil Spellbomb"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: trigger "Foundation Breaker" targeting "Nihil Spellbomb"
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting "Foundation Breaker" in response to trigger "Foundation Breaker"
+  turn 1 B: choose "Generous Ent"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Nihil Spellbomb"
+  assert battlefield A lacks "Food"
+  assert battlefield A contains "Generous Ent"
+  assert battlefield A contains "Foundation Breaker"
+}
+
+# Consign on Leyline Binding's trigger: the enchantment stays and does nothing.
+scenario "play-c: Consign to Memory counters Leyline Binding's trigger" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains", "Plains"
+  battlefield B: "Scion of Draco", "Island"
+  hand A: "Leyline Binding"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Scion of Draco"
+  turn 1 B: cast "Consign to Memory" targeting "Leyline Binding" in response to trigger "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Leyline Binding"
+  assert battlefield B contains "Scion of Draco"
+}
+
+# Mystical Dispute costs less if it targets a blue spell. Leyline of the
+# Guildpact colors permanents, not spells (CR 109.2).
+scenario "play-c: Mystical Dispute costs full price against Leyline Binding with Leyline of the Guildpact out, {U} against Teferi" {
+  battlefield A: "Leyline of the Guildpact", 4 "Plains"
+  battlefield B: "Island"
+  hand A: "Leyline Binding", "Teferi, Time Raveler"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Leyline Binding" in response to "Leyline Binding"
+  turn 1 postcombat_main A: cast "Teferi, Time Raveler"
+  turn 1 postcombat_main B: cast "Mystical Dispute" targeting "Teferi, Time Raveler" in response to "Teferi, Time Raveler"
+  run_to turn 1 end
+  assert battlefield A contains "Leyline Binding"
+  assert graveyard A contains "Teferi, Time Raveler"
+}
+
+# ---- Doorkeeper Thrull
+
+# Ruling: "If Doorkeeper Thrull and another creature or an artifact enter the
+# battlefield at the same time, neither one will cause triggered abilities to trigger".
+scenario "play-c: Doorkeeper Thrull brought back by the opponent's Living End stops every enters trigger" {
+  battlefield A: "Forest", "Island", "Swamp"
+  hand A: "Shardless Agent"
+  graveyard A: "Generous Ent", "Architects of Will"
+  graveyard B: "Doorkeeper Thrull"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Generous Ent"
+  assert battlefield B contains "Doorkeeper Thrull"
+  assert battlefield A lacks "Food"
+}
+
+# It is sacrificed before the creatures come back (Living End's ruling).
+scenario "play-c: Doorkeeper Thrull in play is sacrificed first and stops nothing" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Doorkeeper Thrull"
+  hand A: "Shardless Agent"
+  graveyard A: "Generous Ent"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Food"
+  assert graveyard B contains "Doorkeeper Thrull"
+}
+
+scenario "play-c: Doorkeeper Thrull: your own warped Riddler draws nothing but is still exiled" {
+  battlefield A: 2 "Island", "Doorkeeper Thrull"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert exile A contains "Quantum Riddler"
+}
+
+# ---- Territorial Kavu, Celestial Purge, Charmaw, Spellbomb, Damping Sphere
+
+scenario "play-c: Kavu attacks and exiles the best creature before Living End; the other comes back" {
+  battlefield A: "Territorial Kavu", "Plains", "Island"
+  battlefield B: "Zagoth Triome", "Ketria Triome", "Island"
+  graveyard B: "Striped Riverwinder", "Curator of Mysteries"
+  library B: "Living End", "Island"
+  hand B: "Violent Outburst"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 declare_attackers A: trigger "Territorial Kavu" mode 2 targeting "Striped Riverwinder"
+  turn 1 declare_attackers B: cast "Violent Outburst" in response to trigger "Territorial Kavu"
+  run_to turn 1 postcombat_main
+  # Living End resolved first, the target left the graveyard: the ability doesn't resolve (CR 608.2b).
+  assert battlefield B contains "Striped Riverwinder"
+  assert battlefield B contains "Curator of Mysteries"
+  assert pt "Curator of Mysteries" 5 4
+  assert graveyard A contains "Territorial Kavu"
+  assert life B 20
+}
+
+# Celestial Purge: "target black or red permanent".
+scenario "play-c: Celestial Purge takes Leyline of the Guildpact itself, which is every color" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Leyline of the Guildpact", "Plains"
+  hand A: "Celestial Purge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Celestial Purge" targeting B "Plains"
+  turn 1 A: cast "Celestial Purge" targeting "Leyline of the Guildpact"
+  run_to turn 1 begin_combat
+  assert exile B contains "Leyline of the Guildpact"
+}
+
+scenario "play-c: Celestial Purge can't target a colorless Scion of Draco" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Scion of Draco", "Hill Giant"
+  hand A: "Celestial Purge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Celestial Purge" targeting "Scion of Draco"
+  run_to turn 1 begin_combat
+}
+
+# Ruling: counts each opponent's land that could produce {C}.
+scenario "play-c: Obsidian Charmaw costs {R}{R} against three Tron lands and destroys one" {
+  battlefield A: "Steam Vents", "Sacred Foundry"
+  battlefield B: "Urza's Mine", "Urza's Tower", "Urza's Power Plant", "Forest"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsidian Charmaw"
+  turn 1 A: trigger "Obsidian Charmaw" targeting "Urza's Tower"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Obsidian Charmaw"
+  assert graveyard B contains "Urza's Tower"
+}
+
+scenario "play-c: Nihil Spellbomb answers Living End; black mana off a Triome draws" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Nihil Spellbomb", "Indatha Triome", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: activate "Nihil Spellbomb" targeting player A in response to "Living End"
+  turn 1 B: accept "Nihil Spellbomb"
+  run_to turn 1 begin_combat
+  assert exile A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 1
+  assert tapped "Indatha Triome"
+}
+
+# CR 601.2f: cost increases apply to a spell cast without paying its mana cost
+# (118.9d): Damping Sphere taxes Living End, the second spell.
+scenario "play-c: Damping Sphere: Living End off cascade costs {1}, unpayable with three lands" {
+  battlefield A: "Forest", "Island", "Swamp"
+  battlefield B: "Damping Sphere", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert library A contains "Living End"
+}
+
+scenario "play-c: Damping Sphere: with a fourth land Living End is cast for {1}" {
+  battlefield A: "Forest", 2 "Island", "Swamp"
+  battlefield B: "Damping Sphere", "Hill Giant"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Striped Riverwinder"
+  assert tapped all "Island"
+}
+
+# Domain's reduction applies after the increase (CR 601.2f): {12} + {1} - {10}.
+scenario "play-c: Damping Sphere: Scion of Draco as the second spell with full domain costs {3}" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains"
+  battlefield A: "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Lightning Bolt", "Scion of Draco"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Scion of Draco"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Scion of Draco"
+  assert tapped "Plains"
+  assert tapped "Indatha Triome"
+  assert tapped "Ketria Triome"
+}
+
+# ---- Living End, the combo turn
+
+# Cascade resolves before the spell that has it (CR 702.85a), so Violent
+# Outburst's +1/+0 finds the creatures Living End returned.
+scenario "play-c: Violent Outburst pumps what Living End brought back" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Violent Outburst"
+  graveyard A: "Striped Riverwinder", "Generous Ent", "Oliphaunt"
+  library A: "Living End", "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Violent Outburst"
+  run_to turn 2 end
+  turn 3 A: attack "Striped Riverwinder", "Oliphaunt"
+  turn 3 declare_attackers A: trigger "Oliphaunt" targeting "Striped Riverwinder"
+  run_through turn 2 end
+  run_to turn 3 upkeep
+  assert pt "Striped Riverwinder" 5 5
+  run_to turn 3 postcombat_main
+  # 5 + 2 and 6.
+  assert life B 7
+}
+
+scenario "play-c: Violent Outburst in the draw step: 6/5 Riverwinder at once" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Violent Outburst"
+  run_to turn 2 precombat_main
+  assert pt "Striped Riverwinder" 6 5
+  assert life A 20
+}
+
+# Evoke in response: the exile of graveyards is done first, then the
+# sacrifice, so a Subtlety on the battlefield then doesn't come back.
+scenario "play-c: Subtlety evoked before the cascade: with its sacrifice trigger waiting, Living End leaves it in the graveyard" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Subtlety", "Curator of Mysteries", "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Subtlety" evoked discarding "Curator of Mysteries"
+  turn 1 A: cast "Violent Outburst" in response to trigger "Subtlety"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Subtlety"
+  assert exile A contains "Curator of Mysteries"
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+scenario "play-c: Subtlety sacrificed to evoke first, then Living End returns it, and it takes nothing with it" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Subtlety", "Curator of Mysteries", "Violent Outburst"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Subtlety" evoked discarding "Curator of Mysteries"
+  turn 1 A: wait
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 2 upkeep
+  # A new object that wasn't evoked (CR 400.7): no sacrifice.
+  assert battlefield A contains "Subtlety"
+}
+
+# Subtlety returned by Living End can target a creature spell on the stack:
+# the Shardless Agent whose cascade found Living End.
+scenario "play-c: the opponent's Subtlety returned by Living End puts Shardless Agent, still a spell, on the bottom" {
+  battlefield A: "Zagoth Triome", "Ketria Triome", "Island"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  graveyard B: "Subtlety"
+  library A: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: trigger "Subtlety" targeting "Shardless Agent"
+  turn 1 A: decline "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Shardless Agent"
+  assert library A contains "Shardless Agent"
+  assert battlefield B contains "Subtlety"
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+# Subtlety and Teferi: "target creature spell or planeswalker spell".
+scenario "play-c: Subtlety puts Teferi, Time Raveler on the library" {
+  battlefield A: "Plains", "Island", "Sacred Foundry"
+  hand A: "Teferi, Time Raveler"
+  hand B: "Subtlety", "Shardless Agent"
+  library A: "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi, Time Raveler"
+  turn 1 B: cast "Subtlety" evoked discarding "Shardless Agent" in response to "Teferi, Time Raveler"
+  turn 1 B: trigger "Subtlety" targeting "Teferi, Time Raveler"
+  turn 1 A: accept "Teferi, Time Raveler"
+  run_to turn 3 precombat_main
+  assert hand A contains "Teferi, Time Raveler"
+  assert graveyard B contains "Subtlety"
+}
+
+# Ruling: Subtlety can't target creatures on the battlefield; a warped or
+# dashed spell is a creature spell all the same.
+scenario "play-c: Subtlety on a warped Quantum Riddler: no later cast from exile" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Quantum Riddler"
+  hand B: "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 B: cast "Subtlety" in response to "Quantum Riddler"
+  turn 1 B: trigger "Subtlety" targeting "Quantum Riddler"
+  turn 1 A: decline "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert library A contains "Quantum Riddler"
+  assert exile A count 0
+  assert battlefield B contains "Subtlety"
+  assert hand A count 0
+}
+
+# ---- Free spells
+
+# "If it's not your turn": on your own turn {1}{U}{U} only.
+scenario "play-c: Force of Negation on your own turn has to be paid for" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", 4 "Island"
+  battlefield B: "Island", "Scion of Draco"
+  hand A: "Shardless Agent", "Force of Negation", "Curator of Mysteries"
+  hand B: "Stubborn Denial"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Stubborn Denial" targeting "Living End" in response to "Living End"
+  illegal turn 1 A: cast "Force of Negation" alternative discarding "Curator of Mysteries" targeting "Stubborn Denial" in response to "Stubborn Denial"
+  turn 1 A: cast "Force of Negation" targeting "Stubborn Denial" in response to "Stubborn Denial"
+  run_to turn 1 begin_combat
+  assert exile B contains "Stubborn Denial"
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Scion of Draco"
+  assert hand A contains "Curator of Mysteries"
+}
+
+# CR 601.2b, 118.9: the exiled card has to be blue; Living End is black,
+# Generous Ent green.
+scenario "play-c: Force of Negation can't be cast free with no blue card left to exile" {
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Force of Negation", "Living End", "Generous Ent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 B: cast "Force of Negation" alternative targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "play-c: Force of Vigor takes Leyline Binding and Leyline of the Guildpact together, and the creature comes back" {
+  battlefield A: "Plains", "Indatha Triome", "Ketria Triome", "Leyline of the Guildpact", "Territorial Kavu"
+  battlefield B: "Curator of Mysteries"
+  hand A: "Leyline Binding"
+  hand B: "Force of Vigor", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Curator of Mysteries"
+  turn 1 begin_combat B: cast "Force of Vigor" alternative discarding "Endurance" targeting "Leyline Binding", "Leyline of the Guildpact"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Curator of Mysteries"
+  assert graveyard A contains "Leyline Binding"
+  assert graveyard A contains "Leyline of the Guildpact"
+  assert exile B contains "Endurance"
+}
+
+# ---- Channel
+
+# CR 602.2b: targets are chosen before the discard is paid, so Skyturtle,
+# still in hand, can't be its own target (Living End can).
+scenario "play-c: Colossal Skyturtle's channel can't return itself; with an empty graveyard it can't be activated" {
+  battlefield A: 3 "Forest"
+  hand A: "Colossal Skyturtle"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Colossal Skyturtle" ability 1
+  run_to turn 1 begin_combat
+  assert hand A contains "Colossal Skyturtle"
+}
+
+scenario "play-c: Colossal Skyturtle channels Living End or a cycled card back to hand, then is itself in the graveyard" {
+  battlefield A: 3 "Forest"
+  hand A: "Colossal Skyturtle"
+  graveyard A: "Living End"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossal Skyturtle" ability 1 targeting "Living End"
+  run_to turn 1 begin_combat
+  assert hand A contains "Living End"
+  assert graveyard A contains "Colossal Skyturtle"
+}
+
+# Channel abilities aren't spells: Teferi doesn't stop them (CR 113.3b).
+scenario "play-c: Otawara bounces Teferi on his controller's turn, then Violent Outburst goes off" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island", "Island", "Forest", "Mountain", "Swamp"
+  battlefield B: "Teferi, Time Raveler", "Ragavan, Nimble Pilferer"
+  hand A: "Otawara, Soaring City", "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 upkeep A: cast "Violent Outburst"
+  turn 2 begin_combat A: activate "Otawara, Soaring City" targeting "Teferi, Time Raveler"
+  turn 2 end_combat A: cast "Violent Outburst"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Teferi, Time Raveler"
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+# Ward {2} (CR 702.21a).
+scenario "play-c: ward on Colossal Skyturtle: Tribal Flames with no mana left is countered" {
+  battlefield A: "Colossal Skyturtle"
+  battlefield B: "Ketria Triome", "Indatha Triome"
+  hand B: "Tribal Flames"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tribal Flames" targeting "Colossal Skyturtle"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Colossal Skyturtle"
+  assert damage "Colossal Skyturtle" 0
+  assert graveyard B contains "Tribal Flames"
+}
+
+# ---- Cycling
+
+# Cycling is an activated ability; "another card" leaves out Curator itself.
+scenario "play-c: Curator of Mysteries cycled doesn't scry for itself; a second one on the battlefield does" {
+  battlefield A: "Curator of Mysteries", "Island"
+  hand A: "Curator of Mysteries"
+  library A: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Curator of Mysteries"
+  turn 1 A: scry "Forest"
+  run_to turn 1 begin_combat
+  assert hand A contains "Swamp"
+  assert hand A count 1
+}
+
+# CR 702.29e: mountaincycling finds any card with the Mountain type.
+scenario "play-c: Oliphaunt mountaincycles for Ketria Triome, not for Otawara or a Forest" {
+  battlefield A: "Island"
+  hand A: "Oliphaunt"
+  library A: "Forest", "Otawara, Soaring City", "Ketria Triome", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oliphaunt"
+  turn 1 A: choose "Ketria Triome"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ketria Triome"
+}
+
+# A Triome cycles for {3}; it isn't a creature, so Living End leaves it.
+scenario "play-c: a cycled Triome stays in the graveyard as Living End resolves" {
+  battlefield A: 3 "Island", "Ketria Triome", "Forest", "Island"
+  hand A: "Zagoth Triome", "Shardless Agent"
+  library A: "Island", "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zagoth Triome"
+  turn 1 A: wait
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Zagoth Triome"
+  assert graveyard A contains "Living End"
+  assert battlefield A contains "Shardless Agent"
+}
+
+# ---- Suspend
+
+# CR 702.62a. Three upkeeps, then cast without paying.
+scenario "play-c: Living End suspended for {2}{B}{B} on turn 1 resolves on the third upkeep after" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Living End"
+  graveyard A: "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Living End"
+  turn 5 upkeep A: check exile A contains "Living End"
+  run_to turn 7 draw
+  assert battlefield A contains "Striped Riverwinder"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Living End"
+}
+
+# ---- Sideboard: Endurance, Foundation Breaker, Borrower
+
+scenario "play-c: Endurance evoked in response to Living End empties the caster's graveyard, and is not itself returned" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shardless Agent"
+  hand B: "Endurance", "Generous Ent"
+  graveyard A: "Striped Riverwinder", "Curator of Mysteries"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Endurance" evoked discarding "Generous Ent" in response to "Living End"
+  turn 1 B: trigger "Endurance" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+  assert battlefield A contains "Shardless Agent"
+  assert library A contains "Striped Riverwinder"
+  assert library A contains "Curator of Mysteries"
+  # Sacrificed to evoke before Living End resolves: in the graveyard, so exiled and returned.
+  assert battlefield B contains "Endurance"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Returned by Living End, Foundation Breaker's trigger hits an artifact; not evoked, it stays.
+scenario "play-c: Foundation Breaker evoked on Damping Sphere, then back with Living End for Leyline of the Guildpact" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island", 2 "Forest"
+  battlefield B: "Damping Sphere", "Leyline of the Guildpact"
+  hand A: "Foundation Breaker", "Violent Outburst"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foundation Breaker" evoked
+  turn 1 A: trigger "Foundation Breaker" targeting "Damping Sphere"
+  turn 2 upkeep A: cast "Violent Outburst"
+  turn 2 upkeep A: trigger "Foundation Breaker" targeting "Leyline of the Guildpact"
+  run_to turn 2 draw
+  assert graveyard B contains "Damping Sphere"
+  assert graveyard B contains "Leyline of the Guildpact"
+  assert battlefield A contains "Foundation Breaker"
+}
+
+# CR 107.4f: {B/P} is paid with {B} or 2 life each.
+scenario "play-c: Dismember for {1} and 4 life kills a Scion with full domain" {
+  battlefield A: "Island"
+  battlefield B: "Scion of Draco"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Scion of Draco"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert graveyard B contains "Scion of Draco"
+}
+
+# Boseiju: {1} less for each legendary creature you control (the Ragavan
+# Living End returned was the opponent's: no help).
+scenario "play-c: Boseiju with your own Ragavan costs {G}; the Triome's controller finds a land with a basic type" {
+  battlefield A: "Forest", "Ragavan, Nimble Pilferer"
+  battlefield B: "Indatha Triome"
+  hand A: "Boseiju, Who Endures"
+  library B: "Otawara, Soaring City", "Ketria Triome", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Indatha Triome"
+  turn 1 B: choose "Ketria Triome"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Indatha Triome"
+  assert battlefield B contains "Ketria Triome"
+  assert tapped "Ketria Triome"
+}
+
+# Living End with The Pilferer: "sacrifices all creatures they control":
+# Scion's hexproof and a Kavu don't matter; Scion comes back later.
+scenario "play-c: the second Living End gives the Zoo player back what the first one took" {
+  battlefield A: 2 "Zagoth Triome", 4 "Ketria Triome"
+  battlefield B: "Scion of Draco", "Leyline of the Guildpact", "Territorial Kavu", "Forest"
+  hand A: 2 "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Living End", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Violent Outburst"
+  turn 2 postcombat_main A: cast "Violent Outburst"
+  turn 2 begin_combat A: check graveyard B contains "Scion of Draco"
+  run_to turn 2 end
+  assert battlefield B contains "Scion of Draco"
+  assert battlefield B contains "Territorial Kavu"
+  assert pt "Territorial Kavu" 5 5
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+# CR 702.102a: "You may cast one or both halves of this card from your hand":
+# from exile only one half (CR 709.4).
+scenario "play-c: Wear // Tear exiled by Ragavan is cast as one half, never fused" {
+  battlefield A: "Ragavan, Nimble Pilferer", 4 "Plateau"
+  battlefield B: "Damping Sphere", "Leyline of the Guildpact"
+  library B: "Wear // Tear", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  illegal turn 1 postcombat_main A: cast "Wear // Tear" targeting "Damping Sphere", "Leyline of the Guildpact"
+  turn 1 postcombat_main A: cast "Tear" targeting "Leyline of the Guildpact"
+  run_to turn 1 end
+  assert battlefield B contains "Damping Sphere"
+  assert graveyard B contains "Leyline of the Guildpact"
+  assert graveyard B contains "Wear // Tear"
+}
+
+# CR 715.3d: the spell's controller exiles the card as it resolves, and "may
+# cast it" from there "for as long as it remains exiled": Ragavan's end-of-turn
+# limit is gone.
+scenario "play-c: Petty Theft off a Borrower exiled by Ragavan; the Borrower is cast two turns later by the thief" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Island"
+  battlefield B: "Hill Giant" tapped
+  library B: "Brazen Borrower", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Petty Theft" targeting "Hill Giant"
+  turn 3 A: cast "Brazen Borrower"
+  run_to turn 3 begin_combat
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Brazen Borrower"
+}
+
+# Scion of Draco gives each creature the keywords of its own colors only.
+scenario "play-c: Scion alone: a red-green Kavu has first strike and trample, no more; the Thrull vigilance; the Riddler hexproof" {
+  battlefield A: "Scion of Draco", "Territorial Kavu", "Doorkeeper Thrull", "Quantum Riddler", "Indatha Triome", "Ketria Triome"
+  battlefield B: "Curator of Mysteries", 2 "Island"
+  hand B: "Colossal Skyturtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Territorial Kavu", "Doorkeeper Thrull"
+  turn 1 B: block "Territorial Kavu" with "Curator of Mysteries"
+  turn 1 first_strike_damage A: assign "Territorial Kavu" to "Curator of Mysteries" 4, player B 1
+  illegal turn 1 end_combat B: activate "Colossal Skyturtle" ability 2 targeting "Quantum Riddler"
+  run_to turn 1 postcombat_main
+  assert has "Territorial Kavu" first_strike
+  assert has "Territorial Kavu" trample
+  assert has not "Territorial Kavu" vigilance
+  assert has not "Territorial Kavu" hexproof
+  assert has not "Territorial Kavu" lifelink
+  assert untapped "Doorkeeper Thrull"
+  assert has "Quantum Riddler" hexproof
+  assert damage "Territorial Kavu" 0
+  assert graveyard B contains "Curator of Mysteries"
+  assert life B 18
+  assert life A 20
+}
+
+# Petty Theft returns the Binding: the creature comes back at once.
+scenario "play-c: Petty Theft on Leyline Binding frees the exiled Curator" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains"
+  battlefield B: "Curator of Mysteries", 2 "Island"
+  hand A: "Leyline Binding"
+  hand B: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Curator of Mysteries"
+  turn 1 begin_combat B: cast "Petty Theft" targeting "Leyline Binding"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Curator of Mysteries"
+  assert hand A contains "Leyline Binding"
+  assert exile B contains "Brazen Borrower"
+}
+
+# Arena of Glory's ruling: mana spent on two creature spells: both get haste.
+scenario "play-c: Arena of Glory: one red each for Ragavan and Jackal Pup, both have haste" {
+  battlefield A: "Arena of Glory", "Mountain"
+  hand A: "Ragavan, Nimble Pilferer", "Jackal Pup"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Ragavan, Nimble Pilferer"
+  turn 1 A: wait
+  turn 1 A: cast "Jackal Pup"
+  turn 1 A: attack "Ragavan, Nimble Pilferer", "Jackal Pup"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  run_to turn 2 upkeep
+  assert has not "Ragavan, Nimble Pilferer" haste
+}
+
+# "If a land is tapped for two or more mana, it produces {C} instead."
+scenario "play-c: Damping Sphere: Arena of Glory's second ability makes one colorless" {
+  battlefield A: "Arena of Glory", "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Ragavan, Nimble Pilferer", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: check cannot_cast "Ragavan, Nimble Pilferer"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# Living End ruling: "If the second triggered ability is countered, the card
+# can't be cast. It remains exiled with no time counters on it".
+scenario "play-c: Consign to Memory on suspend's last trigger strands Living End in exile" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Living End"
+  hand B: "Consign to Memory"
+  graveyard A: "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Living End"
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: cast "Consign to Memory" targeting "Living End" in response to trigger "Living End"
+  run_to turn 9 draw
+  assert exile A contains "Living End"
+  assert graveyard A contains "Striped Riverwinder"
+}
+
+# Curator ruling: a discard in the cleanup step triggers; players get priority
+# and there is another cleanup step (CR 514.3a).
+scenario "play-c: discarding to hand size with Curator of Mysteries out scries in the cleanup step" {
+  battlefield A: "Curator of Mysteries"
+  hand A: 7 "Plains", "Generous Ent"
+  library A: "Forest", "Swamp", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: discard "Generous Ent"
+  turn 1 cleanup A: scry "Forest"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Generous Ent"
+  assert hand A contains "Swamp"
+}
+
+# Riddler replaces Teferi's draw: hand of one becomes two drawn.
+scenario "play-c: Teferi's -3 with Quantum Riddler and one card in hand draws two; his target isn't needed" {
+  battlefield A: "Quantum Riddler", "Teferi, Time Raveler"
+  hand A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting none
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+# Domain is counted as Tribal Flames resolves (CR 608.2h).
+scenario "play-c: Boseiju on the Triome in response to Tribal Flames: domain is counted at resolution" {
+  battlefield A: "Ketria Triome", "Sacred Foundry"
+  battlefield B: 2 "Forest"
+  hand A: "Tribal Flames"
+  hand B: "Boseiju, Who Endures"
+  library A: "Arena of Glory", "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting player B
+  turn 1 B: activate "Boseiju, Who Endures" targeting "Ketria Triome" in response to "Tribal Flames"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# A dashed Ragavan that Living End sacrificed stays in the graveyard; the
+# return trigger finds nothing (ruling).
+scenario "play-c: Violent Outburst at end of turn with the dash trigger on the stack: Ragavan stays in the graveyard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Ragavan, Nimble Pilferer"
+  hand B: "Violent Outburst"
+  graveyard B: "Striped Riverwinder"
+  library B: "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 end B: cast "Violent Outburst" in response to trigger "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert hand A count 0
+  assert battlefield B contains "Striped Riverwinder"
+}
+
+# Leyline Binding with flash answers Living End on the stack: the Curator it
+# exiled is not sacrificed and not returned by Living End.
+scenario "play-c: Leyline Binding in response to Living End, then the Binding is destroyed: the Curator returns" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island", "Curator of Mysteries"
+  battlefield B: "Indatha Triome", "Ketria Triome", "Plains"
+  hand A: "Violent Outburst", "Force of Vigor", "Generous Ent"
+  hand B: "Leyline Binding"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Leyline Binding" in response to "Living End"
+  turn 1 B: trigger "Leyline Binding" targeting "Curator of Mysteries"
+  turn 1 end A: check exile A contains "Curator of Mysteries"
+  turn 2 upkeep A: cast "Force of Vigor" alternative discarding "Generous Ent" targeting "Leyline Binding"
+  run_to turn 2 draw
+  assert battlefield A contains "Curator of Mysteries"
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+# Cascade off Shardless Agent with Force of Negation first: mana value 3 is not less than 3.
+scenario "play-c: cascade for three skips Subtlety, Force of Negation, Architects and another Agent" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  hand A: "Shardless Agent"
+  graveyard A: "Striped Riverwinder"
+  library A: "Force of Negation", "Shardless Agent", "Boseiju, Who Endures", "Brazen Borrower", "Endurance", "Living End", "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Striped Riverwinder"
+  assert library A count 6
+  assert graveyard A contains "Living End"
+}
+
+# The Zoo deck's Ragavan steals Shardless Agent: the cascade is the thief's.
+scenario "play-c: a stolen Generous Ent can't be cycled from exile" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Forest"
+  library B: "Generous Ent", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  illegal turn 1 postcombat_main A: activate "Generous Ent"
+  run_to turn 1 end
+  assert exile B contains "Generous Ent"
+}
+
+# CR 601.3b / Teferi: cascade's card can't be cast by his opponent even on
+# their own turn, but the cascading creature itself can, and cycling goes on.
+scenario "play-c: under the opponent's Teferi cycling at instant speed works, Subtlety doesn't" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: 5 "Island"
+  hand A: "Memnite"
+  hand B: "Striped Riverwinder", "Subtlety", "Shardless Agent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  illegal turn 1 B: cast "Subtlety" in response to "Memnite"
+  turn 1 B: activate "Striped Riverwinder" in response to "Memnite"
+  run_to turn 1 begin_combat
+  assert hand B count 3
+  assert graveyard B contains "Striped Riverwinder"
+}
+
+# Ragavan hits while the thief has Leyline of the Guildpact: the exiled card
+# isn't recolored; its cost is paid with any land (Leyline gives all types).
+scenario "play-c: Leyline of the Guildpact casts a stolen Curator of Mysteries off Plains" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Leyline of the Guildpact", 4 "Plains"
+  library B: "Curator of Mysteries", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Curator of Mysteries"
+  run_to turn 1 end
+  assert battlefield A contains "Curator of Mysteries"
+  assert is "Curator of Mysteries" green
+}
+
+# Tribal Flames and Lightning Bolt on a planeswalker (any target).
+scenario "play-c: Tribal Flames for four kills Teferi at four loyalty" {
+  battlefield A: "Ketria Triome", "Sacred Foundry"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Tribal Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tribal Flames" targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Teferi, Time Raveler"
+}
+
+# CR 601.2f, 118.9d: additional costs and increases apply to alternative costs.
+scenario "play-c: Damping Sphere: a free Force of Negation as the second spell of the turn costs {1}" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Damping Sphere", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  hand B: "Lightning Bolt", "Force of Negation", "Curator of Mysteries"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting player B
+  turn 1 begin_combat B: cast "Force of Negation" alternative discarding "Curator of Mysteries" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+  assert tapped all B "Mountain"
+}
+
+scenario "play-c: Damping Sphere: with no mana the second spell can't be a free Force of Negation" {
+  battlefield A: "Mountain"
+  battlefield B: "Damping Sphere", "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Lightning Bolt", "Force of Negation", "Curator of Mysteries"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 begin_combat B: cast "Force of Negation" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 400.3: the sacrificed card goes to its owner's graveyard, and a later
+# Living End has the owner exile and return it.
+scenario "play-c: a stolen Curator sacrificed to Living End goes to its owner, whose second Living End returns it" {
+  battlefield A: "Ragavan, Nimble Pilferer", 4 "Island"
+  battlefield B: 2 "Zagoth Triome", 4 "Ketria Triome"
+  hand B: 2 "Violent Outburst"
+  library B: "Curator of Mysteries", "Living End", "Living End", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Curator of Mysteries"
+  turn 1 end B: cast "Violent Outburst"
+  turn 2 upkeep B: check graveyard B contains "Curator of Mysteries"
+  turn 2 upkeep B: cast "Violent Outburst"
+  run_to turn 2 draw
+  assert battlefield B contains "Curator of Mysteries"
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+}
+
+# Each hybrid symbol needs its own land (CR 107.4e): {G/W} Fountain, {G/U}
+# Vents, {B/G} Ketria, {R/G} Foundry is the only payment.
+scenario "play-c: Leyline of the Guildpact is offered when only one assignment of four lands pays it" {
+  battlefield A: "Ketria Triome", "Sacred Foundry", "Steam Vents", "Hallowed Fountain"
+  hand A: "Leyline of the Guildpact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of the Guildpact"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Leyline of the Guildpact"
+}
+
+scenario "play-c: Leyline of the Guildpact isn't offered with no green or black source" {
+  battlefield A: "Plains", "Sacred Foundry", "Steam Vents", "Hallowed Fountain", "Arena of Glory"
+  hand A: "Leyline of the Guildpact"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Leyline of the Guildpact"
+  run_to turn 1 begin_combat
+}
+
+# CR 704.5f: toughness 0.
+scenario "play-c: Territorial Kavu dies when Boseiju takes its controller's last basic land type" {
+  battlefield A: "Territorial Kavu", "Stomping Ground", "Arena of Glory"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  library A: "Arena of Glory", "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Boseiju, Who Endures" targeting "Stomping Ground"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Territorial Kavu"
+  assert battlefield A contains "Arena of Glory"
+}
+
+# The sacrificed creatures are in the graveyard by the time Endurance's enters
+# trigger resolves.
+scenario "play-c: Endurance returned by Living End puts the opponent's sacrificed creatures on the bottom" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  battlefield B: "Scion of Draco", "Territorial Kavu", "Forest"
+  hand A: "Violent Outburst"
+  graveyard A: "Endurance"
+  graveyard B: "Lightning Bolt"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: trigger "Endurance" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 0
+  assert library B contains "Scion of Draco"
+  assert library B contains "Territorial Kavu"
+  assert library B contains "Lightning Bolt"
+  assert pt "Endurance" 4 4
+}
+
+# A flashed-in Doorkeeper Thrull is a creature to sacrifice.
+scenario "play-c: Doorkeeper Thrull cast in response to Living End is sacrificed before the creatures enter" {
+  battlefield A: "Ketria Triome", "Zagoth Triome", "Island"
+  battlefield B: "Plains", "Plains"
+  hand A: "Violent Outburst"
+  hand B: "Doorkeeper Thrull"
+  graveyard A: "Generous Ent"
+  library A: "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Doorkeeper Thrull" in response to "Living End"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Doorkeeper Thrull"
+  assert battlefield A contains "Food"
+}
+
+# CR 704.5j with dash: the newest is kept, the dashed one returns to hand.
+scenario "play-c: dash a second Ragavan, keep it under the legend rule, hit, and it returns to hand" {
+  battlefield A: "Ragavan, Nimble Pilferer" tapped, 2 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  library B: "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  turn 1 A: keep newest "Ragavan, Nimble Pilferer"
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 15
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert hand A contains "Ragavan, Nimble Pilferer"
+  assert battlefield A lacks "Treasure"
+}
+
+# Teferi: "Each opponent can cast spells only any time they could cast a
+# sorcery."
+scenario "play-c: Leyline Binding has no flash against Teferi, and takes him on your own turn" {
+  battlefield A: "Plains", "Indatha Triome", "Ketria Triome"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Leyline Binding"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Leyline Binding"
+  turn 2 end A: check cannot_cast "Leyline Binding"
+  turn 3 A: cast "Leyline Binding"
+  turn 3 A: trigger "Leyline Binding" targeting "Teferi, Time Raveler"
+  run_to turn 3 begin_combat
+  assert exile B contains "Teferi, Time Raveler"
+}
+
+# CR 614.12a / 702.19: Oliphaunt's trigger needs "another target creature you control".
+scenario "play-c: Oliphaunt attacking alone has no target for its trigger" {
+  battlefield A: "Oliphaunt"
+  battlefield B: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Oliphaunt"
+  turn 1 B: block "Oliphaunt" with "Memnite"
+  turn 1 combat_damage A: assign "Oliphaunt" to "Memnite" 1, player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Oliphaunt" 6 4
+}
+
+# CR 601.2f: increases before reductions: {2}{U} + {1} - {2}.
+scenario "play-c: Mystical Dispute on a blue spell as your second spell under Damping Sphere costs {1}{U}" {
+  battlefield A: 4 "Island"
+  battlefield B: "Damping Sphere", "Mountain", 2 "Island"
+  hand A: "Subtlety"
+  hand B: "Lightning Bolt", "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 B: wait
+  turn 1 begin_combat A: cast "Subtlety"
+  turn 1 begin_combat B: cast "Mystical Dispute" targeting "Subtlety" in response to "Subtlety"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Subtlety"
+  assert tapped all B "Island"
+}
+
+# "This ability costs {1} less to activate for each legendary creature you control."
+scenario "play-c: Otawara with a Ragavan of your own costs {2}{U}, and can't target a land" {
+  battlefield A: 3 "Island", "Ragavan, Nimble Pilferer"
+  battlefield B: "Scion of Draco", "Plains"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Otawara, Soaring City" targeting B "Plains"
+  turn 1 A: activate "Otawara, Soaring City" targeting "Scion of Draco"
+  run_to turn 1 begin_combat
+  assert hand B contains "Scion of Draco"
+}
+
+# CR 400.7: the evoke sacrifice trigger doesn't follow the exiled card, and
+# the card that returns wasn't evoked.
+scenario "play-c: your own evoked Subtlety exiled by the opponent's Binding escapes the sacrifice and returns for good" {
+  battlefield A: "Indatha Triome", "Ketria Triome", "Plains"
+  battlefield B: "Forest"
+  hand A: "Leyline Binding"
+  hand B: "Subtlety", "Curator of Mysteries", "Force of Vigor", "Generous Ent"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Subtlety" evoked discarding "Curator of Mysteries"
+  turn 1 A: cast "Leyline Binding" in response to trigger "Subtlety"
+  turn 1 A: trigger "Leyline Binding" targeting "Subtlety"
+  turn 1 begin_combat B: cast "Force of Vigor" alternative discarding "Generous Ent" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Subtlety"
+}
+
+# CR 702.21a: ward triggers on abilities too; the trigger is countered unless {2}.
+scenario "play-c: ward on Colossal Skyturtle against Leyline Binding: paid, it is exiled" {
+  battlefield A: 2 "Plains", "Indatha Triome", "Ketria Triome"
+  battlefield B: "Colossal Skyturtle"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Colossal Skyturtle"
+  turn 1 A: accept "Colossal Skyturtle"
+  run_to turn 1 begin_combat
+  assert exile B contains "Colossal Skyturtle"
+  assert tapped_count "Plains" 2
+}
+
+# "Destroy target nonbasic land an opponent controls": none, no trigger (CR 603.3d).
+scenario "play-c: Obsidian Charmaw against basics only stays, costs full price, destroys nothing of yours" {
+  battlefield A: 4 "Steam Vents", "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsidian Charmaw"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Obsidian Charmaw"
+  assert tapped all A "Steam Vents"
+  assert tapped A "Mountain"
+  assert graveyard A count 0
+}
+
+scenario "play-c: Obsidian Charmaw isn't castable for four against basics" {
+  battlefield A: 4 "Steam Vents"
+  battlefield B: 3 "Island"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Obsidian Charmaw"
+  run_to turn 1 begin_combat
+}
+
+# "If it's not your turn".
+scenario "play-c: Force of Vigor isn't free on your own turn" {
+  battlefield A: "Forest"
+  battlefield B: "Damping Sphere"
+  hand A: "Force of Vigor", "Generous Ent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Force of Vigor" alternative targeting "Damping Sphere"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Damping Sphere"
+}
+
+# CR 119.4: a player can pay life only if their total is at least that much.
+scenario "play-c: Street Wraith can't be cycled at 1 life" {
+  life A 1
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Street Wraith"
+  run_to turn 1 begin_combat
+  assert not game_over
+}
+
+# CR 704.5a and 702.29a: the life is a cost; at 0 the player loses before the draw.
+scenario "play-c: Street Wraith cycled at 2 life loses the game" {
+  life A 2
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  run_to end
+  assert winner B
+}
+
+scenario "play-c: Consign to Memory on Ragavan's trigger: no Treasure, no card" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 combat_damage B: cast "Consign to Memory" targeting "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Treasure"
+  assert exile B count 0
+}
+
+# The Scion gives first strike and lifelink off Leyline; two creature hits are
+# separate life-gain events, and Ragavan's trigger waits for first-strike damage.
+scenario "play-c: Scion and Leyline against Living End's returned blockers: first strike kills Curator before it hits back" {
+  battlefield A: "Scion of Draco", "Leyline of the Guildpact", "Ragavan, Nimble Pilferer"
+  battlefield B: "Curator of Mysteries", "Architects of Will"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Scion of Draco", "Ragavan, Nimble Pilferer"
+  turn 1 B: block "Scion of Draco" with "Curator of Mysteries"
+  turn 1 B: block "Ragavan, Nimble Pilferer" with "Architects of Will"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Curator of Mysteries"
+  assert battlefield A contains "Scion of Draco"
+  assert damage "Scion of Draco" 0
+  # Ragavan deals 2 to a 3/3 first and then dies.
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+  assert damage "Architects of Will" 2
+  assert life A 26
+  assert untapped "Scion of Draco"
+}
+
+# Celestial Purge, Lightning Bolt: a Treasure made under the Leyline is every color.
+scenario "play-c: under Leyline of the Guildpact a Treasure is a black and red permanent for Celestial Purge" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Leyline of the Guildpact", "Treasure"
+  hand A: "Celestial Purge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celestial Purge" targeting "Treasure"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Treasure"
+  assert battlefield B contains "Leyline of the Guildpact"
+}
+
+# Quantum Riddler is blue: it pays for Subtlety and Force of Negation; Scion is not.
+scenario "play-c: Scion of Draco, colorless in hand even with Leyline out, can't be exiled for Subtlety" {
+  battlefield A: "Leyline of the Guildpact"
+  hand A: "Subtlety", "Scion of Draco"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Subtlety" evoked
+  run_to turn 1 begin_combat
+}
+
+# CR 601.2g-h: the player chooses what is tapped. Paid with one Ketria and two
+# Zagoths, the red for a second Outburst is left.
+scenario "play-c: two Violent Outbursts off three Ketria and three Zagoth Triomes, paying by hand" {
+  battlefield A: 3 "Ketria Triome", 3 "Zagoth Triome"
+  hand A: 2 "Violent Outburst"
+  graveyard A: "Striped Riverwinder"
+  library A: "Living End", "Living End", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: pay with "Ketria Triome" for red, "Zagoth Triome" for green, "Zagoth Triome"
+  turn 1 A: wait
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Violent Outburst"
+  assert graveyard A contains 2 "Living End"
+  # Returned by the first, sacrificed to the second.
+  assert graveyard A contains "Striped Riverwinder"
+}
+
