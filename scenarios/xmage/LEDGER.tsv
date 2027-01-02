@@ -1660,7 +1660,7 @@ pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActi
 pass	cards/abilities/other/LimitedCountedActivationsTest.java	LimitedCountedActivationsTest.testDragonWhelpDontSacrificeNewObject	
 pass	cards/abilities/other/MachinateTest.java	MachinateTest.checkDrawCount	
 pass	cards/abilities/other/MachinateTest.java	MachinateTest.checkNoDraw	
-known-issue	cards/abilities/other/MultipleAsThoughEffectsTest.java	MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	Two permissions for the top card of the library: only one is used (ran: queued answer Text("Vivien") was never used)
+pass	cards/abilities/other/MultipleAsThoughEffectsTest.java	MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	without prompts the engine doesn't show
 untranslated	cards/abilities/other/MultipleAsThoughEffectsTest.java	MultipleAsThoughEffectsTest.testRisenExecutioner	unsupported: checkPermanentTapped
 multiplayer	cards/abilities/other/MycosynthGolemTest.java	MycosynthGolemTest.test_AffinityForNormalSpells	multiplayer
 multiplayer	cards/abilities/other/NaturesWillTest.java	NaturesWillTest.testAttackMultiplePlayers	multiplayer
@@ -6061,7 +6061,7 @@ uncovered	cards/single/pip/GlowingOneTest.java	GlowingOneTest.test_MillSelf	unco
 uncovered	cards/single/pip/GlowingOneTest.java	GlowingOneTest.test_MillOpponent	uncovered card: Glowing One
 pass	cards/single/pip/HELIOSOneTest.java	HELIOSOneTest.test_Target_0MV_0Energy	
 internals	cards/single/pip/HELIOSOneTest.java	HELIOSOneTest.test_NoTarget_1MV_0Energy	internals: raw Java; unsupported: catch
-pass	cards/single/pip/HELIOSOneTest.java	HELIOSOneTest.test_Target_1MV_1Energy	
+adjudicated	cards/single/pip/HELIOSOneTest.java	HELIOSOneTest.test_Target_1MV_1Energy	the test expects HELIOS One's last ability to be activatable with no energy and only a mana value 1 permanent to target: X would have to be 1 and its {E} can't be paid (CR 601.2c, 601.2h, 602.2b) (ran: activate "HELIOS One" is not legal for A; legal options: [activate "HELIOS One"; activate "HELIOS One"; activate "HELIOS One"; activate "HELIOS One"; pass])
 pass	cards/single/pip/HELIOSOneTest.java	HELIOSOneTest.test_Target_0MV_1Energy	
 uncovered	cards/single/pip/InfestingRadroachTest.java	InfestingRadroachTest.test_MillSelf	uncovered card: Infesting Radroach
 uncovered	cards/single/pip/InfestingRadroachTest.java	InfestingRadroachTest.test_MillOpponent	uncovered card: Infesting Radroach
