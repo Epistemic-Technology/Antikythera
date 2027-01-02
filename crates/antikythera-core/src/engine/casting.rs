@@ -6703,7 +6703,7 @@ impl GameState {
         options.push(Choice::Decline);
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
         if let Some(other) = candidates.get(k) {
-            self.pairs.push((src, *other));
+            self.pairs.push((src, *other, p));
             self.cbump();
         }
     }
