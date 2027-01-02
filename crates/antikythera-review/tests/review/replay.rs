@@ -2,11 +2,14 @@
 
 use std::collections::BTreeSet;
 
-use antikythera_core::record::DecisionNote;
-use antikythera_review::{Obj, Snapshot, replay};
+use antikythera_core::decision::StepResult;
+use antikythera_core::engine::{Engine, GameConfig};
+use antikythera_core::ids::PlayerId;
+use antikythera_core::record::{DecisionNote, GameRecord};
+use antikythera_review::{Obj, Snapshot, play_back, replay};
 use serde_json::Value;
 
-use crate::{games, pool};
+use crate::{games, pool, three_games};
 
 /// Every object a snapshot shows, wherever it is.
 fn objects(s: &Snapshot) -> impl Iterator<Item = &Obj> {
@@ -178,6 +181,133 @@ fn a_record_that_does_not_replay_is_an_error() {
     assert!(format!("{err:#}").contains("not in the corpus"), "{err:#}");
 }
 
+/// A traced record, as every program writes them.
+fn traced() -> GameRecord {
+    let mut rec = games()[0].clone();
+    assert!(rec.add_trace(&pool()));
+    rec
+}
+
+#[test]
+fn another_versions_record_is_shown_only_if_its_trace_agrees() {
+    let check = |rec: &GameRecord| play_back(&pool(), rec).unwrap().check;
+    assert!(check(&traced()).ok);
+    assert!(check(&games()[0]).ok, "this build's record needs no trace");
+
+    let mut rec = traced();
+    rec.engine_version = "0.0.1".to_string();
+    let c = check(&rec);
+    assert!(c.ok && c.problem.is_none());
+    assert_eq!(c.recorded_by, "0.0.1");
+    assert_eq!(c.mismatches.len(), 1, "{:?}", c.mismatches);
+
+    // With no trace nothing says that the steps are the recorded game's.
+    rec.trace = None;
+    let c = check(&rec);
+    assert!(!c.ok && c.problem.is_none() && c.stops_at.is_none());
+    let err = replay(&pool(), &rec).unwrap_err().to_string();
+    assert!(err.contains("engine_version: recorded 0.0.1"), "{err}");
+}
+
+#[test]
+fn a_replay_ends_where_it_stops_being_the_recorded_game() {
+    let mut rec = traced();
+    let at = rec.actions.len() / 2;
+    rec.trace.as_mut().unwrap().decisions[at].hash = "00000000".to_string();
+    let played = play_back(&pool(), &rec).unwrap();
+    assert!(!played.check.ok);
+    assert_eq!(played.check.stops_at, Some(at));
+    assert_eq!(played.steps.len(), at + 1);
+    let last = played.steps.last().unwrap();
+    assert_eq!(last.decision.as_ref().unwrap().chosen, None);
+    let problem = played.check.problem.unwrap();
+    assert!(
+        problem.contains(&format!("diverges at decision {at}")),
+        "{problem}"
+    );
+
+    // Every decision agrees and the end does not.
+    let mut rec = games()[0].clone();
+    rec.turns += 1;
+    let played = play_back(&pool(), &rec).unwrap();
+    assert!(!played.check.ok);
+    assert_eq!(played.check.stops_at, None);
+    assert!(played.check.problem.unwrap().contains("turns"));
+}
+
+#[test]
+fn a_game_paid_by_hand_is_replayed_so() {
+    let pool = pool();
+    let deck = |name| antikythera_sim::decks::by_name(&pool, name).unwrap();
+    let config = GameConfig {
+        decks: vec![deck("mono-red"), deck("mono-green")],
+        starting_life: 20,
+        seed: 6,
+        logging: false,
+        sideboards: Vec::new(),
+        starting_player: Some(PlayerId(1)),
+    };
+    let mut engine = Engine::new(pool.clone(), &config);
+    engine.set_pay_by_hand(PlayerId(0), true);
+    let mut agent = antikythera_agents::by_name("greedy", 1).unwrap();
+    let mut asked_to_pay = false;
+    while let StepResult::Decision(d) = engine.current() {
+        asked_to_pay |= format!("{:?}", d.kind).contains("Pay");
+        let choice = agent.choose_in(&engine, d);
+        engine.step(choice).unwrap();
+    }
+    assert!(asked_to_pay, "the game has no payment to ask about");
+    let mut rec = GameRecord::from_engine(&engine, &pool, &config);
+    rec.add_trace(&pool);
+    let played = play_back(&pool, &rec).unwrap();
+    assert!(played.check.ok, "{:?}", played.check.problem);
+    assert_eq!(played.steps.len(), rec.actions.len() + 1);
+}
+
+#[test]
+fn a_puzzle_is_replayed_from_its_position() {
+    let pool = pool();
+    let text = "scenario \"one bolt\" {
+  battlefield A: \"Mountain\"
+  hand A: \"Lightning Bolt\"
+  life B 3
+  turn 1 A: cast \"Lightning Bolt\" targeting player B
+}
+";
+    let scenario = &antikythera_scenario::parse(text).unwrap()[0];
+    let mut engine = antikythera_scenario::start_engine(&pool, scenario).unwrap();
+    let mut agent = antikythera_agents::by_name("greedy", 1).unwrap();
+    for _ in 0..8 {
+        let StepResult::Decision(d) = engine.current() else {
+            break;
+        };
+        let choice = agent.choose_in(&engine, d);
+        engine.step(choice).unwrap();
+    }
+    let config = GameConfig {
+        decks: vec![Vec::new(), Vec::new()],
+        starting_life: 20,
+        seed: 0,
+        logging: true,
+        sideboards: Vec::new(),
+        starting_player: None,
+    };
+    let mut rec = GameRecord::from_engine(&engine, &pool, &config);
+    // Without the position there is nothing to replay.
+    let err = play_back(&pool, &rec).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("no starting position"),
+        "{err:#}"
+    );
+    rec.meta.push(("position".to_string(), text.to_string()));
+    let played = play_back(&pool, &rec).unwrap();
+    assert!(played.check.ok, "{:?}", played.check.problem);
+    assert_eq!(played.steps.len(), rec.actions.len() + 1);
+    let first = &played.steps[0].board;
+    assert_eq!(first.players[1].life, 3);
+    assert_eq!(first.battlefield[0].name, "Mountain");
+}
+
 /// Every key path in a value. Object lists share one entry (`obj`), so the
 /// result does not depend on which zones a game happened to fill, and the
 /// card table's keys are card numbers, which are not part of the shape.
@@ -237,6 +367,11 @@ fn the_replay_has_the_shape_the_page_reads() {
         let played = replay(&pool(), rec).unwrap();
         paths(&serde_json::to_value(&played).unwrap(), "", &mut found);
     }
+    // The match view reads these.
+    let about = antikythera_review::matches::detail(three_games());
+    let mut of_match = BTreeSet::new();
+    paths(&serde_json::to_value(&about).unwrap(), "", &mut of_match);
+    found.extend(of_match.into_iter().map(|p| format!("match.{p}")));
     let text = found.iter().fold(String::new(), |all, p| all + p + "\n");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/review/replay-shape.txt");
