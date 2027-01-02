@@ -126,7 +126,7 @@ Everything else compiles without it and goes wrong quietly. The table below is n
 | `nums_of` (`render.rs`) | It has an amount that can be X or a count | "where X is ..." is left out of the Oracle text; the gate catches it |
 | `clause_of` (`render.rs`) | Neighbouring wording depends on it | Wrong Oracle text; the gate catches it |
 | "You may" check (`you_may_effect` in [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs)) | It can be impossible to do | The player is offered something that can't be done, and "when you do" follows from doing part of it. Nothing notices unless a scenario tries it |
-| `score_target` ([`greedy.rs`](../../crates/antikythera-agents/src/greedy.rs)) | It helps or harms its target | The greedy agent picks poor targets |
+| `touch` ([`worth.rs`](../../crates/antikythera-agents/src/worth.rs)) | It helps or harms its target or a player | The greedy agent picks poor targets, or never uses an ability whose only gain it is |
 | Special cases in `replace.rs` | It can follow "prevent that damage" | Follow-ups count wrongly. `RemoveCounters` has two such cases |
 
 `RemoveCounters` needs no flag of its own. If an effect does need one, [Static analysis](../architecture/static-analysis.md#adding-to-it) says where it goes: `cargo test -p antikythera-core --test tables` checks that its bit is free, and `static_analysis.rs` that what the pool stored is what `card/analysis.rs` gives.

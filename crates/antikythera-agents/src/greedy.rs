@@ -1,19 +1,33 @@
 //! A one-ply heuristic agent: plays lands, casts the most expensive spell it
-//! can, aims removal at the opponent's best creature, attacks when the
-//! attacker will not lose a trade, and blocks when the block is favourable
-//! or necessary. Deterministic. Useful as a stronger baseline than random
-//! and as the default opponent in human play.
+//! can, aims removal at the opponent's best creature and help at its own,
+//! counters spells, activates abilities that gain more than they cost
+//! (fetch lands, cycling a card it can't cast soon, token makers), attacks
+//! when the attacker will not lose a trade, and blocks when the block is
+//! favourable or necessary. Deterministic. Useful as a stronger baseline
+//! than random and as the default opponent in human play. What effects are
+//! worth is judged in `worth.rs`.
 
-use antikythera_core::card::{AbilityDef, AbilityId, CounterKind, Effect, Keyword, Modification};
+use antikythera_core::card::{
+    AbilityDef, AbilityId, CardDef, CounterKind, Effect, Keyword, Mode, PAY_ANY_ENERGY, Replacement,
+};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::state::{Characteristics, GameState, Target};
 
+use crate::worth::{self, Aimed, Impact, NEVER, value};
 use crate::{ActivationGuard, Agent};
+use antikythera_core::turn::Step;
 
 #[derive(Default)]
 pub struct GreedyAgent {
     guard: ActivationGuard,
+    /// Abilities found to gain nothing in turn `idle_turn` with nothing
+    /// for them in the library, which is not searched again until the
+    /// next turn.
+    idle: Vec<(ObjId, AbilityId)>,
+    idle_turn: u32,
+    /// What the ability being activated sacrifices: no target for it.
+    gone: Option<ObjId>,
 }
 
 /// Whose decision the agent is making and for whom. They differ only
@@ -33,11 +47,6 @@ impl Seat {
     fn hostile(self) -> bool {
         self.side != self.actor
     }
-}
-
-/// Rough worth of a creature for trade decisions.
-fn value(c: &Characteristics) -> i32 {
-    c.power() + c.toughness() + i32::try_from(c.keywords.iter().count()).unwrap_or(0)
 }
 
 /// Whether `a` deals lethal damage to `b` in combat, ignoring first strike.
@@ -107,124 +116,6 @@ impl GreedyAgent {
             score += a.power().max(0) * 3;
         }
         score
-    }
-
-    /// Worth of `t` as a target of the spell `spell` on the stack.
-    fn target_score(state: &GameState, me: PlayerId, spell: ObjId, t: Target) -> i32 {
-        // Auras: judge by the sign of their P/T change (or a granted keyword;
-        // taking control counts as removal).
-        let aura_delta: Option<i32> = state.def_of(spell).filter(|d| d.is_aura()).map(|d| {
-            d.abilities
-                .iter()
-                .filter_map(|a| match a {
-                    AbilityDef::Static(sa) => Some(sa),
-                    _ => None,
-                })
-                .flat_map(|sa| sa.parts.iter())
-                .map(|m| match m {
-                    Modification::ModifyPt { power, toughness } => power + toughness,
-                    Modification::AddKeywords(_) => 1,
-                    Modification::RemoveAllAbilities | Modification::Control => -1,
-                    _ => 0,
-                })
-                .sum()
-        });
-        Self::score_target(state, me, state.effects_of(spell), aura_delta, t)
-    }
-
-    /// Worth of `t` as a target of an activated ability about to be
-    /// activated.
-    fn ability_target_score(state: &GameState, me: PlayerId, ability: AbilityId, t: Target) -> i32 {
-        Self::score_target(state, me, state.pool.ability(ability).effects(), None, t)
-    }
-
-    fn score_target(
-        state: &GameState,
-        me: PlayerId,
-        effects: &[Effect],
-        aura_delta: Option<i32>,
-        t: Target,
-    ) -> i32 {
-        let opp = state.opponent(me);
-        let helps_target = effects.iter().any(|e| {
-            matches!(
-                e,
-                Effect::Pump { .. }
-                    | Effect::AddCounters { .. }
-                    | Effect::AtOnce(..)
-                    | Effect::Attach { .. }
-                    | Effect::Regenerate { .. }
-                    | Effect::DistributeCounters {
-                        kind: CounterKind::PlusOnePlusOne,
-                        ..
-                    }
-            )
-        }) || aura_delta.is_some_and(|d| d > 0);
-        let destroys_aura = aura_delta.is_some_and(|d| d < 0);
-        let damage: u32 = effects
-            .iter()
-            .map(|e| match e {
-                Effect::DealDamage { amount, .. } | Effect::DealDamageDivided { amount, .. } => {
-                    amount.hint()
-                }
-                _ => 0,
-            })
-            .sum();
-        let destroys = effects.iter().any(|e| {
-            matches!(
-                e,
-                Effect::Destroy { .. }
-                    | Effect::DestroyNoRegen { .. }
-                    | Effect::GainControl { .. }
-                    | Effect::Tap { .. }
-            ) || matches!(e, Effect::Together(all) if matches!(
-                all.first(),
-                Some(Effect::Destroy { .. } | Effect::DestroyNoRegen { .. })
-            ))
-        });
-        match t {
-            Target::Player(p) => {
-                if helps_target {
-                    return i32::MIN / 2;
-                }
-                if p == opp {
-                    // Face damage: good when it ends the game, otherwise modest.
-                    if i32::try_from(damage).unwrap_or(0) >= state.player(p).life {
-                        1_000
-                    } else {
-                        1
-                    }
-                } else {
-                    i32::MIN / 2
-                }
-            }
-            Target::Object(id) => {
-                let c = Self::chars(state, id);
-                let mine = state.objects[id].controller == me;
-                if helps_target {
-                    if mine {
-                        // Prefer a creature currently in combat.
-                        let in_combat = state.combat.as_ref().is_some_and(|cb| cb.is_in_combat(id));
-                        value(&c) + if in_combat { 10 } else { 0 }
-                    } else {
-                        i32::MIN / 2
-                    }
-                } else if mine {
-                    i32::MIN / 2
-                } else if destroys
-                    || destroys_aura
-                    || (damage > 0
-                        && !c.has(Keyword::Indestructible)
-                        && i32::try_from(damage + state.objects[id].damage).unwrap_or(0)
-                            >= c.toughness())
-                {
-                    value(&c) + 2
-                } else {
-                    // Damage that does not kill: nearly worthless.
-                    0
-                }
-            }
-        }
     }
 
     /// Worth of a division of damage or counters among `spell`'s
@@ -304,6 +195,346 @@ impl Agent for GreedyAgent {
     }
 }
 
+/// Playing cards and activating abilities.
+impl GreedyAgent {
+    /// What to do with priority. Costs are paid from the same mana, so
+    /// lands and free land searches come first, then spells, then
+    /// abilities with what mana is left.
+    fn priority(&mut self, state: &GameState, d: &Decision, who: Seat) -> ChoiceId {
+        let pass = || {
+            let i = d.options.iter().position(|c| *c == Choice::Pass);
+            u32::try_from(i.unwrap_or(0)).unwrap_or(0)
+        };
+        if d.options.len() == 1 || (!who.hostile() && worth::owes_now(state, who.actor)) {
+            return pass();
+        }
+        let mut best = (0usize, i64::MIN);
+        for (i, c) in d.options.iter().enumerate() {
+            let s = match c {
+                Choice::Activate {
+                    source,
+                    ability,
+                    sacrifice,
+                    ..
+                } => {
+                    if best.1 >= 500 {
+                        continue;
+                    }
+                    if self.guard.allows(state, c) {
+                        self.activation_score(state, who, *source, *ability, *sacrifice)
+                    } else {
+                        -100
+                    }
+                }
+                _ => Self::play_score(state, d, who, c, best.1),
+            };
+            if s > best.1 {
+                best = (i, s);
+            }
+        }
+        self.gone = match d.options[best.0] {
+            Choice::Activate { sacrifice, .. } => sacrifice,
+            _ => None,
+        };
+        u32::try_from(best.0).unwrap_or(0)
+    }
+
+    /// Worth of playing a card in the way `c` says; `beat` is the best
+    /// option so far, and a card that could not beat it is not looked at.
+    fn play_score(state: &GameState, d: &Decision, who: Seat, c: &Choice, beat: i64) -> i64 {
+        let cast = |id: ObjId, face: Option<u8>, base: i64| {
+            let def = state.def_of(id).expect("card offered to be cast");
+            let def = match face {
+                None => def,
+                Some(f) => match def.faces.get(usize::from(f)) {
+                    Some(face) => state.pool.get(*face),
+                    None => return -10,
+                },
+            };
+            if def.is_land() {
+                // A modal double-faced card's land face, while lands are
+                // short.
+                let short = worth::Sources::of(state, who.actor).total < 4;
+                return if short && !who.hostile() { 900 } else { -1 };
+            }
+            let score = base + i64::from(def.mana_cost.mana_value());
+            if score <= beat {
+                return -1;
+            }
+            // Not for an X of 0.
+            let cost = &def.mana_cost;
+            if cost.has_x() && (base == 200 || !worth::affords_x(state, who.actor, cost)) {
+                return -1;
+            }
+            if Self::worth_casting(state, who, def) {
+                score
+            } else {
+                -1
+            }
+        };
+        match c {
+            // A controlled player's land stays in their hand.
+            Choice::PlayLand(_) => {
+                if who.hostile() {
+                    -10
+                } else {
+                    1_000
+                }
+            }
+            Choice::Cast(id) => cast(*id, None, 100),
+            // A plotted card, or another permitted for free, before what
+            // costs mana.
+            Choice::CastFree(id) => cast(*id, None, 200),
+            Choice::CastFaceFree { card, face } => cast(*card, Some(*face), 200),
+            Choice::CastPermitted(id) | Choice::CastFlashback(id) | Choice::CastEscaped(id) => {
+                cast(*id, None, 99)
+            }
+            Choice::CastFace { card, face } => cast(*card, Some(*face), 99),
+            // The alternative often costs a card: only when the spell
+            // can't be cast for its mana.
+            Choice::CastAlt(id) if !d.options.contains(&Choice::Cast(*id)) => cast(*id, None, 90),
+            Choice::Plot(id) if !who.hostile() => Self::plot_score(state, d, *id),
+            Choice::Pass => 0,
+            _ => -10,
+        }
+    }
+
+    /// Plot what can't be cast now, and a creature with haste that has
+    /// little to attack with yet: it loses nothing by coming later, and
+    /// comes free beside that turn's other spells.
+    fn plot_score(state: &GameState, d: &Decision, id: ObjId) -> i64 {
+        let Some(def) = state.def_of(id) else {
+            return -10;
+        };
+        let Some(cost) = def.plot.as_deref() else {
+            return -10;
+        };
+        let (plot, mana) = (cost.mana_value(), def.mana_cost.mana_value());
+        if !d.options.contains(&Choice::Cast(id)) {
+            return 60;
+        }
+        let c = state.printed(state.objects[id].def);
+        if plot <= mana && c.is_creature() && c.has(Keyword::Haste) && c.power() <= 1 {
+            101 + i64::from(mana)
+        } else {
+            -10
+        }
+    }
+
+    /// Cast creatures freely; hold targeted spells for a worthwhile
+    /// target, and a spell to be paid for next upkeep until it can be.
+    fn worth_casting(state: &GameState, who: Seat, def: &CardDef) -> bool {
+        let spell = def.spell_ability();
+        let untargeted = spell.is_none_or(|(specs, _)| specs.is_empty());
+        // Of a controlled player's spells, only one that can be aimed at
+        // their own side is cast.
+        if who.hostile() && untargeted {
+            return false;
+        }
+        if let Some(modes) = def.modes() {
+            return modes
+                .iter()
+                .any(|m| m.targets.is_empty() || Self::mode_worth(state, who, m, true).is_some());
+        }
+        let Some((specs, effects)) = spell else {
+            return true;
+        };
+        if let Some(owed) = worth::debt(state, effects) {
+            // In one's own turn, so that the mana is used in between, and
+            // with nothing on the stack that may yet take a land away.
+            let now = !untargeted || (state.active_player == who.actor && state.stack.is_empty());
+            if !now || !worth::can_owe(state, who.actor, owed) {
+                return false;
+            }
+        }
+        untargeted
+            || Aimed {
+                source: None,
+                specs,
+                effects,
+                splits: &[],
+                aura: def.is_aura().then(|| worth::aura_impact(def)),
+                gone: None,
+            }
+            .worth(state, who.side, who.actor, true)
+            .is_some_and(|w| w > 0)
+    }
+
+    fn mode_worth(state: &GameState, who: Seat, mode: &Mode, quick: bool) -> Option<i32> {
+        let at = |(effect, target): (u16, u16)| (usize::from(effect), usize::from(target));
+        let splits: Vec<(usize, usize)> = mode
+            .split
+            .into_iter()
+            .chain(mode.split2)
+            .chain(mode.more.iter().copied())
+            .map(at)
+            .collect();
+        Aimed {
+            source: None,
+            specs: &mode.targets,
+            effects: &mode.effects,
+            splits: &splits,
+            aura: None,
+            gone: None,
+        }
+        .worth(state, who.side, who.actor, quick)
+        .filter(|w| *w > 0)
+    }
+
+    /// Worth of an activation: what it does for the agent against what it
+    /// gives up. Effects that aren't judged (firebreathing, most
+    /// sacrifice outlets) count for nothing, so they are left alone.
+    fn activation_score(
+        &mut self,
+        state: &GameState,
+        who: Seat,
+        source: ObjId,
+        ability: AbilityId,
+        sacrifice: Option<ObjId>,
+    ) -> i64 {
+        const NO: i64 = -5;
+        let AbilityDef::Activated(a) = state.pool.ability(ability) else {
+            return NO;
+        };
+        if a.is_mana_ability() {
+            return NO;
+        }
+        let p = who.actor;
+        if !a.targets.is_empty() {
+            let cost = if who.hostile() {
+                0
+            } else {
+                match worth::activation_cost(state, p, source, a, sacrifice) {
+                    Ok(n) | Err(n) => n,
+                }
+            };
+            let aimed = Aimed {
+                source: Some(source),
+                specs: &a.targets,
+                effects: &a.effects,
+                splits: &[],
+                aura: None,
+                gone: sacrifice,
+            };
+            let good = match aimed.worth(state, who.side, p, cost == 0) {
+                None => false,
+                Some(w) if cost == 0 => w > 0,
+                // What it does besides counts too ("... and draw a card").
+                Some(w) => 3 * w + worth::untargeted_gain(state, p, &a.effects).0.max(0) > cost,
+            };
+            // Costs are paid from the same mana as spells: use spare mana
+            // after casting.
+            return if good { 50 } else { NO };
+        }
+        if who.hostile() {
+            return NO;
+        }
+        // Loyalty abilities are free value; use the untargeted ones every
+        // turn.
+        if a.is_loyalty() {
+            return 10;
+        }
+        if self.idle_turn != state.turn_number {
+            self.idle_turn = state.turn_number;
+            self.idle.clear();
+        }
+        let spends = !a.cost.mana.is_empty();
+        let attacker = a.cost.tap && state.is_creature_on_battlefield(source);
+        if (spends || attacker) && !Self::spare_time(state, p, attacker)
+            || self.idle.contains(&(source, ability))
+        {
+            return NO;
+        }
+        let (gain, ramps) = worth::untargeted_gain(state, p, &a.effects);
+        if gain <= 0 {
+            self.idle.push((source, ability));
+            return NO;
+        }
+        match worth::activation_cost(state, p, source, a, sacrifice) {
+            Ok(cost) if gain > cost => {
+                if ramps && !spends {
+                    500
+                } else {
+                    20 + i64::from((gain - cost).min(25))
+                }
+            }
+            _ => NO,
+        }
+    }
+
+    /// When mana, or a creature that could attack, can be spared for an
+    /// ability: in one's main phases, where spells were weighed first, and
+    /// at the end of an opponent's turn.
+    fn spare_time(state: &GameState, p: PlayerId, attacker: bool) -> bool {
+        state.stack.is_empty()
+            && if state.active_player == p {
+                state.step == Step::PostcombatMain
+                    || (state.step == Step::PrecombatMain && !attacker)
+            } else {
+                state.step == Step::End
+            }
+    }
+
+    /// The largest X the mana allows; of energy, what kills the target and
+    /// no more (none if it can't), or all of it when it isn't damage.
+    fn choose_x(state: &GameState, d: &Decision, spell: ObjId) -> ChoiceId {
+        let last = u32::try_from(d.options.len() - 1).unwrap_or(0);
+        // That question lists the whole of the energy first. (What the
+        // spell has just given isn't in the state shown.)
+        if last == 0 || d.options.first() != Some(&Choice::X(last)) {
+            return last;
+        }
+        let any = |effects: &[Effect], test: &dyn Fn(&Effect) -> bool| {
+            let mut found = false;
+            for e in effects {
+                e.visit(&mut |e| found |= test(e));
+            }
+            found
+        };
+        let effects = state.effects_of(spell);
+        let pays = |e: &Effect| matches!(e, Effect::PayEnergy(PAY_ANY_ENERGY));
+        let from_def = || {
+            state.def_of(spell).is_some_and(|def| {
+                let mut found = false;
+                for a in &def.abilities {
+                    a.visit(&mut |e| found |= pays(e));
+                }
+                found
+            })
+        };
+        if !any(effects, &pays) && !from_def() {
+            return last;
+        }
+        let harms = |e: &Effect| {
+            matches!(
+                e,
+                Effect::DealDamage { .. } | Effect::DealDamageDivided { .. }
+            )
+        };
+        if !any(effects, &harms) {
+            return 0;
+        }
+        let Some(Target::Object(id)) = state.objects[spell].targets.first().copied() else {
+            return 0;
+        };
+        let Some(c) = state.characteristics(id) else {
+            return last;
+        };
+        let o = &state.objects[id];
+        let needed = if c.is_creature() {
+            u32::try_from(c.toughness())
+                .unwrap_or(0)
+                .saturating_sub(o.damage)
+        } else {
+            o.counters(CounterKind::Loyalty)
+        };
+        d.options
+            .iter()
+            .position(|c| *c == Choice::X(needed))
+            .map_or(last, |i| u32::try_from(i).unwrap_or(last))
+    }
+}
+
 impl GreedyAgent {
     fn choose_for(&mut self, state: &GameState, d: &Decision, actor: PlayerId) -> ChoiceId {
         let who = Seat {
@@ -323,13 +554,19 @@ impl GreedyAgent {
         let me = who.side;
         let actor = who.actor;
         let hostile = who.hostile();
-        let blocked: Vec<bool> = d
-            .options
-            .iter()
-            .map(|c| !self.guard.allows(state, c))
-            .collect();
         match d.kind {
             DecisionKind::Mulligan => Self::best_by(d, |c| i64::from(*c == Choice::Keep)),
+            // Life for a land to enter untapped, unless it is short.
+            DecisionKind::YouMay { def } => {
+                let short = state.pool.get(def).abilities.iter().any(|a| {
+                    matches!(a, AbilityDef::Replacement(r) if matches!(
+                        r.replacement,
+                        Replacement::EnterTappedUnlessPay(life)
+                            if state.player(actor).life < i32::try_from(life).unwrap_or(0) + 3
+                    ))
+                });
+                u32::from(short && !hostile && d.options.get(1) == Some(&Choice::Decline))
+            }
             // "You may": yes (the first option).
             // Scry keeps, surveil keeps (in their order), and a counter's
             // ransom is paid.
@@ -337,7 +574,6 @@ impl GreedyAgent {
             | DecisionKind::AssignCombatDamage { .. }
             | DecisionKind::OrderTriggers
             | DecisionKind::ChooseReplacement
-            | DecisionKind::YouMay { .. }
             | DecisionKind::CastFromExile { .. }
             | DecisionKind::Scry { .. }
             | DecisionKind::Surveil { .. }
@@ -375,8 +611,8 @@ impl GreedyAgent {
             // The newest legend, and the largest X the mana allows.
             // Enough of a loop to win by, once a turn.
             DecisionKind::LoopCount => self.guard.repetitions(state, d),
+            DecisionKind::ChooseX { spell } => Self::choose_x(state, d, spell),
             DecisionKind::LegendRule
-            | DecisionKind::ChooseX { .. }
             | DecisionKind::Replicate { .. }
             | DecisionKind::Multikicker { .. } => u32::try_from(d.options.len() - 1).unwrap_or(0),
             // Attack a planeswalker the attacker can finish; otherwise the player.
@@ -424,111 +660,35 @@ impl GreedyAgent {
             // modes are fine.
             DecisionKind::ChooseMode { spell } => Self::best_by(d, |c| match c {
                 Choice::Mode(i) => {
-                    let def = state.def_of(spell).expect("spell on the stack");
-                    let Some((specs, effects)) = def.spell_variants().get(*i).copied() else {
+                    let Some(mode) = state.modes_of(spell).and_then(|m| m.get(*i)) else {
                         return i64::MIN;
                     };
-                    if specs.is_empty() {
+                    if mode.targets.is_empty() {
                         return 5;
                     }
-                    let best = state
-                        .battlefield
-                        .iter()
-                        .map(|o| Target::Object(*o))
-                        .chain(state.players_in_game().map(Target::Player))
-                        .filter(|t| specs.iter().any(|s| state.is_legal_target(actor, *s, *t)))
-                        .map(|t| Self::score_target(state, me, effects, None, t))
-                        .max()
-                        .unwrap_or(i32::MIN);
-                    if best > 0 { 10 + i64::from(best) } else { -1 }
+                    Self::mode_worth(state, who, mode, false).map_or(-1, |w| 10 + i64::from(w))
                 }
                 _ => i64::MIN,
             }),
-            DecisionKind::PriorityAction => Self::best_by(d, |c| match c {
-                // A controlled player's land stays in their hand.
-                Choice::PlayLand(_) => {
-                    if hostile {
-                        -10
-                    } else {
-                        1_000
-                    }
-                }
-                Choice::Cast(id) => {
-                    let def = state.def_of(*id).expect("card in hand");
-                    let mv = i64::from(def.mana_cost.mana_value());
-                    // Of a controlled player's spells, only one that can
-                    // be aimed at their own side is cast.
-                    if hostile && def.spell_ability().is_none_or(|(specs, _)| specs.is_empty()) {
-                        return -1;
-                    }
-                    // Cast creatures freely; hold targeted spells for a
-                    // worthwhile target (the target scorer decides, but a
-                    // spell with only poor targets should stay in hand).
-                    let has_good_target = def.spell_ability().is_none_or(|(specs, _)| {
-                        specs.is_empty()
-                            || state
-                                .battlefield
-                                .iter()
-                                .map(|o| Target::Object(*o))
-                                .chain(state.players_in_game().map(Target::Player))
-                                .any(|t| {
-                                    specs.iter().any(|s| state.is_legal_target(actor, *s, t))
-                                        && Self::target_score(state, me, *id, t) > 0
-                                })
-                    });
-                    if has_good_target { 100 + mv } else { -1 }
-                }
-                Choice::Activate {
-                    source, ability, ..
-                } => {
-                    if d.options.iter().zip(&blocked).any(|(o, b)| *b && o == c) {
-                        return -100;
-                    }
-                    // Targeted abilities with a worthwhile target are worth
-                    // using (damage, destruction, equipping); untargeted
-                    // ones (firebreathing, sacrifice outlets) are left alone.
-                    let specs = state.pool.ability(*ability).targets();
-                    // Loyalty abilities are free value; use the untargeted
-                    // ones every turn.
-                    let loyalty = matches!(
-                        state.pool.ability(*ability),
-                        AbilityDef::Activated(a) if a.is_loyalty()
-                    );
-                    if specs.is_empty() {
-                        return if loyalty && !hostile { 10 } else { -5 };
-                    }
-                    let good = state
-                        .battlefield
-                        .iter()
-                        .map(|o| Target::Object(*o))
-                        .chain(state.players_in_game().map(Target::Player))
-                        .any(|t| {
-                            specs.iter().any(|s| state.is_legal_target(actor, *s, t))
-                                && Self::ability_target_score(state, me, *ability, t) > 0
-                        });
-                    if good {
-                        // Costs are paid from the same mana as spells: use
-                        // spare mana after casting.
-                        let _ = source;
-                        50
-                    } else {
-                        -5
-                    }
-                }
-                Choice::Pass => 0,
-                _ => -10,
-            }),
-            DecisionKind::ChooseTarget { spell, .. } => {
+            DecisionKind::PriorityAction => self.priority(state, d, who),
+            DecisionKind::ChooseTarget { spell, index } => {
+                let effects = state.effects_of(spell);
                 // A divided spell spreads thinner with each target: stop
                 // unless the next one is worth it.
-                let divided = state.effects_of(spell).iter().any(|e| {
+                let divided = effects.iter().any(|e| {
                     matches!(
                         e,
                         Effect::DealDamageDivided { .. } | Effect::DistributeCounters { .. }
                     )
                 });
+                let impact = state.def_of(spell).filter(|def| def.is_aura()).map_or_else(
+                    || Impact::on(effects, &state.mode_splits_of(spell), index),
+                    worth::aura_impact,
+                );
+                let gone = self.gone.filter(|_| state.objects[spell].ability.is_some());
                 Self::best_by(d, |c| match c {
-                    Choice::Target(t) => i64::from(Self::target_score(state, me, spell, *t)),
+                    Choice::Target(Target::Object(id)) if gone == Some(*id) => i64::from(NEVER) - 1,
+                    Choice::Target(t) => i64::from(impact.score(state, me, *t)),
                     // Declining an optional target ("up to two").
                     Choice::Done => i64::from(divided),
                     _ => i64::MIN,
