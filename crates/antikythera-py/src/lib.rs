@@ -314,9 +314,11 @@ impl PyAgent {
 }
 
 /// Play `games` games between two built-in agents on rayon threads with
-/// the GIL released. Returns a dict of counts and rates.
+/// the GIL released. Returns a dict of counts and rates. With
+/// `record_dir`, each game's record is written there for `aky-review`.
 #[pyfunction]
-#[pyo3(signature = (deck_a, deck_b, games = 100, seed = 0, agent_a = "random", agent_b = "random"))]
+#[pyo3(signature = (deck_a, deck_b, games = 100, seed = 0, agent_a = "random", agent_b = "random", record_dir = None))]
+#[allow(clippy::too_many_arguments)] // Python's keyword arguments
 fn simulate_batch<'py>(
     py: Python<'py>,
     deck_a: &Bound<'py, PyAny>,
@@ -325,6 +327,7 @@ fn simulate_batch<'py>(
     seed: u64,
     agent_a: &str,
     agent_b: &str,
+    record_dir: Option<std::path::PathBuf>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let (d1, s1) = deck_and_sideboard(deck_a, seed)?;
     let (d2, s2) = deck_and_sideboard(deck_b, seed ^ 0x9e37_79b9)?;
@@ -335,6 +338,28 @@ fn simulate_batch<'py>(
         }
     }
     let (a, b) = (agent_a.to_string(), agent_b.to_string());
+    if let Some(dir) = &record_dir {
+        std::fs::create_dir_all(dir)?;
+    }
+    // A list of cards has no name of its own.
+    let deck_name = |d: &Bound<'_, PyAny>| d.extract::<String>().unwrap_or_else(|_| "list".into());
+    let labels = [
+        ("agent_a", a.clone()),
+        ("agent_b", b.clone()),
+        ("deck_a", deck_name(deck_a)),
+        ("deck_b", deck_name(deck_b)),
+        ("source", "python".to_string()),
+    ]
+    .map(|(k, v)| (k.to_string(), v));
+    let save = |s: &antikythera_sim::GameSummary, mut rec: GameRecord| {
+        let Some(dir) = &record_dir else { return };
+        rec.meta.extend(labels.iter().cloned());
+        rec.add_trace(pool());
+        if let Ok(text) = serde_json::to_string(&rec) {
+            let _ = std::fs::write(dir.join(format!("py-{}.json", s.seed)), text);
+        }
+    };
+    let on_game: Option<&antikythera_sim::OnGame<'_>> = record_dir.is_some().then_some(&save);
     let stats = py.detach(|| {
         antikythera_sim::batch_with(
             pool(),
@@ -344,7 +369,7 @@ fn simulate_batch<'py>(
             seed,
             false,
             [&a, &b],
-            None,
+            on_game,
         )
     });
     let d = PyDict::new(py);

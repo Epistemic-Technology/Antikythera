@@ -51,6 +51,9 @@ enum Command {
         pairs: u64,
         #[arg(long)]
         out: PathBuf,
+        /// Write each game's record here.
+        #[arg(long)]
+        records: Option<PathBuf>,
         #[arg(long, default_value_t = 1)]
         seed: u64,
     },
@@ -275,8 +278,17 @@ fn main() -> Result<()> {
             matchups,
             pairs,
             out,
+            records,
             seed,
-        } => ladder(&pool, &agents, &matchups, pairs, &out, seed),
+        } => ladder(
+            &pool,
+            &agents,
+            &matchups,
+            pairs,
+            &out,
+            records.as_deref(),
+            seed,
+        ),
         Command::Rated {
             model,
             opponents,
@@ -526,6 +538,22 @@ fn duel(pool: &Arc<CardPool>, d: &Duel, records: &Path, out: Option<&Path>) -> R
     Ok(())
 }
 
+/// Label a record for the review store.
+fn label(
+    rec: &mut antikythera_core::record::GameRecord,
+    names: &[String; 2],
+    decks: &[String; 2],
+    source: &str,
+) {
+    rec.meta.extend([
+        ("agent_a".to_string(), names[0].clone()),
+        ("agent_b".to_string(), names[1].clone()),
+        ("deck_a".to_string(), decks[0].clone()),
+        ("deck_b".to_string(), decks[1].clone()),
+        ("source".to_string(), source.to_string()),
+    ]);
+}
+
 /// Label a duel's record for the review store.
 fn duel_meta(
     rec: &mut antikythera_core::record::GameRecord,
@@ -533,13 +561,7 @@ fn duel_meta(
     labels: &[String; 2],
     unfinished: bool,
 ) {
-    rec.meta.extend([
-        ("agent_a".to_string(), names[0].clone()),
-        ("agent_b".to_string(), names[1].clone()),
-        ("deck_a".to_string(), labels[0].clone()),
-        ("deck_b".to_string(), labels[1].clone()),
-        ("source".to_string(), "aky-bench duel".to_string()),
-    ]);
+    label(rec, names, labels, "aky-bench duel");
     if unfinished {
         rec.meta
             .push(("tags".to_string(), "unfinished".to_string()));
@@ -608,6 +630,7 @@ fn ladder(
     matchups: &[String],
     pairs: u64,
     out: &Path,
+    records: Option<&Path>,
     seed: u64,
 ) -> Result<()> {
     let mut jobs = Vec::new();
@@ -645,7 +668,17 @@ fn ladder(
             let name = |p: &str| p.split_once('@').map_or(p, |(n, _)| n).to_string();
             let mut seats = [agent(&name(p1), *s)?, agent(&name(p2), s + 1)?];
             let engine = Engine::new(pool.clone(), &config);
-            let g = play::play(pool, engine, &config, &mut seats, MAX_DECISIONS, &|_| false)?;
+            let mut g = play::play(pool, engine, &config, &mut seats, MAX_DECISIONS, &|_| false)?;
+            if records.is_some() {
+                let names = [name(p1), name(p2)];
+                let decks = [deck_label(&d1), deck_label(&d2)];
+                label(&mut g.record, &names, &decks, "aky-bench ladder");
+                let file = format!(
+                    "ladder-{}-{}-{}-{}-{s}",
+                    names[0], names[1], decks[0], decks[1]
+                );
+                save_record(records, &file.replace(['/', ':'], "_"), &g.record)?;
+            }
             let mut line = base_line("ladder", pool);
             line.p1.clone_from(p1);
             line.p2.clone_from(p2);
@@ -719,11 +752,12 @@ fn rated(
                     } else {
                         (opp.clone(), name.clone())
                     };
-                    g.record.meta.extend([
-                        ("p1".to_string(), p1.clone()),
-                        ("p2".to_string(), p2.clone()),
-                        ("source".to_string(), "aky-bench rated".to_string()),
-                    ]);
+                    label(
+                        &mut g.record,
+                        &[p1.clone(), p2.clone()],
+                        &[deck_label(&d1), deck_label(&d2)],
+                        "aky-bench rated",
+                    );
                     fill_model(&mut line, &seats[model_seat], &g.record.notes);
                     line.model.clone_from(&name);
                     line.p1 = p1;
@@ -803,8 +837,15 @@ fn puzzles(
     for f in files {
         let text = std::fs::read_to_string(&f)?;
         let scenarios = antikythera_scenario::parse(&text).map_err(|e| anyhow::anyhow!("{e}"))?;
-        for sc in scenarios {
-            let engine = antikythera_scenario::start_engine(pool, &sc)
+        for (i, sc) in scenarios.iter().enumerate() {
+            // The position is kept in the record, which has no decks to
+            // start from.
+            let position: Vec<&str> = {
+                let end = scenarios.get(i + 1).map_or(usize::MAX, |next| next.line);
+                let lines = text.lines().take(end - 1);
+                lines.skip(sc.line - 1).collect()
+            };
+            let engine = antikythera_scenario::start_engine(pool, sc)
                 .map_err(|e| anyhow::anyhow!("{}: {e:?}", sc.name))?;
             let turn = engine.state().turn_number;
             let a = match (&model, agent_name) {
@@ -829,7 +870,18 @@ fn puzzles(
             if won {
                 solved += 1;
             }
-            g.record.meta.push(("puzzle".to_string(), sc.name.clone()));
+            // Made from the decks, of which there are none.
+            g.record.trace = None;
+            label(
+                &mut g.record,
+                &[name.clone(), "greedy".to_string()],
+                &["puzzle".to_string(), "puzzle".to_string()],
+                "aky-bench puzzles",
+            );
+            g.record.meta.extend([
+                ("puzzle".to_string(), sc.name.clone()),
+                ("position".to_string(), position.join("\n")),
+            ]);
             let mut line = base_line("puzzle", pool);
             fill_model(&mut line, &seats[0], &g.record.notes);
             if model.is_some() {
