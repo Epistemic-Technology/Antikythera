@@ -23,7 +23,21 @@ An action is an index into the current options, with a mask for the unused ones.
 
 The caller starts a game with `new_game`, then uses `act` with an option's number. A built-in agent plays the other seat unless the caller asks for both. The server keeps several games, each with a `game_id`. With `pay_by_hand` the caller chooses which lands to tap and what mana to spend. The logs and state it returns contain only what that seat may know.
 
-It serves stdio, or HTTP with `--http`. `--record-dir` saves each finished game.
+With `best_of`, `new_game` starts a [match](#matches) instead. The same `game_id` then covers every game of it, and `act` goes on from one to the next:
+
+| Question or result | How it appears |
+|---|---|
+| Sideboarding | A decision of kind `Sideboard`. `act` moves one card at a time, ending with "done sideboarding". The `sideboard` tool takes the whole change (`take_out`, `bring_in`) and finishes |
+| Play or draw | A decision of kind `PlayOrDraw`, for the player who chooses |
+| Score | `match` in every decision: `best_of`, `wins_needed`, `game`, `wins` by seat. `over` is true only when the match is |
+| Games so far, own deck and sideboard now and as registered | `match` in `get_state` (a `MatchView`). `board_game` says which game the board shown belongs to: the last one, between games |
+| Events | `get_log` has one log and one cursor for all the games |
+
+`new_game`, `act` and `sideboard` give what happened since the last answer both in the text and as `events`, because Claude Code shows a model only the structured content.
+
+The built-in opponent answers its own questions. What it did to its deck isn't told, and `get_record` refuses a match against it that isn't over. Decks are checked as constructed decks: at least 60 cards, and at most 15 in the sideboard.
+
+It serves stdio, or HTTP with `--http`. `--record-dir` saves each finished game, and each finished match as one match record.
 
 ## Matches
 

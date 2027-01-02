@@ -54,7 +54,9 @@ Not stable:
 
 ## MCP tools
 
-Stable: the tools' names and arguments, and the fields of the structured content that `new_game`, `act`, `get_decision`, `get_state` and `get_log` return. Minor releases may add tools, optional arguments, fields and kinds of decision, so a client should ignore fields it doesn't know and accept decision kinds it hasn't seen.
+Stable: the tools' names and arguments, and the fields of the structured content that `new_game`, `act`, `sideboard`, `get_decision`, `get_state` and `get_log` return. Minor releases may add tools, optional arguments, fields and kinds of decision, so a client should ignore fields it doesn't know and accept decision kinds it hasn't seen.
+
+A match is played with the same tools, and its structured content has a `match` field that a single game's doesn't. Before the first game of a match `get_state` returns `match` and no board.
 
 Not stable: the wording of text results, descriptions and instructions, and the text of options. Pick an option by the number given in the current decision.
 
