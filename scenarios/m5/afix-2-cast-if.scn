@@ -1,0 +1,155 @@
+# Found by a play audit of Modern decks (2027-01-01).
+
+# --- An intervening "if" about how the spell was cast, on "When you cast this spell" ---
+# CR 603.4: "When the trigger event occurs, the ability checks whether the stated condition is true. The ability
+# triggers only if it is; otherwise it does nothing."
+
+scenario "Sowing Mycospawn unkicked: only its search triggers, and no land is targeted" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Eldrazi Temple"
+  hand A: "Sowing Mycospawn"
+  turn 1 A: cast "Sowing Mycospawn"
+  turn 1 A: check stack count 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Sowing Mycospawn"
+  assert battlefield B contains 1 "Eldrazi Temple"
+}
+
+scenario "Sowing Mycospawn kicked: both abilities trigger" {
+  battlefield A: 5 "Forest", "Wastes"
+  battlefield B: "Eldrazi Temple"
+  hand A: "Sowing Mycospawn"
+  turn 1 A: cast "Sowing Mycospawn" kicked
+  turn 1 A: trigger "Sowing Mycospawn" targeting "Eldrazi Temple"
+  turn 1 A: check stack count 3
+  run_to turn 1 begin_combat
+  assert exile B contains 1 "Eldrazi Temple"
+}
+
+scenario "Scourge of the Skyclaves unkicked: nothing triggers" {
+  battlefield A: 2 "Swamp"
+  hand A: "Scourge of the Skyclaves"
+  turn 1 A: cast "Scourge of the Skyclaves"
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Scourge of the Skyclaves kicked: each player loses half their life" {
+  battlefield A: 7 "Swamp"
+  hand A: "Scourge of the Skyclaves"
+  turn 1 A: cast "Scourge of the Skyclaves" kicked
+  turn 1 A: check stack count 2
+  run_to turn 1 begin_combat
+  assert life A 10
+  assert life B 10
+}
+
+scenario "Wastescape Battlemage unkicked: neither kicker's ability triggers" {
+  battlefield A: 2 "Wastes"
+  battlefield B: "Sol Ring", "Hill Giant"
+  hand A: "Wastescape Battlemage"
+  turn 1 A: cast "Wastescape Battlemage"
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+}
+
+scenario "Drowner of Truth without {C} spent: nothing triggers" {
+  battlefield A: 7 "Island"
+  hand A: "Drowner of Truth"
+  turn 1 A: cast "Drowner of Truth"
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+}
+
+# --- The same on "When this creature enters" (CR 603.4) ---
+
+scenario "Shivan Emissary unkicked: nothing triggers" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shivan Emissary"
+  turn 1 A: cast "Shivan Emissary"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Shivan Emissary"
+}
+
+scenario "Archangel of Wrath kicked once: only the first ability triggers" {
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Archangel of Wrath"
+  turn 1 A: cast "Archangel of Wrath" multikicked 1
+  turn 1 A: wait one
+  turn 1 A: trigger "Archangel of Wrath" targeting player B
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Tenacious Tomeseeker not bargained: nothing triggers" {
+  battlefield A: 3 "Island", "Sol Ring"
+  graveyard A: "Shock"
+  hand A: "Tenacious Tomeseeker"
+  turn 1 A: cast "Tenacious Tomeseeker"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tenacious Tomeseeker"
+}
+
+scenario "Scrapshooter with no gift promised: nothing triggers" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Scrapshooter"
+  turn 1 A: cast "Scrapshooter"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Scrapshooter"
+}
+
+scenario "Steamcore Weird without {R} spent: nothing triggers" {
+  battlefield A: 4 "Island"
+  hand A: "Steamcore Weird"
+  turn 1 A: cast "Steamcore Weird"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Steamcore Weird"
+}
+
+scenario "Mulldrifter not evoked: only its draw triggers" {
+  battlefield A: 5 "Island"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Mulldrifter"
+}
+
+scenario "Reckless Bushwhacker not cast for surge: nothing triggers" {
+  battlefield A: 3 "Mountain"
+  hand A: "Reckless Bushwhacker"
+  turn 1 A: cast "Reckless Bushwhacker"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Reckless Bushwhacker"
+}
+
+scenario "Coal Stoker and Sigardian Savior put onto the battlefield: nothing triggers" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Coal Stoker", "Sigardian Savior", "Grizzly Bears"
+  hand A: 2 "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Coal Stoker"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  turn 1 A: cast "Reanimate" targeting "Sigardian Savior"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Coal Stoker"
+  assert battlefield A contains 1 "Sigardian Savior"
+}

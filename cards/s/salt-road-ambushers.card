@@ -3,6 +3,6 @@ card "Salt Road Ambushers" {
   cost {3}{G}
   type Creature — Dog Warrior
   pt 3/3
-  triggered whenever other permanent you control is turned face up: if it is creature, put 2 +1/+1 counters on it
+  triggered whenever other permanent you control is turned face up if it's creature: put 2 +1/+1 counters on it
   megamorph {3}{G}{G}
 }

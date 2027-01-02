@@ -1,0 +1,27 @@
+# Found by a play audit of Modern decks (2027-01-01).
+
+# --- Searching a hand ---
+# CR 701.23a: "To search for a card in a zone, look at all cards in that zone (even if it's a hidden zone) and find a
+# card that matches the given description."
+
+scenario "Surgical Extraction: its caster has seen the hand it searched" {
+  graveyard A: "Rancor"
+  hand A: "Rancor", "Spirit Mantle"
+  hand B: "Surgical Extraction", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Surgical Extraction" targeting any "Rancor"
+  run_to turn 2 begin_combat
+  assert exile A contains 2 "Rancor"
+  assert known B "Spirit Mantle"
+  assert unknown A "Shock"
+}
+
+scenario "Unmoored Ego: its caster has seen the hand it searched" {
+  battlefield A: 2 "Island", "Swamp"
+  hand A: "Unmoored Ego"
+  hand B: "Rancor", "Spirit Mantle"
+  turn 1 A: cast "Unmoored Ego" targeting player B
+  turn 1 A: choose "Rancor"
+  run_to turn 1 begin_combat
+  assert known A "Spirit Mantle"
+}

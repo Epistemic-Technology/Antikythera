@@ -258,6 +258,12 @@ touch the most played cards come first.
 
 ### Triggered abilities
 
+- **Four cards' intervening "if" is checked only as the ability resolves.**
+  Avacyn's Collar, Slayer's Plate, Curator's Ward and Obscura Ascendancy are
+  written `triggered <event>: if ...`, so with the condition false the
+  ability still goes on the stack and then does nothing (CR 603.4: it doesn't
+  trigger). The trigger's own `if` can't say "if it was a Human", "if it was
+  historic" or "if its mana value is equal to ..." yet.
 - **"Whenever you activate this creature's outlast ability" knows the
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to
