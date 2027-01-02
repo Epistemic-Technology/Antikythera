@@ -766,13 +766,12 @@ hand first.
   order.** The controller of a creature with both chooses which replacement
   of its untapping applies first (CR 616.1); `untap_all` always takes the
   stun counter, which keeps the +1/+1 counter.
-- **A limited shield over one recipient takes damage in the engine's order.**
-  When several sources deal damage to it at once, its player chooses which
-  the shield prevents (CR 615.7): "Prevent the next 3 damage that would be
-  dealt to any target this turn" with two attackers unblocked. Only shields
-  over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
-  and those only about combat damage and plain damage instructions
-  (`announce_damage`), not a fight or "each creature deals damage ...".
+- **A limited shield takes some damage in the engine's order.** When several
+  sources deal it damage at once, the player it would be dealt to chooses
+  which the shield prevents (CR 615.7). Asked about combat damage and plain
+  damage instructions (`announce_damage`, `shield_takes`), not about a fight
+  or "each creature deals damage ...": the damage those deal isn't listed
+  ahead.
 
 ### Copying
 

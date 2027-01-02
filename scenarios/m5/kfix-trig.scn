@@ -101,3 +101,28 @@ scenario "Molt Tender's mana for an untargeted ability exiles the card chosen" {
   assert exile A contains "Shock"
   assert graveyard A contains "Opt"
 }
+
+# CR 615.7: of damage from several sources at once, the player it would be
+# dealt to chooses which the shield prevents.
+scenario "Samite Healer: the player chooses which attacker's damage is prevented" {
+  battlefield A: "Samite Healer", "Forest"
+  battlefield B: "Runeclaw Bear", "Vampire Nighthawk"
+  start turn 2 B
+  turn 2 B: attack "Runeclaw Bear", "Vampire Nighthawk"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting player A
+  turn 2 A: choose "prevent 0 of the 2 damage to you from Runeclaw Bear"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 21
+}
+
+scenario "Samite Healer unscripted: the first damage is prevented" {
+  battlefield A: "Samite Healer", "Forest"
+  battlefield B: "Runeclaw Bear", "Vampire Nighthawk"
+  start turn 2 B
+  turn 2 B: attack "Runeclaw Bear", "Vampire Nighthawk"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 22
+}

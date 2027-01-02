@@ -4060,8 +4060,8 @@ pub struct GameState {
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,
-    /// While damage is dealt at once and a shield for a limited amount
-    /// covers several recipients (`Engine::group_shield_up`): the damage
+    /// While damage is dealt at once and there is a shield for a limited
+    /// amount (`Engine::limited_shield_up`): the damage
     /// still to be dealt, before anything applies to it. The shield's
     /// player chooses which damage it takes (CR 615.7), knowing the rest.
     pub damage_ahead: Vec<DamageAssignment>,
@@ -8227,9 +8227,9 @@ impl GameState {
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
-            // Which damage a limited shield over several recipients takes
-            // is asked as damage is dealt to them at once (CR 615.7).
-            || self.group_shield_up()
+            // Which damage a limited shield takes is asked as more than it
+            // can take is dealt at once (CR 615.7).
+            || self.limited_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
             || ((self.legendary_count >= 2 || self.legends_shift) && self.legends_may_meet(false))

@@ -2776,7 +2776,7 @@ impl GameState {
         } else {
             Vec::new()
         };
-        if self.group_shield_up() {
+        if self.limited_shield_up() {
             self.damage_ahead.clone_from(&assigned);
         }
         for DamageAssignment {
