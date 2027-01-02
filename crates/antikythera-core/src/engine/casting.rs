@@ -9111,7 +9111,7 @@ impl GameState {
         // CR 702.119a: a granted emerge's cost has the mana cost's {X}
         // (CR 107.3a), lowered by the creature that will be sacrificed.
         let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
-            .then(|| self.printed(self.objects[spell].def));
+            .then(|| self.printed_elsewhere(self.objects[spell].def));
         let pays_at = |x: u32| {
             let sources = by_x.get(x as usize).or(by_x.last()).unwrap_or(&sources);
             let req = match ability {
@@ -9480,8 +9480,10 @@ impl GameState {
             def: crate::card::CardRef,
         }
         let p = ctx.controller;
-        let fits =
-            |d: &crate::card::CardDef| !legendary_creature || (d.is_creature() && d.is_legendary());
+        let fits = |d: &crate::card::CardDef| {
+            !legendary_creature
+                || (d.types_elsewhere().contains(CardType::Creature) && d.is_legendary())
+        };
         // CR 723.4: none from outside the game for a controlled player.
         let outside = !self.outside_hidden(p);
         let mut cands: Vec<Cand> = self
@@ -9634,7 +9636,7 @@ impl GameState {
         // game.
         let outside = !self.outside_hidden(p);
         for (i, d) in self.player(p).sideboard.iter().enumerate() {
-            let c = self.printed(*d);
+            let c = self.printed_elsewhere(*d);
             if outside && fits(ObjId::default(), &c) {
                 options.push(Choice::Discard {
                     card: ObjId::default(),
@@ -13799,7 +13801,7 @@ impl GameState {
                         for f in card {
                             let d = self.pool.get(f);
                             if !d.name.is_empty()
-                                && allowed(d.types, d.supertypes)
+                                && allowed(d.types_elsewhere(), d.supertypes)
                                 && !seen.iter().any(|(n, _, _)| *n == d.name)
                             {
                                 seen.push((d.name.as_str(), id, f));
@@ -13830,7 +13832,7 @@ impl GameState {
                                 && !d.emblem
                                 && d.has_one_name()
                                 && !self.pool.is_nameless(f)
-                                && allowed(d.types, d.supertypes)
+                                && allowed(d.types_elsewhere(), d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
                                 known.push((own, d.name.as_str(), f));
@@ -19000,7 +19002,7 @@ impl GameState {
                 .map(|l| l.card)
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
-                        o.zone == Zone::Exile && self.pool.get(o.card).is_creature()
+                        o.zone == Zone::Exile && self.card_types(o).contains(CardType::Creature)
                     })
                 })
                 .collect(),

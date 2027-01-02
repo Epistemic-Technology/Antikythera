@@ -18464,6 +18464,18 @@ pub struct OffBattlefield {
     pub subtype: Subtype,
 }
 
+impl OffBattlefield {
+    /// Makes `c` the creature it is off the battlefield.
+    pub(crate) fn add_to(self, c: &mut crate::state::Characteristics) {
+        c.types = c.types.with(CardType::Creature);
+        if !c.subtypes.contains(&self.subtype) {
+            c.subtypes.push(self.subtype);
+        }
+        c.power = self.power;
+        c.toughness = self.toughness;
+    }
+}
+
 /// Printed characteristics plus abilities (CR 109.3, 200.1).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // independent facts
@@ -20095,6 +20107,32 @@ impl CardDef {
 
     pub fn is_creature(&self) -> bool {
         self.types.contains(CardType::Creature)
+    }
+
+    /// Its printed characteristics as a card or spell anywhere but the
+    /// battlefield: with what it is only there ("As long as Grist isn't on
+    /// the battlefield, it's a 1/1 Insect creature in addition to its other
+    /// types.", CR 113.6b). What judges a spell not yet cast, a card outside
+    /// the game, or a card that has left its zone reads this.
+    pub fn printed_elsewhere(&self) -> Option<std::borrow::Cow<'_, crate::state::Characteristics>> {
+        let printed = self.printed.as_ref()?;
+        Some(match self.off_battlefield {
+            None => std::borrow::Cow::Borrowed(printed),
+            Some(ob) => {
+                let mut c = *printed;
+                ob.add_to(&mut c);
+                std::borrow::Cow::Owned(c)
+            }
+        })
+    }
+
+    /// The card types of `printed_elsewhere`.
+    pub fn types_elsewhere(&self) -> TypeSet {
+        if self.off_battlefield.is_some() {
+            self.types.with(CardType::Creature)
+        } else {
+            self.types
+        }
     }
 
     pub fn is_land(&self) -> bool {
@@ -22451,7 +22489,7 @@ impl CardPool {
                     let card = NameableCard {
                         def,
                         rank: 0,
-                        types: d.types,
+                        types: d.types_elsewhere(),
                         supertypes: d.supertypes,
                     };
                     (d.name.as_str(), card)

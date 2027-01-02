@@ -623,7 +623,7 @@ impl GameState {
             // Cemetery Prowler: a card exiled face down has no card types
             // (CR 406.3a).
             crate::card::PerSpell::TypesSharedWithExiled => {
-                let Some(chars) = def.printed.as_ref() else {
+                let Some(chars) = def.printed_elsewhere() else {
                     return 0;
                 };
                 let mut exiled = crate::card::TypeSet::default();
@@ -855,10 +855,10 @@ impl GameState {
         x: u32,
     ) -> bool {
         tc.player == p
-            && def.printed.as_ref().is_some_and(|c| {
+            && def.printed_elsewhere().is_some_and(|c| {
                 tc.spells.mana_value.is_none_or(|(cmp, n)| {
                     cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n))
-                }) && tc.spells.matches(id, p, c, None, Some(p))
+                }) && tc.spells.matches(id, p, &c, None, Some(p))
             })
     }
 
@@ -917,7 +917,7 @@ impl GameState {
         x: u32,
         kicking: bool,
     ) -> bool {
-        let Some(chars) = def.printed.as_ref() else {
+        let Some(chars) = def.printed_elsewhere() else {
             return false;
         };
         // "Zombie spells you cast cost {1} less" with Leyline of
@@ -930,7 +930,7 @@ impl GameState {
             typed = c;
             &typed
         } else {
-            chars
+            &*chars
         };
         let defined = self.spell_cda_chars(cc, p, def, id, chars);
         let chars = defined.as_ref().unwrap_or(chars);

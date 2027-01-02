@@ -1475,7 +1475,7 @@ impl GameState {
             if let Some(f) = filter {
                 if !(mv_fits(f, mv)
                     && crate::card::generic_cost_fits(f, &fd.mana_cost)
-                    && f.matches(id, p, &st.printed(face), Some(source), Some(p)))
+                    && f.matches(id, p, &st.spell_chars(face, p), Some(source), Some(p)))
                 {
                     return false;
                 }
@@ -1884,7 +1884,7 @@ impl GameState {
                 let chars = if own {
                     st.card_characteristics(o)
                 } else {
-                    st.printed(face)
+                    st.spell_chars(face, p)
                 };
                 if !(mv_fits(f, mv)
                     && crate::card::generic_cost_fits(f, &st.pool.get(face).mana_cost)

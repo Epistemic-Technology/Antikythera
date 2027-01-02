@@ -4065,7 +4065,7 @@ impl GameState {
                 }
                 let mut c = self
                     .characteristics(*spell)
-                    .or_else(|| self.pool.get(*def).printed)?;
+                    .or_else(|| Some(self.printed_elsewhere(*def)))?;
                 // "Whenever you cast a spell that has convoke": also one it
                 // was given ("Artifact spells you cast have convoke").
                 // Not every keyword: "as though it had flash" gives none.
@@ -4418,7 +4418,8 @@ impl GameState {
             ) => {
                 let d = self.pool.get(*def);
                 let ok = whose_ok(*whose, *player)
-                    && (!*noncreature || !d.is_creature())
+                    && (!*noncreature
+ || !d.types_elsewhere().contains(crate::card::CardType::Creature))
                     && (!*instant_or_sorcery || d.is_instant() || d.is_sorcery());
                 ok.then_some((Some(*spell), Some(*player)))
             }
@@ -4451,7 +4452,7 @@ impl GameState {
                     }
                     n += usize::from(s.caster == *player && kind(&s.chars));
                 }
-                let this = this.unwrap_or_else(|| kind(&self.printed(*def)));
+                let this = this.unwrap_or_else(|| kind(&self.printed_elsewhere(*def)));
                 (whose_ok(*whose, *player) && this && n == 1)
                     .then_some((Some(*spell), Some(*player)))
             }
@@ -4513,7 +4514,7 @@ impl GameState {
                     .cast_this_turn
                     .iter()
                     .rposition(|r| r.spell == *spell)
-                    .map_or_else(|| self.printed(*def), |i| self.cast_seen(i).chars);
+                    .map_or_else(|| self.printed_elsewhere(*def), |i| self.cast_seen(i).chars);
                 let first = |kind: &dyn Fn(&crate::state::Characteristics) -> bool| {
                     kind(&this)
                         && self
@@ -4658,7 +4659,7 @@ impl GameState {
                 },
             ) => {
                 let owner = self.objects.get(*new)?.owner;
-                let mut c = self.pool.get(*def).printed?;
+                let mut c = self.printed_elsewhere(*def);
                 // The types it had there (Leyline of Transformation).
                 self.add_zone_types_in(owner, &mut c, true);
                 // "leaves an opponent's graveyard" (`not_own`, Erebos's
@@ -4844,17 +4845,15 @@ impl GameState {
                         })
                     }),
                     Zone::Graveyard => graveyard.as_ref().is_some_and(|f| {
-                        self.pool.get(*def).printed.is_some_and(|mut c| {
-                            // The types it had there (Leyline of
-                            // Transformation).
-                            self.add_zone_types_in(owner, &mut c, true);
-                            f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
-                        })
+                        let mut c = self.printed_elsewhere(*def);
+                        // The types it had there (Leyline of
+                        // Transformation).
+                        self.add_zone_types_in(owner, &mut c, true);
+                        f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
                     }),
                     Zone::Library => library.as_ref().is_some_and(|f| {
-                        self.pool.get(*def).printed.is_some_and(|c| {
-                            f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
-                        })
+                        let c = self.printed_elsewhere(*def);
+                        f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
                     }),
                     _ => false,
                 };

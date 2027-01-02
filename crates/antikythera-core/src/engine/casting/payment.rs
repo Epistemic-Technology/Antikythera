@@ -1504,7 +1504,7 @@ impl GameState {
                         return false;
                     }
                     if emerge && let Some(SacCost::Filter(f)) = &g.sacrifice {
-                        let printed = self.printed(o.def);
+                        let printed = self.printed_elsewhere(o.def);
                         let spend =
                             Spend::Spell(&printed, spell, crate::card::SpendWays::default());
                         let basis = self.open_basis(spell, 0, *i == 1, o.cast.mode());
@@ -2038,7 +2038,7 @@ impl GameState {
         let o = &self.objects[spell];
         let sources = self.spell_sources(spell);
         let basis = self.spell_basis(spell, self.x_of(spell), o.cast.other_cost(), o.cast.mode());
-        let printed = self.printed(o.def);
+        let printed = self.printed_elsewhere(o.def);
         self.emerge_options(
             &basis,
             &self.cost_changers(),

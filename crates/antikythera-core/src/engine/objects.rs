@@ -1378,7 +1378,7 @@ impl GameState {
         // CR 700.11: its owner descended if a permanent card went to their
         // graveyard (a token is no card).
         if to == Zone::Graveyard && old.kind == crate::state::ObjKind::Card {
-            let types = self.pool.get(old.card).types;
+            let types = self.pool.get(old.card).types_elsewhere();
             if types.is_permanent_type() {
                 self.log_event(TurnEvent::Descended, old.owner, 1);
             }

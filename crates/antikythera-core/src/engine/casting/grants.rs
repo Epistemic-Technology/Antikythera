@@ -246,9 +246,10 @@ impl GameState {
                 CardType::Creature,
             ]
         };
+        let types = def.types_elsewhere();
         order
             .iter()
-            .filter(|t| def.types.contains(**t) && used & bit(**t) == 0)
+            .filter(|t| types.contains(**t) && used & bit(**t) == 0)
             .map(|t| bit(*t))
             .collect()
     }

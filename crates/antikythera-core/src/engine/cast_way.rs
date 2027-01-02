@@ -779,7 +779,7 @@ impl GameState {
                         .face
                         .map_or_else(
                             || self.card_types(&self.objects[id]),
-                            |f| self.pool.get(f).types,
+                            |f| self.pool.get(f).types_elsewhere(),
                         )
                         .contains(crate::card::CardType::Creature);
             }
