@@ -4690,6 +4690,12 @@ impl GameState {
                 o.revealed |= seen;
             }
             self.log_event(TurnEvent::Drew, p, 1);
+            // The move bumped before the count changed ("as long as you've
+            // drawn two or more cards this turn"): drop the cache before
+            // anything below reads characteristics.
+            if self.turn_static_sources > 0 {
+                self.cbump();
+            }
             // CR 702.94a: the first card drawn this turn, with miracle, is
             // revealed (always: revealing costs nothing), and its trigger
             // lets its owner cast it for the miracle cost.
@@ -4728,12 +4734,6 @@ impl GameState {
             }
             if first && self.dredge_cards > 0 {
                 self.may_reveal_first_draw(p, new);
-            }
-            // The move bumped before the count changed, and what it ran
-            // may have cached characteristics since ("as long as you've
-            // drawn two or more cards this turn").
-            if self.turn_static_sources > 0 {
-                self.cbump();
             }
             self.emit(Event::Draw {
                 player: p,

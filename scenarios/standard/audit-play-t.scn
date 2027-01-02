@@ -1,0 +1,1837 @@
+# Play audit play-t (2027-01-01), Standard: Golgari Reanimator.
+
+# CR 722.3a: surveil first, then count. A preparation card is a creature card in the graveyard (ruling).
+scenario "play-t: Grave Researcher: the card surveilled is the third creature card, and the Reanimate copy is castable that turn" {
+  start turn 3 A
+  battlefield A: "Grave Researcher", "Swamp"
+  graveyard A: "Carnivorous Cultivator", "Valgavoth, Terror Eater"
+  library A: "Moonshadow", "Forest", "Forest"
+  turn 3 upkeep A: surveil "Moonshadow"
+  turn 3 draw A: check exile A contains "Reanimate"
+  illegal turn 3 draw A: cast "Reanimate" targeting "Valgavoth, Terror Eater"
+  turn 3 A: cast "Reanimate" targeting "Valgavoth, Terror Eater"
+  run_to turn 3 end
+  # "You lose life equal to that card's mana value": 9
+  assert life A 11
+  assert battlefield A contains "Valgavoth, Terror Eater"
+  assert exile A lacks "Reanimate"
+  assert graveyard A lacks "Reanimate"
+}
+
+# CR 608.2: the condition is checked as the ability resolves; graveyard hate in response.
+scenario "play-t: Grave Researcher isn't prepared when Soul-Guide Lantern empties the graveyard in response" {
+  battlefield A: "Grave Researcher", "Swamp"
+  battlefield B: "Soul-Guide Lantern"
+  graveyard A: "Moonshadow", "Twilight Diviner", "Valgavoth, Terror Eater"
+  library A: "Moonshadow", "Forest", "Forest"
+  turn 1 upkeep B: activate "Soul-Guide Lantern" ability 1
+  run_to turn 1 precombat_main
+  assert exile A lacks "Reanimate"
+  assert exile A contains "Moonshadow"
+}
+
+# Ruling: if its target is illegal the prepare spell doesn't resolve, and the creature is still unprepared.
+scenario "play-t: Ghost Vacuum exiles Reanimate's target in response: no life lost, the Researcher stays unprepared" {
+  battlefield A: "Grave Researcher", "Swamp"
+  battlefield B: "Ghost Vacuum"
+  graveyard A: "Moonshadow", "Twilight Diviner", "Valgavoth, Terror Eater"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Valgavoth, Terror Eater"
+  turn 1 B: activate "Ghost Vacuum" targeting "Valgavoth, Terror Eater" in response to "Reanimate"
+  run_to turn 1 end
+  assert life A 20
+  assert exile A contains "Valgavoth, Terror Eater"
+  assert exile A lacks "Reanimate"
+}
+
+# CR 722.3c: the copy stays in exile only while the prepared permanent is on the battlefield.
+scenario "play-t: killing a prepared Grave Researcher takes the Reanimate copy with it" {
+  start turn 3 A
+  battlefield A: "Grave Researcher", "Swamp"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  graveyard A: "Moonshadow", "Twilight Diviner", "Valgavoth, Terror Eater"
+  library A: "Forest", "Forest", "Swamp"
+  turn 3 draw B: cast "Erode" targeting "Grave Researcher"
+  run_to turn 3 end
+  assert exile A lacks "Reanimate"
+  # Erode: its controller may search for a basic, tapped
+  assert battlefield A count 2
+}
+
+# Ruling: if losing life makes you lose, the entering creature's triggers never resolve.
+scenario "play-t: Reanimate on Bringer of the Last Gift at 8 life loses the game" {
+  life A 8
+  battlefield A: "Grave Researcher", "Swamp"
+  graveyard A: "Moonshadow", "Twilight Diviner", "Bringer of the Last Gift"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Bringer of the Last Gift"
+  run_to end
+  assert winner B
+}
+
+# Twilight Diviner: "a token that's a copy of one of them"; neither Bringer was cast (ruling), so nobody sacrifices.
+scenario "play-t: Reanimate Bringer of the Last Gift beside Twilight Diviner: a token Bringer, and no mass sacrifice" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Moonshadow", "Liliana the Repentant", "Bringer of the Last Gift"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bringer of the Last Gift"
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Moonshadow"
+  assert life A 12
+}
+
+# Ruling: enters abilities and "enters with" of the copied creature work for the token. The token, not from a graveyard, doesn't retrigger.
+scenario "play-t: Reanimate Moonshadow beside Twilight Diviner: both enter with six -1/-1 counters" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp"
+  graveyard A: "Moonshadow", "Liliana the Repentant", "Bringer of the Last Gift"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Moonshadow"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Moonshadow"
+  assert counters oldest "Moonshadow" -1/-1 6
+  assert counters newest "Moonshadow" -1/-1 6
+  assert life A 19
+}
+
+# "enters prepared" is an "as it enters" of the copied creature: the token is prepared too, two Enroots.
+scenario "play-t: Twilight Diviner's copy of a reanimated Carnivorous Cultivator enters prepared as well" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp", 2 "Forest"
+  graveyard A: "Carnivorous Cultivator", "Liliana the Repentant", "Bringer of the Last Gift"
+  library A: "Forest", "Forest", "Swamp", "Restless Cottage"
+  turn 1 A: cast "Reanimate" targeting "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Restless Cottage"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Carnivorous Cultivator"
+  assert graveyard A contains "Restless Cottage"
+  assert graveyard A contains "Swamp"
+  assert exile A lacks "Enroot"
+}
+
+# Ruling: being prepared isn't copiable. Researcher reanimated, its token copy unprepared.
+scenario "play-t: Twilight Diviner copies a reanimated Grave Researcher, which isn't prepared" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", 2 "Swamp"
+  graveyard A: "Grave Researcher", "Liliana the Repentant", "Bringer of the Last Gift"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting any "Grave Researcher"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Grave Researcher"
+  assert exile A lacks "Reanimate"
+}
+
+# "This ability triggers only once each turn."
+scenario "play-t: Twilight Diviner triggers once a turn: Liliana's exhaust after Reanimate makes no second token" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Liliana the Repentant", 7 "Swamp"
+  graveyard A: "Moonshadow", "Overlord of the Balemurk", "Valgavoth, Terror Eater"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Moonshadow"
+  turn 1 A: wait
+  turn 1 A: activate "Liliana the Repentant" targeting "Valgavoth, Terror Eater"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Liliana the Repentant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Moonshadow"
+  assert battlefield A contains 1 "Valgavoth, Terror Eater"
+  assert counters "Liliana the Repentant" +1/+1 1
+  # Liliana: Moonshadow, its token, Valgavoth each mill two (six lands); each mill is one event for each Moonshadow there
+  assert graveyard A contains 6 "Forest"
+}
+
+# CR 608.2h: the creature left before the trigger resolves: last known information is copied.
+scenario "play-t: the reanimated creature is destroyed in response to Twilight Diviner: the token still comes" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  graveyard A: "Moonshadow", "Overlord of the Balemurk", "Liliana the Repentant"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Liliana the Repentant"
+  turn 1 B: cast "Erode" targeting "Liliana the Repentant" in response to trigger "Twilight Diviner"
+  run_to turn 1 end
+  assert graveyard A contains "Liliana the Repentant"
+  assert battlefield A contains 1 "Liliana the Repentant"
+}
+
+# Bringer cast: everything else is sacrificed, and only what was in the graveyards before comes back. Diviner returning with them sees them enter (CR 603.6a).
+scenario "play-t: Bringer of the Last Gift cast: sacrificed creatures stay, older ones return together, the returning Diviner copies one" {
+  battlefield A: 8 "Swamp", "Moonshadow" with 1 -1/-1
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Twilight Diviner", "Overlord of the Hauntwoods"
+  graveyard B: "Hill Giant", "Serra Angel"
+  hand A: "Bringer of the Last Gift"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert battlefield A contains "Bringer of the Last Gift"
+  assert graveyard A contains "Moonshadow"
+  assert battlefield A contains "Twilight Diviner"
+  assert battlefield A contains 2 "Overlord of the Hauntwoods"
+  assert battlefield A contains 2 "Everywhere"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+}
+
+# The Bringer destroyed in response: its trigger still resolves, and its card "wasn't put there this way", so it returns; not cast, it doesn't trigger again.
+scenario "play-t: Bringer of the Last Gift killed with its trigger on the stack returns itself" {
+  battlefield A: 8 "Swamp", "Liliana the Repentant"
+  battlefield B: "Plains", "Hill Giant"
+  hand A: "Bringer of the Last Gift"
+  hand B: "Erode"
+  turn 1 A: cast "Bringer of the Last Gift"
+  turn 1 B: cast "Erode" targeting "Bringer of the Last Gift" in response to trigger "Bringer of the Last Gift"
+  turn 1 A: decline "Erode"
+  run_to turn 1 end
+  assert battlefield A contains "Bringer of the Last Gift"
+  assert graveyard A contains "Liliana the Repentant"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+
+# Rest in Peace: "If a card ... would be put into a graveyard from anywhere, exile it instead": nothing returns.
+scenario "play-t: Bringer of the Last Gift under Rest in Peace: sacrificed creatures are exiled, no Cauldron drain" {
+  battlefield A: 8 "Swamp", "Twilight Diviner", "Cauldron of Essence"
+  battlefield B: "Rest in Peace", "Hill Giant"
+  hand A: "Bringer of the Last Gift"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert exile A contains "Twilight Diviner"
+  assert exile B contains "Hill Giant"
+  assert life B 20
+}
+
+# Cauldron of Essence: one trigger for each creature of its controller's; an earthbent land is a creature, dies and comes back tapped (CR 701.66a).
+scenario "play-t: Bringer of the Last Gift drains for two and sacrifices an earthbent land, which returns" {
+  battlefield A: 8 "Swamp", "Twilight Diviner", "Moonshadow" with 1 -1/-1, "Cauldron of Essence"
+  battlefield B: 3 "Forest", "Ba Sing Se"
+  hand A: "Bringer of the Last Gift"
+  start turn 2 B
+  turn 2 B: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 3 A: cast "Bringer of the Last Gift"
+  run_to turn 3 end
+  assert life B 18
+  assert life A 22
+  assert battlefield B contains "Ba Sing Se"
+  assert is not "Ba Sing Se" creature
+  assert tapped "Ba Sing Se"
+}
+
+# Permanent cards milled at once are one event: one counter. An instant alone is none.
+scenario "play-t: Moonshadow: Overlord of the Balemurk's mill of four removes one counter; its own impending entry isn't a creature for Liliana" {
+  battlefield A: 2 "Swamp", "Moonshadow" with 6 -1/-1, "Liliana the Repentant"
+  hand A: "Overlord of the Balemurk"
+  library A: "Forest", "Twilight Diviner", "Dina's Guidance", "Swamp", "Swamp", "Swamp", "Swamp"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: accept "Overlord of the Balemurk"
+  run_to turn 1 combat_damage
+  assert counters "Moonshadow" -1/-1 5
+  assert hand A contains "Twilight Diviner"
+  assert graveyard A count 3
+  assert counters "Overlord of the Balemurk" time 5
+  assert is not "Overlord of the Balemurk" creature
+  run_to turn 2 untap
+  assert counters "Overlord of the Balemurk" time 4
+}
+scenario "play-t: Moonshadow doesn't count an instant milled alone, nor a token sacrificed" {
+  battlefield A: "Swamp", "Forest", "Moonshadow" with 6 -1/-1, "Food"
+  hand A: "Witherbloom Charm"
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: choose "Food"
+  run_to turn 1 end
+  assert counters "Moonshadow" -1/-1 6
+  assert hand A count 2
+}
+# CR 704.5q: a +1/+1 and a -1/-1 counter cancel.
+scenario "play-t: Archenemy's Charm on Moonshadow: two +1/+1 counters cancel two of its six" {
+  battlefield A: 3 "Swamp", "Moonshadow" with 6 -1/-1
+  hand A: "Archenemy's Charm"
+  turn 1 A: cast "Archenemy's Charm" mode 3 targeting "Moonshadow"
+  run_to turn 1 end
+  assert counters "Moonshadow" -1/-1 4
+  assert pt "Moonshadow" 3 3
+  assert has "Moonshadow" lifelink
+}
+# The creature card Dina's Guidance puts into the graveyard is a permanent card; the instant isn't.
+scenario "play-t: Dina's Guidance into the graveyard removes one Moonshadow counter" {
+  battlefield A: 2 "Swamp", "Forest", "Moonshadow" with 6 -1/-1
+  hand A: "Dina's Guidance"
+  library A: "Forest", "Valgavoth, Terror Eater", "Swamp"
+  turn 1 A: cast "Dina's Guidance"
+  turn 1 A: choose "Valgavoth, Terror Eater"
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert graveyard A contains "Valgavoth, Terror Eater"
+  assert counters "Moonshadow" -1/-1 5
+}
+# 7/7 with six counters and one more from blight is 0/0: it dies; the additional cost was paid, so 2 life.
+scenario "play-t: Requiting Hex blighting a fresh Moonshadow kills it" {
+  battlefield A: "Swamp", "Moonshadow" with 6 -1/-1
+  battlefield B: "Grizzly Bears"
+  hand A: "Requiting Hex"
+  turn 1 A: cast "Requiting Hex" kicked targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Moonshadow"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 22
+}
+
+# Ruling: the target can't be the creature sacrificed, targets being chosen before costs (CR 601.2c, 601.2h).
+scenario "play-t: Cauldron of Essence can't return the creature sacrificed to it" {
+  battlefield A: 2 "Swamp", "Forest", "Cauldron of Essence", "Twilight Diviner"
+  graveyard A: "Overlord of the Hauntwoods"
+  illegal turn 1 A: activate "Cauldron of Essence" sacrificing "Twilight Diviner" targeting "Twilight Diviner"
+  run_to turn 1 end
+}
+scenario "play-t: Cauldron of Essence sacrifices Twilight Diviner for Valgavoth: drain one, no token" {
+  battlefield A: 2 "Swamp", "Forest", "Cauldron of Essence", "Twilight Diviner"
+  graveyard A: "Valgavoth, Terror Eater"
+  turn 1 A: activate "Cauldron of Essence" sacrificing "Twilight Diviner" targeting "Valgavoth, Terror Eater"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Valgavoth, Terror Eater"
+  assert graveyard A contains "Twilight Diviner"
+  assert life A 21
+  assert life B 19
+}
+
+# The Unicomplex: two or more other lands: enters untapped and triggers; otherwise tapped and no trigger.
+scenario "play-t: The Unicomplex untapped puts Bringer on top of the library" {
+  battlefield A: 2 "Swamp"
+  hand A: "The Unicomplex"
+  graveyard A: "Bringer of the Last Gift"
+  turn 1 A: play "The Unicomplex"
+  turn 1 A: trigger "The Unicomplex" mode 1 targeting "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert untapped "The Unicomplex"
+  assert graveyard A count 0
+  run_to turn 3 precombat_main
+  assert hand A contains "Bringer of the Last Gift"
+}
+scenario "play-t: The Unicomplex entering tapped does nothing" {
+  battlefield A: "Swamp"
+  hand A: "The Unicomplex"
+  graveyard A: "Bringer of the Last Gift"
+  turn 1 A: play "The Unicomplex"
+  run_to turn 1 end
+  assert tapped "The Unicomplex"
+  assert graveyard A contains "Bringer of the Last Gift"
+}
+
+# Valgavoth, Terror Eater.
+# "a card you didn't control": the opponent's fetch land is exiled; the searched land enters; A may play the exiled one on A's turn.
+scenario "play-t: Valgavoth exiles the opponent's sacrificed Fabled Passage and its controller plays it" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: "Fabled Passage"
+  library B: "Forest", "Forest", "Forest"
+  start turn 2 B
+  turn 2 B: activate "Fabled Passage"
+  turn 3 A: play "Fabled Passage"
+  run_to turn 3 end
+  assert battlefield A contains "Fabled Passage"
+  assert graveyard B count 0
+}
+# An earthbent land exiled instead of dying: "when it dies or is exiled, return it" (CR 701.66a), under its player's control.
+scenario "play-t: under Valgavoth an earthbent land that would die is exiled and still returns" {
+  battlefield A: "Valgavoth, Terror Eater", 2 "Swamp"
+  battlefield B: 4 "Forest", "Ba Sing Se", "Sazh's Chocobo"
+  hand A: "Virtue of Persistence"
+  start turn 2 B
+  turn 2 B: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 3 A: cast "Locthwain Scorn" targeting "Ba Sing Se"
+  run_to turn 3 end
+  assert life A 22
+  assert battlefield B contains "Ba Sing Se"
+  assert exile B count 0
+  # landfall: the returned land
+  assert counters "Sazh's Chocobo" +1/+1 1
+  # the Adventure waits in exile (CR 715.3d)
+  assert exile A contains "Virtue of Persistence"
+}
+# Ruling: paying life equal to mana value is the cost; no other alternative cost (warp), no reduction by affinity.
+scenario "play-t: Valgavoth casts the opponent's dead Mightform Harmonizer for 4 life, not for its warp cost" {
+  battlefield A: "Valgavoth, Terror Eater", 2 "Swamp", 4 "Forest"
+  battlefield B: "Mightform Harmonizer"
+  hand A: "Bitter Triumph", "Forest"
+  turn 1 A: cast "Bitter Triumph" discarding "Forest" targeting "Mightform Harmonizer"
+  turn 1 A: wait
+  turn 1 A: cast "Mightform Harmonizer"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Mightform Harmonizer"
+  assert life A 16
+  assert tapped_count "Forest" 0
+}
+scenario "play-t: a resolved instant of the opponent's is exiled by Valgavoth and cast from there for life, on A's turn only" {
+  battlefield A: "Valgavoth, Terror Eater", "Forest"
+  battlefield B: 3 "Forest", "Grizzly Bears"
+  hand B: "Archdruid's Charm"
+  library B: "Mightform Harmonizer", "Forest", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Archdruid's Charm" mode 2 targeting "Grizzly Bears", "Valgavoth, Terror Eater"
+  illegal turn 2 postcombat_main A: cast "Archdruid's Charm" mode 3 targeting "Valgavoth, Terror Eater"
+  turn 3 A: cast "Archdruid's Charm" mode 2 targeting "Valgavoth, Terror Eater", "Grizzly Bears"
+  run_to turn 3 combat_damage
+  # 3 life paid; no lifelink: Valgavoth deals the damage, 10, lifelink gains 10
+  assert life A 27
+  assert exile B contains "Grizzly Bears"
+  # A controlled this spell, so Valgavoth ("a card you didn't control") lets it go to B's graveyard
+  assert graveyard B contains "Archdruid's Charm"
+}
+# A cast from exile is a cast (Bringer ruling): the mirror.
+scenario "play-t: Valgavoth's player casts the opponent's exiled Bringer for 8 life and its trigger works" {
+  battlefield A: "Valgavoth, Terror Eater", 2 "Swamp"
+  battlefield B: "Bringer of the Last Gift", "Hill Giant"
+  graveyard A: "Moonshadow"
+  graveyard B: "Serra Angel"
+  hand A: "Bitter Triumph", "Forest"
+  turn 1 A: cast "Bitter Triumph" discarding "Forest" targeting "Bringer of the Last Gift"
+  turn 1 A: wait
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert life A 12
+  assert battlefield A contains "Bringer of the Last Gift"
+  assert battlefield A contains "Moonshadow"
+  assert graveyard A contains "Valgavoth, Terror Eater"
+  assert battlefield B contains "Serra Angel"
+  # Valgavoth was still there as all were sacrificed together (CR 614.1, the event is modified before it happens)
+  assert exile B contains "Hill Giant"
+}
+scenario "play-t: Valgavoth's ward: three nonland permanents, which the opponent hasn't got" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: 2 "Plains", "Hill Giant", "Grizzly Bears"
+  hand B: "Get Lost"
+  turn 1 B: cast "Get Lost" targeting "Valgavoth, Terror Eater"
+  run_to turn 1 end
+  assert battlefield A contains "Valgavoth, Terror Eater"
+  assert battlefield B contains "Hill Giant"
+  assert exile B contains "Get Lost"
+}
+scenario "play-t: Nowhere to Run stops Valgavoth's ward" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: 2 "Swamp", "Nowhere to Run", "Hill Giant"
+  hand B: "Bitter Triumph", "Forest"
+  turn 1 B: cast "Bitter Triumph" discarding "Forest" targeting "Valgavoth, Terror Eater"
+  run_to turn 1 end
+  assert graveyard A contains "Valgavoth, Terror Eater"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Impending (CR 702.176a). A sweeper misses it; the last counter removed, it's a creature.
+scenario "play-t: an impending Overlord survives Day of Judgment; reanimated it is a creature at once" {
+  battlefield A: 2 "Swamp", "Grave Researcher"
+  battlefield B: 4 "Plains"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Day of Judgment"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 2 B: cast "Day of Judgment"
+  run_to turn 2 end
+  assert battlefield A contains "Overlord of the Balemurk"
+  assert graveyard A contains "Grave Researcher"
+}
+scenario "play-t: a reanimated Overlord of the Balemurk has no time counters, mills four, can't return an Avatar" {
+  battlefield A: "Swamp", "Grave Researcher"
+  graveyard A: "Overlord of the Balemurk", "Overlord of the Hauntwoods", "Moonshadow"
+  library A: "Forest", "Forest", "Ral Zarek, Guest Lecturer", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Overlord of the Balemurk"
+  turn 1 A: choose "Ral Zarek, Guest Lecturer"
+  run_to turn 1 end
+  assert is "Overlord of the Balemurk" creature
+  assert counters "Overlord of the Balemurk" time 0
+  assert hand A contains "Ral Zarek, Guest Lecturer"
+  assert life A 15
+}
+
+# Deadly Cover-Up.
+scenario "play-t: Deadly Cover-Up with evidence exiles every Bringer, hand card replaced by a draw" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Cover-Up"
+  graveyard A: "Valgavoth, Terror Eater"
+  hand B: "Bringer of the Last Gift"
+  graveyard B: "Bringer of the Last Gift"
+  library B: "Bringer of the Last Gift", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Deadly Cover-Up" kicked
+  turn 1 A: choose "Bringer of the Last Gift"
+  turn 1 A: choose "Bringer of the Last Gift"
+  turn 1 A: choose "Bringer of the Last Gift"
+  run_to turn 1 end
+  assert exile A contains "Valgavoth, Terror Eater"
+  assert exile B contains 3 "Bringer of the Last Gift"
+  assert hand B count 1
+  assert hand B contains "Forest"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "play-t: Deadly Cover-Up can't collect evidence 6 with mana value 5 in the graveyard" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Cover-Up"
+  graveyard A: "Overlord of the Hauntwoods"
+  graveyard B: "Bringer of the Last Gift"
+  turn 1 A: cast "Deadly Cover-Up" kicked
+  run_to turn 1 end
+  assert graveyard A contains "Overlord of the Hauntwoods"
+  assert graveyard B contains "Bringer of the Last Gift"
+}
+
+# Ral Zarek.
+scenario "play-t: Ral Zarek -2 returns Twilight Diviner, whose own entry makes no token; the next one's does" {
+  battlefield A: "Ral Zarek, Guest Lecturer" with 3 loyalty, 3 "Swamp"
+  graveyard A: "Twilight Diviner"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 3 targeting "Twilight Diviner"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Twilight Diviner"
+  assert counters "Ral Zarek, Guest Lecturer" loyalty 1
+}
+scenario "play-t: Ral Zarek -2 can't take a four-drop" {
+  battlefield A: "Ral Zarek, Guest Lecturer" with 3 loyalty
+  graveyard A: "Mightform Harmonizer"
+  illegal turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 3 targeting "Mightform Harmonizer"
+  run_to turn 1 end
+}
+scenario "play-t: Ral Zarek -1 may make only the opponent discard" {
+  battlefield A: "Ral Zarek, Guest Lecturer" with 3 loyalty
+  hand A: "Moonshadow"
+  hand B: "Hill Giant"
+  turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 2 targeting player B
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B count 0
+}
+
+# Virtue of Persistence: either graveyard.
+scenario "play-t: Virtue of Persistence takes the opponent's creature in the upkeep and Twilight Diviner copies it" {
+  battlefield A: "Virtue of Persistence", "Twilight Diviner"
+  graveyard B: "Serra Angel"
+  turn 1 upkeep A: trigger "Virtue of Persistence" targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Serra Angel"
+}
+
+# Restless Cottage
+scenario "play-t: Restless Cottage attacks, makes a Food and exiles the card Reanimate wants" {
+  battlefield A: "Restless Cottage", 2 "Swamp", 2 "Forest"
+  graveyard B: "Bringer of the Last Gift"
+  turn 1 A: activate "Restless Cottage"
+  turn 1 A: attack "Restless Cottage"
+  turn 1 declare_attackers A: trigger "Restless Cottage" targeting "Bringer of the Last Gift"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains "Food"
+  assert exile B contains "Bringer of the Last Gift"
+}
+# Automatic payment: {2}{B}{G} with four other lands must leave the Cottage untapped.
+scenario "play-t: automatic payment animates Restless Cottage off two Mortuaries, a Verge and a Marsh" {
+  battlefield A: "Restless Cottage", 2 "Underground Mortuary", "Wastewood Verge", "Blooming Marsh"
+  turn 1 A: activate "Restless Cottage"
+  turn 1 A: attack "Restless Cottage"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "play-t: automatic payment: Moonshadow off Swamp, leaving Marsh and Verge for Witherbloom Charm" {
+  battlefield A: "Blooming Marsh", "Wastewood Verge", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Moonshadow", "Witherbloom Charm"
+  turn 1 A: cast "Moonshadow"
+  turn 1 A: wait
+  turn 1 A: cast "Witherbloom Charm" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+# Wastewood Verge makes {B} only with a Swamp or Forest.
+scenario "play-t: Wastewood Verge alone can't cast Moonshadow; beside Underground Mortuary two black are there" {
+  battlefield A: 2 "Wastewood Verge"
+  hand A: "Moonshadow"
+  turn 1 A: check cannot_cast "Moonshadow"
+  run_to turn 1 end
+}
+scenario "play-t: Archenemy's Charm off two Verges and a Mortuary returns two cards" {
+  battlefield A: 2 "Wastewood Verge", "Underground Mortuary"
+  hand A: "Archenemy's Charm"
+  graveyard A: "Ral Zarek, Guest Lecturer", "Moonshadow"
+  turn 1 A: cast "Archenemy's Charm" mode 2 targeting "Ral Zarek, Guest Lecturer", "Moonshadow"
+  run_to turn 1 end
+  assert hand A count 2
+}
+# Cultivator: the trigger is mandatory with a land there; the searched land is found face up.
+scenario "play-t: Enroot then Carnivorous Cultivator connects and returns the land" {
+  battlefield A: 3 "Forest"
+  hand A: "Carnivorous Cultivator"
+  library A: "Forest", "Restless Cottage", "Forest", "Forest"
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Restless Cottage"
+  turn 3 A: attack "Carnivorous Cultivator"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Restless Cottage"
+  assert life B 18
+}
+# CR 722.3c: control of the prepared creature decides who casts.
+scenario "play-t: a stolen prepared Cultivator: the thief casts Enroot, its old controller can't" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Mountain", "Forest"
+  hand A: "Carnivorous Cultivator"
+  hand B: "Act of Treason"
+  library B: "Forest", "Mountain", "Swamp"
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 2 B: cast "Act of Treason" targeting "Carnivorous Cultivator"
+  turn 2 B: wait
+  turn 2 B: cast "Enroot"
+  turn 2 B: choose "Swamp"
+  illegal turn 3 A: cast "Enroot"
+  run_to turn 3 end
+  assert graveyard B contains "Swamp"
+}
+# A prepare spell's copy is cast: Drannith Magistrate ("can't cast spells from anywhere other than their hands") forbids it.
+scenario "play-t: Drannith Magistrate stops a prepare spell" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Carnivorous Cultivator"
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Enroot"
+  run_to turn 1 end
+}
+
+scenario "play-t: Overlord of the Balemurk returns nothing when only Avatars are in the graveyard" {
+  battlefield A: "Swamp", "Grave Researcher"
+  graveyard A: "Overlord of the Balemurk", "Overlord of the Hauntwoods", "Overlord of the Mistmoors"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Overlord of the Balemurk"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard A contains "Overlord of the Hauntwoods"
+}
+
+scenario "play-t: with 3 life and three Forests the opponent's exiled Harmonizer can't be cast by Valgavoth's permission for its warp cost" {
+  life A 3
+  battlefield A: "Valgavoth, Terror Eater", 2 "Swamp", 4 "Forest"
+  battlefield B: "Mightform Harmonizer"
+  hand A: "Bitter Triumph", "Forest"
+  turn 1 A: cast "Bitter Triumph" discarding "Forest" targeting "Mightform Harmonizer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Mightform Harmonizer"
+  run_to turn 1 combat_damage
+}
+
+# ---- Mono-Green Landfall ----
+# Earthbender Ascension: the searched land enters with the enchantment there: one quest counter.
+scenario "play-t: Earthbender Ascension: earthbend, then the land it finds is the first quest counter" {
+  battlefield A: 3 "Forest"
+  hand A: "Earthbender Ascension"
+  turn 1 A: cast "Earthbender Ascension"
+  library A: "Forest", "Swamp", "Swamp"
+  run_to turn 1 combat_damage
+  assert counters "Earthbender Ascension" quest 1
+  assert battlefield A contains 4 "Forest"
+}
+# CR 603.12: the fourth counter's reflexive trigger targets then.
+scenario "play-t: Earthbender Ascension's fourth quest counter puts a +1/+1 counter and trample" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Grizzly Bears", "Llanowar Elves"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" trample
+}
+# An earthbent fetch land: sacrificed it dies, and returns tapped (CR 701.66a): three landfalls with the basic.
+scenario "play-t: an earthbent Fabled Passage cracked twice: each time it returns tapped" {
+  battlefield A: 3 "Forest", "Ba Sing Se", "Fabled Passage", "Sazh's Chocobo"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Ba Sing Se" targeting "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Fabled Passage"
+  assert tapped "Fabled Passage"
+  assert is not "Fabled Passage" creature
+  assert battlefield A contains 4 "Forest"
+  assert counters "Sazh's Chocobo" +1/+1 2
+}
+# Bounced, it isn't returned (ruling).
+scenario "play-t: an earthbent land returned to hand stays there" {
+  battlefield A: 3 "Forest", "Ba Sing Se"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 1 postcombat_main B: cast "Unsummon" targeting "Ba Sing Se"
+  run_to turn 1 end
+  assert hand A contains "Ba Sing Se"
+  assert battlefield A count 3
+}
+# Exiled "until": it returns at once by earthbend; when Seam Rip leaves nothing more comes (CR 610.3).
+scenario "play-t: Banisher Priest on an earthbent land: back at once, and nothing when the Priest dies" {
+  battlefield A: 5 "Forest", "Ba Sing Se", "Sazh's Chocobo"
+  battlefield B: 3 "Plains"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  hand B: "Banisher Priest"
+  turn 1 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: trigger "Banisher Priest" targeting "Ba Sing Se"
+  turn 3 A: cast "Shock" targeting "Banisher Priest"
+  run_to turn 3 combat_damage
+  assert graveyard B contains "Banisher Priest"
+  assert battlefield A contains 1 "Ba Sing Se"
+  assert is not "Ba Sing Se" creature
+  assert counters "Sazh's Chocobo" +1/+1 1
+}
+# Earthbent twice: counters add up; two delayed triggers, one return.
+scenario "play-t: earthbending one land twice: 4/4, and it returns once" {
+  battlefield A: 6 "Forest", 2 "Ba Sing Se", "Sazh's Chocobo", "Swamp"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: check pt "Swamp" 4 4
+  turn 1 end B: cast "Erode" targeting "Swamp"
+  turn 1 end A: decline "Erode"
+  run_to turn 2 draw
+  assert battlefield A contains 1 "Swamp"
+  assert tapped "Swamp"
+  assert counters "Sazh's Chocobo" +1/+1 1
+}
+# A Forest still taps for mana, hasty (ruling); attacks the turn it is bent.
+scenario "play-t: an earthbent Forest attacks the turn it is animated" {
+  battlefield A: 4 "Forest", "Ba Sing Se", "Swamp"
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: attack "Swamp"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+# Automatic payment: the earthbent hasty land should stay untapped when plain Forests can pay.
+scenario "play-t: automatic payment taps the plain Forests, not the earthbent one" {
+  battlefield A: 6 "Forest", "Ba Sing Se", "Swamp"
+  hand A: "Mossborn Hydra"
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Mossborn Hydra"
+  turn 1 A: attack "Swamp"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Mossborn Hydra"
+}
+scenario "play-t: automatic payment leaves Ba Sing Se for its own ability after a three-drop" {
+  battlefield A: "Ba Sing Se", 6 "Forest"
+  hand A: "Mossborn Hydra"
+  turn 1 A: cast "Mossborn Hydra"
+  turn 1 A: wait
+  turn 1 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  run_to turn 1 end
+  assert counters "Ba Sing Se" +1/+1 2
+}
+scenario "play-t: automatic payment leaves Llanowar Elves untapped to attack when Forests pay" {
+  battlefield A: "Llanowar Elves", 3 "Forest"
+  hand A: "Mossborn Hydra"
+  turn 1 A: cast "Mossborn Hydra"
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# Hydra, Tifa, Harmonizer, Bill.
+scenario "play-t: Mossborn Hydra and Fabled Passage: 1, 2, 4 counters" {
+  battlefield A: "Mossborn Hydra" with 1 +1/+1
+  hand A: "Fabled Passage"
+  library A: "Forest", "Forest"
+  turn 1 A: play "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert counters "Mossborn Hydra" +1/+1 4
+}
+# Ruling: doubling puts that many more counters, so "that many plus one" applies: 1 enters as 2; then +2 is +3: 5.
+scenario "play-t: Michelangelo, Weirdness to 11 with Mossborn Hydra: enters with two, landfall makes five" {
+  battlefield A: 4 "Forest", "Michelangelo, Weirdness to 11"
+  hand A: "Mossborn Hydra", "Forest"
+  turn 1 A: cast "Mossborn Hydra"
+  turn 1 A: wait
+  turn 1 A: check counters "Mossborn Hydra" +1/+1 2
+  turn 1 A: play "Forest"
+  run_to turn 1 combat_damage
+  assert counters "Mossborn Hydra" +1/+1 5
+}
+# CR 603.3b: the player orders the triggers: Bill first, then the Hydra doubles: (1+1)*2 = 4.
+scenario "play-t: Bristly Bill's counter resolves before Mossborn Hydra's doubling if its player wants" {
+  battlefield A: "Mossborn Hydra" with 1 +1/+1, "Bristly Bill, Spine Sower"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Mossborn Hydra"
+  turn 1 A: trigger "Bristly Bill, Spine Sower" targeting "Mossborn Hydra"
+  run_to turn 1 combat_damage
+  assert counters "Mossborn Hydra" +1/+1 4
+}
+scenario "play-t: Bristly Bill doubles the counters on an earthbent land and the Hydra" {
+  battlefield A: "Bristly Bill, Spine Sower", 7 "Forest", "Ba Sing Se", "Swamp", "Mossborn Hydra" with 3 +1/+1
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Bristly Bill, Spine Sower"
+  run_to turn 1 combat_damage
+  assert counters "Swamp" +1/+1 4
+  assert counters "Mossborn Hydra" +1/+1 6
+  assert counters "Bristly Bill, Spine Sower" +1/+1 0
+}
+# Tifa 1 -> 2 (own) -> 4 (Harmonizer). Power only, X fixed as it resolves.
+scenario "play-t: Tifa and Mightform Harmonizer: one land, power four; a second land, sixteen" {
+  battlefield A: "Tifa Lockhart", "Mightform Harmonizer", "Icetill Explorer"
+  hand A: 2 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Mightform Harmonizer" targeting "Tifa Lockhart"
+  turn 1 A: wait
+  turn 1 A: check pt "Tifa Lockhart" 4 2
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Mightform Harmonizer" targeting "Tifa Lockhart"
+  turn 1 A: attack "Tifa Lockhart"
+  run_to turn 1 postcombat_main
+  assert life B 4
+}
+# Warp.
+scenario "play-t: Mightform Harmonizer warped for three: exiled at the end step, recast only on a later turn for its mana cost" {
+  battlefield A: 4 "Forest"
+  hand A: "Mightform Harmonizer"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Forest" 1
+  run_to turn 1 cleanup
+  assert exile A contains "Mightform Harmonizer"
+  turn 3 A: cast "Mightform Harmonizer" from exile
+  run_to turn 4 upkeep
+  assert battlefield A contains "Mightform Harmonizer"
+}
+
+scenario "play-t: a warped card in exile can't be cast for its warp cost" {
+  battlefield A: 3 "Forest"
+  hand A: "Mightform Harmonizer"
+  library A: "Swamp", "Swamp"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 3 A: check cannot_cast "Mightform Harmonizer"
+  run_to turn 3 end
+}
+# Destroyed in response to the exile trigger, it is not exiled and not castable.
+scenario "play-t: a warped Harmonizer killed before the end step stays in the graveyard" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Plains"
+  hand A: "Mightform Harmonizer"
+  hand B: "Erode"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 end B: cast "Erode" targeting "Mightform Harmonizer" in response to trigger "Mightform Harmonizer"
+  run_to turn 2 draw
+  assert graveyard A contains "Mightform Harmonizer"
+  assert exile A count 0
+}
+# Dancing from Dark to Dawn: on cast, X the spell's mana value: 4 though warped for 3.
+scenario "play-t: Dancing from Dark to Dawn counts mana value four for a warped Harmonizer" {
+  battlefield A: 3 "Forest", "Dancing from Dark to Dawn", "Llanowar Elves"
+  hand A: "Mightform Harmonizer", "Forest"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Mightform Harmonizer" targeting "Llanowar Elves"
+  run_to turn 1 combat_damage
+  assert counters "Llanowar Elves" +1/+1 4
+  assert battlefield A contains "Bear"
+}
+# Sapling Nursery: affinity for Forests reduces generic only; an Everywhere token is a Forest.
+scenario "play-t: Sapling Nursery costs {G}{G} with six Forests, an Everywhere counting" {
+  battlefield A: 5 "Forest", "Everywhere"
+  hand A: "Sapling Nursery", "Swamp"
+  turn 1 A: cast "Sapling Nursery"
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Forest" 3
+  turn 1 A: play "Swamp"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 1 "Treefolk"
+}
+# CR 611.2c: the set is fixed as it resolves: a Treefolk made later isn't indestructible. An earthbent Forest is.
+scenario "play-t: Sapling Nursery exiled against Day of Judgment: Treefolk and the earthbent Forest live, the Elves don't" {
+  battlefield A: 7 "Forest", "Ba Sing Se", "Sapling Nursery", "Llanowar Elves"
+  battlefield B: 4 "Plains"
+  hand A: "Swamp"
+  hand B: "Day of Judgment"
+  turn 1 A: play "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 2 B: cast "Day of Judgment"
+  turn 2 A: activate "Sapling Nursery" in response to "Day of Judgment"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Treefolk"
+  assert graveyard A contains "Llanowar Elves"
+  # the bent Swamp isn't a Forest: dies, returns tapped
+  assert battlefield A contains "Swamp"
+  assert is not "Swamp" creature
+  assert exile A contains "Sapling Nursery"
+}
+# Icetill Explorer: additional land, from the graveyard; cumulative (ruling).
+scenario "play-t: two Icetill Explorers: three lands a turn, Fabled Passage from the graveyard, no fourth" {
+  battlefield A: 2 "Icetill Explorer"
+  graveyard A: "Fabled Passage"
+  hand A: 3 "Forest"
+  library A: 12 "Swamp"
+  turn 1 A: play "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: play "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 combat_damage
+  # four landfalls, two mills each
+  assert graveyard A contains 8 "Swamp"
+}
+scenario "play-t: Icetill Explorer and Mole Man don't add up to more land plays than two" {
+  battlefield A: "Icetill Explorer", "Mole Man, Moloid Master"
+  graveyard A: 3 "Forest"
+  library A: 8 "Mountain"
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Moloid"
+}
+scenario "play-t: Ghost Vacuum exiles the Fabled Passage before Icetill Explorer replays it" {
+  battlefield A: "Icetill Explorer", "Fabled Passage"
+  battlefield B: "Ghost Vacuum"
+  library A: 8 "Mountain"
+  turn 1 A: activate "Fabled Passage"
+  turn 1 B: activate "Ghost Vacuum" targeting "Fabled Passage"
+  turn 1 postcombat_main A: check cannot_play "Fabled Passage"
+  run_to turn 1 end
+  assert exile A contains "Fabled Passage"
+}
+# Moloid: an attack trigger of each token.
+scenario "play-t: two Moloids attack: each may mill a card" {
+  battlefield A: 2 "Moloid"
+  turn 1 A: attack "Moloid", "Moloid"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert life B 18
+}
+scenario "play-t: Escape Tunnel makes an earthbent land of power two unblockable" {
+  battlefield A: 3 "Forest", "Ba Sing Se", "Escape Tunnel", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Escape Tunnel" ability 2 targeting "Swamp"
+  turn 1 A: attack "Swamp"
+  illegal turn 1 B: block "Swamp" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+# Famished Worldsire: devour land 3 (CR 702.82c).
+scenario "play-t: Famished Worldsire devours four lands for twelve counters and digs twelve; Mole Man sees every land" {
+  battlefield A: 9 "Forest", "Mole Man, Moloid Master"
+  hand A: "Famished Worldsire"
+  library A: "Swamp", "Swamp", "Shock", "Mountain", "Shock", "Shock", "Shock", "Shock", "Shock", "Shock", "Shock", "Plains", "Island"
+  turn 1 A: cast "Famished Worldsire"
+  answer A: "Forest"
+  answer A: "Forest"
+  answer A: "Forest"
+  answer A: "Forest"
+  answer A: done
+  run_to turn 1 combat_damage
+  assert counters "Famished Worldsire" +1/+1 12
+  assert graveyard A contains 4 "Forest"
+  assert battlefield A contains 2 "Swamp"
+  assert battlefield A contains "Plains"
+  assert battlefield A contains 4 "Moloid"
+  assert library A count 9
+}
+scenario "play-t: Famished Worldsire that devours nothing dies and digs zero" {
+  battlefield A: 8 "Forest"
+  hand A: "Famished Worldsire"
+  library A: "Swamp", "Swamp", "Swamp"
+  turn 1 A: cast "Famished Worldsire"
+  answer A: done
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Famished Worldsire"
+  assert library A count 3
+}
+# Elven Passage
+scenario "play-t: Elven Passage beholds Llanowar Elves: the land is untapped; without an Elf tapped" {
+  battlefield A: "Elven Passage", "Llanowar Elves"
+  battlefield B: "Elven Passage"
+  library A: "Forest", "Forest"
+  library B: "Swamp", "Swamp", "Swamp"
+  turn 1 A: activate "Elven Passage"
+  turn 2 B: activate "Elven Passage"
+  run_to turn 2 end
+  assert untapped "Forest"
+  assert tapped "Swamp"
+  assert life A 19
+  assert life B 19
+}
+scenario "play-t: Elven Passage beholds Emeritus of Abundance in hand, which is revealed" {
+  battlefield A: "Elven Passage"
+  hand A: "Emeritus of Abundance"
+  library A: "Forest", "Forest"
+  turn 1 A: activate "Elven Passage"
+  run_to turn 1 end
+  assert untapped "Forest"
+  assert known B "Emeritus of Abundance"
+}
+# Emeritus: enters prepared, attack trigger with eight lands.
+scenario "play-t: Emeritus of Abundance: Regrowth, attack with eight lands, Regrowth again" {
+  battlefield A: 8 "Forest"
+  hand A: "Emeritus of Abundance"
+  graveyard A: "Mossborn Hydra", "Sapling Nursery"
+  turn 1 A: cast "Emeritus of Abundance"
+  turn 1 A: wait
+  turn 1 A: cast "Regrowth" targeting "Mossborn Hydra"
+  turn 3 A: attack "Emeritus of Abundance"
+  turn 3 postcombat_main A: cast "Regrowth" targeting "Sapling Nursery"
+  run_to turn 3 end
+  assert hand A contains "Sapling Nursery"
+  assert hand A contains "Mossborn Hydra"
+  assert exile A count 0
+}
+scenario "play-t: Emeritus of Abundance attacking with seven lands isn't prepared" {
+  battlefield A: 7 "Forest", "Emeritus of Abundance"
+  graveyard A: "Mossborn Hydra"
+  turn 1 A: attack "Emeritus of Abundance"
+  run_to turn 1 postcombat_main
+  assert exile A lacks "Regrowth"
+}
+# Rooms.
+scenario "play-t: Forgotten Cellar: a spell from the graveyard is exiled, a creature dying this turn too, a cast creature stays" {
+  battlefield A: 8 "Forest", 2 "Mountain", "Twilight Diviner", "Grizzly Bears"
+  hand A: "Walk-In Closet // Forgotten Cellar"
+  graveyard A: "Shock", "Llanowar Elves"
+  turn 1 A: cast "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert exile A contains "Grizzly Bears"
+  # cast from a graveyard: Twilight Diviner copies it
+  assert battlefield A contains 2 "Llanowar Elves"
+}
+# Warp works from the hand only (CR 702.185a), impending from any zone it may be cast from (ruling).
+scenario "play-t: Forgotten Cellar: impending from the graveyard is allowed" {
+  battlefield A: 8 "Swamp", 5 "Forest"
+  hand A: "Walk-In Closet // Forgotten Cellar"
+  graveyard A: "Overlord of the Hauntwoods"
+  turn 1 A: cast "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: cast "Overlord of the Hauntwoods" from graveyard impending
+  run_to turn 1 combat_damage
+  assert counters "Overlord of the Hauntwoods" time 4
+  assert battlefield A contains "Everywhere"
+}
+scenario "play-t: Forgotten Cellar: a Harmonizer in the graveyard can't be warped with three mana left" {
+  battlefield A: 8 "Forest"
+  hand A: "Walk-In Closet // Forgotten Cellar"
+  graveyard A: "Mightform Harmonizer"
+  turn 1 A: cast "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Mightform Harmonizer"
+  run_to turn 1 end
+}
+scenario "play-t: Walk-In Closet plays a land, then unlocking the Cellar exiles a cracked Fabled Passage" {
+  battlefield A: 6 "Forest", "Walk-In Closet"
+  graveyard A: "Fabled Passage"
+  library A: 4 "Swamp"
+  turn 1 A: play "Fabled Passage"
+  turn 1 A: unlock "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert exile A contains "Fabled Passage"
+  assert battlefield A contains "Swamp"
+}
+# An earthbent land under the Cellar is exiled and returns.
+scenario "play-t: Forgotten Cellar and an earthbent Fabled Passage: exiled, it still returns" {
+  battlefield A: 8 "Forest", "Walk-In Closet", "Ba Sing Se", "Fabled Passage"
+  library A: 4 "Swamp"
+  turn 1 A: activate "Ba Sing Se" targeting "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: unlock "Forgotten Cellar"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Fabled Passage"
+  assert exile A count 0
+}
+# Mana value of a Room on the battlefield: its unlocked doors (CR 709.5).
+scenario "play-t: Witherbloom Charm can't destroy Walk-In Closet (3), but can Sazh's Chocobo" {
+  battlefield A: "Walk-In Closet", "Sazh's Chocobo"
+  battlefield B: "Swamp", "Forest"
+  hand B: "Witherbloom Charm"
+  illegal turn 2 B: cast "Witherbloom Charm" mode 3 targeting "Walk-In Closet"
+  turn 2 B: cast "Witherbloom Charm" mode 3 targeting "Sazh's Chocobo"
+  run_to turn 2 end
+  assert graveyard A contains "Sazh's Chocobo"
+}
+# Ghost Vacuum: 1/1 base, counters still count.
+scenario "play-t: Ghost Vacuum returns Mossborn Hydra 2/2, Moonshadow dead, Harmonizer a 1/1 flying Spirit" {
+  battlefield A: "Ghost Vacuum", 6 "Forest"
+  graveyard B: "Mossborn Hydra"
+  graveyard A: "Moonshadow", "Mightform Harmonizer"
+  turn 1 A: activate "Ghost Vacuum" targeting "Mossborn Hydra"
+  turn 3 A: activate "Ghost Vacuum" targeting "Moonshadow"
+  turn 5 A: activate "Ghost Vacuum" targeting "Mightform Harmonizer"
+  turn 7 A: activate "Ghost Vacuum" ability 2
+  run_to turn 7 combat_damage
+  assert pt "Mossborn Hydra" 2 2
+  assert pt "Mightform Harmonizer" 1 1
+  assert has "Mightform Harmonizer" flying
+  assert is "Mightform Harmonizer" insect
+  assert is "Mightform Harmonizer" spirit
+  assert graveyard A contains "Moonshadow"
+}
+# Surrak and Meltstrider's Resolve.
+scenario "play-t: Surrak draws for Erode on an earthbent land" {
+  battlefield A: "Surrak, Elusive Hunter", 3 "Forest", "Ba Sing Se"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  turn 1 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 1 end B: cast "Erode" targeting "Ba Sing Se"
+  turn 1 end A: decline "Erode"
+  run_to turn 2 draw
+  assert hand A count 1
+  assert battlefield A contains "Ba Sing Se"
+}
+scenario "play-t: Meltstrider's Resolve: the 4/6 Harmonizer fights Hill Giant and can't be double-blocked" {
+  battlefield A: "Forest", "Mightform Harmonizer"
+  battlefield B: "Hill Giant", 2 "Grizzly Bears"
+  hand A: "Meltstrider's Resolve"
+  turn 1 A: cast "Meltstrider's Resolve" targeting "Mightform Harmonizer"
+  turn 1 A: trigger "Meltstrider's Resolve" targeting "Hill Giant"
+  turn 1 A: attack "Mightform Harmonizer"
+  illegal turn 1 B: block "Mightform Harmonizer" with "Grizzly Bears"
+  illegal turn 1 B: block "Mightform Harmonizer" with "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert pt "Mightform Harmonizer" 4 6
+}
+# Archdruid's Charm at instant speed on the opponent's turn: landfall.
+scenario "play-t: Archdruid's Charm finds Fabled Passage onto the battlefield in the opponent's turn: Hydra doubles" {
+  battlefield A: 3 "Forest", "Mossborn Hydra" with 2 +1/+1
+  hand A: "Archdruid's Charm"
+  library A: "Forest", "Fabled Passage", "Forest"
+  turn 2 upkeep A: cast "Archdruid's Charm" mode 1
+  turn 2 upkeep A: choose "Fabled Passage"
+  run_to turn 2 end
+  assert tapped "Fabled Passage"
+  assert counters "Mossborn Hydra" +1/+1 4
+}
+
+# ---- New mechanics against each other ----
+# Choreographed Sparks copies a creature spell (CR 707.10: the copy has the choices made, alternative costs included).
+scenario "play-t: Choreographed Sparks on a warped Harmonizer: the token is warped too, hasty and gone at the end step" {
+  battlefield A: 3 "Forest", 2 "Mountain"
+  hand A: "Mightform Harmonizer", "Choreographed Sparks"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Mightform Harmonizer" in response to "Mightform Harmonizer"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Mightform Harmonizer"
+  turn 1 A: attack "Mightform Harmonizer"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A lacks "Mightform Harmonizer"
+  assert exile A contains 1 "Mightform Harmonizer"
+}
+# The copy of an impending spell: impending cost paid, so it has time counters and isn't a creature.
+scenario "play-t: Choreographed Sparks on an impending Overlord: two noncreature Overlords with five counters" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Overlord of the Balemurk", "Choreographed Sparks"
+  library A: 20 "Forest"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Overlord of the Balemurk" in response to "Overlord of the Balemurk"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Overlord of the Balemurk"
+  assert is not oldest "Overlord of the Balemurk" creature
+  assert is not newest "Overlord of the Balemurk" creature
+  assert counters oldest "Overlord of the Balemurk" time 5
+  assert counters newest "Overlord of the Balemurk" time 5
+  assert graveyard A contains 8 "Forest"
+}
+# Bringer: a copy of a spell isn't cast (CR 707.10), so the token's trigger doesn't happen.
+scenario "play-t: a copied Bringer spell wasn't cast: only the card's own trigger" {
+  battlefield A: 8 "Swamp", 2 "Mountain", "Cauldron of Essence"
+  battlefield B: "Hill Giant"
+  hand A: "Bringer of the Last Gift", "Choreographed Sparks"
+  graveyard A: "Serra Angel"
+  turn 1 A: cast "Bringer of the Last Gift"
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Bringer of the Last Gift" in response to "Bringer of the Last Gift"
+  run_to turn 1 combat_damage
+  # the token resolves first and is then sacrificed by the card's trigger
+  assert battlefield A contains 1 "Bringer of the Last Gift"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+  assert life B 19
+}
+scenario "play-t: a copied Carnivorous Cultivator enters prepared: two Enroots" {
+  battlefield A: 4 "Forest", 2 "Mountain"
+  hand A: "Carnivorous Cultivator", "Choreographed Sparks"
+  library A: "Swamp", "Swamp", "Forest", "Forest"
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Carnivorous Cultivator" in response to "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 combat_damage
+  assert graveyard A contains 2 "Swamp"
+}
+
+# Superior Spider-Man: a copy of a creature card in a graveyard, 4/4, "When you do, exile that card."
+scenario "play-t: Superior Spider-Man as Bringer of the Last Gift was cast: the mass trigger works" {
+  battlefield A: 2 "Island", 2 "Swamp", "Twilight Diviner"
+  battlefield B: "Hill Giant"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Bringer of the Last Gift", "Serra Angel"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Bringer of the Last Gift"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Superior Spider-Man"
+  assert battlefield A contains "Serra Angel"
+  assert pt "Superior Spider-Man" 4 4
+  assert has "Superior Spider-Man" flying
+  assert graveyard A contains "Twilight Diviner"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "play-t: Superior Spider-Man as Carnivorous Cultivator enters prepared, 4/4 deathtouch, and the card is exiled" {
+  battlefield A: 2 "Island", 2 "Swamp", "Forest"
+  hand A: "Superior Spider-Man"
+  graveyard B: "Carnivorous Cultivator"
+  library A: "Swamp", "Forest"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 combat_damage
+  assert pt "Superior Spider-Man" 4 4
+  assert has "Superior Spider-Man" deathtouch
+  assert is "Superior Spider-Man" spider
+  assert exile B contains "Carnivorous Cultivator"
+  assert graveyard A contains "Swamp"
+}
+scenario "play-t: Superior Spider-Man as Moonshadow is 4/4 with six -1/-1 counters: dies" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Moonshadow"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Moonshadow"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Superior Spider-Man"
+  assert exile A contains "Moonshadow"
+}
+scenario "play-t: Superior Spider-Man as Overlord of the Hauntwoods: a 4/4 creature with no time counters" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Overlord of the Hauntwoods"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Overlord of the Hauntwoods"
+  run_to turn 1 combat_damage
+  assert pt "Superior Spider-Man" 4 4
+  assert is "Superior Spider-Man" creature
+  assert is "Superior Spider-Man" enchantment
+  assert battlefield A contains "Everywhere"
+}
+
+# Ninja Teen level 3: sneak from the graveyard: cast, so Bringer's condition and the Diviner both see it.
+scenario "play-t: Ninja Teen: Valgavoth sneaked from the graveyard is copied by Twilight Diviner" {
+  battlefield A: "Ninja Teen", 7 "Swamp", "Twilight Diviner", "Llanowar Elves"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: wait
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_blockers A: cast "Hill Giant" from graveyard sneaked sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert hand A contains "Llanowar Elves"
+  # the card attacks (3, +1 at level 2); leaving Elves drained one
+  assert life B 15
+}
+
+# Sagas that are creatures.
+scenario "play-t: Reanimate Summon: Titan beside Twilight Diviner: both mill five, both return the lands at chapter two" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp"
+  graveyard A: "Summon: Titan", "Moonshadow", "Bringer of the Last Gift"
+  library A: "Shock", "Forest", "Shock", "Shock", "Shock", "Shock", "Forest", "Shock", "Shock", "Shock", "Shock", "Shock", "Shock"
+  turn 1 A: cast "Reanimate" targeting "Summon: Titan"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Summon: Titan"
+  assert graveyard A contains 2 "Forest"
+  run_to turn 3 combat_damage
+  assert battlefield A contains 2 "Forest"
+  assert counters oldest "Summon: Titan" lore 2
+  assert counters newest "Summon: Titan" lore 2
+}
+
+# Traveling Chocobo: the land's trigger happens again; the reflexive trigger isn't caused by the land.
+scenario "play-t: Traveling Chocobo: Hydra doubles twice; Ascension 2 to 4 quest counters makes one +1/+1 counter" {
+  battlefield A: "Traveling Chocobo", "Mossborn Hydra" with 1 +1/+1, "Earthbender Ascension" with 2 quest, "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Earthbender Ascension"
+  turn 1 A: trigger "Earthbender Ascension"
+  run_to turn 1 combat_damage
+  assert counters "Mossborn Hydra" +1/+1 4
+  assert counters "Earthbender Ascension" quest 4
+}
+
+# Michelangelo and Bioengineered Future on entering with counters.
+scenario "play-t: Michelangelo: earthbend two is three counters; Worldsire devouring one land enters with four" {
+  battlefield A: 9 "Forest", "Ba Sing Se", "Michelangelo, Weirdness to 11", "Swamp", 2 "Forest"
+  hand A: "Famished Worldsire"
+  library A: 6 "Shock"
+  turn 1 A: activate "Ba Sing Se" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: check counters "Swamp" +1/+1 3
+  turn 1 A: cast "Famished Worldsire"
+  answer A: "Ba Sing Se"
+  answer A: done
+  run_to turn 1 combat_damage
+  assert counters "Famished Worldsire" +1/+1 4
+}
+scenario "play-t: Bioengineered Future: after two lands Moonshadow nets four -1/-1 counters and Hydra enters with three" {
+  battlefield A: "Bioengineered Future", 3 "Forest", "Swamp", "Fabled Passage"
+  hand A: "Moonshadow", "Mossborn Hydra", "Forest"
+  library A: "Forest", "Forest"
+  turn 1 A: activate "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Moonshadow"
+  turn 1 A: wait
+  turn 1 A: cast "Mossborn Hydra"
+  run_to turn 1 combat_damage
+  assert counters "Moonshadow" -1/-1 4
+  assert counters "Moonshadow" +1/+1 0
+  assert counters "Mossborn Hydra" +1/+1 3
+}
+# Negative power doubled (Harmonizer ruling; the same wording of Tifa).
+scenario "play-t: Tifa at -2 power doubles to -4" {
+  battlefield A: "Tifa Lockhart"
+  battlefield B: "Sensory Deprivation" on "Tifa Lockhart"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 combat_damage
+  assert pt "Tifa Lockhart" -4 2
+}
+# Ruling: earthbend's land gone: the ability has no other target and doesn't resolve, so no search.
+scenario "play-t: Earthbender Ascension's target bounced in response: no land is searched" {
+  battlefield A: 3 "Forest", "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Earthbender Ascension"
+  hand B: "Boomerang"
+  turn 1 A: cast "Earthbender Ascension"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Swamp"
+  turn 1 B: cast "Boomerang" targeting "Swamp" in response to trigger "Earthbender Ascension"
+  library A: 5 "Forest"
+  run_to turn 1 combat_damage
+  assert counters "Earthbender Ascension" quest 0
+  assert battlefield A contains 3 "Forest"
+}
+# CR 724.1 with CR 702.185a: "the next end step" is the next turn's.
+scenario "play-t: Time Stop keeps a warped Harmonizer until the next turn's end step; then it can be cast" {
+  battlefield A: 4 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Mightform Harmonizer"
+  hand B: "Time Stop"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 begin_combat B: cast "Time Stop"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Mightform Harmonizer"
+  run_to turn 3 upkeep
+  assert exile A contains "Mightform Harmonizer"
+  turn 3 A: cast "Mightform Harmonizer"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Mightform Harmonizer"
+}
+# CR 400.7: blinked, it is a new object that wasn't warped.
+scenario "play-t: a warped Harmonizer blinked by Cloudshift stays" {
+  battlefield A: 3 "Forest", "Plains"
+  hand A: "Mightform Harmonizer", "Cloudshift"
+  turn 1 A: cast "Mightform Harmonizer" warped
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Mightform Harmonizer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mightform Harmonizer"
+}
+# Valgavoth with split-like cards.
+scenario "play-t: Valgavoth: the opponent's discarded Virtue of Persistence is cast as Locthwain Scorn for 2 life" {
+  battlefield A: "Valgavoth, Terror Eater", "Ral Zarek, Guest Lecturer" with 3 loyalty
+  battlefield B: "Hill Giant"
+  hand B: "Virtue of Persistence"
+  turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Locthwain Scorn" targeting "Hill Giant"
+  turn 1 A: check life A 18
+  run_to turn 1 combat_damage
+  assert life A 20
+  assert exile B contains "Hill Giant"
+}
+scenario "play-t: Valgavoth: the opponent's discarded Room is cast as Walk-In Closet for 3 life, not 8" {
+  battlefield A: "Valgavoth, Terror Eater", "Ral Zarek, Guest Lecturer" with 3 loyalty
+  hand B: "Walk-In Closet // Forgotten Cellar"
+  turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Walk-In Closet"
+  run_to turn 1 combat_damage
+  assert life A 17
+  assert battlefield A contains "Walk-In Closet"
+}
+scenario "play-t: Valgavoth: the opponent's discarded Cultivator, cast for 2 life, enters prepared for its new controller" {
+  battlefield A: "Valgavoth, Terror Eater", "Ral Zarek, Guest Lecturer" with 3 loyalty, "Forest"
+  hand B: "Carnivorous Cultivator"
+  library A: "Swamp", "Forest"
+  turn 1 A: activate "Ral Zarek, Guest Lecturer" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 combat_damage
+  assert life A 18
+  assert graveyard A contains "Swamp"
+}
+scenario "play-t: Valgavoth under a Day of Judgment: the opponent's creatures are exiled, its own controller's aren't" {
+  battlefield A: "Valgavoth, Terror Eater", "Moonshadow", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Moonshadow"
+  assert graveyard A contains "Valgavoth, Terror Eater"
+}
+# Moonshadow: a permanent card from anywhere.
+scenario "play-t: Moonshadow sees a countered creature spell, a discard and a cracked fetch land" {
+  battlefield A: 2 "Swamp", 3 "Forest", "Fabled Passage", "Moonshadow" with 6 -1/-1
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Carnivorous Cultivator", "Bitter Triumph", "Swamp"
+  hand B: "Counterspell"
+  library A: 4 "Forest"
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 B: cast "Counterspell" targeting "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: check counters "Moonshadow" -1/-1 5
+  turn 1 A: cast "Bitter Triumph" discarding "Swamp" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters "Moonshadow" -1/-1 4
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert counters "Moonshadow" -1/-1 3
+}
+# Impending runs down: five end steps, then it attacks.
+scenario "play-t: an impending Overlord of the Hauntwoods becomes a creature as its fourth counter goes, and attacks" {
+  battlefield A: 3 "Forest"
+  hand A: "Overlord of the Hauntwoods"
+  turn 1 A: cast "Overlord of the Hauntwoods" impending
+  run_to turn 7 end
+  assert is not "Overlord of the Hauntwoods" creature
+  run_to turn 8 untap
+  assert is "Overlord of the Hauntwoods" creature
+  turn 9 A: attack "Overlord of the Hauntwoods"
+  run_to turn 9 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Everywhere"
+}
+# Ruling: a copy of an impending permanent has no time counters and is a creature.
+scenario "play-t: Copy Enchantment of an impending Overlord is a creature" {
+  battlefield A: 3 "Forest", 3 "Island"
+  hand A: "Overlord of the Hauntwoods", "Copy Enchantment"
+  turn 1 A: cast "Overlord of the Hauntwoods" impending
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Overlord of the Hauntwoods"
+  run_to turn 1 combat_damage
+  assert is newest "Overlord of the Hauntwoods" creature
+  assert is not oldest "Overlord of the Hauntwoods" creature
+  assert battlefield A contains 2 "Everywhere"
+}
+# Fabled Passage counts the land it found.
+scenario "play-t: Fabled Passage untaps the basic as the fourth land, not as the third" {
+  battlefield A: 3 "Forest", "Fabled Passage"
+  battlefield B: 2 "Forest", "Fabled Passage"
+  library A: 3 "Swamp"
+  library B: 3 "Plains"
+  turn 1 A: activate "Fabled Passage"
+  turn 1 B: activate "Fabled Passage"
+  run_to turn 1 end
+  assert untapped "Swamp"
+  assert tapped "Plains"
+}
+# A new Liliana may use her exhaust again (CR 702.177a, 400.7).
+scenario "play-t: Liliana's exhaust again after Cloudshift; her legendary token copy by the Diviner" {
+  battlefield A: "Liliana the Repentant", 12 "Swamp", "Plains"
+  hand A: "Cloudshift"
+  graveyard A: "Hill Giant", "Serra Angel"
+  library A: 12 "Forest"
+  turn 1 A: activate "Liliana the Repentant" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Liliana the Repentant"
+  turn 1 A: wait
+  turn 1 A: activate "Liliana the Repentant" targeting "Serra Angel"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert counters "Liliana the Repentant" +1/+1 1
+}
+
+# CR 702.185a: "from your hand or graveyard": a warp cast from the graveyard; Twilight Diviner sees it.
+scenario "play-t: Timeline Culler warped from the graveyard: Twilight Diviner's token stays, the card goes to exile" {
+  battlefield A: "Swamp", "Twilight Diviner"
+  graveyard A: "Timeline Culler"
+  turn 1 A: cast "Timeline Culler" from graveyard warped
+  run_to turn 2 upkeep
+  assert life A 18
+  assert battlefield A contains 1 "Timeline Culler"
+  assert exile A contains "Timeline Culler"
+}
+# "Whenever one or more cards leave your graveyard": Bringer returning three at once is one trigger.
+scenario "play-t: Ark of Hunger sees Bringer's mass return as one event" {
+  battlefield A: 8 "Swamp", "Ark of Hunger"
+  hand A: "Bringer of the Last Gift"
+  graveyard A: "Serra Angel", "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 19
+  assert life A 21
+}
+# Draconic Visitor: artifact tokens become Dragons; Bard, King of Dale doubles.
+scenario "play-t: Draconic Visitor turns Restless Cottage's Food into a Dragon; with Bard two Dragons" {
+  battlefield A: "Restless Cottage", 2 "Swamp", 2 "Forest", "Draconic Visitor", "Bard, King of Dale"
+  turn 1 A: activate "Restless Cottage"
+  turn 1 A: attack "Restless Cottage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dragon"
+  assert battlefield A lacks "Food"
+}
+scenario "play-t: Bard, King of Dale doubles Twilight Diviner's token, which enters prepared twice" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Bard, King of Dale", "Swamp", 3 "Forest"
+  graveyard A: "Carnivorous Cultivator", "Hill Giant", "Serra Angel"
+  library A: "Forest", "Mountain", "Mountain", "Mountain", "Forest"
+  turn 1 A: cast "Reanimate" targeting "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Enroot"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 3 "Carnivorous Cultivator"
+  assert graveyard A contains 3 "Mountain"
+}
+# Emeritus of Woe: two creatures died this turn.
+scenario "play-t: Emeritus of Woe back with Bringer is prepared at the end step, and Demonic Tutor comes next turn" {
+  battlefield A: 8 "Swamp", "Llanowar Elves", "Twilight Diviner"
+  hand A: "Bringer of the Last Gift"
+  graveyard A: "Emeritus of Woe"
+  library A: "Swamp", "Valgavoth, Terror Eater", "Swamp", "Swamp"
+  turn 1 A: cast "Bringer of the Last Gift"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Demonic Tutor"
+  turn 3 A: cast "Demonic Tutor"
+  turn 3 A: choose "Valgavoth, Terror Eater"
+  run_to turn 3 combat_damage
+  assert hand A contains "Valgavoth, Terror Eater"
+}
+# The Ooze: an earthbent land with +1/+1 counters leaves: a Mutagen for each counter, and it returns.
+scenario "play-t: The Ooze makes two Mutagens for an earthbent land that dies" {
+  battlefield A: 3 "Forest", "Ba Sing Se", "The Ooze"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  turn 1 A: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 1 end B: cast "Erode" targeting "Ba Sing Se"
+  turn 1 end A: decline "Erode"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Mutagen"
+  assert battlefield A contains "Ba Sing Se"
+}
+# Koh, the Face Stealer: exiles, pay 1 life to choose: gains Hydra's landfall trigger.
+scenario "play-t: Koh with an exiled Mossborn Hydra has its landfall ability" {
+  battlefield A: 6 "Swamp", "Mossborn Hydra" with 1 +1/+1, 3 "Forest"
+  hand A: "Koh, the Face Stealer", "Archenemy's Charm", "Swamp"
+  turn 1 A: cast "Koh, the Face Stealer"
+  turn 1 A: trigger "Koh, the Face Stealer" targeting "Mossborn Hydra"
+  turn 3 A: activate "Koh, the Face Stealer"
+  turn 3 A: wait
+  turn 3 A: cast "Archenemy's Charm" mode 3 targeting "Koh, the Face Stealer"
+  turn 3 A: wait
+  turn 3 A: play "Swamp"
+  run_to turn 3 combat_damage
+  assert life A 19
+  assert counters "Koh, the Face Stealer" +1/+1 4
+}
+# Ruling: a creature without a prepare spell can't become prepared: Koh with Grave Researcher's trigger.
+scenario "play-t: Koh with an exiled Grave Researcher surveils but isn't prepared" {
+  battlefield A: 6 "Swamp", "Grave Researcher"
+  hand A: "Koh, the Face Stealer"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Koh, the Face Stealer"
+  turn 1 A: trigger "Koh, the Face Stealer" targeting "Grave Researcher"
+  turn 1 A: wait
+  turn 1 A: activate "Koh, the Face Stealer"
+  run_to turn 3 precombat_main
+  assert exile A lacks "Reanimate"
+}
+# Foggy Swamp Visions: waterbend {X}, creatures tapped for it; token copies enter from nowhere; gone at the next end step.
+scenario "play-t: Foggy Swamp Visions for two, paid with creatures: a prepared Cultivator token, a Moonshadow with counters" {
+  battlefield A: 3 "Swamp", 2 "Hill Giant", "Twilight Diviner"
+  hand A: "Foggy Swamp Visions"
+  graveyard A: "Carnivorous Cultivator"
+  graveyard B: "Moonshadow"
+  turn 1 A: cast "Foggy Swamp Visions" x 2 targeting "Carnivorous Cultivator", "Moonshadow"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Enroot"
+  turn 1 A: check counters "Moonshadow" -1/-1 6
+  # tokens were not on a graveyard: the Diviner copies neither
+  turn 1 A: check battlefield A contains 1 "Moonshadow"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Moonshadow"
+  assert battlefield A lacks "Carnivorous Cultivator"
+  assert exile B contains "Moonshadow"
+}
+# A Room returned to the battlefield enters locked: mana value 0, no name (rulings): Witherbloom Charm can destroy it.
+scenario "play-t: a Room back from the graveyard is locked; its door can be unlocked" {
+  battlefield A: 9 "Plains", 3 "Forest"
+  hand A: "Return to the Light Realms"
+  graveyard A: "Walk-In Closet // Forgotten Cellar", "Forest"
+  turn 1 A: cast "Return to the Light Realms"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: unlock "Walk-In Closet"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 4 "Forest"
+}
+# Fix What's Broken: each card with that mana value, together: one Diviner token.
+scenario "play-t: Fix What's Broken for three: Researcher, Diviner and Cauldron return, one token of the Researcher" {
+  battlefield A: 2 "Plains", 2 "Swamp"
+  hand A: "Fix What's Broken"
+  graveyard A: "Grave Researcher", "Twilight Diviner", "Cauldron of Essence", "Moonshadow"
+  turn 1 A: cast "Fix What's Broken" x 3
+  run_to turn 1 combat_damage
+  assert life A 17
+  assert battlefield A contains 2 "Grave Researcher"
+  assert battlefield A contains 1 "Twilight Diviner"
+  assert battlefield A contains "Cauldron of Essence"
+  assert graveyard A contains "Moonshadow"
+}
+# Hedge Shredder: lands milled by Icetill Explorer come onto the battlefield and trigger it again.
+scenario "play-t: Hedge Shredder and Icetill Explorer chain until a nonland is milled" {
+  battlefield A: "Hedge Shredder", "Icetill Explorer"
+  hand A: "Forest"
+  library A: "Swamp", "Swamp", "Shock", "Swamp", "Shock"
+  turn 1 A: play "Forest"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Swamp"
+  assert graveyard A count 1
+  assert library A count 2
+}
+# Valgavoth against it: the opponent's milled lands are exiled, so the Shredder doesn't trigger.
+scenario "play-t: Valgavoth stops Hedge Shredder and Moonshadow on the other side" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: "Hedge Shredder", "Icetill Explorer", "Moonshadow" with 6 -1/-1
+  hand B: "Forest"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp"
+  turn 2 B: play "Forest"
+  run_to turn 2 combat_damage
+  assert exile B contains 1 "Swamp"
+  assert battlefield B lacks "Swamp"
+  assert counters "Moonshadow" -1/-1 6
+}
+# Scavenger's Talent with the Cauldron.
+scenario "play-t: Scavenger's Talent: one Food a turn though Cauldron and Bringer kill several" {
+  battlefield A: 8 "Swamp", "Scavenger's Talent", "Llanowar Elves", "Hill Giant"
+  hand A: "Bringer of the Last Gift"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 1 "Food"
+}
+# The Rise of Sozin: destroy all, name, transform.
+scenario "play-t: The Rise of Sozin: chapter two takes four Bringers' name from all zones, chapter three flips" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "The Rise of Sozin"
+  graveyard B: "Moonshadow"
+  hand B: "Moonshadow"
+  library B: "Forest", "Moonshadow", "Forest", "Forest"
+  turn 1 A: cast "The Rise of Sozin"
+  turn 3 A: choose "Moonshadow"
+  turn 3 A: choose "Moonshadow"
+  turn 3 A: choose "Moonshadow"
+  turn 3 A: choose "Moonshadow"
+  run_to turn 3 combat_damage
+  assert graveyard B contains "Hill Giant"
+  assert exile B contains 3 "Moonshadow"
+  run_to turn 5 combat_damage
+  assert battlefield A contains "Fire Lord Sozin"
+  assert is "Fire Lord Sozin" creature
+}
+# CR 603.3b control case: two triggers of one entering land are ordered by their controller.
+scenario "play-t: Diviner's copy trigger and the reanimated Overlord's mill trigger are ordered by the player" {
+  battlefield A: "Grave Researcher", "Twilight Diviner", "Swamp"
+  graveyard A: "Overlord of the Balemurk", "Hill Giant", "Serra Angel"
+  library A: 12 "Forest"
+  turn 1 A: cast "Reanimate" targeting "Overlord of the Balemurk"
+  turn 1 A: trigger "Overlord of the Balemurk"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Overlord of the Balemurk"
+  assert graveyard A contains 8 "Forest"
+}
+# CR 400.7, 603.7c: the delayed trigger follows that land only; a token land doesn't come back.
+scenario "play-t: an earthbent Everywhere token that dies is gone" {
+  battlefield A: 3 "Forest", "Ba Sing Se", "Everywhere"
+  battlefield B: "Plains"
+  hand B: "Erode"
+  turn 1 A: activate "Ba Sing Se" targeting "Everywhere"
+  turn 1 end B: cast "Erode" targeting "Everywhere"
+  turn 1 end A: decline "Erode"
+  run_to turn 2 draw
+  assert battlefield A lacks "Everywhere"
+  assert battlefield A count 4
+}
+# Rest in Peace exiles the earthbent land instead; exiled, it returns.
+scenario "play-t: Rest in Peace doesn't stop an earthbent land's return, and Moonshadow never grows under it" {
+  battlefield A: 3 "Forest", "Ba Sing Se", "Fabled Passage", "Moonshadow" with 6 -1/-1
+  battlefield B: "Rest in Peace"
+  library A: 4 "Swamp"
+  turn 1 A: activate "Ba Sing Se" targeting "Fabled Passage"
+  turn 1 A: wait
+  turn 1 A: activate "Fabled Passage"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Fabled Passage"
+  assert counters "Moonshadow" -1/-1 6
+  assert exile A count 0
+}
+# Summon: Titan chapter three must target another creature; with none the Saga is sacrificed (CR 714.4).
+scenario "play-t: Summon: Titan alone at chapter three is sacrificed" {
+  battlefield A: "Summon: Titan" with 2 lore
+  library A: 5 "Forest"
+  turn 1 A: wait
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Summon: Titan"
+}
+
+# CR 603.12 with its condition true: the third to fourth counter targets once, and Heartfire Hero's valiant sees it.
+scenario "play-t: Earthbender Ascension's fourth counter targets Heartfire Hero: valiant's counter and the Ascension's" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Heartfire Hero"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Heartfire Hero"
+  run_to turn 1 combat_damage
+  assert counters "Heartfire Hero" +1/+1 2
+}
+# The Nursery exiles itself as a cost: Get Lost has no legal target left (CR 608.2b).
+scenario "play-t: Get Lost on Sapling Nursery: its owner exiles it in response, Get Lost fizzles, no Maps" {
+  battlefield A: 2 "Forest", "Sapling Nursery"
+  battlefield B: 2 "Plains"
+  hand B: "Get Lost"
+  turn 2 B: cast "Get Lost" targeting "Sapling Nursery"
+  turn 2 A: activate "Sapling Nursery" in response to "Get Lost"
+  run_to turn 2 end
+  assert exile A contains "Sapling Nursery"
+  assert battlefield A lacks "Map"
+}
+# Ardyn: a token copy of the exiled creature card, 5/5 Demon; enters prepared; exiled from the graveyard, the token isn't from one.
+scenario "play-t: Ardyn's Starscourge on Carnivorous Cultivator: a 5/5 Demon that enters prepared, no Diviner copy" {
+  battlefield A: "Ardyn, the Usurper", "Twilight Diviner", "Forest"
+  graveyard B: "Carnivorous Cultivator"
+  library A: "Forest", "Swamp"
+  turn 1 begin_combat A: trigger "Ardyn, the Usurper" targeting "Carnivorous Cultivator"
+  turn 1 postcombat_main A: cast "Enroot"
+  turn 1 postcombat_main A: choose "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Carnivorous Cultivator"
+  assert pt "Carnivorous Cultivator" 5 5
+  assert has "Carnivorous Cultivator" haste
+  assert has "Carnivorous Cultivator" deathtouch
+  assert graveyard A contains "Swamp"
+}
+# Ardyn on Moonshadow: 5/5 with six -1/-1 counters.
+scenario "play-t: Ardyn's Starscourge on Moonshadow makes a dead Demon" {
+  battlefield A: "Ardyn, the Usurper"
+  graveyard A: "Moonshadow"
+  turn 1 begin_combat A: trigger "Ardyn, the Usurper" targeting "Moonshadow"
+  run_to turn 1 end
+  assert battlefield A lacks "Moonshadow"
+  assert exile A contains "Moonshadow"
+}
+# Scavenger's Talent level 3: a finality counter (CR 122.1h).
+scenario "play-t: Scavenger's Talent returns Bringer with a finality counter; dead, it is exiled; the Diviner's copy has none" {
+  battlefield A: "Scavenger's Talent", 9 "Swamp", "Twilight Diviner", 3 "Food"
+  battlefield B: 2 "Plains", "Plains"
+  hand B: "Erode"
+  graveyard A: "Bringer of the Last Gift"
+  turn 1 A: activate "Scavenger's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Scavenger's Talent"
+  turn 1 end A: choose "Food"
+  turn 1 end A: choose "Food"
+  turn 1 end A: choose "Food"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Bringer of the Last Gift"
+  assert counters oldest "Bringer of the Last Gift" finality 1
+  assert counters newest "Bringer of the Last Gift" finality 0
+  turn 2 B: cast "Erode" targeting oldest "Bringer of the Last Gift"
+  run_to turn 2 end
+  assert exile A contains "Bringer of the Last Gift"
+}
+# Leonardo's Technique / Ral: two creatures at once are one Diviner trigger; the player picks which to copy.
+scenario "play-t: Leonardo's Technique returns two: the Diviner copies the one its player picks" {
+  battlefield A: 4 "Plains", "Twilight Diviner"
+  hand A: "Leonardo's Technique"
+  graveyard A: "Carnivorous Cultivator", "Mossborn Hydra"
+  turn 1 A: cast "Leonardo's Technique" targeting "Carnivorous Cultivator", "Mossborn Hydra"
+  turn 1 A: choose "Mossborn Hydra"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 2 "Mossborn Hydra"
+  assert battlefield A contains 1 "Carnivorous Cultivator"
+}
+# Torpor Orb says "Creatures entering": an impending Overlord enters as a noncreature (CR 702.176a), so it mills; prepared and counters aren't triggers.
+scenario "play-t: Torpor Orb: the Cultivator still enters prepared, an impending Overlord still mills, landfall works" {
+  battlefield A: 5 "Forest", "Swamp", "Swamp", "Mossborn Hydra" with 1 +1/+1
+  battlefield B: "Torpor Orb"
+  hand A: "Carnivorous Cultivator", "Overlord of the Balemurk", "Forest"
+  turn 1 A: cast "Overlord of the Balemurk" impending
+  turn 1 A: wait
+  turn 1 A: cast "Carnivorous Cultivator"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Enroot"
+  turn 1 A: play "Forest"
+  run_to turn 1 combat_damage
+  assert graveyard A count 4
+  assert counters "Overlord of the Balemurk" time 5
+  assert counters "Mossborn Hydra" +1/+1 2
+}
+# Ultima ends the turn: triggers from the sweep never go on the stack (CR 724.1a); the warped Harmonizer died.
+scenario "play-t: Ultima: Cauldron triggers vanish with the turn, the earthbent land's return too" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Cauldron of Essence", "Llanowar Elves", 3 "Forest", "Ba Sing Se"
+  hand A: "Ultima"
+  start turn 2 B
+  turn 2 B: activate "Ba Sing Se" targeting "Ba Sing Se"
+  turn 3 A: cast "Ultima"
+  run_to turn 4 upkeep
+  assert life A 20
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Ba Sing Se"
+}

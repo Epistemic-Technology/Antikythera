@@ -1,0 +1,1656 @@
+# CR 205.1a: a new card type replaces the old one, and creature subtypes go with the creature type. Ruling (reminder): he's not a creature during that time.
+scenario "play-z: Hydro-Man as a land is no Elemental and no creature, still legendary and blue" {
+  battlefield A: "Hydro-Man, Fluid Felon"
+  turn 2 upkeep B: check is "Hydro-Man, Fluid Felon" land
+  turn 2 upkeep B: check is not "Hydro-Man, Fluid Felon" creature
+  turn 2 upkeep B: check is not "Hydro-Man, Fluid Felon" elemental
+  turn 2 upkeep B: check is "Hydro-Man, Fluid Felon" legendary
+  turn 2 upkeep B: check is "Hydro-Man, Fluid Felon" blue
+  run_to turn 3 upkeep
+  assert is "Hydro-Man, Fluid Felon" creature
+  assert is "Hydro-Man, Fluid Felon" elemental
+  assert is not "Hydro-Man, Fluid Felon" land
+}
+
+# Lynx counts nonbasic lands; Hydro-Man as a land has no basic supertype.
+scenario "play-z: Sunspine Lynx counts Hydro-Man while he is a land, and a Multiversal Passage that is an Island" {
+  battlefield A: "Hydro-Man, Fluid Felon", 2 "Island"
+  hand A: "Multiversal Passage"
+  battlefield B: 3 "Mountain", "Steam Vents"
+  hand B: "Sunspine Lynx"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Island
+  turn 1 A: decline "Multiversal Passage"
+  turn 2 B: cast "Sunspine Lynx"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 19
+}
+
+scenario "play-z: Avengers Disassembled, both modes: Hydro-Man as a land isn't damaged but is destroyed, and his controller searches" {
+  battlefield A: "Hydro-Man, Fluid Felon", "Drake Hatcher"
+  library A: 5 "Opt", "Island"
+  battlefield B: 3 "Mountain"
+  hand B: "Avengers Disassembled"
+  turn 2 B: cast "Avengers Disassembled" mode 3 targeting "Hydro-Man, Fluid Felon"
+  run_to turn 2 end
+  assert graveyard A contains "Hydro-Man, Fluid Felon"
+  assert graveyard A contains "Drake Hatcher"
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+}
+
+# "Nonland permanent", "creatures and/or enchantments you own": Hydro-Man is neither on the opponent's turn.
+scenario "play-z: Hydro-Man as a land can't be returned by Get Out or by Prismari Charm" {
+  battlefield A: "Hydro-Man, Fluid Felon", 2 "Island", "Eddymurk Crab"
+  hand A: "Get Out"
+  battlefield B: 2 "Steam Vents"
+  hand B: "Prismari Charm"
+  illegal turn 2 B: cast "Prismari Charm" mode 3 targeting "Hydro-Man, Fluid Felon"
+  illegal turn 2 end A: cast "Get Out" mode 2 targeting "Hydro-Man, Fluid Felon"
+  run_to turn 3
+}
+
+scenario "play-z: Hydro-Man's {U} pays for Spell Snare on the opponent's turn" {
+  battlefield A: "Hydro-Man, Fluid Felon"
+  hand A: "Spell Snare"
+  battlefield B: 2 "Steam Vents"
+  hand B: "Slickshot Show-Off"
+  turn 2 B: cast "Slickshot Show-Off"
+  turn 2 A: cast "Spell Snare" targeting "Slickshot Show-Off"
+  run_to turn 2 end
+  assert graveyard B contains "Slickshot Show-Off"
+  assert tapped "Hydro-Man, Fluid Felon"
+}
+
+# Sunderflock: "if you cast it, return all non-Elemental creatures". A Stallion token is an Elemental; a prepared creature's copy goes with it.
+scenario "play-z: Sunderflock for {1}{U}{U} beside Hearth Elemental returns the prowess deck's team and its own side's, no Elementals" {
+  battlefield A: "Hearth Elemental", 5 "Island", "Drake Hatcher"
+  hand A: "Sunderflock"
+  battlefield B: "Pompous Battlemage", "Elusive Otter", "Slickshot Show-Off", "Mountain"
+  turn 1 A: cast "Sunderflock"
+  run_to turn 1 end
+  assert untapped_count "Island" 2
+  assert hand B count 3
+  assert hand A contains "Drake Hatcher"
+  assert battlefield A contains "Hearth Elemental"
+  assert battlefield A contains "Sunderflock"
+}
+
+scenario "play-z: Pompous Battlemage returned to hand: the copy of Improvised Act is gone, and cast again it is prepared again" {
+  battlefield A: 3 "Mountain"
+  hand A: "Pompous Battlemage"
+  battlefield B: 2 "Steam Vents"
+  hand B: "Prismari Charm"
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 end B: cast "Prismari Charm" mode 3 targeting "Pompous Battlemage"
+  turn 2 end A: check cannot_cast "Improvised Act"
+  turn 3 A: check cannot_cast "Improvised Act"
+  turn 3 A: cast "Pompous Battlemage"
+  turn 3 A: wait
+  turn 3 A: check can_cast "Improvised Act"
+  turn 3 A: cast "Improvised Act"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Improvised Act"
+  run_to turn 3 end
+  assert untapped_count "Mountain" 1
+}
+
+# Secret Identity: "becomes a Hero" replaces creature types (CR 205.1a).
+scenario "play-z: Hearth Elemental made a Hero is no Elemental: Sunderflock costs the full nine" {
+  battlefield A: "Hearth Elemental", 8 "Island"
+  hand A: "Secret Identity", "Sunderflock"
+  turn 1 A: check can_cast "Sunderflock"
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Hearth Elemental"
+  turn 1 A: wait
+  turn 1 A: check is not "Hearth Elemental" elemental
+  turn 1 A: check is "Hearth Elemental" "Hero"
+  turn 1 A: check pt "Hearth Elemental" 3 4
+  turn 1 A: check cannot_cast "Sunderflock"
+  run_to turn 2
+  assert is "Hearth Elemental" elemental
+  assert pt "Hearth Elemental" 4 5
+}
+
+# CR 708.2: face down it has no creature type and mana value 0.
+scenario "play-z: a manifested Eddymurk Crab is no Elemental for Sunderflock, until it is turned face up" {
+  battlefield A: "Drake Hatcher", "Mountain", 8 "Island"
+  hand A: "Turn Inside Out", "Sunderflock"
+  library A: "Eddymurk Crab", "Opt", 5 "Island"
+  battlefield B: "Mountain", "Mountain"
+  hand B: "Sear"
+  turn 1 A: cast "Turn Inside Out" targeting "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Sear" targeting "Drake Hatcher"
+  turn 1 A: choose "Eddymurk Crab"
+  turn 1 postcombat_main A: check battlefield A contains "face-down creature"
+  turn 1 postcombat_main A: check graveyard A contains "Opt"
+  turn 1 postcombat_main A: check cannot_cast "Sunderflock"
+  turn 1 postcombat_main A: unmorph "Eddymurk Crab"
+  run_to turn 1 end
+  assert is "Eddymurk Crab" elemental
+  assert untapped_count "Island" 1
+}
+
+# Mana value of a spell with {X} on the stack uses the chosen X (CR 202.3e).
+scenario "play-z: Spell Snare may counter Traumatic Critique with X 0" {
+  battlefield A: 2 "Steam Vents"
+  hand A: "Traumatic Critique"
+  battlefield B: "Island"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Traumatic Critique" x 0 targeting player B
+  turn 1 B: cast "Spell Snare" targeting "Traumatic Critique"
+  run_to turn 1 end
+  assert graveyard A contains "Traumatic Critique"
+  assert hand A count 0
+}
+scenario "play-z: Spell Snare can't target Traumatic Critique with X 1" {
+  battlefield A: 3 "Steam Vents"
+  hand A: "Traumatic Critique"
+  battlefield B: "Island"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Traumatic Critique" x 1 targeting player B
+  illegal turn 1 B: cast "Spell Snare" targeting "Traumatic Critique"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# Ruling: a countered Adventure spell isn't exiled and can't be cast later.
+scenario "play-z: Spell Snare counters Stoke Genius: nothing discarded, Hearth Elemental goes to the graveyard" {
+  battlefield A: 8 "Mountain"
+  hand A: "Hearth Elemental", "Opt"
+  battlefield B: "Island"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Stoke Genius"
+  turn 1 B: cast "Spell Snare" targeting "Stoke Genius"
+  turn 1 postcombat_main A: check cannot_cast "Hearth Elemental"
+  run_to turn 1 end
+  assert graveyard A contains "Hearth Elemental"
+  assert hand A contains "Opt"
+}
+
+scenario "play-z: Spell Snare counters a plotted Slickshot Show-Off cast for nothing" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  battlefield B: "Island"
+  hand B: "Spell Snare"
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 B: cast "Spell Snare" targeting "Slickshot Show-Off"
+  run_to turn 3 end
+  assert graveyard A contains "Slickshot Show-Off"
+  assert untapped_count "Mountain" 2
+}
+
+# Burn Together has mana value 1 on the stack though Callous Sell-Sword's is 2.
+scenario "play-z: Spell Snare can't target Burn Together, Spell Pierce can" {
+  battlefield A: "Slickshot Show-Off", "Mountain"
+  hand A: "Callous Sell-Sword"
+  battlefield B: 2 "Island"
+  hand B: "Spell Snare", "Spell Pierce"
+  turn 1 A: cast "Burn Together" targeting "Slickshot Show-Off", player B
+  illegal turn 1 B: cast "Spell Snare" targeting "Burn Together"
+  turn 1 B: cast "Spell Pierce" targeting "Burn Together"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield A contains "Slickshot Show-Off"
+  assert graveyard A contains "Callous Sell-Sword"
+}
+
+# Entering tapped if it's not your turn; its trigger targets creatures already attacking-to-be.
+scenario "play-z: Eddymurk Crab at the opponent's beginning of combat: enters tapped and taps two attackers" {
+  battlefield A: 2 "Island"
+  graveyard A: 3 "Opt", 2 "Sleight of Hand"
+  hand A: "Eddymurk Crab"
+  start turn 2 B
+  battlefield B: "Slickshot Show-Off", "Elusive Otter", "Drake Hatcher"
+  turn 2 begin_combat A: cast "Eddymurk Crab"
+  turn 2 begin_combat A: trigger "Eddymurk Crab" targeting "Slickshot Show-Off", "Drake Hatcher"
+  turn 2 B: attack "Elusive Otter"
+  run_to turn 2 postcombat_main
+  assert tapped "Eddymurk Crab"
+  assert tapped "Slickshot Show-Off"
+  assert tapped "Drake Hatcher"
+  assert life A 19
+}
+
+# CR 608.2b: an illegal target isn't affected; the other still is.
+scenario "play-z: Magic Damper answers Eddymurk Crab's trigger: that creature stays untapped, the other is tapped" {
+  battlefield A: 2 "Island"
+  graveyard A: 5 "Opt"
+  hand A: "Eddymurk Crab"
+  start turn 2 B
+  battlefield B: "Slickshot Show-Off", "Drake Hatcher", "Island"
+  hand B: "Magic Damper"
+  turn 2 begin_combat A: cast "Eddymurk Crab"
+  turn 2 begin_combat A: trigger "Eddymurk Crab" targeting "Slickshot Show-Off", "Drake Hatcher"
+  turn 2 begin_combat A: wait one
+  turn 2 begin_combat B: wait one
+  turn 2 begin_combat B: cast "Magic Damper" targeting "Slickshot Show-Off"
+  turn 2 B: attack "Slickshot Show-Off"
+  run_to turn 2 postcombat_main
+  assert tapped "Drake Hatcher"
+  # 1 + 2 (trigger) + 1 (Damper)
+  assert life A 16
+}
+
+# Harmonize: {4}{U} less {X}, X the tapped creature's power; only generic mana is reduced.
+scenario "play-z: Winternight Stories harmonized tapping Eddymurk Crab costs {U}" {
+  battlefield A: "Eddymurk Crab", "Island"
+  graveyard A: "Winternight Stories"
+  library A: "Opt", "Sunderflock", "Sear", 5 "Island"
+  turn 1 A: cast "Winternight Stories" harmonized tapping "Eddymurk Crab"
+  turn 1 precombat_main A: discard "Sunderflock"
+  run_to turn 1 end
+  assert tapped "Eddymurk Crab"
+  assert exile A contains "Winternight Stories"
+  assert hand A count 2
+  assert graveyard A contains "Sunderflock"
+}
+
+scenario "play-z: Winternight Stories harmonized, countered by Spell Pierce, is exiled" {
+  battlefield A: "Eddymurk Crab", "Island"
+  graveyard A: "Winternight Stories"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Winternight Stories" harmonized tapping "Eddymurk Crab"
+  turn 1 B: cast "Spell Pierce" targeting "Winternight Stories"
+  run_to turn 1 end
+  assert exile A contains "Winternight Stories"
+  assert graveyard A lacks "Winternight Stories"
+  assert hand A count 0
+}
+
+# Opus counts mana spent, not mana value or the cost before reduction.
+scenario "play-z: Colorstorm Stallion: a harmonized spell paid partly by tapping the Crab makes no token" {
+  battlefield A: "Colorstorm Stallion", "Eddymurk Crab", 5 "Island"
+  graveyard A: "Winternight Stories"
+  turn 1 A: cast "Winternight Stories" harmonized tapping "Eddymurk Crab"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert pt "Colorstorm Stallion" 4 4
+}
+scenario "play-z: Colorstorm Stallion: the same spell harmonized for all five mana makes one" {
+  battlefield A: "Colorstorm Stallion", "Eddymurk Crab", 5 "Island"
+  graveyard A: "Winternight Stories"
+  turn 1 A: cast "Winternight Stories" harmonized
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert untapped "Eddymurk Crab"
+}
+scenario "play-z: Colorstorm Stallion: Traumatic Critique with X 3 spends five mana, X 2 four" {
+  battlefield A: "Colorstorm Stallion", 9 "Steam Vents"
+  hand A: 2 "Traumatic Critique"
+  turn 1 A: cast "Traumatic Critique" x 2 targeting player B
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Colorstorm Stallion"
+  turn 1 A: cast "Traumatic Critique" x 3 targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Colorstorm Stallion"
+  run_to turn 1 end
+  assert pt oldest "Colorstorm Stallion" 5 5
+  assert pt newest "Colorstorm Stallion" 3 3
+  assert life B 15
+}
+# The opus ability resolves before the spell. Firaga is {R} + {5}: six mana.
+scenario "play-z: Colorstorm Stallion with Firaga: the token comes first and dies, the pumped one lives" {
+  battlefield A: "Colorstorm Stallion", 6 "Mountain"
+  hand A: "Fire Magic"
+  turn 1 A: cast "Fire Magic" mode 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert pt "Colorstorm Stallion" 4 4
+  assert damage "Colorstorm Stallion" 3
+}
+scenario "play-z: two Colorstorm Stallions and a kicked Burst Lightning: two tokens, which attack at once" {
+  battlefield A: 2 "Colorstorm Stallion", 5 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: wait
+  turn 1 A: attack "Colorstorm Stallion", "Colorstorm Stallion", "Colorstorm Stallion", "Colorstorm Stallion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Colorstorm Stallion"
+  # 4 + 4 + 4 + 3 + 3
+  assert life B 2
+}
+# CR 608.2h: information about the source that has left is its last known information.
+scenario "play-z: Colorstorm Stallion killed under its opus trigger still leaves a token" {
+  battlefield A: "Colorstorm Stallion", 5 "Mountain"
+  hand A: "Burst Lightning"
+  battlefield B: 3 "Mountain"
+  hand B: "Sear"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 B: cast "Sear" targeting "Colorstorm Stallion"
+  run_to turn 1 end
+  assert graveyard A contains "Colorstorm Stallion"
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert untapped_count "Mountain" 0
+}
+
+# "Cards that are instant cards, sorcery cards, and/or have an Adventure": each card once; a prepare card is a creature card with no Adventure.
+scenario "play-z: Hearth Elemental counts Callous Sell-Sword in the graveyard, not Pompous Battlemage" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Callous Sell-Sword", "Hearth Elemental", "Opt", "Wild Ride", "Pompous Battlemage", "Eddymurk Crab"
+  hand A: "Hearth Elemental"
+  turn 1 A: cast "Hearth Elemental"
+  run_to turn 1 end
+  assert untapped_count "Mountain" 0
+  assert battlefield A contains "Hearth Elemental"
+}
+scenario "play-z: Hearth Elemental for {1}{R} needs four such cards" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Callous Sell-Sword", "Opt", "Wild Ride", "Pompous Battlemage", "Eddymurk Crab", "Island"
+  hand A: "Hearth Elemental"
+  illegal turn 1 A: cast "Hearth Elemental"
+  run_to turn 1 end
+}
+
+# Ruling: if the target is illegal, none of it happens.
+scenario "play-z: Traumatic Critique with its target returned by Get Out draws nothing" {
+  battlefield A: 4 "Steam Vents"
+  hand A: "Traumatic Critique", "Island"
+  battlefield B: "Drake Hatcher", 2 "Island"
+  hand B: "Get Out"
+  turn 1 A: cast "Traumatic Critique" x 2 targeting "Drake Hatcher"
+  turn 1 B: cast "Get Out" mode 2 targeting "Drake Hatcher"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B contains "Drake Hatcher"
+}
+scenario "play-z: Prismari Charm can't target the same creature twice" {
+  battlefield A: 2 "Steam Vents"
+  hand A: "Prismari Charm"
+  battlefield B: "Drake Hatcher"
+  illegal turn 1 A: cast "Prismari Charm" mode 2 targeting "Drake Hatcher", "Drake Hatcher"
+  run_to turn 1 end
+}
+scenario "play-z: Prismari Charm kills a Battlemage and pings its controller" {
+  battlefield A: 2 "Steam Vents"
+  hand A: "Prismari Charm"
+  battlefield B: "Pompous Battlemage"
+  turn 1 A: cast "Prismari Charm" mode 2 targeting "Pompous Battlemage", player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard B contains "Pompous Battlemage"
+}
+scenario "play-z: Prismari Charm's surveil makes the Eddymurk Crab cheaper at once" {
+  battlefield A: 2 "Steam Vents", 3 "Island"
+  hand A: "Prismari Charm", "Eddymurk Crab"
+  graveyard A: "Opt"
+  library A: "Sear", "Opt", "Get Out", 5 "Island"
+  turn 1 A: cast "Prismari Charm" mode 1
+  turn 1 A: surveil "Sear", "Opt"
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Get Out"
+  turn 1 A: cast "Eddymurk Crab"
+  turn 1 A: trigger "Eddymurk Crab" targeting none
+  run_to turn 1 end
+  assert battlefield A contains "Eddymurk Crab"
+  assert untapped "Eddymurk Crab"
+  assert untapped_count "Island" 0
+}
+scenario "play-z: Razorkin Needlehead pings for each card Traumatic Critique and Winternight Stories draw" {
+  battlefield A: 3 "Island", 2 "Steam Vents"
+  hand A: "Winternight Stories", "Traumatic Critique"
+  battlefield B: "Razorkin Needlehead"
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 A: wait
+  turn 1 A: cast "Traumatic Critique" x 0 targeting player B
+  run_to turn 1 end
+  assert life A 15
+}
+scenario "play-z: Ghost Vacuum takes the harmonize card before it can be cast, and a creature card comes back as a flying Spirit" {
+  battlefield A: "Ghost Vacuum", 6 "Island"
+  battlefield B: "Mountain", 5 "Mountain"
+  graveyard B: "Wild Ride", "Callous Sell-Sword"
+  turn 1 A: activate "Ghost Vacuum" targeting "Wild Ride"
+  turn 2 B: check cannot_cast "Wild Ride"
+  turn 3 A: activate "Ghost Vacuum" targeting "Callous Sell-Sword"
+  turn 5 A: activate "Ghost Vacuum" ability 2
+  run_to turn 5 end
+  assert pt "Callous Sell-Sword" 1 1
+  assert has "Callous Sell-Sword" flying
+  assert is "Callous Sell-Sword" "Spirit"
+  assert is "Callous Sell-Sword" "Soldier"
+  assert exile B contains "Wild Ride"
+}
+scenario "play-z: Get Out counters a creature spell of either Adventure deck but not Burn Together" {
+  battlefield A: "Drake Hatcher", "Mountain", "Mountain", "Swamp"
+  hand A: 2 "Callous Sell-Sword"
+  battlefield B: 2 "Island"
+  hand B: "Get Out"
+  turn 1 A: cast "Burn Together" targeting "Drake Hatcher", player B
+  illegal turn 1 B: cast "Get Out" mode 1 targeting "Burn Together"
+  turn 1 postcombat_main A: cast "Callous Sell-Sword"
+  turn 1 postcombat_main B: cast "Get Out" mode 1 targeting "Callous Sell-Sword"
+  run_to turn 1 end
+  assert battlefield A lacks "Callous Sell-Sword"
+  # Hatcher: 1, +1 prowess
+  assert life B 18
+}
+
+scenario "play-z: Burn Together with Slickshot Show-Off, then Callous Sell-Sword from exile with a counter" {
+  battlefield A: "Slickshot Show-Off", "Mountain", "Mountain", "Swamp"
+  hand A: "Callous Sell-Sword"
+  turn 1 A: cast "Burn Together" targeting "Slickshot Show-Off", player B
+  turn 1 A: wait
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  # 1 + 2 from its own trigger
+  assert life B 17
+  assert graveyard A contains "Slickshot Show-Off"
+  assert pt "Callous Sell-Sword" 3 3
+}
+
+scenario "play-z: Turn Inside Out, then Burn Together: seven damage, manifest dread, and one death counted" {
+  battlefield A: "Slickshot Show-Off", 3 "Mountain", "Swamp"
+  hand A: "Callous Sell-Sword", "Turn Inside Out"
+  library A: "Opt", "Drake Hatcher", 4 "Mountain"
+  turn 1 A: cast "Turn Inside Out" targeting "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Slickshot Show-Off", player B
+  turn 1 A: choose "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  # 1 + 3 + 2 + 2
+  assert life B 12
+  assert battlefield A contains "face-down creature"
+  assert graveyard A contains "Drake Hatcher"
+  assert pt "Callous Sell-Sword" 3 3
+}
+
+# Ruling: first target illegal, the last still legal: it resolves, no damage, nothing sacrificed.
+scenario "play-z: Burn Together's creature killed in response: no damage, and Callous Sell-Sword may still be cast from exile" {
+  battlefield A: "Drake Hatcher", 2 "Mountain", "Swamp"
+  hand A: "Callous Sell-Sword"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  turn 1 A: cast "Burn Together" targeting "Drake Hatcher", player B
+  turn 1 B: cast "Sear" targeting "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Callous Sell-Sword"
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  assert life B 20
+  assert pt "Callous Sell-Sword" 3 3
+}
+
+# Ruling: last target illegal, the first legal: the first is still sacrificed.
+scenario "play-z: Burn Together's victim returned by Get Out: the creature is sacrificed all the same" {
+  battlefield A: "Drake Hatcher", "Mountain"
+  hand A: "Callous Sell-Sword"
+  battlefield B: "Hearth Elemental", 2 "Island"
+  hand B: "Get Out"
+  turn 1 A: cast "Burn Together" targeting "Drake Hatcher", "Hearth Elemental"
+  turn 1 B: cast "Get Out" mode 2 targeting "Hearth Elemental"
+  run_to turn 1 end
+  assert graveyard A contains "Drake Hatcher"
+  assert hand B contains "Hearth Elemental"
+  assert exile A contains "Callous Sell-Sword"
+}
+
+# CR 608.2b: every target illegal, it doesn't resolve, so it isn't exiled.
+scenario "play-z: Burn Together with both targets gone goes to the graveyard" {
+  battlefield A: "Drake Hatcher", "Mountain"
+  hand A: "Callous Sell-Sword"
+  battlefield B: "Hearth Elemental", 2 "Island", 2 "Mountain"
+  hand B: "Get Out", "Sear"
+  turn 1 A: cast "Burn Together" targeting "Drake Hatcher", "Hearth Elemental"
+  turn 1 B: cast "Get Out" mode 2 targeting "Hearth Elemental"
+  turn 1 B: cast "Sear" targeting "Drake Hatcher"
+  run_to turn 1 end
+  assert graveyard A contains "Callous Sell-Sword"
+  assert exile A count 0
+}
+scenario "play-z: Burn Together can't aim at the creature that deals the damage" {
+  battlefield A: "Drake Hatcher", "Mountain"
+  hand A: "Callous Sell-Sword"
+  illegal turn 1 A: cast "Burn Together" targeting "Drake Hatcher", "Drake Hatcher"
+  run_to turn 1 end
+}
+scenario "play-z: Burn Together on a hexproof victim: Magic Damper saves it, the creature is still sacrificed" {
+  battlefield A: "Drake Hatcher", "Mountain"
+  hand A: "Callous Sell-Sword"
+  battlefield B: "Elusive Otter", "Island"
+  hand B: "Magic Damper"
+  turn 1 A: cast "Burn Together" targeting "Drake Hatcher", "Elusive Otter"
+  turn 1 B: cast "Magic Damper" targeting "Elusive Otter"
+  run_to turn 1 end
+  assert graveyard A contains "Drake Hatcher"
+  assert battlefield B contains "Elusive Otter"
+  assert damage "Elusive Otter" 0
+}
+
+# Casting the copy is casting a noncreature spell: prowess and Slickshot both trigger. Ruling: a prepare spell is cast only at its own timing (a sorcery).
+scenario "play-z: Improvised Act from Pompous Battlemage triggers it and Slickshot Show-Off, and only at sorcery speed" {
+  battlefield A: "Slickshot Show-Off", 2 "Mountain"
+  hand A: "Pompous Battlemage", "Swamp"
+  library A: "Opt", 5 "Mountain"
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 A: wait
+  turn 1 A: cast "Improvised Act"
+  turn 1 A: wait
+  turn 1 A: check pt "Pompous Battlemage" 2 2
+  turn 1 A: check pt "Slickshot Show-Off" 3 2
+  turn 1 A: check hand A contains "Opt"
+  turn 1 A: check graveyard A contains "Swamp"
+  run_to turn 1 end
+  assert exile A count 0
+  assert graveyard A count 1
+}
+scenario "play-z: Improvised Act isn't castable in the opponent's turn or in combat" {
+  battlefield A: 3 "Mountain"
+  hand A: "Pompous Battlemage"
+  turn 1 A: cast "Pompous Battlemage"
+  illegal turn 1 begin_combat A: cast "Improvised Act"
+  turn 2 upkeep A: check cannot_cast "Improvised Act"
+  turn 3 A: check can_cast "Improvised Act"
+  run_to turn 3 end
+}
+# Ruling: a creature that loses what it was is still prepared; killed in response, the cast copy still resolves.
+scenario "play-z: Pompous Battlemage made a Citizen keeps its prepared spell; killed in response to it, the copy still resolves" {
+  battlefield A: 2 "Mountain", "Island"
+  hand A: "Pompous Battlemage", "Secret Identity", "Swamp"
+  library A: "Opt", 5 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Sear"
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 A: wait
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Pompous Battlemage"
+  turn 1 A: wait
+  turn 1 A: cast "Improvised Act"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Sear" targeting "Pompous Battlemage"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+  assert graveyard A contains "Swamp"
+}
+
+scenario "play-z: Elusive Otter: a Hatcher of equal power blocks, one of lesser power can't" {
+  battlefield A: "Elusive Otter", "Mountain"
+  hand A: "Wild Ride"
+  battlefield B: "Drake Hatcher", "Hearth Elemental"
+  turn 1 A: attack "Elusive Otter"
+  turn 1 B: block "Elusive Otter" with "Drake Hatcher"
+  run_to turn 1 end
+  assert life B 20
+}
+scenario "play-z: Elusive Otter with Wild Ride is 5/2: neither Hatcher nor Hearth Elemental can block it" {
+  battlefield A: "Elusive Otter", "Mountain"
+  hand A: "Wild Ride"
+  battlefield B: "Drake Hatcher", "Hearth Elemental"
+  turn 1 A: cast "Wild Ride" targeting "Elusive Otter"
+  turn 1 A: attack "Elusive Otter"
+  illegal turn 1 B: block "Elusive Otter" with "Hearth Elemental"
+  run_to turn 1 end
+  assert life B 15
+}
+# Base 1/1 in layer 7b, prowess's +1/+1 in 7c though it resolved first (CR 613.4).
+scenario "play-z: Secret Identity, Conceal: Elusive Otter is a 2/2 hexproof Citizen with its prowess" {
+  battlefield A: "Elusive Otter", 2 "Island"
+  hand A: "Secret Identity", "Opt"
+  turn 1 A: cast "Secret Identity" mode 1 targeting "Elusive Otter"
+  turn 1 A: wait
+  turn 1 A: check pt "Elusive Otter" 2 2
+  turn 1 A: check is not "Elusive Otter" "Otter"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: check pt "Elusive Otter" 3 3
+  turn 1 A: check has "Elusive Otter" hexproof
+  run_to turn 2
+  assert pt "Elusive Otter" 1 1
+  assert is "Elusive Otter" "Otter"
+}
+scenario "play-z: Secret Identity twice: the later base power holds, the keywords of both stay" {
+  battlefield A: "Slickshot Show-Off", 2 "Island"
+  hand A: 2 "Secret Identity"
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: cast "Secret Identity" mode 1 targeting "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: check pt "Slickshot Show-Off" 5 1
+  turn 1 A: check has "Slickshot Show-Off" hexproof
+  turn 1 A: check has "Slickshot Show-Off" vigilance
+  turn 1 A: check is "Slickshot Show-Off" "Citizen"
+  turn 1 A: check is not "Slickshot Show-Off" "Hero"
+  run_to turn 1 end
+}
+# Plotting is a special action, not a cast; a plotted creature card cast later is a creature spell.
+scenario "play-z: plotting Slickshot Show-Off and casting it later trigger neither its twin nor prowess" {
+  battlefield A: "Slickshot Show-Off", "Elusive Otter", 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 1 A: check cannot_cast "Slickshot Show-Off"
+  turn 1 postcombat_main A: check pt "Slickshot Show-Off" 1 2
+  turn 2 upkeep A: check cannot_cast "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 A: wait
+  turn 3 A: check pt "Elusive Otter" 1 1
+  turn 3 A: attack "Slickshot Show-Off"
+  run_to turn 3 end
+  assert life B 19
+  assert untapped_count "Mountain" 2
+}
+
+# The reduction is the power as the spell is cast: pumped first, it pays for all four generic mana.
+scenario "play-z: Ancestral Anger on Slickshot, then Wild Ride harmonized tapping it for {R}, riding the Otter" {
+  battlefield A: "Slickshot Show-Off", "Elusive Otter", 2 "Mountain"
+  hand A: "Ancestral Anger"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Ancestral Anger" targeting "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: check pt "Slickshot Show-Off" 4 2
+  turn 1 A: cast "Wild Ride" harmonized tapping "Slickshot Show-Off" targeting "Elusive Otter"
+  turn 1 A: attack "Elusive Otter"
+  run_to turn 1 end
+  assert exile A contains "Wild Ride"
+  assert tapped "Slickshot Show-Off"
+  # 1 + prowess 2 + 3
+  assert life B 14
+}
+# The Frog tapped for the cost can't also make mana: three Mountains and a reduction of 1 leave {3}{R} unpaid.
+scenario "play-z: one Poison Dart Frog and three Mountains can't harmonize Wild Ride" {
+  battlefield A: "Poison Dart Frog", 3 "Mountain"
+  graveyard A: "Wild Ride"
+  illegal turn 1 A: cast "Wild Ride" harmonized targeting "Poison Dart Frog"
+  run_to turn 1 end
+}
+scenario "play-z: two Poison Dart Frogs and three Mountains can: one is tapped for its power, one for mana" {
+  battlefield A: 2 "Poison Dart Frog", 3 "Mountain"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" harmonized tapping "Poison Dart Frog" targeting any "Poison Dart Frog"
+  run_to turn 1 end
+}
+scenario "play-z: a Frog and four Mountains harmonize Wild Ride, the Frog's own mana used" {
+  battlefield A: "Poison Dart Frog", 4 "Mountain"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" harmonized targeting "Poison Dart Frog"
+  run_to turn 1 end
+  assert tapped "Poison Dart Frog"
+  assert exile A contains "Wild Ride"
+}
+scenario "play-z: a Frog and four Mountains harmonize Wild Ride, the Frog tapped for its power" {
+  battlefield A: "Poison Dart Frog", 4 "Mountain"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" harmonized tapping "Poison Dart Frog" targeting "Poison Dart Frog"
+  run_to turn 1 end
+  assert tapped "Poison Dart Frog"
+  assert untapped_count "Mountain" 0
+  assert exile A contains "Wild Ride"
+}
+scenario "play-z: Dreadmaw's Ire: damage that tramples over destroys the player's Ghost Vacuum" {
+  battlefield A: "Slickshot Show-Off", "Mountain"
+  hand A: "Dreadmaw's Ire"
+  battlefield B: "Ghost Vacuum", "Soul-Guide Lantern"
+  illegal turn 1 A: cast "Dreadmaw's Ire" targeting "Slickshot Show-Off"
+  turn 1 A: attack "Slickshot Show-Off"
+  turn 1 declare_attackers A: cast "Dreadmaw's Ire" targeting "Slickshot Show-Off"
+  turn 1 combat_damage A: trigger "Slickshot Show-Off" targeting "Ghost Vacuum"
+  run_to turn 1 end
+  # 1 + 2 + 2
+  assert life B 15
+  assert graveyard B contains "Ghost Vacuum"
+  assert battlefield B contains "Soul-Guide Lantern"
+}
+scenario "play-z: Drake Hatcher pumped hits for six: two Drakes, one at instant speed on the opponent's turn, not pumped by the earlier Balmor trigger" {
+  battlefield A: "Drake Hatcher", "Balmor, Battlemage Captain", "Mountain"
+  hand A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" targeting "Drake Hatcher"
+  turn 1 A: attack "Drake Hatcher"
+  turn 1 end_combat A: activate "Drake Hatcher"
+  turn 1 end_combat A: wait
+  turn 1 end_combat A: check pt "Drake" 2 2
+  turn 1 end_combat A: check has not "Drake" trample
+  turn 2 upkeep A: activate "Drake Hatcher"
+  run_to turn 2 end
+  # 1 + 1 prowess + 1 Balmor + 3
+  assert life B 14
+  assert battlefield A contains 2 "Drake"
+  assert counters "Drake Hatcher" incubation 0
+}
+scenario "play-z: Ancestral Anger: the second is +2, and a Soul-Guide Lantern in response makes it +1" {
+  battlefield A: "Drake Hatcher", 2 "Mountain"
+  hand A: 2 "Ancestral Anger"
+  battlefield B: "Soul-Guide Lantern"
+  turn 1 A: cast "Ancestral Anger" targeting "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 A: check pt "Drake Hatcher" 3 4
+  turn 1 A: cast "Ancestral Anger" targeting "Drake Hatcher"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: activate "Soul-Guide Lantern" ability 1
+  run_to turn 1 postcombat_main
+  # 1 + 2 prowess + 1 + 1
+  assert pt "Drake Hatcher" 5 5
+  assert graveyard A count 1
+}
+scenario "play-z: Ancestral Anger fizzles to Burst Lightning: no card" {
+  battlefield A: "Slickshot Show-Off", "Mountain"
+  hand A: "Ancestral Anger"
+  battlefield B: "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 A: cast "Ancestral Anger" targeting "Slickshot Show-Off"
+  turn 1 B: cast "Burst Lightning" targeting "Slickshot Show-Off"
+  run_to turn 1 end
+  assert hand A count 0
+}
+# Copied, not cast: one Slickshot trigger. Each copy counts the graveyard as it resolves.
+scenario "play-z: Leyline of Resonance copies Ancestral Anger: two cards, +1 and +1, one Slickshot trigger" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Mountain"
+  hand A: "Ancestral Anger"
+  turn 1 A: cast "Ancestral Anger" targeting "Slickshot Show-Off"
+  run_to turn 1 postcombat_main
+  assert pt "Slickshot Show-Off" 5 2
+  assert hand A count 2
+  assert graveyard A count 1
+}
+scenario "play-z: two Leylines of Resonance, from the opening hand, and Full Bore: nine power more" {
+  opening hand
+  battlefield A: "Slickshot Show-Off", "Mountain"
+  hand A: 2 "Leyline of Resonance", "Full Bore"
+  turn 1 A: cast "Full Bore" targeting "Slickshot Show-Off"
+  turn 1 A: attack "Slickshot Show-Off"
+  run_to turn 1 end
+  # 1 + 2 + 9
+  assert life B 8
+  assert hand A count 0
+}
+scenario "play-z: Leyline of Resonance doesn't copy Burn Together aimed at a player" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Mountain"
+  hand A: "Callous Sell-Sword"
+  turn 1 A: cast "Burn Together" targeting "Slickshot Show-Off", player B
+  run_to turn 1 end
+  assert life B 17
+}
+scenario "play-z: Leyline of Resonance copies a harmonized Wild Ride, the copy given to another creature" {
+  battlefield A: "Leyline of Resonance", "Elusive Otter", "Drake Hatcher", "Hearth Elemental", "Mountain"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" harmonized tapping "Hearth Elemental" targeting "Elusive Otter"
+  turn 1 A: choose "Drake Hatcher"
+  run_to turn 1 postcombat_main
+  assert pt "Elusive Otter" 5 2
+  assert pt "Drake Hatcher" 5 4
+  assert exile A contains "Wild Ride"
+}
+# Ruling (valiant): a copy given a new target triggers it; the same target a second time doesn't.
+scenario "play-z: Leyline of Resonance with Emberheart Challenger and Heartfire Hero: the copy's new target is valiant too" {
+  battlefield A: "Leyline of Resonance", "Emberheart Challenger", "Heartfire Hero", "Mountain"
+  hand A: "Turn Inside Out"
+  library A: "Opt", "Sear", 5 "Island"
+  turn 1 A: cast "Turn Inside Out" targeting "Emberheart Challenger"
+  turn 1 A: choose "Heartfire Hero"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Opt"
+  assert exile A count 1
+  assert counters "Heartfire Hero" +1/+1 1
+  assert pt "Emberheart Challenger" 6 3
+  assert pt "Heartfire Hero" 5 2
+}
+scenario "play-z: Leyline of Resonance and Turn Inside Out: the creature's death manifests dread twice" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", 2 "Mountain"
+  hand A: "Turn Inside Out", "Callous Sell-Sword"
+  turn 1 A: cast "Turn Inside Out" targeting "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Slickshot Show-Off", player B
+  run_to turn 1 end
+  # 1 + 2 + 2 + 6
+  assert life B 9
+  assert battlefield A contains 2 "face-down creature"
+}
+scenario "play-z: Leyline of Resonance copies Grove's Bounty with its X; the copy is no Otter later" {
+  battlefield A: "Leyline of Resonance", "Drake Hatcher", 3 "Forest", "Island"
+  hand A: "Elusive Otter"
+  turn 1 A: cast "Grove's Bounty" x 2 targeting "Drake Hatcher" dividing 2
+  turn 1 A: wait
+  turn 1 A: check counters "Drake Hatcher" +1/+1 4
+  turn 1 A: check exile A count 1
+  turn 1 A: cast "Elusive Otter"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elusive Otter"
+  assert exile A count 0
+}
+# It is no longer a Mouse: "becomes a Hero" replaces its creature types.
+scenario "play-z: Might of the Meek: +1/+0 with a Mouse, not once Secret Identity made it a Hero" {
+  battlefield A: "Emberheart Challenger", 2 "Mountain", "Island"
+  hand A: 2 "Might of the Meek", "Secret Identity"
+  turn 1 A: cast "Might of the Meek" targeting "Emberheart Challenger"
+  turn 1 A: wait
+  turn 1 A: check pt "Emberheart Challenger" 4 3
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Emberheart Challenger"
+  turn 1 A: wait
+  turn 1 A: cast "Might of the Meek" targeting "Emberheart Challenger"
+  run_to turn 1 postcombat_main
+  # 3 + 3 prowess + 1; 4 + 3
+  assert pt "Emberheart Challenger" 7 7
+}
+# Counted as it resolves, the Headliner already sacrificed.
+scenario "play-z: Stadium Headliner sacrificed: its damage counts the others, its Warrior token too" {
+  battlefield A: "Stadium Headliner", "Elusive Otter", 2 "Mountain"
+  battlefield B: "Drake Hatcher", "Hearth Elemental"
+  turn 1 A: attack "Stadium Headliner"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: activate "Stadium Headliner" targeting "Hearth Elemental"
+  run_to turn 1 end_combat
+  assert damage "Hearth Elemental" 2
+  assert life B 19
+}
+scenario "play-z: Hexing Squelcher: Spell Snare may target a spell but doesn't counter it; ward 2 life on its partner" {
+  battlefield A: "Hexing Squelcher", 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  battlefield B: "Island", "Mountain"
+  hand B: "Spell Snare", "Burst Lightning"
+  turn 1 A: cast "Slickshot Show-Off"
+  turn 1 B: cast "Spell Snare" targeting "Slickshot Show-Off"
+  turn 1 end B: cast "Burst Lightning" targeting "Slickshot Show-Off"
+  run_to turn 2
+  assert graveyard A contains "Slickshot Show-Off"
+  assert life B 18
+}
+# "Until your next end step": cast in the opponent's turn, the cards stay through your own next turn.
+scenario "play-z: Seek the Beast on the opponent's turn: the cards are playable until your next end step; the Druid grows from red spells" {
+  battlefield A: "Questing Druid", 3 "Mountain"
+  hand A: "Questing Druid"
+  library A: "Burst Lightning", "Mountain", 6 "Island"
+  start turn 2 B
+  turn 2 end A: cast "Seek the Beast"
+  turn 3 A: play "Mountain"
+  turn 3 A: cast "Burst Lightning" targeting player B
+  run_to turn 3 end
+  assert counters "Questing Druid" +1/+1 2
+  assert life B 18
+}
+
+scenario "play-z: Opt off Steam Vents and an Island taps the Island, leaving red for Burst Lightning" {
+  battlefield A: "Steam Vents", "Island"
+  hand A: "Opt", "Burst Lightning"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+scenario "play-z: Eddymurk Crab's {U}{U} leaves the red sources for Burst Lightning and Sear" {
+  battlefield A: "Spirebluff Canal", "Riverpyre Verge", 3 "Island"
+  graveyard A: 5 "Opt"
+  hand A: "Eddymurk Crab", "Burst Lightning", "Impractical Joke"
+  turn 1 A: cast "Eddymurk Crab"
+  turn 1 A: trigger "Eddymurk Crab" targeting none
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Impractical Joke" targeting none
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Impractical Joke"
+}
+scenario "play-z: Callous Sell-Sword off Starting Town and Spirebluff Canal costs 1 life" {
+  battlefield A: "Starting Town", "Spirebluff Canal"
+  hand A: "Callous Sell-Sword"
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  assert life A 19
+  assert battlefield A contains "Callous Sell-Sword"
+}
+scenario "play-z: Callous Sell-Sword off two Starting Towns costs 1 life, not 2" {
+  battlefield A: 2 "Starting Town"
+  hand A: "Callous Sell-Sword"
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  assert life A 19
+}
+scenario "play-z: Callous Sell-Sword off Multiversal Passage as a Swamp and Starting Town costs no life" {
+  battlefield A: "Starting Town"
+  hand A: "Callous Sell-Sword", "Multiversal Passage"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Swamp
+  turn 1 A: accept "Multiversal Passage"
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield A contains "Callous Sell-Sword"
+}
+scenario "play-z: Slickshot Show-Off, its plot, and a harmonized Wild Ride take {C} from Starting Town" {
+  battlefield A: 4 "Starting Town", "Steam Vents"
+  graveyard A: "Wild Ride"
+  hand A: "Slickshot Show-Off"
+  battlefield B: "Drake Hatcher"
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Wild Ride" harmonized targeting "Drake Hatcher"
+  run_to turn 3 end
+  assert life A 20
+  assert exile A contains "Wild Ride"
+}
+scenario "play-z: Grove's Bounty with X 3 off Starting Town and three Canals" {
+  battlefield A: "Starting Town", 3 "Spirebluff Canal", "Slickshot Show-Off", "Drake Hatcher"
+  hand A: "Elusive Otter"
+  turn 1 A: cast "Grove's Bounty" x 3 targeting "Slickshot Show-Off", "Drake Hatcher" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert pt "Slickshot Show-Off" 5 4
+  assert pt "Drake Hatcher" 3 5
+  assert exile A contains "Elusive Otter"
+}
+scenario "play-z: Riverpyre Verge alone makes no {U}; a Multiversal Passage that is an Island turns it on, one that is a Swamp doesn't" {
+  battlefield A: "Riverpyre Verge"
+  hand A: "Multiversal Passage", "Elusive Otter", "Opt"
+  turn 1 A: check cannot_cast "Opt"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Island
+  turn 1 A: decline "Multiversal Passage"
+  turn 1 A: cast "Elusive Otter"
+  run_to turn 1 end
+  assert tapped "Riverpyre Verge"
+  assert life A 20
+}
+scenario "play-z: Riverpyre Verge beside a Multiversal Passage that is a Swamp makes no {U}" {
+  battlefield A: "Riverpyre Verge"
+  hand A: "Multiversal Passage", "Opt"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Swamp
+  turn 1 A: accept "Multiversal Passage"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 end
+  assert life A 18
+}
+# CR 119.4: a player can't pay more life than they have.
+scenario "play-z: at 1 life Multiversal Passage enters tapped" {
+  life A 1
+  hand A: "Multiversal Passage"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Mountain
+  run_to turn 1 end
+  assert tapped "Multiversal Passage"
+  assert life A 1
+}
+# CR 605.3a: mana abilities may be activated to pay as an ability resolves: Hydro-Man's too.
+scenario "play-z: Colorstorm Stallion's ward paid with Hydro-Man on the opponent's turn" {
+  battlefield A: "Hydro-Man, Fluid Felon", "Mountain"
+  hand A: "Burst Lightning"
+  battlefield B: "Colorstorm Stallion"
+  turn 2 end A: cast "Burst Lightning" targeting "Colorstorm Stallion"
+  turn 2 end A: accept "Colorstorm Stallion"
+  turn 2 end A: wait
+  turn 2 end A: check damage "Colorstorm Stallion" 2
+  turn 2 end A: check tapped "Hydro-Man, Fluid Felon"
+  run_to turn 3
+}
+scenario "play-z: Eddymurk Crab cast with Hydro-Man and an Island on the opponent's turn" {
+  battlefield A: "Hydro-Man, Fluid Felon", "Island"
+  graveyard A: 5 "Opt"
+  hand A: "Eddymurk Crab"
+  turn 2 begin_combat A: cast "Eddymurk Crab"
+  turn 2 begin_combat A: trigger "Eddymurk Crab" targeting none
+  run_to turn 2 end
+  assert battlefield A contains "Eddymurk Crab"
+  assert tapped "Eddymurk Crab"
+}
+# CR 702.21: ward counters the whole spell.
+scenario "play-z: Colorstorm Stallion's ward unpaid counters Prismari Charm for both targets" {
+  battlefield A: "Colorstorm Stallion", "Drake Hatcher"
+  battlefield B: 2 "Steam Vents"
+  hand B: "Prismari Charm"
+  start turn 2 B
+  turn 2 B: cast "Prismari Charm" mode 2 targeting "Colorstorm Stallion", player A
+  run_to turn 2 end
+  assert life A 20
+  assert damage "Colorstorm Stallion" 0
+  assert graveyard B contains "Prismari Charm"
+}
+scenario "play-z: Callous Sell-Sword counts a Drake token and a creature that died to Firaga, not one Sunderflock returned" {
+  battlefield A: "Drake Hatcher" with 3 incubation, "Elusive Otter", 6 "Mountain", 2 "Swamp"
+  hand A: "Callous Sell-Sword", "Fire Magic"
+  battlefield B: "Elusive Otter"
+  turn 1 A: activate "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 A: cast "Fire Magic" mode 3
+  turn 1 A: wait
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 end
+  # Hatcher is 2/4 with prowess: it lives. Drake 2/2 and Otter 2/2 die.
+  assert battlefield A contains "Drake Hatcher"
+  assert counters "Callous Sell-Sword" +1/+1 2
+}
+# Ruling: only the current controller of a prepared creature can cast the copy, whoever owns it.
+scenario "play-z: Ghost Vacuum puts the opponent's Pompous Battlemage onto the battlefield prepared for its new controller" {
+  battlefield A: "Ghost Vacuum", 7 "Mountain"
+  graveyard B: "Pompous Battlemage", "Eddymurk Crab", "Sunderflock"
+  battlefield B: "Elusive Otter", "Mountain"
+  turn 1 A: activate "Ghost Vacuum" targeting "Pompous Battlemage"
+  turn 3 A: activate "Ghost Vacuum" targeting "Eddymurk Crab"
+  turn 5 A: activate "Ghost Vacuum" targeting "Sunderflock"
+  turn 7 A: activate "Ghost Vacuum" ability 2
+  turn 7 A: trigger "Eddymurk Crab" targeting "Elusive Otter"
+  turn 7 A: wait
+  turn 7 A: check tapped "Elusive Otter"
+  turn 7 A: check battlefield B contains "Elusive Otter"
+  turn 7 A: check pt "Sunderflock" 1 1
+  turn 7 A: check is "Eddymurk Crab" elemental
+  turn 7 A: cast "Improvised Act"
+  turn 7 A: wait
+  turn 7 A: check pt "Pompous Battlemage" 2 2
+  turn 8 B: check cannot_cast "Improvised Act"
+  run_to turn 8 end
+}
+
+# CR 708.2, 613: Conceal set its base 1/1 while face down; turned face up it is still 1/1 (layer 7b), with Slickshot's abilities.
+scenario "play-z: a manifested Slickshot Show-Off, Concealed, turned face up is a 1/1 hexproof Citizen that flies" {
+  battlefield A: "Elusive Otter", 4 "Mountain", "Island"
+  hand A: "Turn Inside Out", "Secret Identity", "Callous Sell-Sword"
+  library A: "Slickshot Show-Off", "Opt", 5 "Island"
+  turn 1 A: cast "Turn Inside Out" targeting "Elusive Otter"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Elusive Otter", player B
+  turn 1 A: choose "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: cast "Secret Identity" mode 1 targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 1 1
+  turn 1 A: unmorph "Slickshot Show-Off"
+  turn 1 postcombat_main A: check pt "Slickshot Show-Off" 1 1
+  turn 1 postcombat_main A: check has "Slickshot Show-Off" flying
+  turn 1 postcombat_main A: check has "Slickshot Show-Off" hexproof
+  turn 1 postcombat_main A: check is "Slickshot Show-Off" "Citizen"
+  run_to turn 2
+  assert pt "Slickshot Show-Off" 1 2
+  # Otter: 1 + 1 + 3 + 1
+  assert life B 14
+}
+scenario "play-z: a manifested Callous Sell-Sword turned face up gets no counters: it didn't enter" {
+  battlefield A: "Elusive Otter", 3 "Mountain", "Swamp"
+  hand A: "Turn Inside Out", "Callous Sell-Sword"
+  library A: "Callous Sell-Sword", "Opt", 5 "Island"
+  turn 1 A: cast "Turn Inside Out" targeting "Elusive Otter"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Elusive Otter", player B
+  turn 1 A: choose "Callous Sell-Sword"
+  turn 1 A: wait
+  turn 1 A: unmorph "Callous Sell-Sword"
+  run_to turn 1 end
+  assert pt "Callous Sell-Sword" 2 2
+  assert exile A contains "Callous Sell-Sword"
+}
+# Emberheart lets you play the exiled card; an adventurer card may be cast as its Adventure, and then from exile again (CR 715.3d).
+scenario "play-z: Emberheart Challenger exiles Callous Sell-Sword: cast as Burn Together, it goes on its adventure and is cast next turn" {
+  battlefield A: "Emberheart Challenger", 3 "Mountain", "Swamp"
+  hand A: "Full Bore"
+  library A: "Callous Sell-Sword", 6 "Island"
+  turn 1 A: cast "Full Bore" targeting "Emberheart Challenger"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Emberheart Challenger", player B
+  turn 1 A: wait
+  turn 3 A: cast "Callous Sell-Sword"
+  run_to turn 3 end
+  # 2 + 1 + 3 + 1
+  assert life B 13
+  assert pt "Callous Sell-Sword" 2 2
+}
+scenario "play-z: Emberheart Challenger exiles Callous Sell-Sword: not cast this turn, it is gone" {
+  battlefield A: "Emberheart Challenger", 3 "Mountain", "Swamp"
+  hand A: "Full Bore"
+  library A: "Callous Sell-Sword", 6 "Island"
+  turn 1 A: cast "Full Bore" targeting "Emberheart Challenger"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Callous Sell-Sword"
+  turn 1 A: check can_cast "Burn Together"
+  turn 3 A: check cannot_cast "Callous Sell-Sword"
+  turn 3 A: check cannot_cast "Burn Together"
+  run_to turn 3 end
+}
+# Plot is "from your hand"; harmonize is "from your graveyard".
+scenario "play-z: Seek the Beast's exiled Slickshot Show-Off can be cast, not plotted; the exiled Wild Ride is cast for {R}" {
+  battlefield A: 6 "Mountain"
+  hand A: "Questing Druid"
+  library A: "Slickshot Show-Off", "Wild Ride", 6 "Island"
+  turn 1 A: cast "Seek the Beast"
+  turn 1 A: wait
+  illegal turn 1 A: plot "Slickshot Show-Off"
+  turn 1 A: cast "Slickshot Show-Off"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Ride" targeting "Slickshot Show-Off"
+  turn 1 A: attack "Slickshot Show-Off"
+  run_to turn 1 end
+  assert life B 14
+  assert graveyard A contains "Wild Ride"
+}
+scenario "play-z: Dreadmaw's Ire copied by Leyline of Resonance: two triggers destroy two artifacts" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Mountain"
+  hand A: "Dreadmaw's Ire"
+  battlefield B: "Ghost Vacuum", "Soul-Guide Lantern"
+  turn 1 A: attack "Slickshot Show-Off"
+  turn 1 declare_attackers A: cast "Dreadmaw's Ire" targeting "Slickshot Show-Off"
+  turn 1 combat_damage A: trigger "Slickshot Show-Off" targeting "Ghost Vacuum"
+  turn 1 combat_damage A: trigger "Slickshot Show-Off" targeting "Soul-Guide Lantern"
+  run_to turn 1 end
+  # 1 + 2 + 2 + 2
+  assert life B 13
+  assert graveyard B contains "Ghost Vacuum"
+  assert graveyard B contains "Soul-Guide Lantern"
+}
+scenario "play-z: Dreadmaw's Ire on a blocked Slickshot: trample pushes damage through and the artifact goes" {
+  battlefield A: "Drake Hatcher", "Mountain"
+  hand A: "Dreadmaw's Ire"
+  battlefield B: "Ghost Vacuum", "Pompous Battlemage"
+  turn 1 A: attack "Drake Hatcher"
+  turn 1 B: block "Drake Hatcher" with "Pompous Battlemage"
+  turn 1 declare_blockers A: cast "Dreadmaw's Ire" targeting "Drake Hatcher"
+  turn 1 combat_damage A: assign "Drake Hatcher" to "Pompous Battlemage" 1, player B 3
+  turn 1 combat_damage A: trigger "Drake Hatcher"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Ghost Vacuum"
+  assert counters "Drake Hatcher" incubation 3
+}
+scenario "play-z: Razorkin Needlehead strikes first on its controller's turn only" {
+  battlefield A: "Razorkin Needlehead"
+  battlefield B: "Callous Sell-Sword"
+  turn 1 A: attack "Razorkin Needlehead"
+  turn 1 B: block "Razorkin Needlehead" with "Callous Sell-Sword"
+  run_to turn 1 end
+  assert battlefield A contains "Razorkin Needlehead"
+  assert graveyard B contains "Callous Sell-Sword"
+}
+scenario "play-z: Razorkin Needlehead blocking on the opponent's turn trades" {
+  battlefield A: "Razorkin Needlehead"
+  battlefield B: "Callous Sell-Sword"
+  turn 2 B: attack "Callous Sell-Sword"
+  turn 2 A: block "Callous Sell-Sword" with "Razorkin Needlehead"
+  run_to turn 2 end
+  assert graveyard A contains "Razorkin Needlehead"
+  assert graveyard B contains "Callous Sell-Sword"
+  # the opponent's draw for the turn
+  assert life B 19
+}
+scenario "play-z: Octopus Form untaps an attacker to block; hexproof ends with the turn" {
+  battlefield A: "Drake Hatcher", "Elusive Otter", "Island"
+  hand A: "Octopus Form"
+  battlefield B: "Callous Sell-Sword", "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 A: attack "Elusive Otter"
+  turn 2 B: attack "Callous Sell-Sword"
+  turn 2 declare_attackers A: cast "Octopus Form" targeting "Elusive Otter"
+  turn 2 A: block "Callous Sell-Sword" with "Elusive Otter"
+  illegal turn 2 postcombat_main B: cast "Burst Lightning" targeting "Elusive Otter"
+  run_to turn 2 end
+  # 3/3 blocks 2/2
+  assert graveyard B contains "Callous Sell-Sword"
+  assert battlefield A contains "Elusive Otter"
+}
+scenario "play-z: Turn Inside Out with Sunderflock's return: no death, no dread" {
+  battlefield A: "Eddymurk Crab", 2 "Island", "Mountain", "Drake Hatcher"
+  hand A: "Sunderflock", "Turn Inside Out"
+  turn 1 A: cast "Turn Inside Out" targeting "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 A: cast "Sunderflock"
+  run_to turn 1 end
+  assert hand A contains "Drake Hatcher"
+  assert battlefield A lacks "face-down creature"
+  assert untapped_count "Island" 0
+}
+# The trigger is the Sunderflock's whoever keeps it: gone itself, it still resolves.
+scenario "play-z: Sunderflock answered by Prismari Charm with its trigger on the stack: the others go all the same" {
+  battlefield A: "Eddymurk Crab", 2 "Island"
+  hand A: "Sunderflock"
+  battlefield B: "Drake Hatcher", "Slickshot Show-Off", 2 "Steam Vents"
+  hand B: "Prismari Charm"
+  turn 1 A: cast "Sunderflock"
+  turn 1 B: wait one
+  turn 1 B: cast "Prismari Charm" mode 3 targeting "Sunderflock"
+  run_to turn 1 end
+  assert hand A contains "Sunderflock"
+  assert hand B contains "Drake Hatcher"
+  assert hand B contains "Slickshot Show-Off"
+}
+scenario "play-z: Secret Identity in response to Sunderflock's trigger: the Hearth Elemental made a Hero is returned" {
+  battlefield A: "Eddymurk Crab", 2 "Island"
+  hand A: "Sunderflock"
+  battlefield B: "Hearth Elemental", "Colorstorm Stallion", "Island"
+  hand B: "Secret Identity"
+  turn 1 A: cast "Sunderflock"
+  turn 1 B: wait one
+  turn 1 B: cast "Secret Identity" mode 2 targeting "Hearth Elemental"
+  run_to turn 1 end
+  assert hand B contains "Hearth Elemental"
+  assert battlefield B contains "Colorstorm Stallion"
+}
+scenario "play-z: Anthropological Mission: Improvised Act and Stoke Genius are noncreature spells, Hearth Elemental isn't" {
+  battlefield A: "Anthropological Mission", 9 "Mountain"
+  hand A: "Hearth Elemental", "Pompous Battlemage"
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 A: wait
+  turn 1 A: cast "Improvised Act"
+  turn 1 A: wait
+  turn 1 A: check counters "Anthropological Mission" quest 1
+  run_to turn 1 end
+  assert counters "Anthropological Mission" quest 1
+}
+scenario "play-z: Magic Damper in response makes Burst Lightning fizzle; a second burn spell can't be aimed there" {
+  battlefield A: "Slickshot Show-Off", "Island"
+  hand A: "Magic Damper"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting "Slickshot Show-Off"
+  turn 2 A: cast "Magic Damper" targeting "Slickshot Show-Off"
+  illegal turn 2 end B: cast "Burst Lightning" targeting "Slickshot Show-Off"
+  run_to turn 3
+  assert battlefield A contains "Slickshot Show-Off"
+  assert damage "Slickshot Show-Off" 0
+}
+scenario "play-z: a kicked Burst Lightning in response to Shore Up kills Drake Hatcher through its prowess" {
+  battlefield A: "Drake Hatcher", "Island"
+  hand A: "Shore Up"
+  battlefield B: 5 "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 A: cast "Shore Up" targeting "Drake Hatcher"
+  turn 1 B: cast "Burst Lightning" kicked targeting "Drake Hatcher"
+  run_to turn 1 end
+  # in response: 1/3 with prowess's +1/+1 dies to 4
+  assert graveyard A contains "Drake Hatcher"
+}
+
+# Harmonize isn't a {T} ability, so a creature that came this turn may be tapped (CR 302.6); ruling: always exiled.
+scenario "play-z: Wild Ride harmonized tapping a summoning-sick creature, responding player can't undo the cost" {
+  battlefield A: 3 "Mountain", "Island"
+  hand A: "Slickshot Show-Off"
+  graveyard A: "Wild Ride"
+  battlefield B: "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 A: wait
+  turn 3 A: cast "Wild Ride" harmonized tapping "Slickshot Show-Off" targeting "Slickshot Show-Off"
+  turn 3 B: wait one
+  turn 3 B: wait one
+  turn 3 B: cast "Burst Lightning" targeting "Slickshot Show-Off"
+  run_to turn 3 end
+  assert exile A contains "Wild Ride"
+  assert graveyard A contains "Slickshot Show-Off"
+  assert untapped_count "Mountain" 0
+}
+# The power counted is the power as the cost is determined (CR 601.2f), a negative or zero power reduces nothing.
+scenario "play-z: a creature Concealed to 1/1 reduces harmonize by its changed power" {
+  battlefield A: "Hearth Elemental", "Island", 4 "Mountain"
+  hand A: "Secret Identity"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Secret Identity" mode 1 targeting "Hearth Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Ride" harmonized tapping "Hearth Elemental" targeting "Hearth Elemental"
+  run_to turn 1 postcombat_main
+  assert untapped_count "Mountain" 0
+  assert pt "Hearth Elemental" 4 1
+  assert exile A contains "Wild Ride"
+}
+scenario "play-z: tapping Hearth Elemental for harmonize doesn't stand in for the {R}" {
+  battlefield A: "Hearth Elemental", 2 "Island"
+  graveyard A: "Wild Ride"
+  illegal turn 1 A: cast "Wild Ride" harmonized targeting "Hearth Elemental"
+  run_to turn 1 end
+}
+# Hydro-Man may be tapped for harmonize as a creature; at the end step he untaps as a land.
+scenario "play-z: Hydro-Man pumped by blue spells is tapped to harmonize Winternight Stories, and untaps as a land at the end step" {
+  battlefield A: "Hydro-Man, Fluid Felon", 5 "Island"
+  graveyard A: "Winternight Stories"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Winternight Stories" harmonized tapping "Hydro-Man, Fluid Felon"
+  turn 1 postcombat_main A: check tapped "Hydro-Man, Fluid Felon"
+  turn 1 postcombat_main A: check pt "Hydro-Man, Fluid Felon" 4 4
+  turn 1 postcombat_main A: check untapped_count "Island" 2
+  run_to turn 2 upkeep
+  assert untapped "Hydro-Man, Fluid Felon"
+  assert is not "Hydro-Man, Fluid Felon" creature
+}
+# A Hero until end of turn, then a land: the later effect replaces the card type and the subtypes.
+scenario "play-z: Hydro-Man made a Hero this turn still becomes a plain land at the end step" {
+  battlefield A: "Hydro-Man, Fluid Felon", "Island"
+  hand A: "Secret Identity"
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Hydro-Man, Fluid Felon"
+  turn 1 postcombat_main A: check pt "Hydro-Man, Fluid Felon" 4 5
+  run_to turn 2 upkeep
+  assert is not "Hydro-Man, Fluid Felon" creature
+  assert is not "Hydro-Man, Fluid Felon" "Hero"
+  assert is "Hydro-Man, Fluid Felon" land
+}
+# CR 704.5b: drawing from an empty library loses the game the next time state-based actions are checked.
+scenario "play-z: Winternight Stories with one card in the library: its caster loses as it has resolved" {
+  battlefield A: 3 "Island"
+  hand A: "Winternight Stories"
+  library A: "Opt"
+  turn 1 A: cast "Winternight Stories"
+  run_to end
+  assert winner B
+}
+# CR 707.2, 111.10: the Stallion token copies base values only.
+scenario "play-z: Colorstorm Stallion made a Citizen: the token is an ordinary 3/3 Elemental Horse" {
+  battlefield A: "Colorstorm Stallion", "Island", 5 "Mountain"
+  hand A: "Secret Identity", "Burst Lightning"
+  turn 1 A: cast "Secret Identity" mode 1 targeting "Colorstorm Stallion"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert pt newest "Colorstorm Stallion" 3 3
+  assert pt oldest "Colorstorm Stallion" 3 3
+  assert is newest A "Colorstorm Stallion" elemental
+  assert is not oldest A "Colorstorm Stallion" elemental
+}
+scenario "play-z: Spell Pierce declined: the harmonized Wild Ride is exiled, and the prowess trigger resolved" {
+  battlefield A: "Elusive Otter", 7 "Mountain"
+  graveyard A: "Wild Ride"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Wild Ride" harmonized targeting "Elusive Otter"
+  turn 1 B: cast "Spell Pierce" targeting "Wild Ride"
+  turn 1 A: decline "Spell Pierce"
+  run_to turn 1 postcombat_main
+  assert pt "Elusive Otter" 2 2
+  assert exile A contains "Wild Ride"
+}
+# Drawn cards: only "draw" counts for Needlehead; Sleight of Hand puts a card into hand.
+scenario "play-z: Razorkin Needlehead ignores Sleight of Hand, sees Opt and Ancestral Anger" {
+  battlefield A: "Drake Hatcher", 2 "Island", "Mountain"
+  hand A: "Sleight of Hand", "Opt", "Ancestral Anger"
+  battlefield B: "Razorkin Needlehead"
+  turn 1 A: cast "Sleight of Hand"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Ancestral Anger" targeting "Drake Hatcher"
+  run_to turn 1 end
+  assert life A 18
+}
+scenario "play-z: Annul counters Leyline of Resonance" {
+  battlefield A: 6 "Mountain"
+  hand A: "Leyline of Resonance"
+  battlefield B: "Island"
+  hand B: "Annul"
+  turn 1 A: cast "Leyline of Resonance"
+  turn 1 B: cast "Annul" targeting "Leyline of Resonance"
+  run_to turn 1 end
+  assert graveyard A contains "Leyline of Resonance"
+}
+scenario "play-z: Sunspine Lynx: each player is hit for Steam Vents, Town and Verge" {
+  battlefield A: 3 "Mountain", "Steam Vents"
+  hand A: "Sunspine Lynx"
+  battlefield B: "Starting Town", "Riverpyre Verge", "Steam Vents", "Mountain", "Elusive Otter"
+  turn 1 A: cast "Sunspine Lynx"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 17
+}
+# Balmor sees instants and sorceries only, and only creatures there as it resolves.
+scenario "play-z: Balmor with Burst Lightning in combat after blocks: a blocked Hatcher tramples" {
+  battlefield A: "Balmor, Battlemage Captain", "Drake Hatcher", "Mountain"
+  hand A: "Burst Lightning"
+  battlefield B: "Pompous Battlemage"
+  turn 1 A: attack "Drake Hatcher"
+  turn 1 B: block "Drake Hatcher" with "Pompous Battlemage"
+  turn 1 declare_blockers A: cast "Burst Lightning" targeting player B
+  turn 1 combat_damage A: assign "Drake Hatcher" to "Pompous Battlemage" 1, player B 2
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Drake Hatcher" incubation 2
+}
+# An activated ability with an empty cost of mana may be used in any order with its counters: three needed.
+scenario "play-z: Drake Hatcher with two incubation counters can't make a Drake" {
+  battlefield A: "Drake Hatcher" with 2 incubation
+  illegal turn 1 A: activate "Drake Hatcher"
+  run_to turn 1 end
+}
+# Ruling: the harmonize card may be one discarded; and Stories may discard itself's creature alternative: an adventurer card is a creature card in hand.
+scenario "play-z: Winternight Stories: Callous Sell-Sword and Hearth Elemental are creature cards to discard, and Hearth in the graveyard then counts itself out" {
+  battlefield A: 3 "Island", "Mountain"
+  hand A: "Winternight Stories", "Hearth Elemental"
+  graveyard A: "Opt", "Sear", "Get Out"
+  library A: "Hearth Elemental", "Sear", "Opt", 5 "Island"
+  turn 1 A: cast "Winternight Stories"
+  turn 1 precombat_main A: discard "Hearth Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Hearth Elemental"
+  run_to turn 1 end
+  # Opt, Sear, Get Out, Stories, Hearth: five
+  assert battlefield A contains "Hearth Elemental"
+  assert hand A count 2
+}
+
+scenario "play-z: Balmor off Starting Town, Steam Vents and Spirebluff Canal costs no life" {
+  battlefield A: "Starting Town", "Steam Vents", "Spirebluff Canal"
+  hand A: "Balmor, Battlemage Captain"
+  turn 1 A: cast "Balmor, Battlemage Captain"
+  run_to turn 1 end
+  assert life A 20
+  assert untapped "Starting Town"
+}
+scenario "play-z: Winternight Stories off three Starting Towns costs 1 life" {
+  battlefield A: 3 "Starting Town"
+  hand A: "Winternight Stories"
+  turn 1 A: cast "Winternight Stories"
+  run_to turn 1 end
+  assert life A 19
+}
+scenario "play-z: Balmor off Riverpyre Verge and Starting Town: the Verge makes {R}, the Town {U}" {
+  battlefield A: "Riverpyre Verge", "Starting Town"
+  hand A: "Balmor, Battlemage Captain"
+  turn 1 A: cast "Balmor, Battlemage Captain"
+  run_to turn 1 end
+  assert life A 19
+  assert battlefield A contains "Balmor, Battlemage Captain"
+}
+scenario "play-z: at 1 life Firaga's {5} comes from Starting Towns as {C}, its {R} from the Mountain" {
+  life A 1
+  battlefield A: 5 "Starting Town", "Mountain"
+  hand A: "Fire Magic"
+  battlefield B: "Drake Hatcher"
+  turn 1 A: cast "Fire Magic" mode 3
+  run_to turn 1 end
+  assert life A 1
+  assert graveyard B contains "Drake Hatcher"
+}
+# CR 302.6: a creature that came this turn can't use its {T} ability, but may be tapped for harmonize.
+scenario "play-z: a Poison Dart Frog that came this turn helps harmonize by its power only" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Poison Dart Frog"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Poison Dart Frog"
+  turn 1 A: pay with "Forest", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Ride" harmonized tapping "Poison Dart Frog" targeting "Poison Dart Frog"
+  run_to turn 1 end
+  assert exile A contains "Wild Ride"
+  assert untapped_count "Mountain" 0
+}
+# Mana in the pool is mana spent once it pays.
+scenario "play-z: Colorstorm Stallion counts mana floated before the cast" {
+  battlefield A: "Colorstorm Stallion", 5 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: tap "Mountain"
+  turn 1 A: tap "Mountain"
+  turn 1 A: tap "Mountain"
+  turn 1 A: tap "Mountain"
+  turn 1 A: tap "Mountain"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert life B 16
+}
+scenario "play-z: Colorstorm Stallion: {2} paid to Spell Pierce isn't spent to cast the spell" {
+  battlefield A: "Colorstorm Stallion", 5 "Steam Vents"
+  hand A: "Traumatic Critique"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Traumatic Critique" x 1 targeting player B
+  turn 1 B: cast "Spell Pierce" targeting "Traumatic Critique"
+  turn 1 A: accept "Spell Pierce"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert untapped_count "Steam Vents" 0
+}
+# CR 707.10a, 704.5e: a countered copy of a prepare spell ceases to exist; the Battlemage stays unprepared.
+scenario "play-z: Spell Pierce counters Improvised Act: nothing in any graveyard but the Pierce, and it isn't castable again" {
+  battlefield A: "Mountain", "Mountain"
+  hand A: "Pompous Battlemage", "Swamp"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Pompous Battlemage"
+  turn 1 A: wait
+  turn 1 A: cast "Improvised Act"
+  turn 1 B: wait one
+  turn 1 B: cast "Spell Pierce" targeting "Improvised Act"
+  turn 3 A: check cannot_cast "Improvised Act"
+  run_to turn 3 end
+  assert graveyard A count 0
+  assert exile A count 0
+  assert graveyard B contains "Spell Pierce"
+}
+scenario "play-z: Day of Judgment after Turn Inside Out: the manifested creature comes after the board is gone" {
+  battlefield A: "Slickshot Show-Off", "Mountain"
+  hand A: "Turn Inside Out"
+  battlefield B: 2 "Plains", 2 "Island", "Eddymurk Crab"
+  hand B: "Day of Judgment"
+  turn 2 B: cast "Day of Judgment"
+  turn 2 A: cast "Turn Inside Out" targeting "Slickshot Show-Off"
+  run_to turn 2 end
+  assert battlefield A contains "face-down creature"
+  assert graveyard B contains "Eddymurk Crab"
+}
+scenario "play-z: Turn Inside Out on a Drake token: it dies and dread is manifested" {
+  battlefield A: "Drake Hatcher" with 3 incubation, "Mountain", "Mountain"
+  hand A: "Turn Inside Out", "Callous Sell-Sword"
+  turn 1 A: activate "Drake Hatcher"
+  turn 1 A: wait
+  turn 1 A: cast "Turn Inside Out" targeting "Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Burn Together" targeting "Drake", player B
+  run_to turn 1 end
+  assert life B 15
+  assert battlefield A contains "face-down creature"
+  assert battlefield A lacks "Drake"
+}
+scenario "play-z: Get Out returns a creature you own that the opponent's Ghost Vacuum took" {
+  battlefield A: "Ghost Vacuum", 6 "Mountain"
+  graveyard B: "Eddymurk Crab"
+  battlefield B: 2 "Island"
+  hand B: "Get Out"
+  turn 1 A: activate "Ghost Vacuum" targeting "Eddymurk Crab"
+  turn 3 A: activate "Ghost Vacuum" ability 2
+  turn 3 A: trigger "Eddymurk Crab" targeting none
+  turn 3 end B: cast "Get Out" mode 2 targeting "Eddymurk Crab"
+  run_to turn 4
+  assert hand B contains "Eddymurk Crab"
+}
+scenario "play-z: Grove's Bounty can't have more targets than X" {
+  battlefield A: 2 "Forest", "Drake Hatcher", "Slickshot Show-Off"
+  hand A: "Elusive Otter"
+  illegal turn 1 A: cast "Grove's Bounty" x 1 targeting "Drake Hatcher", "Slickshot Show-Off"
+  run_to turn 1 end
+}
+scenario "play-z: Stoke Genius and Burn Together are sorceries, Seek the Beast an instant" {
+  battlefield A: 4 "Mountain", "Drake Hatcher"
+  hand A: "Hearth Elemental", "Callous Sell-Sword", "Questing Druid"
+  turn 2 upkeep A: check cannot_cast "Stoke Genius"
+  turn 2 upkeep A: check cannot_cast "Burn Together"
+  turn 2 upkeep A: check can_cast "Seek the Beast"
+  run_to turn 2 end
+}
+
+# CR 601.2b: harmonize's optional tap is chosen as it is cast; the creature chosen is no longer there to be tapped for mana.
+scenario "play-z: Wild Ride harmonized beside Gene Pollinator: a Hatcher tapped for the cost" {
+  battlefield A: "Gene Pollinator", "Drake Hatcher", 4 "Mountain"
+  graveyard A: "Wild Ride"
+  turn 1 A: cast "Wild Ride" harmonized tapping "Drake Hatcher" targeting "Drake Hatcher"
+  run_to turn 1 end
+  assert exile A contains "Wild Ride"
+}
+# CR 400.7: Turn Inside Out's delayed trigger follows that object only.
+scenario "play-z: Turn Inside Out, then Hydro-Man as a land is destroyed the next turn: nothing" {
+  battlefield A: "Hydro-Man, Fluid Felon", "Mountain"
+  hand A: "Turn Inside Out"
+  battlefield B: 3 "Mountain"
+  hand B: "Avengers Disassembled"
+  turn 1 A: cast "Turn Inside Out" targeting "Hydro-Man, Fluid Felon"
+  turn 2 B: cast "Avengers Disassembled" mode 2 targeting "Hydro-Man, Fluid Felon"
+  run_to turn 2 end
+  assert battlefield A lacks "face-down creature"
+  assert graveyard A contains "Hydro-Man, Fluid Felon"
+}
+# Leyline: "targets only a single creature you control"; both modes of Secret Identity do; the copy keeps the mode.
+scenario "play-z: Leyline of Resonance copies Secret Identity's Reveal to another creature" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Drake Hatcher", "Island"
+  hand A: "Secret Identity"
+  turn 1 A: cast "Secret Identity" mode 2 targeting "Slickshot Show-Off"
+  turn 1 A: choose "Drake Hatcher"
+  run_to turn 1 postcombat_main
+  assert pt "Slickshot Show-Off" 5 4
+  assert pt "Drake Hatcher" 4 5
+  assert has "Drake Hatcher" flying
+}
+# An opponent's Leyline sees only its controller's spells and creatures.
+scenario "play-z: Leyline of Resonance doesn't copy Wild Ride aimed at the opponent's creature" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Mountain"
+  hand A: "Wild Ride"
+  battlefield B: "Drake Hatcher"
+  turn 1 A: cast "Wild Ride" targeting "Drake Hatcher"
+  run_to turn 1 postcombat_main
+  assert pt "Drake Hatcher" 4 3
+}
+# The countered original doesn't take its copy along.
+scenario "play-z: Leyline of Resonance: Spell Pierce on Full Bore leaves the copy" {
+  battlefield A: "Leyline of Resonance", "Slickshot Show-Off", "Mountain"
+  hand A: "Full Bore"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Full Bore" targeting "Slickshot Show-Off"
+  turn 1 B: cast "Spell Pierce" targeting any "Full Bore"
+  run_to turn 1 postcombat_main
+  assert pt "Slickshot Show-Off" 6 4
+}
+# Mobilize's token is sacrificed at the end step: dead creatures then count for nothing next turn.
+scenario "play-z: Callous Sell-Sword next turn doesn't count last turn's Warrior" {
+  battlefield A: "Stadium Headliner", "Swamp", "Mountain"
+  hand A: "Callous Sell-Sword"
+  turn 1 A: attack "Stadium Headliner"
+  turn 3 A: cast "Callous Sell-Sword"
+  run_to turn 3 end
+  assert pt "Callous Sell-Sword" 2 2
+  assert battlefield A lacks "Warrior"
+}
+scenario "play-z: Sunspine Lynx: Test of Courage exiles the card, no life is gained" {
+  battlefield A: "Forest"
+  hand A: "Test of Courage"
+  battlefield B: "Sunspine Lynx"
+  graveyard B: "Opt"
+  turn 1 A: cast "Test of Courage" mode 1 targeting "Opt"
+  run_to turn 1 end
+  assert life A 20
+  assert exile B contains "Opt"
+}
+scenario "play-z: Annul counters Ghost Vacuum; Spell Snare can't, its mana value is 1" {
+  battlefield A: "Mountain"
+  hand A: "Ghost Vacuum"
+  battlefield B: 2 "Island"
+  hand B: "Spell Snare", "Annul"
+  turn 1 A: cast "Ghost Vacuum"
+  illegal turn 1 B: cast "Spell Snare" targeting "Ghost Vacuum"
+  turn 1 B: cast "Annul" targeting "Ghost Vacuum"
+  run_to turn 1 end
+  assert graveyard A contains "Ghost Vacuum"
+}
+# Ruling: any time you have priority during your main phase while the stack is empty.
+scenario "play-z: Slickshot Show-Off can't be plotted with a spell on the stack or in the opponent's turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Slickshot Show-Off", "Burst Lightning"
+  illegal turn 1 begin_combat A: plot "Slickshot Show-Off"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  illegal turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 2 upkeep A: plot "Slickshot Show-Off"
+  run_to turn 2 end
+}

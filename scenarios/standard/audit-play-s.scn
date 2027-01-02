@@ -1,0 +1,2790 @@
+# play-s: Standard, snapshot 2027-01-01: mono-red aggro (listed as Boros Aggro) and Azorius Momo, with the field they meet.
+
+# --- Aggro ---
+
+scenario "standard aggro: The Naked Time's chapter II puts a counter on a mobilized Warrior as it attacks" {
+  # Mobilize: "create a tapped and attacking 1/1 red Warrior creature token" (CR 702.181a); chapter II: "Whenever a creature you control enters this turn, put a +1/+1 counter on it".
+  battlefield A: "The Naked Time" with 1 lore, "Stadium Headliner", 3 "Mountain"
+  start turn 3 A upkeep
+  turn 3 A: attack "Stadium Headliner"
+  run_to turn 3 postcombat_main
+  assert counters "The Naked Time" lore 2
+  assert pt "Warrior" 2 2
+  assert life B 17
+  run_to turn 4 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "standard aggro: Captain Kirk cast as the last card under The Naked Time's chapter II attacks with his Officer for nine" {
+  # Kirk: "If you have no cards in hand, choose one or more instead"; chapter II gives each entering creature a counter and haste.
+  # Kirk 2/2, counter, +1/+0 twice: 5. Officer 1/1, counter, +1/+0 twice: 4. The card drawn leaves one mode for the attack trigger.
+  battlefield A: "The Naked Time" with 1 lore, 3 "Mountain"
+  hand A: "Captain James T. Kirk"
+  library A: "Mountain", "Mountain", "Mountain"
+  start turn 3 A upkeep
+  turn 3 A: wait
+  turn 3 A: play "Mountain"
+  turn 3 A: cast "Captain James T. Kirk"
+  turn 3 A: trigger "Captain James T. Kirk" mode 7
+  turn 3 A: wait
+  turn 3 A: check hand A count 1
+  turn 3 A: attack "Captain James T. Kirk", "Officer"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 4
+  run_to turn 3 postcombat_main
+  assert counters "Officer" +1/+1 1
+  assert life B 11
+}
+
+scenario "standard aggro: Hired Claw and Master of Barbs attack for six and the Claw may then grow" {
+  # Hired Claw: "Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent"; Master of Barbs is a Lizard; its trigger sees noncombat damage only.
+  battlefield A: "Hired Claw", "Master of Barbs", 2 "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Hired Claw"
+  turn 3 A: attack "Hired Claw", "Master of Barbs"
+  turn 3 postcombat_main A: activate "Hired Claw"
+  run_to turn 3 end
+  assert life B 14
+  assert counters "Hired Claw" +1/+1 1
+}
+
+scenario "standard aggro: two Hired Claws give Master of Barbs two triggers" {
+  battlefield A: 2 "Hired Claw", "Master of Barbs"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hired Claw", "Hired Claw", "Master of Barbs"
+  run_to turn 3 postcombat_main
+  # two damage, then 3 + 3 + 4
+  assert life B 8
+}
+
+scenario "standard aggro: mobilize resolving before Hired Claw's damage lets Master of Barbs pump the Warrior" {
+  # CR 603.3b: the controller orders the triggers; the Warrior is there as Master of Barbs' ability resolves (CR 611.2c).
+  battlefield A: "Hired Claw", "Master of Barbs", "Stadium Headliner"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hired Claw", "Master of Barbs", "Stadium Headliner"
+  turn 3 declare_attackers A: trigger "Hired Claw" targeting player B
+  run_to turn 3 postcombat_main
+  # 1, then 2 + 3 + 2 + 2
+  assert life B 10
+}
+
+scenario "standard aggro: mobilize resolving after Hired Claw's damage leaves the Warrior a 1/1" {
+  battlefield A: "Hired Claw", "Master of Barbs", "Stadium Headliner"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hired Claw", "Master of Barbs", "Stadium Headliner"
+  turn 3 declare_attackers A: trigger "Stadium Headliner"
+  turn 3 declare_attackers A: trigger "Hired Claw" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 11
+}
+
+scenario "standard aggro: Quark's Bar as the third land pings, which pumps through Master of Barbs and wakes Hired Claw" {
+  battlefield A: "Hired Claw", "Master of Barbs", 2 "Mountain"
+  hand A: "Quark's Bar"
+  start turn 3 A precombat_main
+  turn 3 A: play "Quark's Bar"
+  turn 3 A: trigger "Quark's Bar" mode 1
+  turn 3 A: wait
+  turn 3 A: check life B 19
+  turn 3 A: check pt "Hired Claw" 2 2
+  turn 3 A: check untapped "Quark's Bar"
+  turn 3 A: activate "Hired Claw"
+  run_to turn 3 begin_combat
+  assert pt "Hired Claw" 3 3
+}
+
+scenario "standard aggro: Quark's Bar as the second land enters tapped and doesn't trigger" {
+  battlefield A: "Master of Barbs", "Mountain"
+  hand A: "Quark's Bar"
+  start turn 3 A precombat_main
+  turn 3 A: play "Quark's Bar"
+  turn 3 A: wait
+  turn 3 A: check tapped "Quark's Bar"
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert pt "Master of Barbs" 2 1
+}
+
+scenario "standard aggro: Sunspine Lynx counts each player's nonbasics, Multiversal Passage too, and Master of Barbs triggers once" {
+  # Lynx: "damage to each player equal to the number of nonbasic lands that player controls". A Passage that is a Plains is still nonbasic (CR 205.4c).
+  battlefield A: "Master of Barbs", "Quark's Bar", 3 "Mountain"
+  battlefield B: "Hallowed Fountain", "Floodfarm Verge", 2 "Plains"
+  hand A: "Sunspine Lynx"
+  hand B: "Multiversal Passage"
+  start turn 2 B precombat_main
+  turn 2 B: play "Multiversal Passage"
+  turn 2 B: choose Plains
+  turn 2 B: decline "Multiversal Passage"
+  turn 3 A: cast "Sunspine Lynx"
+  turn 3 A: wait
+  turn 3 A: check is "Multiversal Passage" plains
+  turn 3 A: check life A 19
+  turn 3 A: check life B 17
+  turn 3 A: check pt "Master of Barbs" 3 1
+  run_to turn 3 begin_combat
+  assert pt "Sunspine Lynx" 6 4
+}
+
+scenario "standard aggro: Sunspine Lynx against basics deals the opponent no damage, so Master of Barbs is quiet" {
+  # CR 120.8: a source that would deal 0 damage doesn't deal damage at all.
+  battlefield A: "Master of Barbs", "Quark's Bar", 3 "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Sunspine Lynx"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sunspine Lynx"
+  run_to turn 3 begin_combat
+  assert life A 19
+  assert life B 20
+  assert pt "Master of Barbs" 2 1
+}
+
+scenario "standard aggro: Sunspine Lynx stops Sage of the Skies' lifelink, and the Wasp's sting on the Lynx lets it work again" {
+  battlefield A: "Sunspine Lynx"
+  battlefield B: "Sage of the Skies", 2 "Island"
+  hand B: "The Wondrous Wasp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Sage of the Skies"
+  turn 3 upkeep B: cast "The Wondrous Wasp"
+  turn 3 B: trigger "The Wondrous Wasp" targeting "Sunspine Lynx"
+  turn 4 B: attack "Sage of the Skies"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 20
+  run_to turn 4 postcombat_main
+  assert tapped "Sunspine Lynx"
+  assert life A 16
+  assert life B 22
+}
+
+scenario "standard aggro: Tokka & Rahzar punish their own controller's warp" {
+  # "if the amount of mana spent to cast it was less than its mana value"; the mana value of a warped spell is 5 (CR 118.9c).
+  battlefield A: "Tokka & Rahzar, Terrible Twos", 3 "Mountain"
+  battlefield B: "Momo, Friendly Flier", "Island"
+  hand A: "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: trigger "Nova Hellkite" targeting "Momo, Friendly Flier"
+  run_to turn 3 begin_combat
+  assert life A 17
+  assert graveyard B contains "Momo, Friendly Flier"
+}
+
+scenario "standard aggro: Tokka & Rahzar and the opponent's Momo: a {U} Riddler costs 3 life, a flashed-back Daydream none, a flashed-back Practiced Offense 3" {
+  # Ruling: "The mana value of the spell remains unchanged, no matter what the total cost to cast it was." Daydream: {2}{W} for mana value 1. Practiced Offense: {1}{W} for 3.
+  battlefield A: "Tokka & Rahzar, Terrible Twos"
+  battlefield B: "Momo, Friendly Flier", "Island", 5 "Plains"
+  hand B: "Quantum Riddler"
+  graveyard B: "Daydream", "Practiced Offense"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Quantum Riddler" warped
+  turn 2 B: wait
+  turn 2 B: check life B 17
+  turn 2 B: cast "Daydream" from graveyard targeting "Quantum Riddler"
+  turn 2 B: wait
+  turn 2 B: check life B 17
+  turn 2 B: cast "Practiced Offense" from graveyard targeting player B, "Quantum Riddler"
+  turn 2 B: wait
+  turn 2 B: check life B 14
+  turn 2 B: check counters "Quantum Riddler" +1/+1 2
+  run_to turn 3 upkeep
+  assert battlefield B contains "Quantum Riddler"
+  assert exile B contains "Daydream"
+  assert exile B contains "Practiced Offense"
+}
+
+scenario "standard aggro: a web-slung Spider-Sense costs its caster 3 life under Tokka & Rahzar, and pumps through Master of Barbs" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos", "Master of Barbs", "Mountain"
+  battlefield B: "Steamcore Scholar" tapped, "Island"
+  hand A: "Burst Lightning"
+  hand B: "Spider-Sense"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 B: cast "Spider-Sense" webslung sacrificing "Steamcore Scholar" targeting "Burst Lightning"
+  run_to turn 3 begin_combat
+  assert hand B contains "Steamcore Scholar"
+  assert life B 17
+  assert pt "Master of Barbs" 3 1
+}
+
+scenario "standard aggro: No More Lies can target Tokka & Rahzar but not counter or exile them" {
+  # "This spell can't be countered."; No More Lies: "If that spell is countered this way, exile it".
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Tokka & Rahzar, Terrible Twos"
+  hand B: "No More Lies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tokka & Rahzar, Terrible Twos"
+  turn 3 B: cast "No More Lies" targeting "Tokka & Rahzar, Terrible Twos"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Tokka & Rahzar, Terrible Twos"
+  assert graveyard B contains "No More Lies"
+}
+
+scenario "standard aggro: Stadium Headliner's damage counts the creatures left as it resolves" {
+  # Ruling: "The number of creatures you control is counted at the time the activated ability resolves."
+  battlefield A: "Stadium Headliner", "Hired Claw", "Master of Barbs", "Sunspine Lynx", 2 "Mountain"
+  battlefield B: "Quantum Riddler", "Steamcore Scholar", "Plains"
+  hand B: "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Stadium Headliner" targeting "Quantum Riddler"
+  turn 3 B: cast "Erode" targeting "Hired Claw" in response to trigger "Stadium Headliner"
+  run_to turn 3 begin_combat
+  assert damage "Quantum Riddler" 2
+}
+
+scenario "standard aggro: Torch the Tower bargained with an attacking Warrior exiles Sphinx of False Conclusions, which leaves no token" {
+  # Torch: "If a permanent dealt damage by Torch the Tower would die this turn, exile it instead."
+  battlefield A: "Stadium Headliner", "Mountain"
+  battlefield B: "Sphinx of False Conclusions"
+  hand A: "Torch the Tower"
+  library A: "Hired Claw", "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Stadium Headliner"
+  turn 3 declare_blockers A: cast "Torch the Tower" sacrificing "Warrior" targeting "Sphinx of False Conclusions"
+  turn 3 declare_blockers A: scry "Hired Claw"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Sphinx of False Conclusions"
+  assert battlefield B lacks "Sphinx of False Conclusions"
+  assert battlefield A lacks "Warrior"
+  assert life B 19
+}
+
+scenario "standard aggro: Torch the Tower then a kicked Burst Lightning exiles Quantum Riddler" {
+  # Ruling: it exiles the permanent "if it would die this turn for any reason".
+  battlefield A: 6 "Mountain"
+  battlefield B: "Quantum Riddler"
+  hand A: "Torch the Tower", "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Torch the Tower" targeting "Quantum Riddler"
+  turn 3 A: wait
+  turn 3 A: cast "Burst Lightning" kicked targeting "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert exile B contains "Quantum Riddler"
+}
+
+scenario "standard aggro: The Naked Time bargained away with chapter III on the stack still takes a land" {
+  # CR 113.7a: an ability on the stack exists independently of its source.
+  battlefield A: "The Naked Time" with 2 lore, 3 "Mountain"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Torch the Tower"
+  start turn 3 A upkeep
+  turn 3 A: cast "Torch the Tower" sacrificing "The Naked Time" targeting "Steamcore Scholar" in response to trigger "The Naked Time"
+  run_to turn 3 begin_combat
+  assert exile B contains "Steamcore Scholar"
+  assert battlefield A contains 2 "Mountain"
+}
+
+scenario "standard aggro: The Wrath of Khan steals Quantum Riddler, whose draw replacement works for its new controller until the turn ends" {
+  # Chapter I: 4 damage to a 4/6, then at the next combat this turn control, untap, haste. Riddler: "As long as you have one or fewer cards in hand".
+  battlefield A: 3 "Mountain", "Captain James T. Kirk"
+  battlefield B: "Quantum Riddler" tapped
+  hand A: "The Wrath of Khan"
+  library A: "Mountain", "Mountain", "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wrath of Khan"
+  turn 3 A: trigger "The Wrath of Khan" targeting "Quantum Riddler"
+  turn 3 A: attack "Quantum Riddler", "Captain James T. Kirk"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 1
+  run_to turn 3 postcombat_main
+  assert damage "Quantum Riddler" 4
+  assert life B 14
+  assert hand A count 2
+  run_to turn 4 upkeep
+  assert battlefield B contains "Quantum Riddler"
+}
+
+scenario "standard aggro: The Wrath of Khan's chapter III can't take a token" {
+  # "Each opponent sacrifices a nontoken permanent of their choice."
+  battlefield A: "The Wrath of Khan" with 2 lore
+  battlefield B: "Soldier", "Plains"
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Soldier"
+  assert battlefield B lacks "Plains"
+  assert graveyard A contains "The Wrath of Khan"
+}
+
+scenario "standard aggro: Hexing Squelcher's ward is a triggered ability that Spider-Sense counters" {
+  # CR 702.21a: ward is a triggered ability; "Spells you control can't be countered" doesn't protect it.
+  battlefield A: "Hexing Squelcher", "Hired Claw"
+  battlefield B: "Plains", 2 "Island"
+  hand B: "Erode", "Spider-Sense"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Erode" targeting "Hired Claw"
+  turn 2 B: cast "Spider-Sense" targeting "Hired Claw"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Hired Claw"
+  assert life B 20
+}
+
+scenario "standard aggro: Hexing Squelcher's ward costs the opponent 2 life, and his protection keeps Burst Lightning from No More Lies" {
+  battlefield A: "Hexing Squelcher", "Hired Claw", "Mountain"
+  battlefield B: 2 "Hallowed Fountain", "Plains"
+  hand A: "Burst Lightning"
+  hand B: "Erode", "No More Lies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 B: cast "No More Lies" targeting "Burst Lightning"
+  turn 3 begin_combat B: cast "Erode" targeting "Hired Claw"
+  turn 3 begin_combat B: accept "Hired Claw"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Hired Claw"
+}
+
+scenario "standard aggro: Vengeful Tracker hurts the opponent for a Map, and Master of Barbs joins in" {
+  battlefield A: "Vengeful Tracker", "Master of Barbs"
+  battlefield B: "Map", "Plains", "Steamcore Scholar"
+  library B: "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Map" targeting "Steamcore Scholar"
+  turn 2 B: wait
+  turn 2 B: check life B 18
+  turn 2 B: check pt "Master of Barbs" 3 1
+  run_to turn 2 begin_combat
+  assert hand B contains "Plains"
+}
+
+# --- Aggro: warp, Sagas, payment ---
+
+scenario "standard aggro: No More Lies exiles a warped Nova Hellkite for good: it can't be cast from exile later" {
+  # CR 702.185a: the permission to cast it later belongs to the card the warp's own delayed trigger exiled. Hence also not castable by 702.185c's "warped card".
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Nova Hellkite"
+  hand B: "No More Lies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 B: cast "No More Lies" targeting "Nova Hellkite"
+  turn 5 A: check cannot_cast "Nova Hellkite"
+  run_to turn 5 begin_combat
+  assert exile A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: Disdainful Stroke counters a warped Nova Hellkite, whose mana value is 5" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Nova Hellkite"
+  hand B: "Disdainful Stroke"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 B: cast "Disdainful Stroke" targeting "Nova Hellkite"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: Spider-Sense on the warp's end-step trigger leaves Nova Hellkite on the battlefield for good" {
+  # CR 702.185a: "exile the permanent this spell becomes at the beginning of the next end step" is a delayed triggered ability.
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Nova Hellkite"
+  hand B: "Spider-Sense"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: attack "Nova Hellkite"
+  turn 3 end B: cast "Spider-Sense" targeting "Nova Hellkite"
+  turn 5 A: attack "Nova Hellkite"
+  run_to turn 5 upkeep
+  assert battlefield A contains "Nova Hellkite"
+  run_to turn 6 upkeep
+  assert battlefield A contains "Nova Hellkite"
+  assert life B 12
+}
+
+scenario "standard aggro: a warped Nova Hellkite destroyed in response to the end-step trigger stays in the graveyard" {
+  # CR 400.7: the card in the graveyard is a new object, which the delayed trigger doesn't find.
+  battlefield A: 5 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Nova Hellkite"
+  hand B: "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 end B: cast "Erode" targeting "Nova Hellkite" in response to trigger "Nova Hellkite"
+  turn 5 A: check cannot_cast "Nova Hellkite"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: a warped Nova Hellkite can't be cast again the same turn or warped from exile, and five lands cast it next turn" {
+  # CR 702.185a: "for as long as it remains exiled, if it's after the current turn has ended ... may cast this card"; warp itself works from the hand only.
+  battlefield A: 8 "Mountain"
+  hand A: "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 end A: check cannot_cast "Nova Hellkite"
+  turn 5 begin_combat A: check untapped_count "Mountain" 3
+  turn 5 A: cast "Nova Hellkite" from exile
+  run_to turn 6 upkeep
+  assert battlefield A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: with three lands Nova Hellkite in warp exile isn't castable" {
+  battlefield A: 3 "Mountain"
+  hand A: "Nova Hellkite"
+  library A: "Hired Claw", "Hired Claw"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 5 A: check cannot_cast "Nova Hellkite"
+  run_to turn 5 begin_combat
+  assert exile A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: a counter and haste from The Naked Time don't keep a warped Nova Hellkite; and chapter III takes the land that would cast it" {
+  battlefield A: "The Naked Time" with 1 lore, 4 "Mountain"
+  hand A: "Nova Hellkite"
+  library A: "Mountain", "Mountain", "Mountain"
+  start turn 3 A upkeep
+  turn 3 A: wait
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: attack "Nova Hellkite"
+  turn 5 A: play "Mountain"
+  turn 5 A: wait
+  turn 5 A: check cannot_cast "Nova Hellkite"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  run_to turn 4 upkeep
+  assert exile A contains "Nova Hellkite"
+  run_to turn 5 begin_combat
+  # chapter III took a Mountain this turn
+  assert battlefield A lacks "The Naked Time"
+  assert exile A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: The Legend of Roku exiles Nova Hellkite, castable for its mana cost but not for warp" {
+  # Warp: "You may cast this card from your hand" (CR 702.185a). Roku: "Until the end of your next turn, you may play those cards."
+  battlefield A: 7 "Mountain"
+  hand A: "The Legend of Roku"
+  library A: "Nova Hellkite", "Quark's Bar", "Burst Lightning", "Hired Claw", "Hired Claw"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Roku"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Nova Hellkite"
+  turn 3 A: play "Quark's Bar"
+  turn 3 A: trigger "Quark's Bar" mode 1
+  turn 3 A: wait
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 5 A: wait
+  turn 5 A: check can_cast "Nova Hellkite"
+  turn 5 end A: check cannot_cast "Nova Hellkite"
+  run_to turn 3 begin_combat
+  assert life B 17
+  run_to turn 6 upkeep
+  assert exile A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: The Legend of Roku's chapter II mana helps cast Nova Hellkite from exile with four lands" {
+  battlefield A: 4 "Mountain"
+  hand A: "The Legend of Roku"
+  library A: "Nova Hellkite", "Hired Claw", "Burst Lightning", "Hired Claw", "Hired Claw"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Legend of Roku"
+  turn 5 A: choose red
+  turn 5 A: wait
+  turn 5 A: cast "Nova Hellkite"
+  turn 5 A: attack "Nova Hellkite"
+  run_to turn 5 postcombat_main
+  assert life B 16
+  run_to turn 6 upkeep
+  assert battlefield A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: Avatar Roku's firebending mana and four lands make a Dragon in combat" {
+  # Firebending 4: "Whenever this creature attacks, add {R}{R}{R}{R}. This mana lasts until end of combat."
+  battlefield A: "The Legend of Roku" with 2 lore, 4 "Mountain"
+  start turn 3 A upkeep
+  turn 5 A: attack "Avatar Roku"
+  turn 5 declare_blockers A: activate "Avatar Roku"
+  illegal turn 3 A: activate "Avatar Roku"
+  run_to turn 3 begin_combat
+  assert is not "Avatar Roku" saga
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Dragon"
+  assert pt "Dragon" 4 4
+  assert life B 16
+  assert tapped all "Mountain"
+}
+
+scenario "standard aggro: Tersa Lightshatter's random card is a land, played after combat" {
+  # "if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn."
+  battlefield A: "Tersa Lightshatter"
+  graveyard A: 7 "Quark's Bar"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tersa Lightshatter"
+  turn 3 postcombat_main A: play "Quark's Bar"
+  run_to turn 3 end
+  assert battlefield A contains "Quark's Bar"
+  assert graveyard A contains 6 "Quark's Bar"
+}
+
+scenario "standard aggro: Ghost Vacuum taking the seventh card in response leaves Tersa Lightshatter nothing" {
+  # Ruling: "the ability will check again as it tries to resolve."
+  battlefield A: "Tersa Lightshatter"
+  battlefield B: "Ghost Vacuum"
+  graveyard A: 6 "Quark's Bar", "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tersa Lightshatter"
+  turn 3 declare_attackers B: activate "Ghost Vacuum" targeting "Burst Lightning"
+  run_to turn 3 postcombat_main
+  assert exile A count 1
+  assert graveyard A contains 6 "Quark's Bar"
+  assert life B 17
+}
+
+scenario "standard aggro: Tersa Lightshatter entering discards up to two and draws that many" {
+  battlefield A: 3 "Mountain"
+  hand A: "Tersa Lightshatter", "Mountain", "Burst Lightning", "Hired Claw"
+  library A: "Torch the Tower", "Sunspine Lynx", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tersa Lightshatter"
+  turn 3 A: choose "Burst Lightning"
+  turn 3 A: choose done
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Burst Lightning"
+  assert hand A count 3
+  assert hand A contains "Torch the Tower"
+  assert hand A contains "Hired Claw"
+}
+
+scenario "standard aggro: Samut gives Captain Kirk and his Officer haste" {
+  battlefield A: "Samut, Hazoret's Champion", 3 "Mountain"
+  hand A: "Captain James T. Kirk", "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Captain James T. Kirk"
+  turn 3 A: trigger "Captain James T. Kirk" mode 2
+  turn 3 A: attack "Captain James T. Kirk", "Officer", "Samut, Hazoret's Champion"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 4
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "standard aggro payment: a warped Nova Hellkite uses both Rockface Villages and leaves a Mountain" {
+  battlefield A: 2 "Mountain", 2 "Rockface Village"
+  hand A: "Nova Hellkite", "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: wait
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: attack "Nova Hellkite"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "standard aggro payment: Burst Lightning is kicked off three Mountains and two Rockface Villages making {C}" {
+  battlefield A: 3 "Mountain", 2 "Rockface Village"
+  hand A: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 3 begin_combat
+  assert life B 16
+}
+
+scenario "standard aggro: Rockface Village's own red mana can't pay for another Village's ability" {
+  battlefield A: 2 "Rockface Village", "Hired Claw"
+  hand A: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Rockface Village"
+  turn 3 A: check cannot_cast "Burst Lightning"
+  run_to turn 3 begin_combat
+  assert life B 20
+}
+
+scenario "standard aggro: life paid for Hallowed Fountain on the opponent's turn lets Hired Claw grow, once a turn" {
+  # Ruling: it "cares whether an opponent lost life this turn". CR 119.4: paying life is losing it.
+  battlefield A: "Hired Claw", 4 "Mountain"
+  hand B: "Hallowed Fountain"
+  start turn 2 B precombat_main
+  turn 2 B: play "Hallowed Fountain"
+  turn 2 B: accept "Hallowed Fountain"
+  turn 2 begin_combat A: activate "Hired Claw"
+  turn 2 begin_combat A: wait
+  turn 2 begin_combat A: check cannot_activate "Hired Claw"
+  turn 3 A: check cannot_activate "Hired Claw"
+  run_to turn 3 begin_combat
+  assert counters "Hired Claw" +1/+1 1
+  assert life B 18
+}
+
+scenario "standard aggro: Burst Lightning at the face in combat pumps through Master of Barbs; at a creature it doesn't" {
+  battlefield A: "Master of Barbs", 2 "Mountain"
+  battlefield B: "Steamcore Scholar"
+  hand A: 2 "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burst Lightning" targeting "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: check pt "Master of Barbs" 2 1
+  turn 3 A: attack "Master of Barbs"
+  turn 3 declare_blockers A: cast "Burst Lightning" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "standard aggro: The Wrath of Khan's chapter II loots from the hand into exile, the card castable no more" {
+  battlefield A: "The Wrath of Khan" with 1 lore, 5 "Mountain"
+  hand A: "Nova Hellkite"
+  library A: "Mountain", "Burst Lightning"
+  start turn 3 A upkeep
+  turn 3 A: accept "The Wrath of Khan"
+  turn 3 A: choose "Nova Hellkite"
+  turn 3 begin_combat A: check cannot_cast "Nova Hellkite"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Nova Hellkite"
+  assert hand A count 2
+}
+
+scenario "standard aggro: Ghost Vacuum brings back Nova Hellkite as a 1/1 Spirit Dragon that pings" {
+  battlefield A: "Ghost Vacuum", 6 "Mountain"
+  battlefield B: "Momo, Friendly Flier"
+  graveyard B: "Quantum Riddler", "Daydream"
+  graveyard A: "Nova Hellkite"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Ghost Vacuum" targeting "Quantum Riddler"
+  turn 3 end A: activate "Ghost Vacuum" targeting "Nova Hellkite"
+  turn 5 A: activate "Ghost Vacuum" ability 2
+  turn 5 A: attack "Nova Hellkite"
+  run_to turn 5 postcombat_main
+  assert graveyard B contains "Momo, Friendly Flier"
+  assert pt "Nova Hellkite" 1 1
+  assert is "Nova Hellkite" spirit
+  assert is "Nova Hellkite" dragon
+  assert battlefield A contains "Quantum Riddler"
+  assert pt "Quantum Riddler" 1 1
+  assert life B 19
+}
+
+# --- Momo ---
+
+scenario "standard momo: with Momo one Island warps Quantum Riddler, and the empty hand draws two" {
+  # Momo: "costs {1} less"; warp {1}{U}. CR 601.2f: reductions apply to the alternative cost too.
+  battlefield A: "Momo, Friendly Flier", "Island"
+  hand A: "Quantum Riddler"
+  library A: "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quantum Riddler" warped
+  turn 3 A: wait
+  turn 3 A: check hand A count 2
+  turn 3 A: check pt "Momo, Friendly Flier" 2 2
+  run_to turn 4 upkeep
+  assert exile A contains "Quantum Riddler"
+}
+
+scenario "standard momo: Momo discounts the Riddler cast from warp exile too, the turn's first flier" {
+  battlefield A: "Momo, Friendly Flier", 4 "Island"
+  hand A: "Quantum Riddler"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quantum Riddler" warped
+  turn 5 A: cast "Quantum Riddler" from exile
+  run_to turn 6 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  assert tapped all "Island"
+}
+
+scenario "standard momo: Nurturing Pixie, a flier without generic mana in its cost, uses up Momo's discount" {
+  # Ruling: "If first non-Lemur creature spell with flying ... doesn't have generic mana in its cost, the cost will not be reduced and the cost reduction will not apply to the next spell".
+  battlefield A: "Momo, Friendly Flier", "Plains", 2 "Island"
+  hand A: "Nurturing Pixie", "Steamcore Scholar"
+  start turn 3 A precombat_main
+  turn 3 A: check can_cast "Steamcore Scholar"
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting none
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert hand A contains "Steamcore Scholar"
+}
+
+scenario "standard momo: a flier cast before Momo was there was the turn's first, so Momo discounts nothing" {
+  # "The first non-Lemur creature spell with flying you cast during each of your turns": what was cast before Momo entered counts.
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Nurturing Pixie", "Momo, Friendly Flier", "Steamcore Scholar"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: wait
+  turn 3 A: cast "Momo, Friendly Flier"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert untapped_count "Island" 2
+}
+
+scenario "standard momo: Guiding Hydra between Momo and Scholar doesn't use up the discount" {
+  battlefield A: "Momo, Friendly Flier", 4 "Hallowed Fountain"
+  hand A: "Guiding Hydra", "Steamcore Scholar"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Guiding Hydra" x 1
+  turn 3 A: wait
+  turn 3 A: cast "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+  assert tapped all "Hallowed Fountain"
+}
+
+scenario "standard momo: Momo taps for Springleaf Drum and discounts the Scholar that mana casts" {
+  # Ruling: a creature that came under your control this turn can be tapped for the Drum.
+  battlefield A: "Springleaf Drum", "Plains", "Island"
+  hand A: "Momo, Friendly Flier", "Steamcore Scholar"
+  library A: "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Momo, Friendly Flier"
+  turn 3 A: wait
+  turn 3 A: activate "Springleaf Drum" sacrificing "Momo, Friendly Flier"
+  turn 3 A: choose blue
+  turn 3 A: cast "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+  assert tapped "Momo, Friendly Flier"
+  assert pt "Momo, Friendly Flier" 2 2
+}
+
+scenario "standard momo: Sage of the Skies as the second spell is two Sages, and Momo sees both" {
+  # CR 707.10f: the copy of a permanent spell becomes a token. Momo: "Whenever another creature you control with flying enters".
+  battlefield A: "Momo, Friendly Flier", 3 "Plains"
+  battlefield B: "Hired Claw"
+  hand A: "Seam Rip", "Sage of the Skies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Sage of the Skies"
+  turn 3 A: check pt "Momo, Friendly Flier" 3 3
+  run_to turn 3 begin_combat
+  assert exile B contains "Hired Claw"
+}
+
+scenario "standard momo: Spider-Sense counters the Sage's cast trigger, so there is one Sage" {
+  battlefield A: 4 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Seam Rip", "Sage of the Skies"
+  hand B: "Spider-Sense"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 B: cast "Spider-Sense" targeting "Sage of the Skies" in response to trigger "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Sage of the Skies"
+}
+
+scenario "standard momo: Steamcore Scholar with an empty hand under Quantum Riddler draws three, discarding one flier" {
+  # Riddler ruling: the effect applies to the entire "draw two cards" instruction. Scholar ruling: one instant, sorcery or creature with flying is enough.
+  battlefield A: "Quantum Riddler", 3 "Island"
+  hand A: "Steamcore Scholar"
+  library A: "Nova Hellkite", "Plains", "Seam Rip", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert hand A count 2
+  assert graveyard A count 1
+}
+
+scenario "standard momo: Scholar's two cards drawn without a flier or spell: both discards must be made" {
+  battlefield A: 3 "Island"
+  hand A: "Steamcore Scholar", "Plains"
+  library A: "Seam Rip", "Springleaf Drum", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steamcore Scholar"
+  turn 3 precombat_main A: discard "Seam Rip"
+  turn 3 precombat_main A: discard "Springleaf Drum"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "standard momo: Scholar discards Practiced Offense, flashed back the same turn for a double-striking Momo" {
+  # Flashback ruling: castable as soon as it is in the graveyard at a legal time. Momo 1/1 +1/+1 until end of turn, one counter: 3/3 double strike.
+  battlefield A: "Momo, Friendly Flier", 2 "Plains", 2 "Island"
+  hand A: "Steamcore Scholar", "Practiced Offense"
+  library A: "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: cast "Practiced Offense" from graveyard targeting player A, "Momo, Friendly Flier"
+  turn 3 A: choose "double strike"
+  turn 3 A: attack "Momo, Friendly Flier"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert exile A contains "Practiced Offense"
+  assert pt "Steamcore Scholar" 3 3
+}
+
+scenario "standard momo: two Quantum Riddlers turn the third's draw into three" {
+  # CR 616.1f: each replacement effect applies once: 1 + 1 + 1, the entering Riddler's own too makes four.
+  battlefield A: 2 "Quantum Riddler", 2 "Island"
+  hand A: "Quantum Riddler"
+  library A: 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quantum Riddler" warped
+  run_to turn 3 begin_combat
+  assert hand A count 4
+}
+
+scenario "standard momo: The Theorist draws after the opponent's own draw, two with Quantum Riddler and one card in hand" {
+  # Jace ruling: "Your opponent will draw the card they normally draw ... before you".
+  battlefield A: "The Theorist, Jace Beleren" with 3 loyalty, "Quantum Riddler"
+  hand A: "Plains"
+  library A: 5 "Plains"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert hand A count 3
+  assert hand B count 1
+}
+
+scenario "standard momo: The Theorist's ultimate counts the hand after Quantum Riddler's extra card" {
+  # "Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand."
+  battlefield A: "The Theorist, Jace Beleren" with 6 loyalty, "Quantum Riddler", "Momo, Friendly Flier"
+  hand A: "Plains"
+  library A: 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "The Theorist, Jace Beleren" ability 3
+  run_to turn 3 begin_combat
+  assert hand A count 5
+  assert counters "Momo, Friendly Flier" +1/+1 5
+  assert pt "Quantum Riddler" 9 11
+  assert graveyard A contains "The Theorist, Jace Beleren"
+}
+
+scenario "standard momo: The Theorist bounces a Captain Kirk, and may take no target" {
+  battlefield A: "The Theorist, Jace Beleren" with 3 loyalty
+  battlefield B: "Captain James T. Kirk", "The Naked Time"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "The Theorist, Jace Beleren" ability 2 targeting "The Naked Time"
+  turn 3 A: activate "The Theorist, Jace Beleren" ability 2 targeting "Captain James T. Kirk"
+  run_to turn 3 begin_combat
+  assert hand B contains "Captain James T. Kirk"
+  assert counters "The Theorist, Jace Beleren" loyalty 1
+}
+
+scenario "standard momo: Nurturing Pixie lifts Seam Rip in response to its trigger, which then exiles nothing" {
+  # Ruling: "If Seam Rip leaves the battlefield before its triggered ability resolves, the target permanent won't be exiled."
+  battlefield A: 2 "Plains", "Seam Rip"
+  battlefield B: "Hired Claw"
+  exile B: "Mountain"
+  hand A: "Nurturing Pixie"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: trigger "Seam Rip" targeting "Hired Claw"
+  run_to turn 3 begin_combat
+  assert counters "Nurturing Pixie" +1/+1 1
+  assert exile B contains "Hired Claw"
+}
+
+scenario "standard momo: Seam Rip takes The Naked Time, Nurturing Pixie lifts the Rip, and the Saga begins again with a new Mountain" {
+  # CR 400.7, 714.3a: the returned Saga is a new object and gets its first lore counter as it enters.
+  battlefield A: 3 "Plains"
+  battlefield B: "The Naked Time" with 1 lore
+  library B: "Mountain", "Mountain", "Mountain"
+  hand A: "Seam Rip", "Nurturing Pixie"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: trigger "Seam Rip" targeting "The Naked Time"
+  turn 3 A: wait
+  turn 3 A: check exile B contains "The Naked Time"
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Seam Rip"
+  run_to turn 3 begin_combat
+  assert counters "The Naked Time" lore 1
+  assert battlefield B contains "Mountain"
+  assert hand A contains "Seam Rip"
+}
+
+scenario "standard momo: Nurturing Pixie lifts a warped Starfield Shepherd before its exile, to be warped again" {
+  battlefield A: 5 "Plains"
+  hand A: "Starfield Shepherd"
+  library A: "Nurturing Pixie", "Momo, Friendly Flier", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Starfield Shepherd" warped
+  turn 3 A: choose "Nurturing Pixie"
+  turn 3 A: wait
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Starfield Shepherd"
+  turn 3 A: wait
+  turn 3 A: cast "Starfield Shepherd" warped
+  turn 3 A: choose "Momo, Friendly Flier"
+  run_to turn 3 begin_combat
+  assert tapped all "Plains"
+  assert hand A contains "Momo, Friendly Flier"
+  run_to turn 4 upkeep
+  assert exile A contains "Starfield Shepherd"
+}
+
+scenario "standard momo: Nurturing Pixie returning a Sage token still grows" {
+  # "If a permanent was returned this way": the token is put into the hand before it ceases to exist (CR 111.7).
+  battlefield A: 5 "Plains"
+  hand A: "Daydream", "Sage of the Skies", "Nurturing Pixie"
+  battlefield A: "Momo, Friendly Flier"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Daydream" targeting "Momo, Friendly Flier"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting newest "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert counters "Nurturing Pixie" +1/+1 1
+  assert battlefield A contains 1 "Sage of the Skies"
+  assert counters "Momo, Friendly Flier" +1/+1 1
+}
+
+# --- Momo: answers and lands ---
+
+scenario "standard momo: Springleaf Drum taps the very creature Spider-Sense then returns" {
+  # Spider-Sense ruling: "if you tap a creature with a mana ability to pay part of the spell's web-slinging cost, you could also return that creature to your hand". Here the Drum's ability taps it, at priority.
+  battlefield A: "Springleaf Drum", "Momo, Friendly Flier"
+  battlefield B: "Mountain"
+  hand A: "Spider-Sense"
+  hand B: "Burst Lightning"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Burst Lightning" targeting "Momo, Friendly Flier"
+  turn 2 A: activate "Springleaf Drum" sacrificing "Momo, Friendly Flier"
+  turn 2 A: choose blue
+  turn 2 A: cast "Spider-Sense" webslung sacrificing "Momo, Friendly Flier" targeting "Burst Lightning"
+  run_to turn 2 begin_combat
+  assert hand A contains "Momo, Friendly Flier"
+  assert graveyard B contains "Burst Lightning"
+}
+
+scenario "standard momo: Spider-Sense web-slung returning the tapped target of Erode" {
+  # Returned as a cost (CR 601.2h): Erode, countered, or else without a legal target, gives no land either way.
+  battlefield A: "Sage of the Skies" tapped, "Island"
+  battlefield B: "Plains"
+  hand A: "Spider-Sense"
+  hand B: "Erode"
+  library A: 3 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Erode" targeting "Sage of the Skies"
+  turn 2 A: cast "Spider-Sense" webslung sacrificing "Sage of the Skies" targeting "Erode"
+  run_to turn 2 begin_combat
+  assert hand A contains "Sage of the Skies"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "standard momo: Spider-Sense counters The Naked Time's chapter III, and the Saga is still sacrificed" {
+  # CR 714.4: a Saga with its final chapter's lore counters and no chapter ability on the stack is sacrificed.
+  battlefield A: 2 "Island"
+  battlefield B: "The Naked Time" with 2 lore, 2 "Mountain"
+  hand A: "Spider-Sense"
+  start turn 2 B upkeep
+  turn 2 A: cast "Spider-Sense" targeting "The Naked Time"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "The Naked Time"
+  assert battlefield B contains 2 "Mountain"
+}
+
+scenario "standard momo: Spider-Sense counters mobilize" {
+  battlefield A: 2 "Island"
+  battlefield B: "Stadium Headliner"
+  hand A: "Spider-Sense"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Stadium Headliner"
+  turn 2 declare_attackers A: cast "Spider-Sense" targeting "Stadium Headliner"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Warrior"
+  assert life A 19
+}
+
+scenario "standard momo: a warped Quantum Riddler flickered by Daydream draws again and stays with a counter" {
+  # CR 400.7, 702.185: the returned Riddler is a new object that no warp trigger finds.
+  battlefield A: "Momo, Friendly Flier", "Hallowed Fountain", "Plains"
+  hand A: "Quantum Riddler", "Daydream"
+  library A: 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quantum Riddler" warped
+  turn 3 A: wait
+  turn 3 A: cast "Daydream" targeting "Quantum Riddler"
+  turn 3 A: wait
+  turn 3 A: check counters "Quantum Riddler" +1/+1 1
+  run_to turn 4 upkeep
+  assert battlefield A contains "Quantum Riddler"
+  # one other card in hand as the first trigger resolves: two; two in hand for the second: one
+  assert hand A count 3
+  assert pt "Momo, Friendly Flier" 1 1
+}
+
+scenario "standard momo: Daydream on a Guiding Hydra brings it back with X = 0 and one counter" {
+  # CR 107.3m, 202.3e: X is 0 for a permanent not cast. It has a counter as it returns, so it survives.
+  battlefield A: "Guiding Hydra" with 3 +1/+1, "Plains"
+  hand A: "Daydream"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Daydream" targeting "Guiding Hydra"
+  run_to turn 3 begin_combat
+  assert pt "Guiding Hydra" 2 1
+}
+
+scenario "standard momo: Guiding Hydra gives its last counter away and dies, the others still growing" {
+  # "If you do": removing it is all that is asked. 1/0 dies to CR 704.5f after the ability has resolved.
+  battlefield A: "Guiding Hydra" with 1 +1/+1, "Momo, Friendly Flier", "Steamcore Scholar"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Momo, Friendly Flier", "Steamcore Scholar"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Guiding Hydra"
+  assert life B 15
+}
+
+scenario "standard momo: Guiding Hydra's counter kept, nothing grows" {
+  battlefield A: "Guiding Hydra" with 1 +1/+1, "Momo, Friendly Flier"
+  start turn 3 A precombat_main
+  turn 3 A: decline "Guiding Hydra"
+  run_to turn 3 postcombat_main
+  assert counters "Guiding Hydra" +1/+1 1
+  assert counters "Momo, Friendly Flier" +1/+1 0
+}
+
+scenario "standard momo: Starfield Shepherd finds Guiding Hydra, whose X is 0 in the library, and not a nonbasic Plains" {
+  # Ruling: "X is 0 for the purpose of determining its mana value"; Hallowed Fountain isn't basic.
+  battlefield A: 2 "Plains"
+  hand A: "Starfield Shepherd"
+  library A: "Hallowed Fountain", "Steamcore Scholar", "Guiding Hydra", "Springleaf Drum"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Starfield Shepherd" warped
+  illegal turn 3 A: choose "Hallowed Fountain"
+  run_to turn 3 begin_combat
+  assert hand A contains "Guiding Hydra"
+  assert known B "Guiding Hydra"
+}
+
+scenario "standard momo: Practiced Offense with its creature target destroyed still puts the counters" {
+  # CR 608.2b: the player is still a legal target.
+  battlefield A: 3 "Plains", "Momo, Friendly Flier", "Sage of the Skies"
+  battlefield B: "Mountain"
+  hand A: "Practiced Offense"
+  hand B: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Practiced Offense" targeting player A, "Momo, Friendly Flier"
+  turn 3 B: cast "Burst Lightning" targeting "Momo, Friendly Flier"
+  run_to turn 3 begin_combat
+  assert pt "Sage of the Skies" 3 4
+  assert graveyard A contains "Practiced Offense"
+}
+
+scenario "standard momo: Practiced Offense's double strike on Sage of the Skies gains life twice" {
+  battlefield A: 3 "Plains", "Sage of the Skies"
+  hand A: "Practiced Offense"
+  life A 10
+  start turn 3 A precombat_main
+  turn 3 A: cast "Practiced Offense" targeting player A, "Sage of the Skies"
+  turn 3 A: choose "double strike"
+  turn 3 A: attack "Sage of the Skies"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert life A 16
+}
+
+scenario "standard momo: The Wondrous Wasp grounds an attacking warped Nova Hellkite, a ground creature blocks it, and the warp still exiles it" {
+  # CR 702.185a: the exile is a delayed trigger, not an ability of the permanent, so losing all abilities doesn't stop it.
+  battlefield A: 2 "Island", "Hired Claw"
+  battlefield B: 3 "Mountain"
+  hand A: "The Wondrous Wasp"
+  hand B: "Nova Hellkite"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nova Hellkite" warped
+  turn 2 B: trigger "Nova Hellkite" targeting "Hired Claw"
+  turn 2 B: attack "Nova Hellkite"
+  turn 2 declare_attackers A: cast "The Wondrous Wasp"
+  turn 2 declare_attackers A: trigger "The Wondrous Wasp" targeting "Nova Hellkite"
+  turn 2 A: block "Nova Hellkite" with "Hired Claw"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert has not "Nova Hellkite" flying
+  run_to turn 3 upkeep
+  assert exile B contains "Nova Hellkite"
+}
+
+scenario "standard momo: The Wondrous Wasp at the beginning of combat keeps Stadium Headliner home without its sacrifice ability" {
+  battlefield A: 2 "Island"
+  battlefield B: "Stadium Headliner", 2 "Mountain"
+  hand A: "The Wondrous Wasp"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "The Wondrous Wasp"
+  turn 2 begin_combat A: trigger "The Wondrous Wasp" targeting "Stadium Headliner"
+  turn 2 postcombat_main B: check cannot_activate "Stadium Headliner"
+  run_to turn 2 end
+  assert no_abilities "Stadium Headliner"
+  assert life A 20
+}
+
+scenario "standard momo: a second Wondrous Wasp kills the first by the legend rule, freeing its target" {
+  battlefield A: 4 "Island"
+  battlefield B: "Steamcore Scholar", "Sage of the Skies"
+  hand A: 2 "The Wondrous Wasp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: check has not "Steamcore Scholar" flying
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: keep newest "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert has "Steamcore Scholar" flying
+  assert has not "Sage of the Skies" lifelink
+}
+
+scenario "standard momo: under Clarion Conqueror Springleaf Drum, Hired Claw and a planeswalker are idle; lands aren't" {
+  # "Activated abilities of artifacts, creatures, and planeswalkers can't be activated." Mana abilities included (no exception is made).
+  battlefield A: "Clarion Conqueror", "Springleaf Drum", "Momo, Friendly Flier", "The Theorist, Jace Beleren" with 3 loyalty, "Island"
+  battlefield B: "Hired Claw", 2 "Mountain"
+  hand A: "The Wondrous Wasp"
+  hand B: "Burst Lightning"
+  life B 20
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_activate "Springleaf Drum"
+  turn 3 A: check cannot_activate "The Theorist, Jace Beleren"
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting none
+  turn 3 A: attack "Momo, Friendly Flier"
+  turn 3 postcombat_main B: check cannot_activate "Hired Claw"
+  run_to turn 3 end
+  assert battlefield A contains "The Wondrous Wasp"
+  assert life B 18
+}
+
+scenario "standard momo: the Wasp's sting on one's own Clarion Conqueror lets The Theorist act" {
+  battlefield A: "Clarion Conqueror", "The Theorist, Jace Beleren" with 3 loyalty, 2 "Island"
+  hand A: "The Wondrous Wasp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting "Clarion Conqueror"
+  turn 3 A: wait
+  turn 3 A: activate "The Theorist, Jace Beleren" ability 1
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Illusion"
+  assert pt "Illusion" 1 1
+}
+
+scenario "standard momo: Pyrrhic Strike blighting Momo for both modes" {
+  # Ruling: "The creature you choose to put -1/-1 counters on doesn't have to have enough toughness to survive".
+  battlefield A: 3 "Plains", "Momo, Friendly Flier"
+  battlefield B: "The Naked Time", "Nova Hellkite"
+  hand A: "Pyrrhic Strike"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pyrrhic Strike" kicked mode 3 targeting "The Naked Time", "Nova Hellkite"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Momo, Friendly Flier"
+  assert graveyard B contains "The Naked Time"
+  assert graveyard B contains "Nova Hellkite"
+}
+
+scenario "standard momo: Pyrrhic Strike without a creature to blight has one mode" {
+  battlefield A: 3 "Plains"
+  battlefield B: "The Naked Time", "Nova Hellkite"
+  hand A: "Pyrrhic Strike"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Pyrrhic Strike" mode 3 targeting "The Naked Time", "Nova Hellkite"
+  turn 3 begin_combat A: cast "Pyrrhic Strike" mode 2 targeting "Nova Hellkite"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Nova Hellkite"
+  assert battlefield B contains "The Naked Time"
+}
+
+scenario "standard momo: Sphinx of False Conclusions destroyed leaves a token, and the token leaves nothing" {
+  battlefield A: "Sphinx of False Conclusions"
+  battlefield B: 2 "Plains"
+  library A: 4 "Mountain"
+  hand B: 2 "Erode"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Erode" targeting "Sphinx of False Conclusions"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains 1 "Sphinx of False Conclusions"
+  turn 2 B: cast "Erode" targeting "Sphinx of False Conclusions"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Sphinx of False Conclusions"
+  assert battlefield A contains 2 "Mountain"
+}
+
+scenario "standard momo: the Wasp's sting on Sphinx of False Conclusions, then Erode: no token" {
+  # CR 603.10a: leaves-the-battlefield abilities look back; the Sphinx had no abilities.
+  battlefield A: 2 "Island", "Plains"
+  battlefield B: "Sphinx of False Conclusions"
+  library B: "Hired Claw", "Hired Claw"
+  hand A: "The Wondrous Wasp", "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting "Sphinx of False Conclusions"
+  turn 3 A: wait
+  turn 3 A: cast "Erode" targeting "Sphinx of False Conclusions"
+  run_to turn 3 begin_combat
+  assert battlefield B lacks "Sphinx of False Conclusions"
+}
+
+scenario "standard momo: Seam Rip on a token is for good" {
+  battlefield A: 3 "Plains", "Seam Rip"
+  battlefield B: "Soldier"
+  hand A: 2 "Nurturing Pixie"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: trigger "Seam Rip" targeting "Soldier"
+  turn 3 A: wait
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Seam Rip"
+  run_to turn 3 begin_combat
+  assert battlefield B lacks "Soldier"
+  assert exile B count 0
+}
+
+scenario "standard momo: Gleaming Bastion makes {W} the turn it enters, then only with a basic land" {
+  battlefield A: "Springleaf Drum"
+  hand A: "Gleaming Bastion", "Momo, Friendly Flier", "Seam Rip"
+  library A: "Springleaf Drum", "Springleaf Drum", "Springleaf Drum"
+  start turn 3 A precombat_main
+  turn 3 A: play "Gleaming Bastion"
+  turn 3 A: cast "Momo, Friendly Flier"
+  turn 5 A: check cannot_cast "Seam Rip"
+  turn 5 A: cast "Springleaf Drum"
+  run_to turn 5 begin_combat
+  assert tapped "Gleaming Bastion"
+  assert battlefield A contains "Momo, Friendly Flier"
+}
+
+scenario "standard momo: Multiversal Passage as an Island turns on Floodfarm Verge but not Gleaming Bastion" {
+  # The Passage "is the chosen type" (CR 305.7: an Island with {T}: Add {U}), still nonbasic.
+  battlefield A: "Gleaming Bastion", "Floodfarm Verge"
+  hand A: "Multiversal Passage", "The Wondrous Wasp", "Spell Pierce", "Seam Rip"
+  start turn 3 A precombat_main
+  turn 3 A: check cannot_cast "Spell Pierce"
+  turn 3 A: play "Multiversal Passage"
+  turn 3 A: choose Island
+  turn 3 A: accept "Multiversal Passage"
+  turn 3 A: check life A 18
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting none
+  turn 3 A: wait
+  turn 3 A: check can_cast "Seam Rip"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "The Wondrous Wasp"
+}
+
+scenario "standard momo payment: Wasp off Gleaming Bastion, Island and Plains keeps the white for Erode" {
+  battlefield A: "Plains", "Gleaming Bastion", "Floodfarm Verge"
+  hand A: "The Wondrous Wasp", "Erode"
+  battlefield B: "Hired Claw"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wondrous Wasp"
+  turn 3 A: trigger "The Wondrous Wasp" targeting none
+  turn 3 A: wait
+  turn 3 A: cast "Erode" targeting "Hired Claw"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Hired Claw"
+}
+
+scenario "standard momo payment: Scholar off Island, Island, Hallowed Fountain and Plains keeps a white for Seam Rip" {
+  battlefield A: 2 "Island", "Hallowed Fountain", "Plains"
+  battlefield B: "Hired Claw"
+  hand A: "Steamcore Scholar", "Seam Rip"
+  library A: 3 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Island" 2
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+}
+
+# --- Both: corners ---
+
+scenario "standard momo: Sage cast with Momo's discount off two Plains after a one-drop uses the discount only once, on the original" {
+  battlefield A: "Momo, Friendly Flier", 3 "Plains"
+  hand A: "Springleaf Drum", "Sage of the Skies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Springleaf Drum"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Sage of the Skies"
+  turn 3 A: check tapped_count "Plains" 3
+  run_to turn 3 begin_combat
+  assert pt "Momo, Friendly Flier" 3 3
+}
+
+scenario "standard momo: Daydream on a Sage token exiles it for good" {
+  # CR 111.8: a token that has left the battlefield can't come back.
+  battlefield A: 5 "Plains"
+  hand A: "Seam Rip", "Sage of the Skies", "Daydream"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: cast "Daydream" targeting oldest "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Sage of the Skies"
+  assert counters "Sage of the Skies" +1/+1 0
+}
+
+scenario "standard momo: Daydream on the card Sage: it isn't cast, so no copy" {
+  battlefield A: 2 "Plains", "Sage of the Skies"
+  hand A: "Seam Rip", "Daydream"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Daydream" targeting "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Sage of the Skies"
+  assert pt "Sage of the Skies" 3 4
+}
+
+scenario "standard momo: Momo's trigger counts a flier that is flickered" {
+  battlefield A: "Momo, Friendly Flier", "Steamcore Scholar", "Plains"
+  hand A: "Daydream"
+  library A: "Nova Hellkite", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Daydream" targeting "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: check pt "Momo, Friendly Flier" 2 2
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "standard momo: Seam Rip on Hired Claw: Spider-Sense web-slung by the Claw's controller can't be, without a tapped creature" {
+  battlefield A: "Plains"
+  battlefield B: "Hired Claw", "Island"
+  hand A: "Seam Rip"
+  hand B: "Spider-Sense"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  illegal turn 3 B: cast "Spider-Sense" webslung sacrificing "Hired Claw" targeting "Seam Rip" in response to trigger "Seam Rip"
+  run_to turn 3 begin_combat
+  assert exile B contains "Hired Claw"
+}
+
+scenario "standard momo: Sphinx of False Conclusions attacking under Quantum Riddler draws two and discards one" {
+  battlefield A: "Quantum Riddler", "Sphinx of False Conclusions"
+  library A: "Seam Rip", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Sphinx of False Conclusions"
+  turn 3 declare_attackers A: discard "Seam Rip"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+  assert graveyard A contains "Seam Rip"
+}
+
+scenario "standard aggro: Captain Kirk with an empty hand attacks: the discard does nothing, one card is drawn, the Officer arrives untapped and pumped" {
+  # Ruling: "If you have no cards in hand as the first mode happens, you'll simply draw a card."
+  battlefield A: "Captain James T. Kirk"
+  library A: "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Captain James T. Kirk"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 7
+  run_to turn 3 combat_damage
+  assert hand A count 1
+  assert untapped "Officer"
+  assert pt "Officer" 2 1
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "standard aggro: Captain Kirk's number of modes is set as the trigger goes on the stack" {
+  # CR 603.3c: modes are chosen as the ability is put on the stack; a hand emptied in response doesn't add modes.
+  battlefield A: "Captain James T. Kirk", "Mountain"
+  hand A: "Burst Lightning"
+  library A: "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Captain James T. Kirk"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 2
+  turn 3 declare_attackers A: cast "Burst Lightning" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert battlefield A contains "Officer"
+}
+
+scenario "standard aggro: The Wrath of Khan steals a creature and Stadium Headliner can't sacrifice it, but it counts" {
+  battlefield A: 5 "Mountain", "Stadium Headliner"
+  battlefield B: "Quantum Riddler", "Steamcore Scholar"
+  hand A: "The Wrath of Khan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wrath of Khan"
+  turn 3 A: trigger "The Wrath of Khan" targeting "Quantum Riddler"
+  turn 3 begin_combat A: wait
+  turn 3 begin_combat A: activate "Stadium Headliner" targeting "Steamcore Scholar"
+  turn 3 A: attack "Quantum Riddler"
+  run_to turn 3 postcombat_main
+  # one creature, the Riddler, as it resolves
+  assert damage "Steamcore Scholar" 1
+  assert life B 16
+}
+
+scenario "standard aggro: The Wrath of Khan's theft of Nova Hellkite ends with the turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Nova Hellkite"
+  hand A: "The Wrath of Khan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Wrath of Khan"
+  turn 3 A: attack "Nova Hellkite"
+  run_to turn 4 upkeep
+  assert life B 16
+  assert battlefield B contains "Nova Hellkite"
+  assert untapped "Nova Hellkite"
+  assert damage "Nova Hellkite" 0
+}
+
+scenario "standard aggro: Torch the Tower's exile holds for a creature dying to a later Headliner, not for one it didn't damage" {
+  battlefield A: 3 "Mountain", "Stadium Headliner", "Hired Claw", "Master of Barbs"
+  battlefield B: "Captain James T. Kirk", "Giant Cindermaw"
+  hand A: "Torch the Tower"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Torch the Tower" targeting "Giant Cindermaw"
+  turn 3 A: wait
+  turn 3 A: activate "Stadium Headliner" targeting "Giant Cindermaw"
+  run_to turn 3 begin_combat
+  assert exile B contains "Giant Cindermaw"
+}
+
+scenario "standard aggro: Hexing Squelcher gives ward to a mobilized Warrior" {
+  # Squelcher has his own ward; "Other creatures you control have ward": one ward each.
+  battlefield A: "Hexing Squelcher", "Stadium Headliner"
+  battlefield B: "Swamp"
+  hand B: "Requiting Hex"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Stadium Headliner"
+  turn 3 declare_blockers B: cast "Requiting Hex" targeting "Warrior"
+  turn 3 declare_blockers B: decline "Warrior"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Requiting Hex"
+  assert battlefield A contains "Warrior"
+}
+
+scenario "standard aggro: Torch the Tower bargained with an Officer deals 3 and exiles a 3/3 Scholar" {
+  battlefield A: "Officer", 1 "Mountain"
+  battlefield B: "Steamcore Scholar" with 1 +1/+1
+  hand A: "Torch the Tower"
+  library A: "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Torch the Tower" sacrificing "Officer" targeting "Steamcore Scholar"
+  turn 3 A: scry none
+  run_to turn 3 begin_combat
+  assert exile B contains "Steamcore Scholar"
+}
+
+scenario "standard aggro: The Naked Time's chapter II gives nothing to creatures already there" {
+  battlefield A: "The Naked Time" with 1 lore, "Hired Claw"
+  start turn 3 A upkeep
+  run_to turn 3 begin_combat
+  assert counters "Hired Claw" +1/+1 0
+}
+
+scenario "standard aggro: Ghost Vacuum takes Practiced Offense in response to nothing: once flashed back it is on the stack" {
+  battlefield A: "Ghost Vacuum"
+  battlefield B: 2 "Plains", "Momo, Friendly Flier"
+  graveyard B: "Practiced Offense"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Practiced Offense" from graveyard targeting player B, "Momo, Friendly Flier"
+  illegal turn 2 A: activate "Ghost Vacuum" targeting "Practiced Offense"
+  run_to turn 2 begin_combat
+  assert counters "Momo, Friendly Flier" +1/+1 1
+  assert exile B contains "Practiced Offense"
+}
+
+scenario "standard aggro: Rockface Village's {R} casts Nova Hellkite from exile, a creature spell" {
+  battlefield A: 3 "Mountain", 2 "Rockface Village"
+  hand A: "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 5 A: cast "Nova Hellkite" from exile
+  run_to turn 6 upkeep
+  assert battlefield A contains "Nova Hellkite"
+}
+
+scenario "standard aggro: with the opponent's Clarion Conqueror Hired Claw pings but can't grow, and Stadium Headliner mobilizes but can't be sacrificed" {
+  battlefield A: "Hired Claw", "Stadium Headliner", 4 "Mountain"
+  battlefield B: "Clarion Conqueror" tapped
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hired Claw", "Stadium Headliner"
+  turn 3 postcombat_main A: check cannot_activate "Hired Claw"
+  turn 3 postcombat_main A: check cannot_activate "Stadium Headliner"
+  run_to turn 3 end
+  assert life B 16
+}
+
+scenario "standard aggro: Captain Kirk's Officer token and a second Kirk: the legend rule keeps one" {
+  battlefield A: "Captain James T. Kirk", 3 "Mountain"
+  hand A: "Captain James T. Kirk", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Captain James T. Kirk"
+  turn 3 A: trigger "Captain James T. Kirk" mode 2
+  turn 3 A: keep oldest "Captain James T. Kirk"
+  turn 3 A: wait
+  turn 3 A: attack "Captain James T. Kirk"
+  turn 3 declare_attackers A: trigger "Captain James T. Kirk" mode 4
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Officer"
+  assert life B 17
+}
+
+# --- The field ---
+
+scenario "standard field: Emeritus of Ideation's Ancestral Recall copy draws four under Quantum Riddler and makes the next Sage two" {
+  # Prepare (CR 722.3c): casting the copy is casting a spell. Riddler: one or fewer cards in hand, "draw three" becomes four.
+  battlefield A: "Quantum Riddler", 9 "Hallowed Fountain"
+  hand A: "Emeritus of Ideation"
+  library A: "Plains", "Sage of the Skies", "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Emeritus of Ideation"
+  turn 3 A: wait
+  turn 3 A: cast "Ancestral Recall" targeting player A
+  turn 3 A: wait
+  turn 3 A: check hand A count 4
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert graveyard A count 0
+}
+
+scenario "standard field: Deceit cast off one Island, one Swamp and four Watery Graves gets both of its triggers from automatic payment" {
+  # "if {U}{U} was spent to cast it", "if {B}{B} was spent to cast it": six mana, three of each color, does both (CR 106.3).
+  battlefield A: "Island", "Swamp", 4 "Watery Grave"
+  battlefield B: "Nova Hellkite"
+  hand A: "Deceit"
+  hand B: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Deceit"
+  run_to turn 3 begin_combat
+  assert hand B contains "Nova Hellkite"
+  assert battlefield A contains "Deceit"
+}
+
+scenario "standard field: Deceit off four Islands and two Swamps does both" {
+  battlefield A: 4 "Island", 2 "Swamp"
+  battlefield B: "Hired Claw"
+  hand A: "Deceit"
+  hand B: "Burst Lightning", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Deceit"
+  turn 3 A: trigger "Deceit" targeting "Hired Claw"
+  turn 3 precombat_main A: discard "Burst Lightning"
+  run_to turn 3 begin_combat
+  assert hand B contains "Hired Claw"
+  assert graveyard B contains "Burst Lightning"
+}
+
+scenario "standard field: Deceit evoked with two Swamps only strips the hand" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hired Claw"
+  hand A: "Deceit"
+  hand B: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Deceit" evoked
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Deceit"
+  assert graveyard B contains "Burst Lightning"
+  assert battlefield B contains "Hired Claw"
+}
+
+scenario "standard field: Together as One off four dual lands and two basics counts all four colors" {
+  # Converge (CR 702.100): the number of colors of mana spent. Steam Vents, Sacred Foundry, Godless Shrine and Watery Grave can make R, W, B, U.
+  battlefield A: "Steam Vents", "Sacred Foundry", "Godless Shrine", "Watery Grave", "Island", "Plains"
+  hand A: "Together as One"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Together as One" targeting player A, player B
+  run_to turn 3 begin_combat
+  assert life B 16
+  assert life A 24
+  assert hand A count 4
+}
+
+scenario "standard field: Jeskai Revelation returns an uncounterable Tokka & Rahzar spell to its owner's hand" {
+  # Returning isn't countering (CR 701.6a).
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Steam Vents", 4 "Sacred Foundry"
+  hand A: "Tokka & Rahzar, Terrible Twos"
+  hand B: "Jeskai Revelation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tokka & Rahzar, Terrible Twos"
+  turn 3 B: cast "Jeskai Revelation" targeting "Tokka & Rahzar, Terrible Twos", player A
+  run_to turn 3 begin_combat
+  assert hand A contains "Tokka & Rahzar, Terrible Twos"
+  assert life A 16
+  assert life B 24
+  assert battlefield B contains 2 "Monk"
+  assert hand B count 2
+}
+
+scenario "standard field: Jeskai Revelation returning a flashed-back Daydream exiles it" {
+  # CR 702.34a: "exile this card instead of putting it anywhere else any time it would leave the stack".
+  battlefield A: 3 "Plains", "Momo, Friendly Flier"
+  battlefield B: 3 "Steam Vents", 4 "Sacred Foundry"
+  graveyard A: "Daydream"
+  hand B: "Jeskai Revelation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Daydream" from graveyard targeting "Momo, Friendly Flier"
+  turn 3 B: cast "Jeskai Revelation" targeting "Daydream", player A
+  run_to turn 3 begin_combat
+  assert exile A contains "Daydream"
+  assert hand A lacks "Daydream"
+  assert counters "Momo, Friendly Flier" +1/+1 0
+}
+
+scenario "standard field: Mistrise Village's next spell resolves through No More Lies" {
+  battlefield A: "Mistrise Village", 2 "Island", 3 "Mountain"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Captain James T. Kirk"
+  hand B: "No More Lies"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mistrise Village"
+  turn 3 A: wait
+  turn 3 A: cast "Captain James T. Kirk"
+  turn 3 B: cast "No More Lies" targeting "Captain James T. Kirk" in response to "Captain James T. Kirk"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Captain James T. Kirk"
+}
+
+scenario "standard field: Tablet of Discovery mills a land that is played from the graveyard, and its {R}{R} kicks Burst Lightning" {
+  battlefield A: 6 "Mountain"
+  hand A: "Tablet of Discovery", "Burst Lightning"
+  library A: "Quark's Bar", "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tablet of Discovery"
+  turn 3 A: wait
+  turn 3 A: play "Quark's Bar"
+  turn 3 A: trigger "Quark's Bar" mode 2
+  turn 3 A: wait
+  turn 3 A: check untapped "Quark's Bar"
+  turn 3 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 3 begin_combat
+  assert life B 16
+}
+
+scenario "standard field: Obsessive Pursuit counts a cracked Clue, a Treasure and a Torch-bargained token, and gives lifelink" {
+  # "X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink".
+  battlefield A: "Obsessive Pursuit", "Hired Claw", 3 "Mountain", 2 "Clue", "Treasure"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Torch the Tower"
+  library A: 5 "Mountain"
+  life A 10
+  start turn 3 A precombat_main
+  turn 3 A: activate "Clue"
+  turn 3 A: wait
+  turn 3 A: cast "Torch the Tower" sacrificing "Clue" targeting "Steamcore Scholar"
+  turn 3 A: wait
+  turn 3 A: attack "Hired Claw"
+  run_to turn 3 postcombat_main
+  assert counters "Hired Claw" +1/+1 2
+  assert life B 16
+  assert life A 10
+}
+
+scenario "standard field: Biotech Specialist, The Sackville-Bagginses and a cracked Lander: three damage" {
+  battlefield A: "The Sackville-Bagginses", 4 "Stomping Ground"
+  hand A: "Biotech Specialist"
+  library A: "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Biotech Specialist"
+  turn 3 A: wait
+  turn 3 A: activate "Lander"
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert battlefield A contains "Forest"
+}
+
+scenario "standard field: The Sackville-Bagginses sacrifice Greedy Freebooter: a card, two Treasures, no life lost for a nontoken" {
+  battlefield A: 2 "Swamp", "Greedy Freebooter"
+  hand A: "The Sackville-Bagginses"
+  library A: "Swamp", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Sackville-Bagginses"
+  turn 3 A: accept "The Sackville-Bagginses"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Treasure"
+  assert hand A count 1
+  assert life B 20
+}
+
+scenario "standard field: Day of Black Sun takes Greedy Freebooter's ability before destroying it, and spares Quantum Riddler" {
+  # "Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Greedy Freebooter", "Soldier", "Quantum Riddler"
+  hand A: "Day of Black Sun"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Day of Black Sun" x 1
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Greedy Freebooter"
+  assert battlefield B lacks "Soldier"
+  assert battlefield B lacks "Treasure"
+  assert battlefield B contains "Quantum Riddler"
+}
+
+scenario "standard field: Day of Black Sun for four gives no token for Sphinx of False Conclusions" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Sphinx of False Conclusions", "Enduring Curiosity"
+  hand A: "Day of Black Sun"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Day of Black Sun" x 4
+  run_to turn 3 begin_combat
+  assert battlefield B count 0
+  assert graveyard B contains "Enduring Curiosity"
+}
+
+scenario "standard field: Enduring Curiosity destroyed comes back an enchantment that isn't a creature and still draws" {
+  battlefield A: "Plains"
+  battlefield B: "Enduring Curiosity", "Spyglass Siren"
+  library A: "Plains", "Plains"
+  hand A: "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Erode" targeting "Enduring Curiosity"
+  turn 4 B: attack "Spyglass Siren"
+  run_to turn 3 begin_combat
+  assert is not "Enduring Curiosity" creature
+  assert is "Enduring Curiosity" enchantment
+  run_to turn 4 postcombat_main
+  assert hand B count 2
+}
+
+scenario "standard field: Torch the Tower exiles Enduring Curiosity for good" {
+  battlefield A: 1 "Mountain", "Treasure"
+  battlefield B: "Enduring Curiosity"
+  hand A: "Torch the Tower"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Torch the Tower" sacrificing "Treasure" targeting "Enduring Curiosity"
+  run_to turn 3 begin_combat
+  assert exile B contains "Enduring Curiosity"
+}
+
+scenario "standard field: Overlord of the Balemurk cast for impending isn't a creature, so Torch and Day of Black Sun miss it, and it wakes after five end steps" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Swamp", "Mountain"
+  hand A: "Overlord of the Balemurk"
+  hand B: "Torch the Tower", "Day of Black Sun"
+  library A: 12 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Overlord of the Balemurk" impending
+  illegal turn 4 B: cast "Torch the Tower" targeting "Overlord of the Balemurk"
+  turn 4 begin_combat B: check is not "Overlord of the Balemurk" creature
+  turn 4 B: check counters "Overlord of the Balemurk" time 4
+  run_to turn 10 upkeep
+  assert counters "Overlord of the Balemurk" time 1
+  run_to turn 12 upkeep
+  assert is "Overlord of the Balemurk" creature
+  assert graveyard A count 4
+}
+
+scenario "standard field: Nurturing Pixie returns an impending Overlord, to be cast again" {
+  battlefield A: 2 "Swamp", 3 "Plains"
+  hand A: "Overlord of the Balemurk", "Nurturing Pixie"
+  library A: 20 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Overlord of the Balemurk" impending
+  turn 3 A: wait
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting "Overlord of the Balemurk"
+  run_to turn 3 begin_combat
+  assert hand A contains "Overlord of the Balemurk"
+  assert counters "Nurturing Pixie" +1/+1 1
+  assert graveyard A count 4
+}
+
+scenario "standard field: Winternight Stories harmonized for {U} by tapping Quantum Riddler, whose extra card counts" {
+  # Harmonize {4}{U}, tapping a creature of power 4: {U} (CR 702.180a). Riddler applies to the whole "draw three cards" with an empty hand.
+  battlefield A: "Quantum Riddler", "Island"
+  graveyard A: "Winternight Stories"
+  library A: "Momo, Friendly Flier", "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Winternight Stories" from graveyard harmonized tapping "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert hand A count 3
+  assert graveyard A contains "Momo, Friendly Flier"
+  assert exile A contains "Winternight Stories"
+  assert tapped "Quantum Riddler"
+}
+
+scenario "standard field: a harmonized Wild Ride taps a creature that came this turn, and Tokka & Rahzar let {R} for mana value 1 pass" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos", 3 "Mountain"
+  graveyard A: "Wild Ride"
+  hand A: "Samut, Hazoret's Champion"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Samut, Hazoret's Champion"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Wild Ride"
+  turn 5 A: cast "Wild Ride" from graveyard harmonized tapping "Samut, Hazoret's Champion" targeting "Tokka & Rahzar, Terrible Twos"
+  turn 5 A: attack "Tokka & Rahzar, Terrible Twos"
+  run_to turn 5 postcombat_main
+  assert life A 20
+  assert life B 14
+}
+
+scenario "standard field: Full Bore gives a warped Nova Hellkite trample, but not one flickered since" {
+  # "If that creature was cast for its warp cost": a returned permanent wasn't cast (CR 400.7).
+  battlefield A: 4 "Mountain", 1 "Plains"
+  battlefield B: "Momo, Friendly Flier"
+  hand A: "Nova Hellkite", 2 "Full Bore"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: trigger "Nova Hellkite" targeting "Momo, Friendly Flier"
+  turn 3 A: wait
+  turn 3 A: cast "Full Bore" targeting "Nova Hellkite"
+  turn 3 A: wait
+  turn 3 A: check has "Nova Hellkite" trample
+  turn 3 A: check pt "Nova Hellkite" 7 7
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Momo, Friendly Flier"
+}
+
+scenario "standard field: Full Bore on a Nova Hellkite flickered by Daydream: no trample" {
+  battlefield A: 4 "Mountain", 1 "Plains"
+  hand A: "Nova Hellkite", "Full Bore", "Daydream"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: wait
+  turn 3 A: cast "Daydream" targeting "Nova Hellkite"
+  turn 3 A: wait
+  turn 3 A: cast "Full Bore" targeting "Nova Hellkite"
+  turn 3 A: wait
+  turn 3 A: check has not "Nova Hellkite" trample
+  turn 3 A: check pt "Nova Hellkite" 8 8
+  run_to turn 4 upkeep
+  assert battlefield A contains "Nova Hellkite"
+}
+
+scenario "standard field: a plotted Slickshot Show-Off is cast free: Tokka & Rahzar bite, and the other Slickshot isn't pumped by a creature" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos", "Slickshot Show-Off", 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  start turn 3 A precombat_main
+  turn 3 A: plot "Slickshot Show-Off"
+  turn 5 A: cast "Slickshot Show-Off"
+  turn 5 A: wait
+  turn 5 A: check life A 17
+  turn 5 A: attack "Slickshot Show-Off", "Slickshot Show-Off"
+  run_to turn 5 postcombat_main
+  assert life B 18
+}
+
+scenario "standard field: a plotted Slickshot cast for nothing uses up Momo's discount" {
+  # Momo counts casts, whatever they cost.
+  battlefield A: "Momo, Friendly Flier", 2 "Mountain", 2 "Island"
+  hand A: "Slickshot Show-Off", "Steamcore Scholar"
+  start turn 3 A precombat_main
+  turn 3 A: plot "Slickshot Show-Off"
+  turn 5 A: cast "Slickshot Show-Off"
+  turn 5 A: wait
+  turn 5 A: cast "Steamcore Scholar"
+  run_to turn 5 begin_combat
+  # three lands, in whichever mix
+  assert untapped_count "Mountain" 0
+  assert pt "Momo, Friendly Flier" 3 3
+}
+
+scenario "standard field: Requiting Hex blighting Hired Claw kills Hexing Squelcher through ward" {
+  battlefield A: "Swamp", "Hired Claw"
+  battlefield B: "Hexing Squelcher"
+  hand A: "Requiting Hex"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Requiting Hex" kicked targeting "Hexing Squelcher"
+  turn 3 A: accept "Hexing Squelcher"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Hexing Squelcher"
+  # 2 for ward, then 2 gained
+  assert life A 20
+  assert counters "Hired Claw" -1/-1 1
+}
+
+scenario "standard field: Tishana's Tidebinder on Quantum Riddler's trigger also takes its draw replacement and flying" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Tishana's Tidebinder"
+  hand B: "Quantum Riddler"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Quantum Riddler" warped
+  turn 2 A: cast "Tishana's Tidebinder" in response to trigger "Quantum Riddler"
+  turn 2 A: trigger "Tishana's Tidebinder" targeting "Quantum Riddler"
+  run_to turn 2 begin_combat
+  assert hand B count 0
+  assert no_abilities "Quantum Riddler"
+  run_to turn 3 upkeep
+  assert exile B contains "Quantum Riddler"
+}
+
+scenario "standard field: Floodpits Drowner stuns Sunspine Lynx, which stays tapped one untap step more" {
+  battlefield A: 2 "Island"
+  battlefield B: "Sunspine Lynx"
+  hand A: "Floodpits Drowner"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Floodpits Drowner"
+  turn 2 begin_combat A: trigger "Floodpits Drowner" targeting "Sunspine Lynx"
+  run_to turn 4 precombat_main
+  assert tapped "Sunspine Lynx"
+  assert counters "Sunspine Lynx" stun 0
+  run_to turn 6 precombat_main
+  assert untapped "Sunspine Lynx"
+}
+
+scenario "standard field: Kaito by ninjutsu attacks, gives an emblem, and is burned on the opponent's turn" {
+  battlefield A: "Spyglass Siren", 2 "Watery Grave", "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Kaito, Bane of Nightmares"
+  hand B: "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Spyglass Siren"
+  turn 3 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Spyglass Siren"
+  illegal turn 3 combat_damage B: cast "Burst Lightning" targeting "Kaito, Bane of Nightmares"
+  turn 3 postcombat_main A: activate "Kaito, Bane of Nightmares" ability 2
+  turn 4 B: cast "Burst Lightning" targeting "Kaito, Bane of Nightmares"
+  run_to turn 3 end
+  assert life B 17
+  assert pt "Kaito, Bane of Nightmares" 4 5
+  run_to turn 4 begin_combat
+  assert is not "Kaito, Bane of Nightmares" creature
+  assert counters "Kaito, Bane of Nightmares" loyalty 3
+}
+
+scenario "standard field: Soulstone Sanctuary animated is a Lizard for Hired Claw" {
+  battlefield A: "Soulstone Sanctuary", 4 "Mountain", "Hired Claw" tapped
+  start turn 3 A precombat_main
+  turn 3 A: activate "Soulstone Sanctuary"
+  turn 3 A: wait
+  turn 3 A: attack "Soulstone Sanctuary"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert untapped "Soulstone Sanctuary"
+}
+
+scenario "standard field: Gastal Thrillroller enters attacking-ready, returns with a finality counter, and is then exiled" {
+  battlefield A: 6 "Mountain", "Hired Claw"
+  battlefield B: "Plains"
+  hand A: "Mountain"
+  graveyard A: "Gastal Thrillroller"
+  hand B: "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Gastal Thrillroller" discarding "Mountain"
+  turn 3 A: wait
+  turn 3 A: attack "Gastal Thrillroller"
+  turn 3 end_combat B: cast "Erode" targeting "Gastal Thrillroller"
+  run_to turn 3 end
+  assert life B 16
+  assert exile A contains "Gastal Thrillroller"
+}
+
+scenario "standard field: Hired Claw's damage brings speed to 4 in time for Burnout Bashtronaut's double strike" {
+  # CR 702.179d.
+  battlefield A: "Burnout Bashtronaut", "Hired Claw"
+  speed A: 3
+  start turn 3 A precombat_main
+  turn 3 A: attack "Burnout Bashtronaut", "Hired Claw"
+  run_to turn 3 end
+  # Claw's 1 damage makes speed 4 before combat damage, so the Bashtronaut strikes twice
+  assert speed A 4
+  assert life B 16
+}
+
+# --- The field ---
+
+scenario "standard field: Lively Dirge with both modes buries Greedy Freebooter and returns him with Callous Sell-Sword" {
+  # Spree modes resolve in order; "up to two creature cards with total mana value 4 or less" are chosen as it resolves, so the card just buried counts.
+  battlefield A: 5 "Swamp"
+  graveyard A: "Callous Sell-Sword", "Quantum Riddler"
+  hand A: "Lively Dirge"
+  library A: "Greedy Freebooter", "Swamp", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lively Dirge" mode 3
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Greedy Freebooter"
+  assert battlefield A contains "Callous Sell-Sword"
+}
+
+scenario "standard field: The Misty Mountains Cold with three Treasures already makes its Dragon at chapter I" {
+  # "Create a Treasure token. Then if you control four or more Treasures, sacrifice this Saga. If you do, create a 6/6 red Dragon".
+  battlefield A: 3 "Mountain", 3 "Treasure"
+  hand A: "The Misty Mountains Cold"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Misty Mountains Cold"
+  turn 3 A: pay with "Mountain", "Mountain", "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A contains "Dragon"
+  assert graveyard A contains "The Misty Mountains Cold"
+}
+
+scenario "standard field payment: The Misty Mountains Cold is paid for with lands, not the Treasures it wants" {
+  battlefield A: 3 "Treasure", 3 "Mountain"
+  hand A: "The Misty Mountains Cold"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Misty Mountains Cold"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A contains "Dragon"
+}
+
+scenario "standard field: Starting Town enters untapped on the third turn of the game and tapped on the fourth" {
+  hand A: 2 "Starting Town"
+  start turn 5 A precombat_main
+  turn 5 A: play "Starting Town"
+  turn 5 A: check untapped "Starting Town"
+  turn 7 A: play "Starting Town"
+  run_to turn 7 begin_combat
+  assert untapped_count "Starting Town" 1
+}
+
+scenario "standard field payment: Starting Town pays {C} for a generic cost without losing life" {
+  battlefield A: "Starting Town", "Mountain"
+  hand A: "Master of Barbs"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Master of Barbs"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Master of Barbs"
+  assert life A 20
+}
+
+scenario "standard field payment: Starting Town pays a life for {R} when it must" {
+  battlefield A: 2 "Starting Town"
+  hand A: "Master of Barbs"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Master of Barbs"
+  run_to turn 3 begin_combat
+  assert life A 19
+}
+
+scenario "standard field: Icetill Explorer replays Fabled Passage from the graveyard, and the fetched land grows Sazh's Chocobo" {
+  battlefield A: "Icetill Explorer", "Sazh's Chocobo", 3 "Forest"
+  graveyard A: "Fabled Passage"
+  library A: 8 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: play "Fabled Passage"
+  turn 3 A: wait
+  turn 3 A: activate "Fabled Passage"
+  turn 3 A: wait
+  turn 3 A: check counters "Sazh's Chocobo" +1/+1 2
+  turn 3 A: play "Fabled Passage"
+  run_to turn 3 begin_combat
+  assert counters "Sazh's Chocobo" +1/+1 3
+  # Fabled Passage's fetched Forest is the fourth land as it resolves, so it untaps
+  assert untapped_count "Forest" 4
+}
+
+scenario "standard field: Mossborn Hydra doubles for the land and again for the fetched one" {
+  battlefield A: "Mossborn Hydra" with 1 +1/+1
+  hand A: "Escape Tunnel"
+  library A: 4 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: play "Escape Tunnel"
+  turn 3 A: wait
+  turn 3 A: activate "Escape Tunnel" ability 1
+  run_to turn 3 begin_combat
+  assert pt "Mossborn Hydra" 4 4
+}
+
+scenario "standard field: Erode on a landfall deck's creature feeds the landfall of its other one" {
+  battlefield A: "Plains"
+  battlefield B: "Sazh's Chocobo" with 1 +1/+1, "Mossborn Hydra" with 2 +1/+1
+  library B: 4 "Forest"
+  hand A: "Erode"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Erode" targeting "Sazh's Chocobo"
+  run_to turn 3 begin_combat
+  assert pt "Mossborn Hydra" 4 4
+  assert tapped "Forest"
+}
+
+scenario "standard field: Lumbering Worldwagon's power counts the land it fetched, and a summoning-sick Lynx crews it" {
+  battlefield A: 3 "Forest", 4 "Mountain"
+  hand A: "Lumbering Worldwagon", "Sunspine Lynx"
+  library A: 6 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lumbering Worldwagon"
+  turn 3 A: pay with "Forest", "Forest", "Forest"
+  turn 3 A: wait
+  turn 3 A: check is not "Lumbering Worldwagon" creature
+  turn 3 A: cast "Sunspine Lynx"
+  turn 5 A: activate "Lumbering Worldwagon"
+  turn 5 A: attack "Lumbering Worldwagon"
+  run_to turn 3 begin_combat
+  assert power "Lumbering Worldwagon" 8
+  run_to turn 5 postcombat_main
+  assert life B 11
+  assert tapped "Sunspine Lynx"
+}
+
+scenario "standard field: Earthbender Ascension earthbends a Forest; the land burned comes back tapped and triggers landfall" {
+  # Earthbend (CR 701.66a): "When it dies or is exiled, return it to the battlefield tapped".
+  battlefield A: 3 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Earthbender Ascension"
+  hand B: "Burst Lightning"
+  library A: 5 "Plains", 3 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Earthbender Ascension"
+  turn 3 begin_combat B: cast "Burst Lightning" targeting any "Forest"
+  run_to turn 3 end
+  assert counters "Earthbender Ascension" quest 2
+  assert battlefield A contains 3 "Forest"
+}
+
+scenario "standard field: Sapling Nursery costs {G}{G} with six Forests and makes a Treefolk for the next land" {
+  battlefield A: 6 "Forest"
+  hand A: "Sapling Nursery", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sapling Nursery"
+  turn 3 A: wait
+  turn 3 A: check untapped_count "Forest" 4
+  turn 3 A: play "Forest"
+  turn 3 A: wait
+  turn 3 A: activate "Sapling Nursery"
+  run_to turn 3 begin_combat
+  assert pt "Treefolk" 3 4
+  assert has "Treefolk" indestructible
+  assert exile A contains "Sapling Nursery"
+}
+
+scenario "standard field: Elven Passage beholds Llanowar Elves in hand and its land enters, then untaps" {
+  battlefield A: "Elven Passage"
+  hand A: "Llanowar Elves"
+  library A: 3 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Elven Passage"
+  turn 3 A: accept "Elven Passage"
+  turn 3 A: wait
+  turn 3 A: check life A 19
+  turn 3 A: check untapped "Forest"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "standard field: Carnivorous Cultivator's Enroot, then his damage brings the land back" {
+  battlefield A: 3 "Forest"
+  hand A: "Carnivorous Cultivator"
+  library A: "Ba Sing Se", 5 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Carnivorous Cultivator"
+  turn 3 A: wait
+  turn 3 A: cast "Enroot"
+  turn 3 A: choose "Ba Sing Se"
+  turn 5 A: attack "Carnivorous Cultivator"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Ba Sing Se"
+  run_to turn 5 postcombat_main
+  assert hand A contains "Ba Sing Se"
+}
+
+scenario "standard field: a warped Mightform Harmonizer doubles Sazh's Chocobo's power" {
+  battlefield A: 3 "Forest", "Sazh's Chocobo" with 3 +1/+1
+  hand A: "Mightform Harmonizer", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mightform Harmonizer" warped
+  turn 3 A: wait
+  turn 3 A: trigger "Sazh's Chocobo"
+  turn 3 A: trigger "Mightform Harmonizer" targeting "Sazh's Chocobo"
+  turn 3 A: play "Forest"
+  turn 3 A: attack "Sazh's Chocobo"
+  run_to turn 3 postcombat_main
+  # doubled at 3 first, then the counter: 7
+  assert life B 13
+}
+
+scenario "standard field: Uldaros Theorix cast from hand casts copies of Burst Lightning, Sage of the Skies and Seam Rip" {
+  # One target of each card type; total mana value 6 or less: 1 + 3 + 1. Permanent copies become tokens.
+  battlefield A: 6 "Watery Grave"
+  battlefield B: "Hired Claw"
+  hand A: "Uldaros Theorix"
+  graveyard A: "Burst Lightning", "Sage of the Skies", "Seam Rip"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Uldaros Theorix"
+  turn 3 A: trigger "Uldaros Theorix" targeting "Burst Lightning", "Sage of the Skies", "Seam Rip"
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: cast "Seam Rip"
+  run_to turn 3 begin_combat
+  assert exile A contains "Burst Lightning"
+  assert exile A contains "Sage of the Skies"
+  assert battlefield A contains "Seam Rip"
+}
+
+scenario "standard field: Burn Together sacrifices the creature, and the Callous Sell-Sword cast from exile counts it" {
+  battlefield A: 3 "Blood Crypt", "Sunspine Lynx"
+  hand A: "Callous Sell-Sword"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burn Together" targeting "Sunspine Lynx", player B
+  turn 3 A: wait
+  turn 3 A: cast "Callous Sell-Sword" from exile
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert graveyard A contains "Sunspine Lynx"
+  assert pt "Callous Sell-Sword" 3 3
+}
+
+scenario "standard field: Turn Inside Out with Burn Together: seven damage and a manifested dread" {
+  battlefield A: 2 "Blood Crypt", "Sunspine Lynx"
+  hand A: "Callous Sell-Sword", "Turn Inside Out"
+  library A: "Nova Hellkite", "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Turn Inside Out" targeting "Sunspine Lynx"
+  turn 3 A: wait
+  turn 3 A: cast "Burn Together" targeting "Sunspine Lynx", player B
+  run_to turn 3 begin_combat
+  assert life B 12
+  assert battlefield A contains "face-down creature"
+  assert graveyard A count 3
+}
+
+scenario "standard field: Pompous Battlemage's own Improvised Act triggers its prowess" {
+  battlefield A: 2 "Mountain"
+  hand A: "Pompous Battlemage", "Mountain"
+  library A: "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pompous Battlemage"
+  turn 3 A: wait
+  turn 3 A: cast "Improvised Act"
+  turn 3 A: accept "Improvised Act"
+  turn 3 A: wait
+  turn 3 A: check pt "Pompous Battlemage" 2 2
+  run_to turn 3 begin_combat
+  assert graveyard A count 1
+  assert hand A count 1
+}
+
+scenario "standard field: Secret Identity's Conceal makes Torch the Tower fizzle and keeps the counter" {
+  battlefield A: "Island", "Momo, Friendly Flier" with 1 +1/+1
+  battlefield B: "Mountain"
+  hand A: "Secret Identity"
+  hand B: "Torch the Tower"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Torch the Tower" targeting "Momo, Friendly Flier"
+  turn 2 A: cast "Secret Identity" mode 1 targeting "Momo, Friendly Flier"
+  run_to turn 2 begin_combat
+  assert pt "Momo, Friendly Flier" 2 2
+  assert is "Momo, Friendly Flier" citizen
+  assert is not "Momo, Friendly Flier" lemur
+  assert has "Momo, Friendly Flier" flying
+}
+
+scenario "standard field: We Say Thee Nay! with teamwork asks four of Nova Hellkite's caster" {
+  battlefield A: 2 "Island", "Steamcore Scholar"
+  battlefield B: 8 "Mountain"
+  hand A: "We Say Thee Nay!"
+  hand B: "Nova Hellkite"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nova Hellkite"
+  turn 2 A: cast "We Say Thee Nay!" teamwork targeting "Nova Hellkite"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Nova Hellkite"
+  assert tapped "Steamcore Scholar"
+}
+
+scenario "standard field: Strategic Betrayal exiles the Sphinx, which leaves no token, and the graveyard" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Sphinx of False Conclusions"
+  graveyard B: "Practiced Offense", "Daydream"
+  hand A: "Strategic Betrayal"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Strategic Betrayal" targeting player B
+  run_to turn 3 begin_combat
+  assert exile B count 3
+  assert battlefield B count 0
+}
+
+scenario "standard field: Magda's Treasure comes once a turn, tapped, for targeting the opponent" {
+  battlefield A: "Magda, the Hoardmaster", 2 "Mountain"
+  hand A: 2 "Burst Lightning"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: wait
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Treasure"
+  assert tapped "Treasure"
+}
+
+scenario "standard field: Tasha Yar's graveyard token is sacrificed at the end step and its own death trigger exiles a playable card" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Tasha Yar, Out of Time"
+  library A: "Mountain", "Hired Claw", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Tasha Yar, Out of Time"
+  turn 3 A: attack "Tasha Yar, Out of Time"
+  turn 5 A: play "Mountain"
+  run_to turn 4 upkeep
+  assert life B 18
+  assert exile A contains "Tasha Yar, Out of Time"
+  assert exile A contains "Mountain"
+  run_to turn 5 begin_combat
+  assert battlefield A contains 5 "Mountain"
+}
+
+scenario "standard field: Georgiou at 0 life makes ten Officers, and Sunspine Lynx changes nothing" {
+  battlefield A: "Georgiou, Terran Emperor", "Sunspine Lynx"
+  life A 3
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert life A 0
+  assert battlefield A contains 10 "Officer"
+  assert not game_over
+}
+
+scenario "standard field: the Wondrous Wasp's sting on Georgiou at 0 life loses the game" {
+  battlefield A: "Georgiou, Terran Emperor"
+  battlefield B: 2 "Island"
+  life A 3
+  hand B: "The Wondrous Wasp"
+  start turn 3 A precombat_main
+  turn 4 B: cast "The Wondrous Wasp"
+  turn 4 B: trigger "The Wondrous Wasp" targeting "Georgiou, Terran Emperor"
+  run_to end
+  assert winner B
+}
+
+scenario "standard field: Inevitable Defeat exiles a warped Nova Hellkite, which can't be cast later" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand A: "Nova Hellkite"
+  hand B: "Inevitable Defeat"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 begin_combat B: cast "Inevitable Defeat" targeting "Nova Hellkite"
+  turn 5 A: check cannot_cast "Nova Hellkite"
+  run_to turn 5 begin_combat
+  assert life A 17
+  assert life B 23
+}
+
+scenario "standard field: Seasoned Cryomancer stuns two creatures for two nonland cards" {
+  battlefield A: 3 "Island"
+  battlefield B: "Sunspine Lynx", "Hired Claw"
+  hand A: "Seasoned Cryomancer"
+  library A: "Daydream", "Practiced Offense", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seasoned Cryomancer"
+  turn 3 A: trigger "Seasoned Cryomancer" targeting "Sunspine Lynx", "Hired Claw"
+  run_to turn 3 begin_combat
+  assert counters "Sunspine Lynx" stun 1
+  assert counters "Hired Claw" stun 1
+}
+
+# --- Recent mechanics ---
+
+scenario "standard mechanics: an airbent Steamcore Scholar costs its owner {1} under Momo, and Tokka & Rahzar bite" {
+  # Airbend (CR 701.65a): "its owner may cast it by paying {2} rather than paying its mana cost"; Momo takes {1} off; mana value 3.
+  battlefield A: "Momo, Friendly Flier", "Steamcore Scholar", "Plains"
+  battlefield B: "Tokka & Rahzar, Terrible Twos", 3 "Plains"
+  hand B: "Airbending Lesson"
+  library A: 4 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Airbending Lesson" targeting "Steamcore Scholar"
+  turn 3 A: cast "Steamcore Scholar" from exile
+  run_to turn 2 begin_combat
+  assert exile A contains "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+  assert life A 17
+}
+
+scenario "standard mechanics: Airbender's Reversal destroys a warped, attacking Nova Hellkite, which stays in the graveyard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Nova Hellkite"
+  hand B: "Airbender's Reversal"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: attack "Nova Hellkite"
+  turn 3 end_combat B: cast "Airbender's Reversal" mode 1 targeting "Nova Hellkite"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Nova Hellkite"
+}
+
+scenario "standard mechanics: Avatar's Wrath airbends Momo's team, and the warped Riddler's exile cast waits for the opponent's turn to pass" {
+  # "Until your next turn, your opponents can't cast spells from anywhere other than their hands."
+  battlefield A: "Momo, Friendly Flier", 6 "Island"
+  battlefield B: 4 "Plains"
+  graveyard A: "Daydream"
+  hand A: "Steamcore Scholar"
+  hand B: "Avatar's Wrath"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Avatar's Wrath" targeting none
+  turn 3 A: check cannot_cast "Momo, Friendly Flier"
+  turn 3 A: check can_cast "Steamcore Scholar"
+  turn 5 A: cast "Momo, Friendly Flier" from exile
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Momo, Friendly Flier"
+}
+
+scenario "standard mechanics: Appa makes an Ally for the Nova Hellkite cast from warp exile, not for the warp cast" {
+  battlefield A: "Appa, Steadfast Guardian", 5 "Mountain"
+  hand A: "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 5 A: cast "Nova Hellkite" from exile
+  run_to turn 5 upkeep
+  assert battlefield A lacks "Ally"
+  run_to turn 5 begin_combat
+  assert battlefield A contains 1 "Ally"
+}
+
+scenario "standard mechanics: an animated Restless Reef counts once for convoke" {
+  # CR 702.51a: a creature tapped for convoke isn't tapped for mana too.
+  battlefield A: "Restless Reef", 4 "Swamp", 2 "Watery Grave"
+  battlefield B: "Quantum Riddler"
+  hand A: "Vote Out"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Restless Reef"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Vote Out"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Quantum Riddler"
+}
+
+scenario "standard mechanics: an animated Restless Reef and a Soldier help two lands convoke Vote Out" {
+  battlefield A: "Restless Reef", 4 "Swamp", 2 "Watery Grave", "Soldier"
+  battlefield B: "Quantum Riddler"
+  hand A: "Vote Out"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Restless Reef"
+  turn 3 A: wait
+  turn 3 A: cast "Vote Out" targeting "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Quantum Riddler"
+  assert tapped "Soldier"
+  assert tapped "Restless Reef"
+}
+
+scenario "standard mechanics: Tablet of Discovery's {R}{R} pays toward Ruinous Waterbending's optional waterbend" {
+  # {1}{B}{B} plus waterbend {4}: three Swamps, the Tablet's {R}{R} (a sorcery: its restriction allows it,
+  # and an additional cost is part of the spell's total cost, CR 601.2f) and two tapped creatures make
+  # seven, so the waterbend is paid and the Scholar's death gains 1 life. (The auditor's build didn't
+  # count restricted mana for an optional waterbend cost and expected 20.)
+  battlefield A: 3 "Swamp", "Tablet of Discovery", 2 "Georgiou, Terran Emperor"
+  battlefield B: "Steamcore Scholar"
+  hand A: "Ruinous Waterbending"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ruinous Waterbending" kicked
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Steamcore Scholar"
+  assert life A 21
+}
+
+scenario "standard mechanics: Devoted Duelist's flurry pumps through Master of Barbs, a warped Nova being the second spell" {
+  battlefield A: "Devoted Duelist", "Master of Barbs", 4 "Mountain"
+  hand A: "Hired Claw", "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Hired Claw"
+  turn 3 A: wait
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: wait
+  turn 3 A: check life B 19
+  turn 3 A: check pt "Devoted Duelist" 3 1
+  run_to turn 3 begin_combat
+  # the ability resolves before the Hellkite, which comes too late for the pump
+  assert pt "Nova Hellkite" 4 5
+}
+
+scenario "standard mechanics: Taigam copies the second spell Sage of the Skies, whose own trigger copies it too" {
+  # Three Sages' worth: two copies resolve, and the card goes to exile with four time counters.
+  battlefield A: "Taigam, Master Opportunist", 4 "Plains"
+  hand A: "Seam Rip", "Sage of the Skies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: cast "Sage of the Skies"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Sage of the Skies"
+  assert exile A contains "Sage of the Skies"
+  run_to turn 9 upkeep
+  assert battlefield A contains 2 "Sage of the Skies"
+}
+
+scenario "standard mechanics: Feed the Cycle forages with three cards, a flashback Daydream among them" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Quantum Riddler"
+  graveyard A: "Daydream", "Practiced Offense", "Plains"
+  hand A: "Feed the Cycle"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Feed the Cycle" targeting "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Quantum Riddler"
+  assert exile A count 3
+  assert graveyard A count 1
+}
+
+scenario "standard mechanics: Into the Flood Maw with the gift returns The Naked Time and gives a tapped Fish" {
+  battlefield A: "Island"
+  battlefield B: "The Naked Time"
+  hand A: "Into the Flood Maw"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Into the Flood Maw" gift targeting "The Naked Time"
+  run_to turn 3 begin_combat
+  assert hand B contains "The Naked Time"
+  assert tapped "Fish"
+  assert battlefield B contains "Fish"
+}
+
+scenario "standard mechanics: Into the Flood Maw without the gift can't take an enchantment" {
+  battlefield A: "Island"
+  battlefield B: "The Naked Time", "Hired Claw"
+  hand A: "Into the Flood Maw"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Into the Flood Maw" targeting "The Naked Time"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "The Naked Time"
+}
+
+scenario "standard mechanics: Bilbo's Gambit returns a warped Nova Hellkite spell, to be warped again only if no gift was promised" {
+  # Returned to the hand, the card may be warped again; with the gift promised "players can't cast spells this turn".
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Nova Hellkite"
+  hand B: "Bilbo's Gambit"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 B: cast "Bilbo's Gambit" gift targeting "Nova Hellkite"
+  turn 3 begin_combat A: check cannot_cast "Nova Hellkite"
+  turn 3 postcombat_main A: check cannot_cast "Nova Hellkite"
+  run_to turn 3 end
+  assert hand A contains "Nova Hellkite"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "standard mechanics: Dawn's Truce with the gift saves the team from Day of Black Sun, its abilities still lost" {
+  battlefield A: 2 "Plains", "Momo, Friendly Flier", "Steamcore Scholar"
+  battlefield B: 5 "Swamp"
+  hand A: "Dawn's Truce"
+  hand B: "Day of Black Sun"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Day of Black Sun" x 3
+  turn 2 A: cast "Dawn's Truce" gift
+  run_to turn 2 begin_combat
+  # CR 613.7: losing all abilities is the later effect, so indestructible is lost as well, and they die
+  assert battlefield A lacks "Momo, Friendly Flier"
+  assert battlefield A lacks "Steamcore Scholar"
+  assert hand B count 1
+}
+
+scenario "standard mechanics: Nature's Rhythm harmonized for X = 3 with a 4-power creature finds a Scholar" {
+  # {X}{G}{G}{G}{G} with X = 3, less 4 generic: {G}{G}{G}{G}. The reduction can't reach the {G}s.
+  battlefield A: 4 "Forest", "Quantum Riddler"
+  graveyard A: "Nature's Rhythm"
+  library A: "Steamcore Scholar", "Quantum Riddler", 3 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nature's Rhythm" from graveyard harmonized tapping "Quantum Riddler" x 3
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+  assert exile A contains "Nature's Rhythm"
+}
+
+scenario "standard mechanics: Topiary Lecturer's increment reads the mana spent, not the mana value" {
+  # CR 702.191a: one mana for Seam Rip is too little; three for Daydream's flashback (mana value 1) is enough.
+  battlefield A: "Topiary Lecturer", 5 "Plains"
+  graveyard A: "Daydream"
+  hand A: "Seam Rip"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Seam Rip"
+  turn 3 A: wait
+  turn 3 A: check counters "Topiary Lecturer" +1/+1 0
+  turn 3 A: cast "Daydream" from graveyard targeting "Topiary Lecturer"
+  turn 3 A: wait one
+  turn 3 A: check counters "Topiary Lecturer" +1/+1 1
+  run_to turn 3 begin_combat
+  assert counters "Topiary Lecturer" +1/+1 1
+}
+
+scenario "standard mechanics: Manifold Mouse with offspring: two Mice, and Rockface Village hastens the token" {
+  battlefield A: 5 "Mountain", "Rockface Village", "Quark's Bar"
+  hand A: "Manifold Mouse"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Manifold Mouse" kicked
+  turn 3 A: pay with "Mountain", "Mountain", "Mountain", "Mountain"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Manifold Mouse"
+  turn 3 A: activate "Rockface Village" targeting newest "Manifold Mouse"
+  turn 3 A: wait
+  turn 3 A: check pt newest "Manifold Mouse" 2 1
+  turn 3 A: check has newest "Manifold Mouse" haste
+  run_to turn 3 begin_combat
+  assert tapped "Rockface Village"
+}
+
+scenario "standard mechanics: Starscape Cleric with offspring under Momo costs one less in all, and Momo sees both" {
+  battlefield A: "Momo, Friendly Flier", 4 "Swamp"
+  hand A: "Starscape Cleric"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Starscape Cleric" kicked
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Starscape Cleric"
+  assert pt "Momo, Friendly Flier" 3 3
+  assert tapped all "Swamp"
+}
+
+scenario "standard mechanics: Coil and Catch isn't the turn's first creature spell for Momo, draws four with Riddler, and goes to the library" {
+  # CR 715/702: an Omen spell is a sorcery or instant as cast; as it resolves the card is shuffled into its owner's library.
+  battlefield A: "Momo, Friendly Flier", "Quantum Riddler", 6 "Hallowed Fountain"
+  hand A: "Marang River Regent", "Nurturing Pixie"
+  library A: 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nurturing Pixie"
+  turn 3 A: trigger "Nurturing Pixie" targeting none
+  turn 3 A: wait
+  turn 3 A: cast "Coil and Catch"
+  run_to turn 3 begin_combat
+  assert hand A count 3
+  assert library A contains "Marang River Regent"
+  assert graveyard A count 1
+}
+
+scenario "standard mechanics: Marang River Regent is discounted by Momo and returns Seam Rip and a warped creature" {
+  battlefield A: "Momo, Friendly Flier", 5 "Island"
+  battlefield B: "The Naked Time", "Hired Claw"
+  hand A: "Marang River Regent"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Marang River Regent"
+  turn 3 A: trigger "Marang River Regent" targeting "The Naked Time", "Hired Claw"
+  run_to turn 3 begin_combat
+  assert hand B count 2
+  assert pt "Momo, Friendly Flier" 2 2
+}
+
+scenario "standard mechanics: Quicksilver's power-up costs {4} the turn he enters" {
+  # CR 702.193a: "If this permanent entered this turn, this ability's cost is reduced by this permanent's mana cost": {4}{R} less {R}.
+  battlefield A: 5 "Mountain"
+  hand A: "Quicksilver, Brash Blur"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quicksilver, Brash Blur"
+  turn 3 A: wait
+  turn 3 A: activate "Quicksilver, Brash Blur"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Quicksilver, Brash Blur"
+  turn 3 A: attack "Quicksilver, Brash Blur"
+  run_to turn 3 postcombat_main
+  assert has "Quicksilver, Brash Blur" double_strike
+  assert life B 16
+}
+
+scenario "standard mechanics: an impending Overlord of the Mistmoors makes Insects that Momo sees" {
+  battlefield A: "Momo, Friendly Flier", 4 "Plains"
+  hand A: "Overlord of the Mistmoors"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Insect"
+  assert pt "Momo, Friendly Flier" 3 3
+}
+
+scenario "standard mechanics: Extinguisher Battleship stationed by a fresh Nova Hellkite's four power, then one more" {
+  battlefield A: "Extinguisher Battleship", "Hired Claw", 3 "Mountain"
+  hand A: "Nova Hellkite"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Nova Hellkite" warped
+  turn 3 A: wait
+  turn 3 A: activate "Extinguisher Battleship" sacrificing "Nova Hellkite"
+  turn 3 A: wait
+  turn 3 A: check counters "Extinguisher Battleship" charge 4
+  turn 3 A: check is not "Extinguisher Battleship" creature
+  turn 3 A: activate "Extinguisher Battleship" sacrificing "Hired Claw"
+  turn 3 A: wait
+  turn 3 A: check is "Extinguisher Battleship" creature
+  turn 3 A: attack "Extinguisher Battleship"
+  run_to turn 3 postcombat_main
+  assert counters "Extinguisher Battleship" charge 5
+  assert tapped "Extinguisher Battleship"
+}
+
+scenario "standard mechanics: Fire Magic's Firaga for {5}{R}, and Tokka & Rahzar find six mana for mana value 1 fine" {
+  battlefield A: "Tokka & Rahzar, Terrible Twos" with 2 +1/+1, 6 "Mountain"
+  battlefield B: "Steamcore Scholar", "Giant Cindermaw"
+  hand A: "Fire Magic"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Fire Magic" mode 3
+  run_to turn 3 begin_combat
+  assert battlefield B count 0
+  assert battlefield A contains "Tokka & Rahzar, Terrible Twos"
+  assert life A 20
+}
+
+scenario "standard mechanics: under High Noon the Sage is the turn's only spell, and Daydream's flashback can't follow" {
+  battlefield A: "High Noon", 6 "Plains"
+  graveyard A: "Daydream"
+  hand A: "Sage of the Skies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Daydream"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Sage of the Skies"
+}
+
+scenario "standard mechanics: under Torpor Orb Kirk's entry is silent and the Sage's cast trigger isn't; the warp's exile still comes" {
+  # "Creatures entering don't cause abilities to trigger." Momo's own trigger is stopped as well.
+  battlefield A: "Torpor Orb", "Momo, Friendly Flier", 2 "Island", 3 "Plains"
+  hand A: "Quantum Riddler", "Sage of the Skies"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Quantum Riddler" warped
+  turn 3 A: wait
+  turn 3 A: check hand A count 1
+  turn 3 A: cast "Sage of the Skies"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Sage of the Skies"
+  turn 3 A: check pt "Momo, Friendly Flier" 1 1
+  run_to turn 4 upkeep
+  assert exile A contains "Quantum Riddler"
+}
+
+scenario "standard mechanics: Voice of Victory's tokens under The Naked Time, and the opponent can't respond with spells" {
+  battlefield A: "Voice of Victory", "The Naked Time" with 1 lore
+  battlefield B: "Mountain"
+  hand B: "Burst Lightning"
+  start turn 3 A upkeep
+  turn 3 A: attack "Voice of Victory"
+  turn 3 declare_blockers B: check cannot_cast "Burst Lightning"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "standard mechanics: Shredder's Technique sneaked returns a mobilizing Headliner; its Warrior fights on" {
+  battlefield A: "Stadium Headliner", "Swamp"
+  battlefield B: "Quantum Riddler" tapped
+  hand A: "Shredder's Technique"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Stadium Headliner"
+  turn 3 declare_blockers A: cast "Shredder's Technique" sneaked sacrificing "Stadium Headliner" targeting "Quantum Riddler"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Quantum Riddler"
+  assert hand A contains "Stadium Headliner"
+  assert life B 19
+}
+
+scenario "standard mechanics: Superior Spider-Man as a Quantum Riddler in a graveyard draws, keeps his 4/4, and leaves the card exiled" {
+  battlefield A: 4 "Watery Grave"
+  graveyard A: "Quantum Riddler"
+  hand A: "Superior Spider-Man"
+  library A: 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Superior Spider-Man"
+  turn 3 A: copy "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert exile A contains "Quantum Riddler"
+  assert pt "Superior Spider-Man" 4 4
+  assert has "Superior Spider-Man" flying
+  # the enters trigger's draw with an empty hand, one more by its own replacement
+  assert hand A count 2
+}
+
+scenario "standard mechanics: Spell Snare can't target a Scholar discounted to two mana" {
+  # Mana value is the card's: Scholar's is 3 whatever Momo saves.
+  battlefield A: "Momo, Friendly Flier", 2 "Island"
+  battlefield B: "Island"
+  hand A: "Steamcore Scholar"
+  hand B: "Spell Snare"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Steamcore Scholar"
+  illegal turn 3 B: cast "Spell Snare" targeting "Steamcore Scholar"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Steamcore Scholar"
+}
+
+scenario "standard mechanics: Caustic Bronco saddled by a fresh Hired Claw and Master of Barbs drains for the card's mana value" {
+  battlefield A: "Caustic Bronco", "Master of Barbs", "Mountain"
+  hand A: "Hired Claw"
+  library A: "Nova Hellkite", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Hired Claw"
+  turn 3 A: wait
+  turn 3 A: activate "Caustic Bronco"
+  turn 3 A: wait
+  turn 3 A: attack "Caustic Bronco"
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert life A 20
+  assert hand A contains "Nova Hellkite"
+}
+
