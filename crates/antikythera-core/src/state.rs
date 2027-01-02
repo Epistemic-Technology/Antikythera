@@ -13695,8 +13695,8 @@ impl GameState {
         // "Whenever a creature an opponent controls with the greatest
         // power among creatures that player controls dies" (Kraven the
         // Hunter): its last known power against the creatures its
-        // controller still controls (those leaving with it aren't
-        // compared).
+        // controller controlled then, those leaving with it too (its
+        // ruling, CR 603.10a).
         if let Some(stat) = quals.greatest {
             let mut g = f.clone();
             g.status.greatest = None;
@@ -13710,17 +13710,29 @@ impl GameState {
                 }
             };
             let mine = value(&last.characteristics, obj);
-            let beaten = self.battlefield.iter().any(|&x| {
-                let o = &self.objects[x];
+            let beats = |x: ObjId, o: &GameObject, c: &Characteristics, status: bool| {
                 (quals.greatest_all || o.controller == obj.controller)
-                    && self.characteristics(x).is_some_and(|c| {
-                        g.matches(x, obj.controller, &c, None, None)
-                            && self.status_ok(&g, x)
-                            && if quals.least {
-                                value(&c, o) < mine
-                            } else {
-                                value(&c, o) > mine
-                            }
+                    && g.matches(x, obj.controller, c, None, None)
+                    && status
+                    && if quals.least {
+                        value(c, o) < mine
+                    } else {
+                        value(c, o) > mine
+                    }
+            };
+            let beaten = self.battlefield.iter().any(|&x| {
+                self.characteristics(x)
+                    .is_some_and(|c| beats(x, &self.objects[x], &c, self.status_ok(&g, x)))
+            }) || self.lookback.iter().flatten().any(|b| {
+                // Gone already, in the same event.
+                b.id != old
+                    && self
+                        .objects
+                        .get(b.id)
+                        .is_none_or(|o| o.zone != Zone::Battlefield)
+                    && self.lki.get(&b.id).is_some_and(|l| {
+                        let status = self.lki_status_ok(&g, b.id, l);
+                        beats(b.id, &l.object, &b.characteristics, status)
                     })
             });
             if beaten {

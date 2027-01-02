@@ -273,12 +273,6 @@ touch the most played cards come first.
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
   Compliance and Lullmage Mentor carry this trigger.
-- **"With the greatest power among creatures that player controls" ignores
-  creatures dying in the same event.** Kraven the Hunter compares the dying
-  creature's last known power only with the creatures its controller still
-  controls; creatures leaving in the same event (a wrath) aren't compared, so
-  each may count as the greatest (its ruling looks at the board immediately
-  before). `lki_status_ok` would need the event's batch of leaving objects.
 - **"Whenever you cast a spell using mana produced by this" sees only the
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or

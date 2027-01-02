@@ -126,3 +126,17 @@ scenario "Samite Healer unscripted: the first damage is prevented" {
   assert life A 17
   assert life B 22
 }
+
+# Kraven the Hunter's ruling: what had the greatest power is judged by the
+# board as it was immediately before the creatures died (CR 603.10a).
+scenario "Kraven the Hunter: of creatures dying together only the greatest counts" {
+  battlefield A: "Kraven the Hunter", 2 "Mountain"
+  battlefield B: "Runeclaw Bear", "Squire"
+  hand A: "Pyroclasm"
+  library A: 10 "Forest"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Squire"
+  assert hand A count 1
+  assert counters "Kraven the Hunter" +1/+1 1
+}
