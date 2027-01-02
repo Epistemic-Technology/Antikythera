@@ -3750,6 +3750,7 @@ impl Runner {
                     harmonized,
                     tapping,
                     any_cost,
+                    granted,
                     ..
                 } => {
                     let elsewhere = any_cost
@@ -3823,7 +3824,10 @@ impl Runner {
                         let id = match self.in_hand(a.line, whose, name) {
                             Err(e) => self
                                 .top_of_library(whose, name)
-                                .or_else(|| self.playable_in_exile(whose, name, false))
+                                .or_else(|| {
+                                    let any = a.illegal || *alternative;
+                                    self.playable_in_exile(whose, name, any)
+                                })
                                 .ok_or(e)?,
                             Ok(id) => id,
                         };
@@ -3936,12 +3940,13 @@ impl Runner {
                         Choice::CastAlt(self.in_graveyard(a.line, whose, name)?)
                     } else if *alternative
                         && *from_exile
-                        && let Some(id) = self
-                            .on_adventure(whose, name)
-                            .or_else(|| self.playable_in_exile(whose, name, a.illegal))
+                        && let Some(id) = self.on_adventure(whose, name).or_else(|| {
+                            let any = a.illegal || granted.is_some();
+                            self.playable_in_exile(whose, name, any)
+                        })
                     {
                         // A foretold card, or any in exile for an `illegal`
-                        // line.
+                        // line or one `granted` its cost (airbent).
                         Choice::CastAlt(id)
                     } else if *alternative {
                         // A card exiled with a permission to play it, cast
