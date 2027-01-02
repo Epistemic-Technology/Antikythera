@@ -5137,29 +5137,55 @@ impl GameState {
         }
     }
 
-    /// Whether a delayed triggered ability about to trigger meets its
-    /// intervening "if" (`Condition::LeadingIf`, CR 603.4): its one
-    /// `IfCondition`, judged as the ability would judge it resolving now.
+    /// Whether a triggered ability about to trigger meets its intervening
+    /// "if" (`Condition::LeadingIf`, CR 603.4): its one `IfCondition`, or
+    /// check of the triggering object, judged as the ability would judge it
+    /// resolving now.
     #[cold]
     #[inline(never)]
-    pub(super) fn delayed_if_holds(&self, t: &crate::state::PendingTrigger) -> bool {
+    pub(super) fn leading_if_holds(&self, t: &crate::state::PendingTrigger) -> bool {
         let sa = &t.ability;
         let AbilityDef::Triggered(tr) = self.pool.ability(sa.ability) else {
             return true;
         };
-        let (Some(crate::card::Condition::LeadingIf), [Effect::IfCondition(cond, _)]) =
-            (tr.condition, tr.effects.as_slice())
-        else {
+        if tr.condition != Some(crate::card::Condition::LeadingIf) {
             return true;
-        };
+        }
         let ctx = EffectCtx {
             trigger_obj: sa.trigger_obj,
             trigger_player: sa.trigger_player,
             trigger_amount: sa.trigger_amount,
+            // A reflexive ability's "that token", as `resolve_ability`.
+            created: if tr.trigger == crate::card::TriggerSpec::Reflexive {
+                sa.trigger_obj
+            } else {
+                None
+            },
             counts: self.pool.counts_owner(sa.ability),
             ..EffectCtx::new(sa.source, t.controller)
         };
-        self.if_condition_holds(&ctx, *cond)
+        match tr.effects.as_slice() {
+            [Effect::IfCondition(cond, _)] => self.if_condition_holds(&ctx, *cond),
+            [
+                Effect::IfTarget {
+                    n: n @ crate::card::IF_TRIGGER_OBJ,
+                    filter,
+                    negated,
+                    last_known,
+                    ..
+                },
+            ] => self.nth_target_matches(&ctx, *n, filter, *last_known) != *negated,
+            // "if you haven't played it" (Grinning Totem).
+            [
+                Effect::Procedure {
+                    what: crate::card::Procedure::UnplayedToGraveyard,
+                    ..
+                },
+            ] => self
+                .exiled_by(sa.source, self.lent(sa.source, sa.ability))
+                .any(|c| self.is_in(c, Zone::Exile)),
+            _ => true,
+        }
     }
 
     #[allow(clippy::too_many_lines)] // one arm per condition judged with targets

@@ -668,6 +668,37 @@ impl GameState {
                 .iter()
                 .find_map(|s| self.this_way_bound(*s, ctx.source));
             let trigger_amount = bound.map_or(ctx.trigger_amount, |n| self.eval_num(n, ctx));
+            // "When one or more Equipment become attached to that
+            // creature this way, that creature deals damage ..."
+            // (Thorin, Mountain-king): the permanent they became
+            // attached to.
+            let host = self
+                .this_way
+                .as_ref()
+                .and_then(|l| l.attached.last().map(|(_, h)| *h));
+            let trigger = crate::state::PendingTrigger {
+                trigger_other: ctx.trigger_other,
+                controller: ctx.controller,
+                ability: StackAbility {
+                    ability,
+                    source: ctx.source,
+                    def,
+                    // "Create an Axe token. When you do, attach it
+                    // to target creature you control": the
+                    // reflexive ability carries what the ability
+                    // just created as its object ("that token").
+                    trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
+                    trigger_player: ctx.trigger_player,
+                    trigger_amount,
+                },
+                timestamp,
+            };
+            // "When you do, if it has four or more quest counters on it,
+            // ..." (Earthbender Ascension): with the condition false it
+            // doesn't trigger (CR 603.4, 603.12).
+            if !self.leading_if_holds(&trigger) {
+                return;
+            }
             // "You may pay {X}. When you do, put X +1/+1 counters
             // on this creature": the reflexive ability's X is the
             // resolution's.
@@ -694,31 +725,7 @@ impl GameState {
             if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter) {
                 self.pending_granters.push((timestamp, g));
             }
-            // "When one or more Equipment become attached to that
-            // creature this way, that creature deals damage ..."
-            // (Thorin, Mountain-king): the permanent they became
-            // attached to.
-            let host = self
-                .this_way
-                .as_ref()
-                .and_then(|l| l.attached.last().map(|(_, h)| *h));
-            self.pending_triggers.push(crate::state::PendingTrigger {
-                trigger_other: ctx.trigger_other,
-                controller: ctx.controller,
-                ability: StackAbility {
-                    ability,
-                    source: ctx.source,
-                    def,
-                    // "Create an Axe token. When you do, attach it
-                    // to target creature you control": the
-                    // reflexive ability carries what the ability
-                    // just created as its object ("that token").
-                    trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
-                    trigger_player: ctx.trigger_player,
-                    trigger_amount,
-                },
-                timestamp,
-            });
+            self.pending_triggers.push(trigger);
         }
     }
 

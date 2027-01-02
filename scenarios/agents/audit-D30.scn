@@ -357,6 +357,8 @@ scenario "Ajani, Nacatl Avenger 0: the only red permanent dies in response, no d
   start turn 1 A precombat_main
   turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
   turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  # Past the loyalty ability itself: its own resolution checks the "if" first.
+  turn 1 B: wait one
   turn 1 B: cast "Shock" targeting "Raging Goblin" in response to trigger "Ajani, Nacatl Avenger"
   run_to turn 1 postcombat_main
   assert graveyard A contains "Raging Goblin"

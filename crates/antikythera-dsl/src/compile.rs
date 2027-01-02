@@ -10743,6 +10743,12 @@ impl Compiler<'_> {
                 // Ascension): an intervening "if" right after the trigger
                 // condition covers the whole ability (CR 603.4), not only
                 // its first sentence.
+                let leading = effects.first().is_some_and(|s| {
+                    matches!(
+                        s.effects.as_slice(),
+                        [Effect::IfCondition(.., crate::ast::IfWording::Lead)]
+                    )
+                });
                 let folded;
                 let effects = match effects.split_first() {
                     Some((first, rest)) if !rest.is_empty() => match first.effects.as_slice() {
@@ -10796,6 +10802,10 @@ impl Compiler<'_> {
                     return self
                         .err("`granter` only in a quoted ability of `static enchanted: ...`");
                 }
+                // It is judged as the ability would trigger too.
+                let condition = (leading
+                    && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
+                .then_some(antikythera_core::card::Condition::LeadingIf);
                 let targets = self.nested(|c| c.targets(targets, &[]));
                 let id = self
                     .pool
@@ -10805,7 +10815,7 @@ impl Compiler<'_> {
                         from_graveyard: false,
                         from_exile: false,
                         trigger: TriggerSpec::Reflexive,
-                        condition: None,
+                        condition,
                         targets,
                         effects,
                     }));
@@ -11514,7 +11524,14 @@ impl Compiler<'_> {
                 // cards remain exiled, ..." (CR 603.4): an "if" right after
                 // the trigger is an intervening "if".
                 let condition = (*trigger_first
-                    && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
+                    && matches!(
+                        effects.as_slice(),
+                        [CoreEffect::IfCondition(..)
+                            | CoreEffect::Procedure {
+                                what: antikythera_core::card::Procedure::UnplayedToGraveyard,
+                                ..
+                            }]
+                    ))
                 .then_some(antikythera_core::card::Condition::LeadingIf);
                 // "When you cast a spell with the chosen name for the first
                 // time this turn" (Medomai's Prophecy).
@@ -15504,6 +15521,11 @@ impl Compiler<'_> {
                         .is_some_and(|e| matches!(e, crate::ast::Effect::Meld { .. })) =>
                     {
                         Some(antikythera_core::card::Condition::MeldPair)
+                    }
+                    // "Whenever equipped creature dies, if it was a Human,
+                    // ..." (Avacyn's Collar; CR 603.4).
+                    None if leads_with_it_check(effects) => {
+                        Some(antikythera_core::card::Condition::LeadingIf)
                     }
                     None => None,
                     Some(crate::ast::TrigCond::Core(c)) => Some(*c),
@@ -20772,6 +20794,15 @@ fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
         CoreEffect::IfCondition(_, inner) => inner.last_mut(),
         _ => None,
     }
+}
+
+/// Whether a triggered ability's effects are all under one check of the
+/// triggering object written before them ("if it was historic, draw two
+/// cards"): printed right after the trigger, an intervening "if".
+fn leads_with_it_check(effects: &[Sentence]) -> bool {
+    matches!(effects, [s] if matches!(s.effects.as_slice(),
+        [Effect::IfTarget(n, _, _, check)]
+            if *n == crate::ast::IT_TRIGGER && !check.after && !check.card))
 }
 
 /// Whether `e` sacrifices a permanent named by the effect, with no choice

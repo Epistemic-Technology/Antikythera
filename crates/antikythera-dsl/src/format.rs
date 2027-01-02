@@ -16059,7 +16059,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     | antikythera_core::card::Condition::AlsoOnBattlefield(_),
                 ) => unreachable!("an AST condition"),
                 Some(antikythera_core::card::Condition::LeadingIf) => {
-                    unreachable!("only a delayed ability's")
+                    unreachable!("made by the compiler from the effects")
                 }
                 Some(antikythera_core::card::Condition::SourceUntapped) => {
                     head.push_str(" if this is untapped");
