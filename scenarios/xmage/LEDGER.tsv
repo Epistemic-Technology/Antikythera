@@ -177,7 +177,7 @@ pass	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.VeilbornGh
 pass	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.VeilbornGhoulTest2	
 untranslated	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.BrutalExpulsionTest	unknown name: mode=1Pillarfield Ox
 internals	cards/abilities/activated/TokenImplActivatedAbilityTest.java	TokenImplActivatedAbilityTest.testActivatedManaAbility	uncovered card: Freyalise, Llanowar's Fury; activateAbility source: 0 match(es) for "+2: Create a 1/1 green Elf Druid creature token with "{T}: Add {G}.""; unknown name: Elf Druid Token; internals: raw Java
-known-issue	cards/abilities/add/AddAbilitiesToNonPermanentsTest.java	AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	A search doesn't see flash given to cards in a library (ran: copies of "Keranos, God of Storms" in A's Hand is 0, expected 1)
+pass	cards/abilities/add/AddAbilitiesToNonPermanentsTest.java	AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	
 internals	cards/abilities/add/GainAbilitiesTest.java	GainAbilitiesTest.behindTheScenesShouldOnlyGrantSkulkToCreaturesYouControl	internals: card built in Java
 uncovered	cards/abilities/curses/CurseOfShallowGravesTest.java	CurseOfShallowGravesTest.test_AttackPlayer	uncovered card: Curse of Shallow Graves
 uncovered	cards/abilities/curses/CurseOfShallowGravesTest.java	CurseOfShallowGravesTest.test_AttackPlaneswalker	uncovered card: Curse of Shallow Graves
@@ -532,7 +532,7 @@ uncovered	cards/abilities/keywords/CrewTest.java	CrewTest.testGrantedAbility	unc
 pass	cards/abilities/keywords/CrewTest.java	CrewTest.testHotshotMechanic	
 pass	cards/abilities/keywords/CrewTest.java	CrewTest.testHeartOfKiran	without prompts the engine doesn't show
 pass	cards/abilities/keywords/CumulativeUpkeepTest.java	CumulativeUpkeepTest.basicTest	
-known-issue	cards/abilities/keywords/CumulativeUpkeepTest.java	CumulativeUpkeepTest.controlChangeTest	Cumulative upkeep sacrifices a permanent its controller has lost (ran: B controls no "Illusions of Grandeur")
+pass	cards/abilities/keywords/CumulativeUpkeepTest.java	CumulativeUpkeepTest.controlChangeTest	
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleAndTriggerTest	
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleSharkTyphoon	
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleFromGraveyard	
@@ -1263,7 +1263,7 @@ pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testReplicate1Tim
 pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testReplicate2Times	
 pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testNotReplicate	
 pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testReplicate_User	
-known-issue	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testMultipleInstancesReplicate	Only one instance of replicate can be paid (ran: untapped permanents named "Forest" is 2, expected 0)
+pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testMultipleInstancesReplicate	
 pass	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testReplicateProperlyGranted	
 ignored	cards/abilities/keywords/ReplicateTest.java	ReplicateTest.testReplicate_AI	ignored in XMage
 pass	cards/abilities/keywords/RetraceTest.java	RetraceTest.SimpleRetrace	
@@ -1307,7 +1307,7 @@ pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testN
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testChangeControllerForSoulbondCreature	
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testChangeControllerForAnotherCreature	
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testChangeControllerAndGettingBack	
-known-issue	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testBothPairedCreaturesChangeControl	Soulbond's pair survives one player taking both creatures (ran: power/toughness of "Trusted Forcemage" is [(3, 3)], expected 2/2)
+pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testBothPairedCreaturesChangeControl	
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testSoulbondWorksOnControllerSide	
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testReturnBack	
 pass	cards/abilities/keywords/SoulbondKeywordTest.java	SoulbondKeywordTest.testUnsummon	
@@ -2059,7 +2059,7 @@ multiplayer	cards/continuous/SerraAscendantTest.java	SerraAscendantTest.testSile
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testCDAsetPT	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testLayer7b	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSvogthos	
-known-issue	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSuturedGhoul	A card off the battlefield gets its characteristic-defining power and toughness as if entering (ran: power/toughness of "Sutured Ghoul" is [(8, 5)], expected 8/9)
+pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSuturedGhoul	
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBoostedVsBasePT	unsupported: assertBasePowerToughness
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBaseChangeAndCounter	unsupported: assertBasePowerToughness
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBaseChangeLasts	unsupported: assertBasePowerToughness
@@ -2322,7 +2322,7 @@ pass	cards/copy/HelmOfTheHostTest.java	HelmOfTheHostTest.testCopyPlaneswalker
 pass	cards/copy/HiveMindTest.java	HiveMindTest.testTransform	
 untranslated	cards/copy/HiveMindTest.java	HiveMindTest.testChaliceOfTtheVoid	unsupported: assertWonTheGame; unsupported: assertLostTheGame
 untranslated	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testCopyCreature	unsupported: setFlipCoinResult
-known-issue	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testCopyPrimalClay	"As this creature enters, it becomes your choice of ..." isn't a copiable value (ran: copies of "Primal Clay" in B's Battlefield is 0, expected 1)
+pass	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testCopyPrimalClay	
 pass	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testShouldNotCopyP1P1Counters	
 pass	cards/copy/InfiniteReflectionTest.java	InfiniteReflectionTest.testCopyAsEnters	
 pass	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testImprint	
@@ -5125,7 +5125,7 @@ untranslated	cards/single/m19/OneWithTheMachineTest.java	OneWithTheMachineTest.t
 pass	cards/single/m20/AetherGustTest.java	AetherGustTest.testAetherGustWorksWithSpells	
 pass	cards/single/m20/AetherGustTest.java	AetherGustTest.testAetherGustWorksWithPermanents	
 pass	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testHybridAndPhyrexian	
-known-issue	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testSplitCards	A split card's combined mana cost isn't equal to the same cost printed whole (ran: power/toughness of "Embodiment of Agonies" is [(2, 2)], expected 1/1)
+pass	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testSplitCards	
 pass	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testSplitCards2	
 pass	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testEmptyManaCosts	
 pass	cards/single/m20/EmbodimentOfAgoniesTest.java	EmbodimentOfAgoniesTest.testXCosts	
@@ -5359,7 +5359,7 @@ pass	cards/single/mh3/EladamriKorvecdalTest.java	EladamriKorvecdalTest.test_Acti
 pass	cards/single/mh3/EladamriKorvecdalTest.java	EladamriKorvecdalTest.test_Activation_FromTop_Creature	
 pass	cards/single/mh3/EladamriKorvecdalTest.java	EladamriKorvecdalTest.test_Activation_FromTop_NonCreature	
 pass	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_Madness_And_Triggers	
-known-issue	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_Protection_Spells	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities (ran: cast "Murder" is legal for A; legal options: [cast "Murder"; cast "Pyroclasm"; pass])
+pass	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_Protection_Spells	
 internals	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_Protection_Pacifism	internals: raw Java; unsupported: catch
 pass	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_Protection_CastThisTurn	
 pass	cards/single/mh3/EmrakulTheWorldAnewTest.java	EmrakulTheWorldAnewTest.test_NoProtection_IfNotCast	
@@ -5481,7 +5481,7 @@ pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Split
 pass	cards/single/mh3/UnstableAmuletTest.java	UnstableAmuletTest.test_Adventure	
 pass	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_Hexproof_From_Triggered	
 pass	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_Hexproof_From_Activated	
-known-issue	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_CanBeTargetted_BySpell	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities (ran: cast "Murder" is not legal for A at turn 1 precombat_main; legal options: [pass])
+pass	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.test_CanBeTargetted_BySpell	
 pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testAllToTop	
 pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testSomeToBottom	
 uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.onlyBringsBackCursesFromGraveyard	uncovered card: Lynde, Cheerful Tormentor; unsupported: checkStackObject

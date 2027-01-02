@@ -1086,6 +1086,20 @@ impl GameState {
         let def = self.source_def(ctx);
         let players = self.players_among(ctx, payer);
         self.begin_asking();
+        // "Each player sacrifices a permanent of their choice unless ...":
+        // who won't pay says what they sacrifice before the next player
+        // answers, and all of it happens at once (CR 101.4).
+        let edict = match effects {
+            [
+                e @ Effect::SacrificeChosen {
+                    who: Recipient::Declined,
+                    filter,
+                    ..
+                },
+            ] => Some((e, self.chosen_filter(filter, ctx).into_owned())),
+            _ => None,
+        };
+        let mut picks = SmallVec::new();
         let mut discards: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
         let mut declined = false;
         for p in players {
@@ -1100,8 +1114,18 @@ impl GameState {
                 self.pay_beside(p, req, life);
                 discards.extend(self.discard_picks(p, discard).into_iter().map(|c| (p, c)));
             }
+            if let Some((e, filter)) = edict.as_ref().filter(|_| !paid) {
+                self.edict_picks(ctx, p, e, filter, &mut picks);
+            }
             declined |= !paid;
             self.note_asked(p, !paid);
+        }
+        if edict.is_some() {
+            self.carry_out(PlayerActs {
+                discards: discards.into_iter().collect(),
+                sacrifices: picks.into_iter().collect(),
+            });
+            return;
         }
         for (p, card) in discards {
             self.discard_card(p, card);
@@ -1379,7 +1403,7 @@ impl GameState {
                     + u32::from(spent.colored[crate::mana::Color::Red as usize]),
             });
         } else {
-            self.sacrifice(id);
+            self.sacrifice_own(ctx.controller, id);
         }
     }
 
@@ -1424,7 +1448,7 @@ impl GameState {
             text: String::new(),
         }];
         if !self.pay_unless_cost(ctx, ctx.controller, &alts) {
-            self.sacrifice(id);
+            self.sacrifice_own(ctx.controller, id);
         }
     }
 
@@ -1551,6 +1575,14 @@ impl GameState {
             }
             self.paying_cost = was;
         } else {
+            self.sacrifice_own(ctx.controller, id);
+        }
+    }
+
+    /// `p`, told to sacrifice the permanent `id`, does if they still control
+    /// it (CR 701.21a).
+    fn sacrifice_own(&mut self, p: PlayerId, id: ObjId) {
+        if self.objects.get(id).is_some_and(|o| o.controller == p) {
             self.sacrifice(id);
         }
     }

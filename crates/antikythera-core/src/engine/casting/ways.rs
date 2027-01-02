@@ -90,6 +90,8 @@ pub(in crate::engine) enum Weighed {
     Target,
     /// A permanent sacrificed for its offering (CR 702.48a).
     Offering,
+    /// This instance of its replicate paid this many times (CR 702.56b).
+    Replicate(u8, u32),
 }
 
 impl GameState {
@@ -734,6 +736,9 @@ impl GameState {
         }
         let targets = self.objects[b.id].targets.len() + usize::from(b.weighed == Weighed::Target);
         self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), b.x, req);
+        if let Weighed::Replicate(instance, n) = b.weighed {
+            self.add_replicate(b.id, instance, n, b.x, req);
+        }
     }
 
     /// The definition of `b`'s card (`GameObject::card`), not the face
@@ -942,7 +947,7 @@ impl GameState {
     fn open_targets(&self, b: &CostBasis, spec: TargetSpec) -> Vec<crate::state::Target> {
         use crate::state::Target;
         if !b.stack || b.x == 0 || self.x_chosen(b.id).is_some() {
-            return self.legal_targets(b.p, spec, Some(b.id));
+            return self.as_spell(Some(b.id), || self.legal_targets(b.p, spec, Some(b.id)));
         }
         self.battlefield
             .iter()

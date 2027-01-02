@@ -94,7 +94,7 @@ fn flags_have_their_own_bits() {
     assert_own_bits(
         "DefFlags",
         &constants(&block(CARD, "impl DefFlags {"), "u64", any),
-        46,
+        45,
     );
     assert_own_bits(
         "SpendWays",

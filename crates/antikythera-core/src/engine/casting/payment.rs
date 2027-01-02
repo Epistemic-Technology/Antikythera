@@ -423,9 +423,17 @@ fn plain_payment_plan(
         // The sources that can pay each kind, the least flexible first:
         // a basic land before a dual land before a land of any color, so
         // a source that could pay another symbol is kept for it and for
-        // the next spell. Ties stay in the order given.
+        // the next spell. Of two as flexible, the one that makes fewer of
+        // the colors of this cost (a {B}{G}{U} land for the {G} of {R}{G},
+        // not a {G}{U}{R} one): the next spell is likely to want those
+        // again. Other ties stay in the order given.
         // Only for the kinds the cost has: the others' lists aren't read.
         let mut order: [SmallVec<[usize; 8]>; 6] = Default::default();
+        let wanted = req
+            .colored
+            .iter()
+            .enumerate()
+            .fold(0u8, |w, (c, n)| w | (u8::from(*n > 0) << c));
         for (k, list) in order.iter_mut().enumerate() {
             if !kinds.contains(&k) {
                 continue;
@@ -433,7 +441,10 @@ fn plain_payment_plan(
             let mut named: SmallVec<[usize; 8]> = (0..srcs.len())
                 .filter(|v| srcs[*v].exact & (1 << k) != 0)
                 .collect();
-            named.sort_by_key(|v| (srcs[*v].any, srcs[*v].exact.count_ones()));
+            named.sort_by_key(|v| {
+                let s = &srcs[*v];
+                (s.any, s.exact.count_ones(), (s.exact & wanted).count_ones())
+            });
             list.extend(named);
             if k != COLORLESS {
                 list.extend(
@@ -1829,23 +1840,26 @@ impl GameState {
         n
     }
 
-    /// How many times `spell`'s caster could pay its replicate cost on top
-    /// of its cost (CR 702.56a), at most `CastInfo::MOST_TIMES`.
-    pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
+    /// How many times `spell`'s caster could pay the cost of the
+    /// `instance`th of its replicates on top of its cost (CR 702.56a), at
+    /// most `CastInfo::MOST_TIMES`.
+    pub(in crate::engine) fn replicate_max(&self, spell: ObjId, instance: u8) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        if self.replicate_cost(spell).is_none() {
-            return 0;
-        }
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
-            0 => crate::state::CastInfo::MOST_TIMES,
+            e if e == 0 || instance > 0 => crate::state::CastInfo::MOST_TIMES,
             e => (self.player(o.controller).energy / u32::from(e))
                 .min(crate::state::CastInfo::MOST_TIMES),
         };
         while n < cap {
-            let req = self.requirements_with(spell, |c| c.set_replicated(n + 1));
+            let cast = self.objects[spell].cast;
+            let basis = ways::CostBasis {
+                weighed: ways::Weighed::Replicate(instance, n + 1),
+                ..self.open_basis(spell, 0, cast.other_cost(), cast.mode())
+            };
+            let req = self.cost_of(&basis, &self.cost_changers());
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
             }

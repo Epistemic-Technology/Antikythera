@@ -131,7 +131,7 @@ impl fmt::Debug for ColorSet {
     }
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug, Serialize, Deserialize)]
 pub enum ManaSymbol {
     /// `{W}` etc.
     Colored(Color),
@@ -260,6 +260,28 @@ impl ManaCost {
 
     pub fn symbols(&self) -> &[ManaSymbol] {
         &self.symbols
+    }
+
+    /// This cost written in one way, to tell whether two are the same: its
+    /// generic mana in one symbol and the symbols in a fixed order, so
+    /// that the combined cost of a split card's halves (CR 709.4b) equals
+    /// the same cost printed whole.
+    #[must_use]
+    pub fn normalized(&self) -> ManaCost {
+        let mut generic: Option<u8> = None;
+        let mut symbols: SmallVec<[ManaSymbol; 6]> = SmallVec::new();
+        for s in &self.symbols {
+            match *s {
+                ManaSymbol::Generic(n) => generic = Some(generic.unwrap_or(0).saturating_add(n)),
+                s => symbols.push(s),
+            }
+        }
+        symbols.sort_unstable();
+        // {0} is a cost only by itself.
+        if let Some(n) = generic.filter(|n| *n > 0 || symbols.is_empty()) {
+            symbols.insert(0, ManaSymbol::Generic(n));
+        }
+        ManaCost { symbols }
     }
 
     /// This cost with `n` less generic mana (never below none; CR

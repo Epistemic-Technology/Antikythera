@@ -2,7 +2,6 @@
 # gain (CR 119.3, 510.2).
 
 scenario "Awe Strike: a trampler's damage to two is one life gain" {
-  skip "known issue: Awe Strike gains life once for each recipient"
   battlefield A: "Ajani's Pridemate", "Grizzly Bears", "Plains"
   battlefield B: "Colossal Dreadmaw"
   hand A: "Awe Strike"
