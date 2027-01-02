@@ -21,8 +21,8 @@ use antikythera_core::state::{AltCast, GameResult, GameState, ObjKind, Target, Z
 use antikythera_core::turn::Step;
 
 use crate::ast::{
-    Action, Assertion, ObjRef, Pick, Position, Queued, RunTarget, Scenario, ScriptedAction,
-    Statement, TargetRef, expand_auto, player_name, step_name,
+    Action, Assertion, BY_TEXT, ObjRef, Pick, Position, Queued, RespondTo, Response, RunTarget,
+    Scenario, ScriptedAction, Statement, TargetRef, expand_auto, player_name, step_name,
 };
 
 /// Safety valve against scenarios that never end.
@@ -78,6 +78,46 @@ pub fn check_legality(on: bool) {
 
 /// How `XMage` names a permanent or card that must be a copy.
 const ONLY_COPY: &str = "[only copy]";
+/// The same for the one that isn't.
+const NO_COPY: &str = "[no copy]";
+
+/// An ability's text as `can_activate ability` and `activate ability`
+/// compare it: lowercase, its source's name and "this creature" as `~`,
+/// without an ability word.
+fn plain_ability(text: &str, source: &str) -> String {
+    let mut t = text
+        .to_lowercase()
+        .replace('\u{2212}', "-")
+        .replace("&mdash;", "\u{2014}")
+        .replace("<i>", "")
+        .replace("</i>", "")
+        .replace("{this}", "~");
+    let source = source.to_lowercase();
+    for name in [source.as_str(), source.split(',').next().unwrap_or("")] {
+        if !name.is_empty() {
+            t = t.replace(name, "~");
+        }
+    }
+    for kind in [
+        "creature",
+        "artifact",
+        "land",
+        "enchantment",
+        "permanent",
+        "equipment",
+        "vehicle",
+        "aura",
+        "planeswalker",
+        "token",
+        "card",
+    ] {
+        t = t.replace(&format!("this {kind}"), "~");
+    }
+    match t.split_once(" \u{2014} ") {
+        Some((word, rest)) if !word.contains([':', '{']) => rest.to_string(),
+        _ => t,
+    }
+}
 
 /// `ability N`: the `n`th activated ability `id` has. One it has only at a
 /// level, a station level or max speed keeps its printed place, so that
@@ -715,7 +755,10 @@ impl Runner {
         if name == "PlayerA" || name == "PlayerB" {
             return true;
         }
-        let name = name.strip_suffix(ONLY_COPY).unwrap_or(name);
+        let name = name
+            .strip_suffix(ONLY_COPY)
+            .or_else(|| name.strip_suffix(NO_COPY))
+            .unwrap_or(name);
         let st = self.state();
         let slots: Vec<String> = st
             .objects
@@ -871,8 +914,24 @@ impl Runner {
         Some(idx_u32(i))
     }
 
-    /// The first legal target of that name, as `XMage` takes it.
+    /// The first legal target of that name, as `XMage` takes it; "X[only
+    /// copy]" is the first that is a copy, "X[no copy]" the first that isn't.
     fn object_target(&self, d: &Decision, r: &ObjRef) -> Option<ChoiceId> {
+        for (suffix, copy) in [(ONLY_COPY, true), (NO_COPY, false)] {
+            if let Some(name) = r.name.strip_suffix(suffix) {
+                let st = self.state();
+                return d
+                    .options
+                    .iter()
+                    .position(|c| {
+                        matches!(c, Choice::Target(Target::Object(id))
+                            if st.name_of(*id) == name
+                                && st.objects[*id].is_copy() == copy
+                                && r.player.is_none_or(|q| st.objects[*id].controller == q))
+                    })
+                    .map(idx_u32);
+            }
+        }
         d.options
             .iter()
             .position(|c| match c {
@@ -3430,27 +3489,10 @@ impl Runner {
             .iter()
             .map(|id| self.state().name_of(*id).to_string())
             .collect();
-        // The sources of the abilities on the stack (`in response to
-        // trigger "X"`).
-        let stack_abilities: Vec<String> = self
-            .state()
-            .stack
-            .iter()
-            .filter(|id| self.state().objects[**id].kind == ObjKind::Ability)
-            .map(|id| self.state().name_of(*id).to_string())
-            .collect();
         if let Some(k) = self.special_action(d, pos)? {
             return Ok(k);
         }
-        let responds = |to: &Option<(String, bool)>| {
-            to.as_ref().is_none_or(|(n, trigger)| {
-                if *trigger {
-                    stack_abilities.contains(n)
-                } else {
-                    stack_names.contains(n)
-                }
-            })
-        };
+        let responds = |to: &Option<Response>| to.as_ref().is_none_or(|r| self.responds(r));
         let candidates = self.matching(d.player, pos, false, |a| match a {
             Action::Activate {
                 respond_to,
@@ -3473,6 +3515,7 @@ impl Runner {
                 harmonized,
                 disturbed,
                 alternative,
+                targets,
                 ..
             } => {
                 // A graveyard cast of its own (flashback, harmonize,
@@ -3486,6 +3529,8 @@ impl Runner {
                     || (*from_exile && self.offered_in_exile(d, name).is_some());
                 // (Another of that name in the hand is cast from there.)
                 responds(respond_to)
+                    && (respond_to.as_ref().is_none_or(|r| !r.not)
+                        || self.targets_there(whose, name, targets))
                     && (!self.waiting_in_exile(whose, name) || self.in_hand(0, whose, name).is_ok())
                     && (own || !self.waiting_in_graveyard(d, name))
                     && !self.someone_elses(whose, name, false)
@@ -3543,6 +3588,11 @@ impl Runner {
                 break;
             }
             if let Action::Check(assertion) = &a.action {
+                if let Some(found) = self.check_offered(d, a.line, assertion) {
+                    found?;
+                    self.fired[i] = true;
+                    continue;
+                }
                 match &**assertion {
                     Assertion::CanCast(name, want)
                     | Assertion::CanPlay(name, want)
@@ -4296,7 +4346,16 @@ impl Runner {
                         || def
                             .keywords
                             .contains(antikythera_core::card::Keyword::Flash);
-                    if !instant_speed && !self.state().stack.is_empty() {
+                    // So is one waiting for something on the stack, which
+                    // may still bring its target back.
+                    let waits = matches!(
+                        &a.action,
+                        Action::Cast {
+                            respond_to: Some(_),
+                            ..
+                        }
+                    );
+                    if (!instant_speed || waits) && !self.state().stack.is_empty() {
                         break;
                     }
                     if matches!(a.action, Action::Cast { .. })
@@ -4451,8 +4510,15 @@ impl Runner {
                         let targets = expand_auto(&targets, needed);
                         // The rest may be queued (`target A: ...`).
                         let queued = self.queued[d.player.index()].len();
+                        // So may the modes ("answer A: "4""), with targets
+                        // of their own.
+                        let asks_modes = mode.is_none()
+                            && matches!(
+                                self.answers[d.player.index()].front(),
+                                Some((_, Queued::Text(t))) if t.parse::<u32>().is_ok()
+                            );
                         if (targets.len() > needed && !variable)
-                            || targets.len() + optional + queued < needed
+                            || (!asks_modes && targets.len() + optional + queued < needed)
                         {
                             return fail(
                                 a.line,
@@ -4576,6 +4642,29 @@ impl Runner {
         discard: Option<&str>,
         targets: &[TargetRef],
     ) -> Res<Option<ChoiceId>> {
+        // `activate ability "{2}: Draw"`: the permanent and the place of the
+        // first ability offered whose text begins so.
+        let by_text = source
+            .strip_prefix(BY_TEXT)
+            .and_then(|text| self.offered_by_text(d, text))
+            .map(|(id, ability)| {
+                let st = self.state();
+                let nth = activated_places(st, id)
+                    .iter()
+                    .position(|a| *a == Some(ability))
+                    .map(|i| i + 1);
+                (
+                    st.objects[id].controller,
+                    st.name_of(id).to_string(),
+                    nth,
+                    ability,
+                )
+            });
+        let text_ability = by_text.as_ref().map(|t| t.3);
+        let (of, source, nth) = match &by_text {
+            Some((of, name, nth, _)) => (Some(*of), name.as_str(), *nth),
+            None => (of, source, nth),
+        };
         // A cost's sacrifice or discard not written on the line may be at
         // the front of the player's queues (`answer A: "Su-Chi"`).
         let p = d.player.index();
@@ -4637,6 +4726,7 @@ impl Runner {
             };
             // `ability N`: the Nth activated ability the permanent has.
             let nth_match = |s: ObjId, ability: AbilityId| match nth {
+                _ if text_ability.is_some() => text_ability == Some(ability),
                 None => true,
                 Some(n) => nth_activated(st, s, n) == Some(ability),
             };
@@ -6578,6 +6668,205 @@ impl Runner {
             .map_or(t, Target::Object))
     }
 
+    /// Whether the stack is as an `in response to` line wants it.
+    fn responds(&self, r: &Response) -> bool {
+        let st = self.state();
+        let found = st.stack.iter().any(|id| {
+            let o = &st.objects[*id];
+            let ability = o.kind == ObjKind::Ability;
+            st.name_of(*id) == r.name
+                && match r.what {
+                    // (Without the spell there may be its enters trigger.)
+                    RespondTo::Any => !r.not || !ability,
+                    RespondTo::Trigger => ability && r.nth.is_none_or(|n| self.is_trigger(*id, n)),
+                    RespondTo::Copy => !ability && o.cast.copy(),
+                    RespondTo::Top => st.stack.last() == Some(id),
+                }
+        });
+        found != r.not
+    }
+
+    /// Whether there is an object of each target's name for `spell` to aim
+    /// at: one still a spell on the stack only if it targets spells.
+    fn targets_there(&self, p: PlayerId, spell: &str, targets: &[TargetRef]) -> bool {
+        let st = self.state();
+        let at_spells = self
+            .in_hand(0, p, spell)
+            .ok()
+            .and_then(|id| st.def_of(id))
+            .is_some_and(|d| d.cast_targets().iter().any(|t| t.is_spell()));
+        targets.iter().all(|t| match t {
+            TargetRef::Object(r) => {
+                let any = ObjRef {
+                    pick: Some(Pick::Any),
+                    ..r.clone()
+                };
+                self.resolve_obj(0, &any)
+                    .is_ok_and(|id| at_spells || st.objects[id].zone != Zone::Stack)
+            }
+            _ => true,
+        })
+    }
+
+    /// Whether the ability on the stack is its source's Nth triggered one.
+    fn is_trigger(&self, id: ObjId, n: usize) -> bool {
+        let st = self.state();
+        st.objects[id].ability.is_some_and(|on_stack| {
+            let source = st.pool.get(st.objects[on_stack.source].def);
+            source
+                .ability_ids
+                .iter()
+                .filter(|a| matches!(st.pool.ability(**a), AbilityDef::Triggered(_)))
+                .nth(n - 1)
+                == Some(&on_stack.ability)
+        })
+    }
+
+    /// The source and the ability of the first activation offered whose text
+    /// begins with `text`.
+    fn offered_by_text(&self, d: &Decision, text: &str) -> Option<(ObjId, AbilityId)> {
+        let st = self.state();
+        d.options.iter().find_map(|c| {
+            let Choice::Activate {
+                source, ability, ..
+            } = c
+            else {
+                return None;
+            };
+            let AbilityDef::Activated(a) = st.pool.ability(*ability) else {
+                return None;
+            };
+            let name = st.name_of(*source);
+            let want = plain_ability(text, name);
+            // (Scavenge given to a card has the giver's text.)
+            let given = a.cost.own_mana && a.cost.exile_self;
+            (plain_ability(&a.text, name).starts_with(&want) || given && want == "scavenge")
+                .then_some((*source, *ability))
+        })
+    }
+
+    /// `can_activate ability "..."`, `can_cast "X" overloaded` and
+    /// `can_unmorph "X"`: whether the decision offers it. `None` for any
+    /// other assertion.
+    fn check_offered(&self, d: &Decision, line: usize, a: &Assertion) -> Option<Res<()>> {
+        let st = self.state();
+        let (what, can, want) = match a {
+            Assertion::CanActivateText(text, want) => (
+                format!("an ability \"{text}\""),
+                self.offered_by_text(d, text).is_some()
+                    || text.strip_prefix("{T}: Add ").is_some_and(|m| {
+                        d.options.iter().any(|c| {
+                            matches!(c, Choice::TapForMana { .. })
+                                && c.describe(st).ends_with(m.trim_end_matches('.'))
+                        })
+                    }),
+                *want,
+            ),
+            Assertion::CanCastAs { name, how, want } => (
+                format!("cast \"{name}\" {how}"),
+                d.options.iter().any(|c| self.casts_as(c, name, how)),
+                *want,
+            ),
+            Assertion::CanSpecial { verb, name, want } => {
+                let named = |id: ObjId| {
+                    st.name_of(id) == name
+                        || st
+                            .def_of(id)
+                            .is_some_and(|d| d.faces.iter().any(|f| st.pool.get(*f).name == *name))
+                };
+                let can = d.options.iter().any(|c| match (c, verb.as_str()) {
+                    (Choice::TurnFaceUp(id), "unmorph") => {
+                        [st.objects[*id].card, st.face_up_def(*id)]
+                            .iter()
+                            .any(|c| st.pool.get(*c).name == *name)
+                    }
+                    (Choice::Suspend(id), "suspend")
+                    | (Choice::Foretell(id), "foretell")
+                    | (Choice::Plot(id), "plot") => named(*id),
+                    (Choice::Unlock { obj, door }, "unlock") => st
+                        .pool
+                        .get(st.objects[*obj].def)
+                        .doors
+                        .as_deref()
+                        .is_some_and(|d| st.pool.get(d.half(*door)).name == *name),
+                    _ => false,
+                });
+                (format!("{verb} \"{name}\""), can, *want)
+            }
+            _ => return None,
+        };
+        Some(if can == want {
+            Ok(())
+        } else {
+            fail(
+                line,
+                format!(
+                    "{what} is {} for {}; legal options: {}",
+                    if can { "legal" } else { "not legal" },
+                    player_name(d.player),
+                    self.describe_options(d)
+                ),
+            )
+        })
+    }
+
+    /// Whether the option casts the card (or the face) of that name in the
+    /// way `how` says.
+    fn casts_as(&self, c: &Choice, name: &str, how: &str) -> bool {
+        let st = self.state();
+        let (card, face) = match c {
+            Choice::Cast(id)
+            | Choice::CastFaceDown(id)
+            | Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastWarp(id)
+            | Choice::CastPermitted(id)
+            | Choice::CastFlashback(id)
+            | Choice::CastEscaped(id)
+            | Choice::CastFree(id)
+            | Choice::CastFreePrototyped(id)
+            | Choice::CastSneak(id)
+            | Choice::CastImpending(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastAlt(id)
+            | Choice::CastBestow(id)
+            | Choice::CastMutate(id)
+            | Choice::CastOverload(id)
+            | Choice::CastAwaken(id)
+            | Choice::CastDisturb(id) => (*id, None),
+            Choice::CastOffered { card, .. } => (*card, None),
+            Choice::CastFace { card, face }
+            | Choice::CastFaceAlt { card, face }
+            | Choice::CastFaceFree { card, face } => (*card, Some(usize::from(*face))),
+            Choice::CastHarmonize { card, face, .. } => (*card, face.map(usize::from)),
+            _ => return false,
+        };
+        let def = st.pool.get(st.objects[card].def);
+        let faces: Vec<&str> = def
+            .faces
+            .iter()
+            .map(|f| st.pool.get(*f).name.as_str())
+            .collect();
+        let named = match face {
+            Some(i) => faces.get(i).is_some_and(|f| *f == name),
+            // Disturbed, the card is cast as its back face.
+            None => {
+                st.name_of(card) == name
+                    || def.name == name
+                    || (how == "disturbed" && faces.contains(&name))
+            }
+        };
+        let text = self.describe_choice(c);
+        named
+            && match how {
+                "from graveyard" => st.objects[card].zone == Zone::Graveyard,
+                "from exile" => st.objects[card].zone == Zone::Exile,
+                "face_down" => matches!(c, Choice::CastFaceDown(_)),
+                "blitzed" | "prototyped" => text.ends_with("alternative"),
+                _ => text.split(' ').any(|w| w == how),
+            }
+    }
+
     fn resolve_target(&self, line: usize, tr: &TargetRef) -> Res<Target> {
         Ok(match tr {
             TargetRef::Player(p) => Target::Player(*p),
@@ -6788,7 +7077,12 @@ impl Runner {
                     ),
                 )
             }
-            Assertion::CanCast(..) | Assertion::CanPlay(..) | Assertion::CanActivate(..) => fail(
+            Assertion::CanCast(..)
+            | Assertion::CanPlay(..)
+            | Assertion::CanActivate(..)
+            | Assertion::CanActivateText(..)
+            | Assertion::CanCastAs { .. }
+            | Assertion::CanSpecial { .. } => fail(
                 line,
                 "can_cast and can_activate belong in a `check` action, where a player has priority",
             ),
