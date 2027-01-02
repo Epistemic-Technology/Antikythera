@@ -1,0 +1,22 @@
+# Cut Short: "Destroy target planeswalker that was activated this turn or
+# tapped creature." Ruling: "This includes its loyalty abilities and any
+# other activated abilities it may have." A mana ability used to pay for a
+# spell is one (CR 605.1a, 601.2g).
+# (Gideon is a creature on his controller's turn, and indestructible;
+# untapped again, he is a legal target only for having been activated.)
+scenario "a planeswalker tapped for mana to pay for a spell was activated this turn" {
+  battlefield A: 3 "Plains", "Island"
+  battlefield B: "Gideon Blackblade", "Paradise Mantle" on "Gideon Blackblade"
+  hand A: "Cut Short", "Twiddle"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  turn 2 begin_combat A: cast "Twiddle" targeting "Gideon Blackblade"
+  answer A: yes
+  answer A: no
+  turn 2 end A: check untapped "Gideon Blackblade"
+  turn 2 end A: cast "Cut Short" targeting "Gideon Blackblade"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Llanowar Elves"
+  assert graveyard A contains "Cut Short"
+}
