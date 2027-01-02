@@ -71,9 +71,7 @@ impl GameState {
         let ps = self.player(p);
         let sources = LazySources::new(self, p);
         let changers = self.cost_changers();
-        let free_casts = (self.static_in_play(crate::state::StaticKinds::CAST_FREE)
-            && self.may_cast_free(p))
-            || self.next_spell_free.iter().any(|(who, ..)| *who == p);
+        let free_casts = self.casts_free(p);
         for id in &ps.hand {
             let def = self.pool.get(self.objects[*id].def);
             // Abilities activated from the hand (cycling, CR 702.29) cost
@@ -277,20 +275,15 @@ impl GameState {
                 let def = self.pool.get(o.def);
                 if def.exile_cast && o.kind == crate::state::ObjKind::Card && !o.exiled_face_down()
                 {
-                    if !options.contains(&Choice::Cast(*id))
-                        && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
-                    {
-                        options.push(Choice::Cast(*id));
-                    }
-                    if free_casts {
-                        self.free_elsewhere_options(
-                            p,
-                            *id,
-                            sorcery_timing,
-                            |face| face.is_none(),
-                            &mut options,
-                        );
-                    }
+                    self.every_way_options(
+                        p,
+                        *id,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        |face| face.is_none(),
+                        &mut options,
+                    );
                 }
             }
         }
@@ -404,32 +397,18 @@ impl GameState {
                     }
                     continue;
                 }
-                if self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
-                    options.push(Choice::Cast(*id));
-                }
-                if free_casts {
-                    self.free_elsewhere_options(
-                        p,
-                        *id,
-                        sorcery_timing,
-                        |face| face.is_none(),
-                        &mut options,
-                    );
-                }
-                // CR 118.9: or for an alternative cost a permanent gives a
-                // spell cast from exile (another Tlincalli Hunter).
-                if self.pool.alt_grants && !changers.is_empty() {
-                    self.granted_alt_options(
-                        p,
-                        def,
-                        *id,
-                        sorcery_timing,
-                        &sources,
-                        &changers,
-                        |_| true,
-                        &mut options,
-                    );
-                }
+                // For an alternative cost too, its own or one a permanent
+                // gives a spell cast from exile (CR 118.9; another Tlincalli
+                // Hunter), but not as an Adventure again.
+                self.every_way_options(
+                    p,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |face| face.is_none(),
+                    &mut options,
+                );
             }
         }
         // Impulse draw: exiled cards the player may play, paying their
@@ -1038,79 +1017,13 @@ impl GameState {
                 continue;
             }
             self.graveyard_face_down_option(p, *id, def, sorcery_timing, &sources, &mut options);
-            if def.is_land() {
-                continue;
-            }
-            // CR 715.3, 709.3, 712.11: the permission is to cast the card,
-            // so also as its Adventure, a half, or its back face: only that
-            // face's characteristics say whether it can be cast (715.3a).
-            if matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
-                for (i, f) in def.faces.iter().enumerate() {
-                    let face = self.pool.get(*f);
-                    let way = Choice::CastFace {
-                        card: *id,
-                        face: u8::try_from(i).unwrap_or(0),
-                    };
-                    // An aftermath half has its own way (CR 702.127a);
-                    // fused halves only from a hand (CR 702.102a).
-                    if face.keywords.contains(Keyword::Aftermath)
-                        || (def.layout == Layout::Split && i >= 2)
-                        || options.contains(&way)
-                    {
-                        continue;
-                    }
-                    if self.as_face(*id, *f, || {
-                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
-                    }) {
-                        options.push(way);
-                    }
-                }
-            }
-            if def.layout == Layout::ModalDfc
-                && let Some(&back) = def.faces.first()
-                && !self.pool.get(back).is_land()
-                && !options.contains(&Choice::CastFace { card: *id, face: 0 })
-            {
-                self.back_face_option(
-                    p,
-                    *id,
-                    back,
-                    sorcery_timing,
-                    &sources,
-                    &changers,
-                    &mut options,
-                );
-            }
-            if def.layout != Layout::Split
-                && !options.contains(&Choice::Cast(*id))
-                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::Cast(*id));
-            }
-            if free_casts {
-                self.free_elsewhere_options(p, *id, sorcery_timing, |_| true, &mut options);
-            }
-            // CR 118.9a: for an alternative cost too, a permanent's or its
-            // own ("You may also pay alternative costs", Kethis's ruling).
-            if self.pool.alt_grants && !changers.is_empty() {
-                self.granted_alt_options(
-                    p,
-                    def,
-                    *id,
-                    sorcery_timing,
-                    &sources,
-                    &changers,
-                    |_| true,
-                    &mut options,
-                );
-            }
-            self.own_way_options(
+            self.every_way_options(
                 p,
                 *id,
-                false,
                 sorcery_timing,
                 &sources,
                 &changers,
+                |_| true,
                 &mut options,
             );
         }

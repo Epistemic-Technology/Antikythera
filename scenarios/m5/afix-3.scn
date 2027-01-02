@@ -1,0 +1,380 @@
+# A card played from outside the game by a permission (Wish, The Holodeck) is
+# cast any way it could be cast: as either half, as its Adventure, as its back
+# face, and for its alternative costs. Wish: "You may play a card you own from
+# outside the game this turn." Its rulings: "You still need to pay all costs
+# to play a card this way, and you must follow all normal timing rules."
+
+scenario "Wish: either half of a sideboard split card can be cast" {
+  # CR 709.3: a player chooses which half of a split card they are casting.
+  battlefield A: 6 "Mountain", "Plains"
+  battlefield B: "Blood Moon", "Mind Stone"
+  sideboard A: "Wear // Tear"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Wear"
+  turn 1 postcombat_main A: cast "Wear" targeting "Mind Stone"
+  run_to turn 1 end
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Blood Moon"
+  assert graveyard A contains "Wear // Tear"
+}
+
+scenario "Wish: the other half, the first not payable" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Mind Stone", "Hill Giant", "Pacifism" on "Hill Giant"
+  sideboard A: "Wear // Tear"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  illegal turn 1 postcombat_main A: cast "Wear" targeting "Mind Stone"
+  turn 1 postcombat_main A: cast "Tear" targeting "Pacifism"
+  run_to turn 1 end
+  assert graveyard B contains "Pacifism"
+}
+
+scenario "Wish: fused halves only from a hand" {
+  # CR 702.102a: "If a player casts a split card with fuse from their hand,
+  # the player may choose to cast both halves".
+  battlefield A: 6 "Mountain", 3 "Plains"
+  battlefield B: "Honor of the Pure", "Mind Stone"
+  sideboard A: "Wear // Tear"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  illegal turn 1 postcombat_main A: cast "Wear // Tear" targeting "Mind Stone", "Honor of the Pure"
+  run_to turn 1 end
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "Wish: Fire // Ice as Ice" {
+  battlefield A: 4 "Mountain", "Island"
+  battlefield B: "Hill Giant"
+  library A: 3 "Forest"
+  sideboard A: "Fire // Ice"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Ice" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert hand A contains "Forest"
+}
+
+scenario "Wish: a sideboard card can be cast as its Adventure, and then from exile" {
+  # CR 715.3: as a player plays an adventurer card, they choose whether to
+  # play it as an Adventure. CR 715.3d: exiled as it resolves, then castable.
+  battlefield A: 3 "Mountain", 5 "Island"
+  battlefield B: "Blood Moon"
+  sideboard A: "Brazen Borrower", "Shock"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Petty Theft" targeting "Blood Moon"
+  turn 1 end A: cast "Brazen Borrower"
+  run_to turn 2 upkeep
+  assert hand B contains "Blood Moon"
+  assert battlefield A contains "Brazen Borrower"
+}
+
+scenario "Wish: a cast as an Adventure uses the permission" {
+  battlefield A: 6 "Mountain", 2 "Island"
+  battlefield B: "Blood Moon"
+  sideboard A: "Brazen Borrower", "Shock"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Petty Theft" targeting "Blood Moon"
+  illegal turn 1 end A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 20
+}
+
+scenario "Wish: a Room's second door" {
+  # CR 709.3, 709.5d: the half cast is the one unlocked.
+  battlefield A: 3 "Mountain", 5 "Island"
+  sideboard A: "Bottomless Pool // Locker Room"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Locker Room"
+  run_to turn 1 end
+  assert battlefield A contains "Locker Room"
+}
+
+scenario "Wish: a sideboard Endurance can be evoked" {
+  # CR 702.74a: evoke works in any zone from which the card can be cast. CR 118.9.
+  battlefield A: 3 "Mountain"
+  sideboard A: "Endurance"
+  hand A: "Wish", "Explore"
+  graveyard B: "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Endurance" any_cost
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert exile A contains "Explore"
+}
+
+scenario "Wish: a sideboard Solitude evoked, and not without a white card" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  sideboard A: "Solitude", "Endurance"
+  hand A: "Wish", "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  illegal turn 1 postcombat_main A: cast "Endurance" evoked
+  turn 1 postcombat_main A: cast "Solitude" evoked
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Pacifism"
+  assert graveyard A contains "Solitude"
+}
+
+scenario "Wish: evoked for mana" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  library A: 4 "Forest"
+  sideboard A: "Mulldrifter"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A contains "Mulldrifter"
+}
+
+scenario "Wish: dashed, at its usual time only" {
+  battlefield A: 5 "Mountain"
+  sideboard A: "Mardu Scout"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  illegal turn 1 begin_combat A: cast "Mardu Scout" dashed
+  turn 1 postcombat_main A: cast "Mardu Scout" dashed
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "Wish: overloaded" {
+  battlefield A: 9 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  sideboard A: "Mizzium Mortars"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Mizzium Mortars" overloaded
+  run_to turn 1 end
+  assert graveyard B count 2
+}
+
+scenario "Wish: kicked" {
+  # CR 601.2b: an additional cost is announced as the spell is cast.
+  battlefield A: 3 "Mountain", 6 "Forest"
+  sideboard A: "Kavu Titan"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Kavu Titan" kicked
+  run_to turn 1 end
+  assert pt "Kavu Titan" 5 5
+}
+
+scenario "Wish: prototyped" {
+  # CR 718.3: a prototype card is cast normally or prototyped.
+  battlefield A: 6 "Mountain"
+  sideboard A: "Blitz Automaton"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Blitz Automaton" alternative
+  run_to turn 1 end
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "Wish: bestowed" {
+  # CR 702.103a: bestow "functions in any zone from which you could play the
+  # card it's on".
+  battlefield A: 3 "Mountain", 5 "Swamp", "Grizzly Bears"
+  sideboard A: "Baleful Eidolon"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Baleful Eidolon" bestowed targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Wish: awakened" {
+  battlefield A: 10 "Mountain"
+  battlefield B: "Memnite"
+  sideboard A: "Boiling Earth"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Boiling Earth" awakened targeting any "Mountain"
+  run_to turn 1 end
+  assert graveyard B contains "Memnite"
+}
+
+scenario "Wish: mutated" {
+  battlefield A: 3 "Mountain", 4 "Swamp", "Grizzly Bears"
+  sideboard A: "Cavern Whisperer"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Cavern Whisperer" mutated targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A count 8
+}
+
+scenario "Wish: face down" {
+  # CR 702.37c: "You can use a morph ability to cast a card from any zone from
+  # which you could normally cast it."
+  battlefield A: 6 "Mountain"
+  sideboard A: "Abomination of Gudul"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Abomination of Gudul" face_down
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+}
+
+scenario "Wish: not for a warp cost, which is paid from a hand" {
+  # CR 702.185a: "You may cast this card from your hand by paying [cost]".
+  battlefield A: 6 "Mountain"
+  sideboard A: "Bygone Colossus"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bygone Colossus"
+  run_to turn 1 end
+}
+
+scenario "Wish: the back face of a modal double-faced card, a land" {
+  # CR 712.12.
+  battlefield A: 3 "Mountain"
+  sideboard A: "Malakir Rebirth"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: play "Malakir Mire"
+  run_to turn 1 end
+  assert battlefield A contains "Malakir Mire"
+}
+
+scenario "Wish: the back face of a modal double-faced card, a spell" {
+  # CR 712.11b.
+  battlefield A: 3 "Mountain", 2 "Plains"
+  sideboard A: "Halvar, God of Battle"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Sword of the Realms"
+  run_to turn 1 end
+  assert battlefield A contains "Sword of the Realms"
+}
+
+scenario "Wish: for the alternative cost Fist of Suns gives, a face too" {
+  # CR 118.9a.
+  battlefield A: "Fist of Suns", 4 "Mountain", "Plains", "Island", "Swamp", "Forest"
+  battlefield B: "Hill Giant"
+  library A: 3 "Forest"
+  sideboard A: "Fire // Ice", "Serra Angel"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Ice" alternative targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}
+
+# The Holodeck: "Once during each of your turns, you may play a permanent card
+# you own from outside the game or from your graveyard."
+scenario "The Holodeck: evoked, once" {
+  battlefield A: "The Holodeck"
+  battlefield B: "Hill Giant"
+  sideboard A: "Solitude", "Memnite"
+  hand A: "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  target A: "Hill Giant"
+  illegal turn 1 postcombat_main A: cast "Memnite"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "The Holodeck: a Room, and a modal card's land back but not its instant front" {
+  # CR 709.3a, 712.11c: only the half or face to be cast is evaluated.
+  battlefield A: "The Holodeck", 5 "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  sideboard A: "Bottomless Pool // Locker Room", "Malakir Rebirth"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Locker Room"
+  turn 1 A: check can_play "Malakir Mire"
+  illegal turn 1 A: cast "Malakir Rebirth" targeting "Hill Giant"
+  turn 1 A: play "Malakir Mire"
+  illegal turn 1 A: cast "Locker Room"
+  run_to turn 1 end
+  assert battlefield A contains "Malakir Mire"
+}
+
+scenario "The Holodeck: not an instant Adventure; Wish's permission casts it and leaves The Holodeck's" {
+  # CR 715.3a: "only the alternative characteristics are evaluated to see if
+  # it can be cast", and Petty Theft is an instant.
+  battlefield A: "The Holodeck", 3 "Mountain", 2 "Island"
+  battlefield B: "Blood Moon"
+  sideboard A: "Brazen Borrower", "Memnite", "Ornithopter"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Petty Theft" targeting "Blood Moon"
+  turn 1 A: cast "Wish"
+  turn 1 postcombat_main A: cast "Petty Theft" targeting "Blood Moon"
+  turn 1 postcombat_main A: cast "Memnite"
+  illegal turn 1 postcombat_main A: cast "Ornithopter"
+  run_to turn 1 end
+  assert hand B contains "Blood Moon"
+  assert battlefield A contains "Memnite"
+}
+
+# Fires of Invention: "You may cast spells with mana value less than or equal
+# to the number of lands you control without paying their mana costs." It names
+# no zone.
+scenario "Wish with Fires of Invention: a sideboard card cast free" {
+  battlefield A: "Fires of Invention", 5 "Mountain"
+  sideboard A: "Serra Angel"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish" free
+  turn 1 postcombat_main A: cast "Serra Angel" free
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Wish with Fires of Invention: its Adventure cast free" {
+  battlefield A: "Fires of Invention", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  sideboard A: "Brazen Borrower"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish" free
+  turn 1 postcombat_main A: cast "Petty Theft" free targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+}
+
+scenario "The Holodeck with Fires of Invention: a free cast uses its once" {
+  battlefield A: "The Holodeck", "Fires of Invention", 2 "Mountain"
+  sideboard A: "Grizzly Bears", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" free
+  illegal turn 1 postcombat_main A: cast "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

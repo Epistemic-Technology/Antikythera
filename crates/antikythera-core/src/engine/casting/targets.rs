@@ -47,8 +47,7 @@ impl GameState {
     pub(super) fn way_targets_available(&self, b: &CostBasis) -> bool {
         self.as_spell(Some(b.id), || match b.def.modes() {
             Some(modes) => modes.iter().any(|m| {
-                self.mode_targets_available(b.p, m, Some(b.id))
-                    && self.zero_x_fits(b, &m.targets)
+                self.mode_targets_available(b.p, m, Some(b.id)) && self.zero_x_fits(b, &m.targets)
             }),
             None => {
                 self.spell_targets_available(b)

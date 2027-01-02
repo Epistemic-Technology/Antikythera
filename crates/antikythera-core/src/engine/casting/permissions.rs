@@ -792,6 +792,96 @@ impl GameState {
         options.append(&mut ways);
     }
 
+    /// Every way to cast `p`'s card `id`, outside their hand, by a
+    /// permission to cast or play it that leaves its costs open (CR 601.2b,
+    /// 601.3): as the card itself, as another face that is a spell of its
+    /// own (CR 709.3, 712.11b, 715.3, 720.3), and each for the alternative
+    /// costs the card or a permanent gives it (CR 118.9a). Not what only a
+    /// card in a hand or a graveyard has: fused halves (CR 702.102a), warp
+    /// (CR 702.185a), an aftermath half (CR 702.127a). `allows`: whether the
+    /// permission covers the spell with the characteristics of that face
+    /// (CR 601.3e), `None` for the card's own. Casting it face down and
+    /// playing it as a land are the caller's to offer.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(in crate::engine) fn every_way_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        allows: impl Fn(Option<crate::card::CardRef>) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.objects[id].def;
+        let def = self.pool.get(main);
+        for face in self.effect_cast_faces(id) {
+            let (way, covered) = if face == main {
+                (Choice::Cast(id), None)
+            } else {
+                let i = def.faces.iter().position(|f| *f == face).unwrap_or(0);
+                let face_way = Choice::CastFace {
+                    card: id,
+                    face: u8::try_from(i).unwrap_or(0),
+                };
+                (face_way, Some(face))
+            };
+            let d = self.pool.get(face);
+            // CR 702.127a: an aftermath half has its own way.
+            if d.is_land()
+                || (covered.is_some() && d.keywords.contains(Keyword::Aftermath))
+                || options.contains(&way)
+                || !allows(covered)
+            {
+                continue;
+            }
+            let castable = || self.castable(p, d, id, sorcery_timing, sources, changers);
+            if covered.map_or_else(castable, |f| self.as_face(id, f, castable)) {
+                options.push(way);
+            }
+        }
+        // Without paying its mana cost, by a permission that names no zone
+        // (Fires of Invention).
+        if self.casts_free(p) {
+            let face = |i: usize| def.prototype_face.or_else(|| def.faces.get(i).copied());
+            self.free_elsewhere_options(
+                p,
+                id,
+                sorcery_timing,
+                |i| allows(i.and_then(face)),
+                options,
+            );
+        }
+        if self.pool.alt_grants && !changers.is_empty() {
+            self.granted_alt_faces(
+                p,
+                id,
+                sorcery_timing,
+                sources,
+                changers,
+                |i| !(def.layout == Layout::Split && i >= 2) && allows(Some(def.faces[i])),
+                options,
+            );
+            if def.layout != Layout::Split {
+                self.granted_alt_options(
+                    p,
+                    def,
+                    id,
+                    sorcery_timing,
+                    sources,
+                    changers,
+                    |prototyped| allows(def.prototype_face.filter(|_| prototyped)),
+                    options,
+                );
+            }
+        }
+        if !def.is_land() {
+            self.own_ways_where(p, id, sorcery_timing, sources, changers, options, allows);
+        }
+    }
+
     /// CR 118.9a, 601.3e: the ways of its own to cast `top`, the top card
     /// of `p`'s library, by a permission that covers the spell each would
     /// be and leaves the cost open. X is 0 then, so a permission that needs
@@ -1651,6 +1741,14 @@ impl GameState {
         self.condition_now(&attacked, p, source)
     }
 
+    /// Whether anything lets `p` cast some spells without paying their mana
+    /// costs now: a static permission, or one for their next spell.
+    #[inline]
+    pub(in crate::engine) fn casts_free(&self, p: PlayerId) -> bool {
+        (self.static_in_play(StaticKinds::CAST_FREE) && self.may_cast_free(p))
+            || self.next_spell_free.iter().any(|(who, ..)| *who == p)
+    }
+
     /// Whether any permanent gives `p` a static permission to cast spells
     /// from their hand without paying their mana costs
     /// (`AbilityDef::CastFree`), before looking at the cards.
@@ -1784,11 +1882,13 @@ impl GameState {
         let hand = o.zone == Zone::Hand && o.owner == p;
         // A permission that names no zone ("You may cast Dragon spells
         // without paying their mana costs."): any the player may cast the
-        // card from. An exiled or graveyard card is asked about only where
+        // card from. An exiled, graveyard or sideboard card is asked about only where
         // something lets them.
         let elsewhere = match o.zone {
             Zone::Exile => true,
             Zone::Graveyard => o.owner == p,
+            // Outside the game (Wish).
+            Zone::Command => self.player(p).outside.contains(&card),
             Zone::Library => {
                 top && self
                     .top_permissions_as(p, card, face)

@@ -796,12 +796,12 @@ impl GameState {
                         )
                         .contains(crate::card::CardType::Creature);
             }
-            // CR 400.11a: a card cast from outside the game leaves the
-            // sideboard, its permission used (The Holodeck).
-            Choice::Cast(id) if self.objects[id].zone == Zone::Command => {
-                self.take_from_outside(player, id);
-            }
             _ => {}
+        }
+        // CR 400.11a: a card cast from outside the game, whichever way, leaves
+        // the sideboard, its permission used (The Holodeck).
+        if from == Zone::Command {
+            self.take_from_outside(player, way.card, way.face);
         }
         self.use_granted_alt(player, &way);
         // CR 601.3: the rider of the permission it is cast by (its added
