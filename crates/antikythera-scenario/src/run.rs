@@ -918,6 +918,20 @@ impl Runner {
             | DecisionKind::PriorityAction
             | DecisionKind::DeclareAttackers
             | DecisionKind::DeclareBlockers => return Ok(None),
+            // The cast or activation line's own `x N`, `replicated N` or
+            // `multikicked N` comes first: what is queued is for a later
+            // question.
+            DecisionKind::ChooseX { .. } if self.pending_x.is_some() => return Ok(None),
+            DecisionKind::Replicate { spell, .. } | DecisionKind::Multikicker { spell, .. }
+                if self.pending_kicks.is_some()
+                    || self.pending_x.is_some() && {
+                        let st = self.state();
+                        st.obj(spell)
+                            .is_some_and(|o| !st.pool.get(o.def).mana_cost.has_x())
+                    } =>
+            {
+                return Ok(None);
+            }
             // What the `attack` line says the creature attacks: a queued
             // name is for a later choice (a token entering attacking).
             // (Nor does XMage ask what a creature declared with no
@@ -7009,7 +7023,9 @@ impl Runner {
             Assertion::NoAbilities(r) => {
                 let id = self.resolve_obj(line, r)?;
                 let c = st.characteristics(id).expect("object exists");
-                if c.has_no_listed_abilities() {
+                // What an effect says about it ("its activated abilities
+                // can't be activated") is no ability of it (CR 113.12).
+                if c.has_no_listed_abilities() || c.has_no_abilities() {
                     Ok(())
                 } else {
                     fail(

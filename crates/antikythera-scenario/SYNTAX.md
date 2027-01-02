@@ -171,7 +171,9 @@ player meets looks at the front of them:
   without targeting (a sacrifice, a search) may also come from the front
   of the target queue, and so may a copy's new target (CR 707.10c), where
   `target A: newest "Subtlety"` tells two triggers of one source apart. An entry that cannot answer the decision stays, and
-  the decision is made as if nothing were queued.
+  the decision is made as if nothing were queued. The number a
+  `cast` or `activate` line gives (`x N`, `replicated N`, `multikicked N`)
+  comes before the queue, as its targets do.
 - Some answers read as XMage writes them. The cards a scry or surveil puts
   down come from the front of the target queue, and the order of its piles
   is a name at a time (the last put on top is the topmost). `yes` to "unless
@@ -275,7 +277,7 @@ assert is "Dryad Arbor" green           # types, supertypes, land/creature subty
 assert is "Mishra's Factory" "Assembly-Worker"   # quote a subtype with punctuation
 assert counters "Grizzly Bears" +1/+1 3     assert counters "Jace Beleren" loyalty 5
 assert attached "Holy Strength" to "Grizzly Bears"
-assert no_abilities "Serra Angel"
+assert no_abilities "Serra Angel"           # no keyword or other ability it has or was given (a basic land type's mana ability isn't looked at). What an effect says about it ("its activated abilities can't be activated", CR 113.12) is none; an artifact whose activated abilities Karn, the Great Creator or Stony Silence shuts off still has them, and fails: use `cannot_activate`
 assert has newest A "Grizzly Bears" haste   # the most recent of several
 assert known A "Island"     assert unknown B "Island"   # a card in a library or hand revealed to / looked at by that player, a face-down permanent by its card name, a card exiled face up, or a card exiled face down that the player may look at (CR 406.3)
 assert face_down "Shock"     assert face_up "Shock"   # a card of that name in exile is exiled face down (CR 406.3) / face up
