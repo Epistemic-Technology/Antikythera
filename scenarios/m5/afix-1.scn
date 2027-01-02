@@ -151,3 +151,49 @@ scenario "a replicate copy's new target is the other trigger of one source, olde
   run_to turn 1 begin_combat
   assert battlefield A contains "Subtlety"
 }
+
+# ---- a target that a later one depends on
+
+scenario "Searing Blaze: a player who controls no creature isn't offered as its target" {
+  # CR 601.2c; ruling: "You must choose two targets as you cast Searing Blaze: a
+  # player and a creature that player controls. If you can't (...), then you
+  # can't cast the spell."
+  battlefield B: 2 "Mountain", "Goblin Guide"
+  hand B: "Searing Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Searing Blaze" targeting auto, auto
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Searing Blaze isn't offered where no player it can target controls a creature" {
+  # Player A has hexproof, and player B controls no creature.
+  battlefield A: "Leyline of Sanctity", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Searing Blaze"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Searing Blaze"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Searing Blaze"
+}
+
+scenario "Soul of Shandalar's player target needs no creature, its second target being up to one" {
+  battlefield A: 5 "Mountain", "Soul of Shandalar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul of Shandalar" targeting player B, none
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "Yosei's player target needs no permanent, its others being up to five" {
+  # "target player skips their next untap step. Tap up to five target
+  # permanents that player controls."
+  battlefield A: "Yosei, the Morning Star", "Swamp", "Swamp", "Swamp", "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  turn 1 A: trigger "Yosei, the Morning Star" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Yosei, the Morning Star"
+}

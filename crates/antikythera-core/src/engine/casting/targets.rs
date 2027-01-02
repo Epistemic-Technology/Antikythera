@@ -311,13 +311,10 @@ impl GameState {
             .iter()
             .enumerate()
             .all(|(i, s)| match self.that_player_of(*s) {
-                // A target player relation restricts groups and counts, not
-                // targets.
+                // These restrict groups and counts, not targets.
                 None
                 | Some(
-                    crate::card::ThatPlayer::Target(_)
-                    | crate::card::ThatPlayer::TargetOrController { .. }
-                    | crate::card::ThatPlayer::Acting
+                    crate::card::ThatPlayer::Acting
                     | crate::card::ThatPlayer::Targets
                     | crate::card::ThatPlayer::Chosen,
                 ) => true,
@@ -331,7 +328,14 @@ impl GameState {
                             .into_iter()
                             .any(|t| self.that_player_ok(*s, t, trigger_player, &[]))
                 }
-                Some(crate::card::ThatPlayer::ControllerOf(n)) => {
+                Some(
+                    crate::card::ThatPlayer::ControllerOf(n)
+                    | crate::card::ThatPlayer::Target(n)
+                    | crate::card::ThatPlayer::TargetOrController { n, .. },
+                ) => {
+                    if self.may_be_none(*s) {
+                        return true;
+                    }
                     let Some(first) = specs.get(seg(i) + usize::from(n)) else {
                         return true;
                     };
@@ -353,6 +357,16 @@ impl GameState {
                     &mut SmallVec::new(),
                 )
             })
+    }
+
+    /// "up to one target ...", "up to five target ...", "X target ...": none
+    /// need be chosen.
+    fn may_be_none(&self, spec: TargetSpec) -> bool {
+        match spec {
+            TargetSpec::UpTo(_) => true,
+            TargetSpec::Many(i) => !matches!(self.pool.many(i).min, crate::card::Num::N(1..)),
+            _ => false,
+        }
     }
 
     /// Whether `spec` is held to the other targets by its filter: "two
@@ -640,11 +654,14 @@ impl GameState {
         }
         let related: SmallVec<[(usize, u8); 2]> = (index + 1..specs.len())
             .filter_map(|i| match self.that_player_of(specs[i]) {
-                Some(crate::card::ThatPlayer::ControllerOf(n))
-                    if seg(i) + usize::from(n) == index =>
-                {
-                    Some((i, n))
-                }
+                // "... and deals 1 damage to target creature that player or
+                // that planeswalker's controller controls" (Searing Blaze):
+                // a player who controls none isn't a choice either.
+                Some(
+                    crate::card::ThatPlayer::ControllerOf(n)
+                    | crate::card::ThatPlayer::Target(n)
+                    | crate::card::ThatPlayer::TargetOrController { n, .. },
+                ) if seg(i) + usize::from(n) == index => Some((i, n)),
                 _ => None,
             })
             .collect();
@@ -653,7 +670,7 @@ impl GameState {
         }
         options.retain(|c| match c {
             Choice::Target(t) => related.iter().all(|(i, n)| {
-                matches!(specs[*i], TargetSpec::UpTo(_))
+                self.may_be_none(specs[*i])
                     || self.related_target_exists(o.controller, specs, *i, *t, *n, source)
             }),
             _ => true,
