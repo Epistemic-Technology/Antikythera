@@ -1234,7 +1234,8 @@ scenario "standard momo: Gleaming Bastion makes {W} the turn it enters, then onl
   start turn 3 A precombat_main
   turn 3 A: play "Gleaming Bastion"
   turn 3 A: cast "Momo, Friendly Flier"
-  turn 5 A: check cannot_cast "Seam Rip"
+  # (Seam Rip can be cast: the Drum taps Momo for its {W}, CR 601.2g.)
+  turn 5 A: check cannot_activate "Gleaming Bastion"
   turn 5 A: cast "Springleaf Drum"
   run_to turn 5 begin_combat
   assert tapped "Gleaming Bastion"
