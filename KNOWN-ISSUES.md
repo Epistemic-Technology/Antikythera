@@ -273,6 +273,9 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
+  The pool remembers Treasures' mana (`PlayerState::treasure_mana`: marked as
+  it is made, taken as it is spent, cleared as the pool empties); a watched
+  source's would need the same.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
@@ -875,15 +878,6 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-- **An {X} ability offered and then undone on a copy of a double-faced
-  card.** `aky scenario --verify-cache --legality` fails the Lazav and
-  Likeness Looter tests of
-  `scenarios/xmage/copy/CopyOfDoubleFacedCardTest.scn` with "Undone: activate":
-  the activation is offered as legal and then undone when it is tried. The
-  tests pass without the flags. Seen on 27 December 2026, not traced.
-- **"This creature or equipped creature" as a leaves or dies trigger's
-  subject.** It still sees only the equipped creature, not the source (the
-  attack, block and damage forms see both). No card known.
 - **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
   Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
   Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
