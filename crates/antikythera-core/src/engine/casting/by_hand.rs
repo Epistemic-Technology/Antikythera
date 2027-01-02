@@ -28,7 +28,7 @@ use crate::card::{AbilityDef, Cost, CounterKind, ObjFilter, SpendWays};
 use crate::decision::{Choice, ChoiceId, Decision, DecisionKind, ManaActivation, mana_symbol};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, Mana, ManaPool, ManaRequirement};
-use crate::state::{Flow, GameState, MidDecision, ObjKind, RestrictedMana, Zone};
+use crate::state::{Flow, GameState, MadeBy, MidDecision, ObjKind, RestrictedMana, Zone};
 
 /// The ways left to pay a cost: the mana still to pay and the life that
 /// goes with it, one for each way of paying its hybrid and Phyrexian
@@ -320,7 +320,16 @@ impl GameState {
             tapped: &tapped,
             ..barred
         };
-        (r.snow > 0 && self.snow_payment(sources, pool, r, life).is_some())
+        (r.snow > 0
+            && self
+                .snow_payment(
+                    sources,
+                    pool,
+                    self.player(p).made_by.of(MadeBy::SNOW),
+                    r,
+                    life,
+                )
+                .is_some())
             || payment_plan_from(sources, pool, r, life).is_some()
             || (self.ability_mana_possible()
                 && self
@@ -351,9 +360,13 @@ impl GameState {
             if count_of(&pool, m) == 0 {
                 continue;
             }
-            let ways = settle(&bill.ways, m, false, false);
+            let (ways, snow) = self.settle_spent(bill, m);
             let left = less_one(&pool, m);
-            if self.any_way_payable(p, &bill.sources, &left, &ways, barred, &[]) {
+            let made_by = self.player(p).made_by;
+            self.player_mut(p).made_by = snow;
+            let fits = self.any_way_payable(p, &bill.sources, &left, &ways, barred, &[]);
+            self.player_mut(p).made_by = made_by;
+            if fits {
                 out.push(Offer {
                     step: Step::Spend(m),
                     answers: Vec::new(),
@@ -696,8 +709,10 @@ impl GameState {
         let p = bill.p;
         match step {
             Step::Spend(m) => {
+                let (ways, made_by) = self.settle_spent(bill, *m);
                 self.spend_one(p, *m);
-                bill.ways = settle(&bill.ways, *m, false, false);
+                bill.ways = ways;
+                *self.player_mut(p).made_by.of_mut(MadeBy::SNOW) = *made_by.of(MadeBy::SNOW);
                 None
             }
             Step::Unit(i, m) => {
@@ -725,7 +740,7 @@ impl GameState {
                 asked
             }
             Step::Activate(c) => {
-                let before = self.pool_by_kind(p);
+                let before = self.restricted_pool_of(p).total();
                 let source = match c {
                     Choice::Activate { source, .. } => *source,
                     _ => return None,
@@ -745,8 +760,9 @@ impl GameState {
                             .is_some_and(|o| o.zone == Zone::Battlefield),
                 ];
                 let asked = self.activate_mid_payment(p, c, answers);
-                let now = self.pool_by_kind(p);
-                let made = (0..6).fold(0u32, |n, i| n + now[i].saturating_sub(before[i]));
+                // What of it is unrestricted counts as it is spent
+                // (`PlayerState::made_by`).
+                let made = self.restricted_pool_of(p).total().saturating_sub(before);
                 if let Some(s) = &mut self.spending {
                     let n = u8::try_from(made).unwrap_or(u8::MAX);
                     for (is, slot) in
@@ -842,6 +858,28 @@ impl GameState {
         asked
     }
 
+    /// What is left of `bill` once one `m` from the pool is spent on it, and
+    /// what is then known of the mana left in the pool. Mana a snow source
+    /// made may pay `{S}` (CR 107.4h), and is taken to have while the cost
+    /// has one.
+    fn settle_spent(&self, bill: &Bill, m: Mana) -> (Ways, MadeBy) {
+        let ps = self.player(bill.p);
+        let mut made_by = ps.made_by;
+        let snow = made_by.of_mut(MadeBy::SNOW);
+        let asked = self.spending.is_some() || bill.ways.iter().any(|(r, _)| r.snow > 0);
+        let mut ways = settle(&bill.ways, m, false, false);
+        if asked && count_of(snow, m) > 0 {
+            *snow = less_one(snow, m);
+            for way in settle(&bill.ways, m, true, false) {
+                if !ways.contains(&way) {
+                    ways.push(way);
+                }
+            }
+        }
+        made_by.clip(&less_one(&ps.mana_pool, m));
+        (ways, made_by)
+    }
+
     /// Spend one `m` from `p`'s pool on the cost being paid.
     fn spend_one(&mut self, p: PlayerId, m: Mana) {
         let pool = self.player(p).mana_pool;
@@ -850,8 +888,8 @@ impl GameState {
             s.add_paid(&pool, &left);
         }
         self.player_mut(p).mana_pool = left;
-        if !self.player(p).treasure_mana.is_empty() {
-            self.spend_treasure_mana(p, &pool, &left);
+        if !self.player(p).made_by.is_empty() {
+            self.spend_made_by(p, &pool, &left);
         }
         self.bump();
     }
@@ -1071,14 +1109,11 @@ impl GameState {
         } else {
             self.restriction_on(id, m)
         };
-        let treasure = self.is_treasure(id);
+        let kinds = self.source_kinds(id);
         let plan: Sources = smallvec::smallvec![(id, m)];
         self.tap_for_plan(p, &plan);
         // Whether a spell can't be countered is settled as it is spent.
         self.spent_uncounterable = false;
-        if treasure {
-            self.mark_treasure_mana(p, &[(m, 1)]);
-        }
         if let Some(restriction) = restriction {
             let pool = self.player(p).mana_pool;
             self.player_mut(p).mana_pool = less_one(&pool, m);
@@ -1089,6 +1124,8 @@ impl GameState {
                 rider: None,
                 turn: false,
             });
+        } else {
+            self.mark_made_by(p, kinds, &[(m, 1)]);
         }
         self.bump();
         self.give_priority(p);

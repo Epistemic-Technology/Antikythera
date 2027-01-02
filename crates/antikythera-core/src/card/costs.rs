@@ -891,6 +891,11 @@ impl Cost {
         self.chosen == ChosenCost::Tap && matches!(self.sacrifice, Some(SacCost::Filter(_)))
     }
 
+    /// "Sacrifice a creature": permanents of the payer's choice.
+    pub fn sacrifices_chosen(&self) -> bool {
+        self.chosen == ChosenCost::Sacrifice && matches!(self.sacrifice, Some(SacCost::Filter(_)))
+    }
+
     /// "Return a tapped creature you control to its owner's hand", which
     /// with mana is a web-slinging cost where it is a granted alternative
     /// cost (CR 702.188a).

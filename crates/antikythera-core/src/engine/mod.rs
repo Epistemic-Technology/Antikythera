@@ -956,6 +956,7 @@ impl GameState {
             graved: Vec::new(),
             cycling_now: None,
             pick_cost_cards: 0,
+            altars: false,
             attack_cost_cards: 0,
             attack_option_cards: 0,
             hand_mana_cards: 0,
@@ -1003,7 +1004,7 @@ impl GameState {
                     skip_turns: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
-                    treasure_mana: crate::mana::ManaPool::default(),
+                    made_by: crate::state::MadeBy::default(),
                     keep_red_turn: false,
                 })
                 .collect(),
@@ -2113,14 +2114,13 @@ impl GameState {
                     let mut options = Vec::new();
                     let basis = self.open_basis(spell, 0, false, 0);
                     let req = self.cost_of(&basis, &self.cost_changers());
-                    let ps = self.player(player);
-                    if self.payable(
+                    if self.payable_tapping_for(
                         player,
                         &self.spell_sources(spell),
-                        &ps.mana_pool,
                         &req,
-                        ps.life,
-                        None,
+                        &[],
+                        0,
+                        Some(casting::Paying::Spell(spell)),
                     ) {
                         options.push(Choice::Done);
                     }
@@ -2820,8 +2820,17 @@ impl GameState {
                         // so the mana is judged only where it can be paid.)
                         let req = self.cast_requirements(spell, None);
                         let sources = self.spell_sources(spell);
-                        let pays =
-                            |life| self.payable_tapping(caster, &sources, &req, &[], owed + life);
+                        let paying = Some(casting::Paying::Spell(spell));
+                        let pays = |life| {
+                            self.payable_tapping_for(
+                                caster,
+                                &sources,
+                                &req,
+                                &[],
+                                owed + life,
+                                paying,
+                            )
+                        };
                         let judged = pays(self.targets_life(spell, None));
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
@@ -4517,7 +4526,8 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.open_requirements(spell, 0);
-        self.payable_tapping(p, &sources, &req, &[], 0)
+        let paying = Some(casting::Paying::Spell(spell));
+        self.payable_tapping_for(p, &sources, &req, &[], 0, paying)
     }
 
     fn linked_cost_options(&self, spell: ObjId) -> Vec<Choice> {
@@ -6842,7 +6852,7 @@ impl GameState {
         let restricted = self.restricted_pool.iter().any(goes);
         if lost.is_empty() && !restricted {
             let ps = self.player_mut(p);
-            ps.treasure_mana = ps.treasure_mana.min_each(&had);
+            ps.made_by.clip(&had);
             return;
         }
         let becomes = if self.player_static_sources > 0 {
@@ -6861,23 +6871,25 @@ impl GameState {
         }
         let ps = self.player_mut(p);
         ps.mana_pool = stays.min_each(&had);
-        // What is lost of a kind is the mana a Treasure made first: the
-        // mana that stays is of another source (firebending, Savage
-        // Ventmaw), or all of its kind does.
-        let mut treasure = 0;
-        if !ps.treasure_mana.is_empty() {
-            let gone = ps.treasure_mana.min_each(&lost);
-            treasure = gone.total();
-            for c in 0..5 {
-                ps.treasure_mana.colored[c] -= gone.colored[c];
-            }
-            ps.treasure_mana.colorless -= gone.colorless;
-        }
         if let Some(mana) = becomes {
             ps.mana_pool.add_n(mana, lost.total());
-            ps.treasure_mana.add_n(mana, treasure);
         }
-        ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+        // What is lost of a kind is the mana a Treasure (or a snow source)
+        // made first: the mana that stays is of another source
+        // (firebending, Savage Ventmaw), or all of its kind does.
+        if !ps.made_by.is_empty() {
+            for made in ps.made_by.each_mut() {
+                let gone = made.min_each(&lost);
+                for c in 0..5 {
+                    made.colored[c] -= gone.colored[c];
+                }
+                made.colorless -= gone.colorless;
+                if let Some(mana) = becomes {
+                    made.add_n(mana, gone.total());
+                }
+            }
+            ps.made_by.clip(&ps.mana_pool);
+        }
     }
 
     /// "Loses all unspent mana" (Power Sink, Worldpurge): what keeps mana
@@ -6901,7 +6913,7 @@ impl GameState {
                 p.combat_mana != 0
                     || !p.mana_pool.is_empty()
                     || !p.turn_mana.is_empty()
-                    || !p.treasure_mana.is_empty()
+                    || !p.made_by.is_empty()
             });
         if filled {
             self.empty_filled_pools(combat, cleanup);

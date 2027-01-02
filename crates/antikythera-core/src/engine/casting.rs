@@ -16,7 +16,7 @@ mod targets;
 mod ways;
 use super::replace::OwnWay;
 use costs::adjust_generic;
-pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
+pub(super) use payment::{Barred, Paying, Sources, generic_mana, leaves_as_cost, pool_unit_index};
 use payment::{
     CrewWay, Held, LazySources, Spend, cost_pick_choice, cost_spend, payment_plan_from, without,
 };
@@ -7989,7 +7989,12 @@ impl GameState {
                     if self.target_reduces(&free) {
                         req = self.cheapest_target_mana(p, id, &free, req);
                     }
-                    if self.payable(p, source_sources, &pool, &req, life, Some(id))
+                    let barred = Barred {
+                        source: Some(id),
+                        paying: Some(Paying::Ability(id, &free)),
+                        ..Barred::default()
+                    };
+                    if self.payable_barred(p, source_sources, &pool, &req, life, barred)
                         && self.free_targets_available(
                             p,
                             &free.targets,
@@ -8075,11 +8080,18 @@ impl GameState {
                 let least_x = u32::from(ab.cost.x_not_zero);
                 let payable = if req.total() > 0 && ab.cost.takes_beside_mana() {
                     self.ability_rest_payable(p, id, ab, least_x, (None, None), sources, &req)
-                } else if ab.cost.tap {
-                    let rest = without(sources, &[id]);
-                    self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
-                    self.payable(p, sources, &pool, &req, life, Some(id))
+                    let barred = Barred {
+                        source: Some(id),
+                        paying: Some(Paying::Ability(id, ab)),
+                        ..Barred::default()
+                    };
+                    if ab.cost.tap {
+                        let rest = without(sources, &[id]);
+                        self.payable_barred(p, &rest, &pool, &req, life, barred)
+                    } else {
+                        self.payable_barred(p, sources, &pool, &req, life, barred)
+                    }
                 };
                 if !payable {
                     continue;
@@ -9209,7 +9221,8 @@ impl GameState {
                         self.tap_cost_pays(caster, a, s, sources, &req, picks)
                     } else {
                         let life = self.spell_life_at(spell, x);
-                        self.payable_tapping(caster, sources, &req, picks, life)
+                        let paying = Some(Paying::Spell(spell));
+                        self.payable_tapping_for(caster, sources, &req, picks, life, paying)
                     }
                 };
                 return self
@@ -9772,14 +9785,13 @@ impl GameState {
                     let req = self.open_requirements_as(spell, other, mode);
                     // As the offer judged it (`basis_payable`): mana from
                     // activated mana abilities counts.
-                    let ps = self.player(o.controller);
-                    self.payable(
+                    self.payable_tapping_for(
                         o.controller,
                         &self.spell_sources(spell),
-                        &ps.mana_pool,
                         &req,
-                        ps.life,
-                        None,
+                        &[],
+                        0,
+                        Some(Paying::Spell(spell)),
                     )
                 })
                 .map(|i| Choice::Mode(*i))
@@ -10019,7 +10031,11 @@ impl GameState {
             }
         }
         // Judged before its cost sacrifices it.
-        let treasure = ab.is_mana_ability() && self.is_treasure(sa.source);
+        let made_by = if ab.is_mana_ability() {
+            self.source_kinds(sa.source)
+        } else {
+            0
+        };
         let mut sources = self.ability_sources(controller, sa.source, ab);
         let targets = &self.objects[obj].targets;
         let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), controller, targets);
@@ -10047,7 +10063,10 @@ impl GameState {
         if req.total() > 0 && ab.cost.takes_beside_mana() {
             let ps = self.player(controller);
             let pays = |held: &Held| {
-                let barred = held.barred(Some(sa.source));
+                let barred = Barred {
+                    paying: Some(Paying::Ability(sa.source, ab)),
+                    ..held.barred(Some(sa.source))
+                };
                 self.payable_barred(controller, &sources, &ps.mana_pool, &req, ps.life, barred)
             };
             held = self
@@ -10065,7 +10084,10 @@ impl GameState {
         if self.pays_by_hand(controller) {
             held.leaving.extend(sacrifice.into_iter().chain(discard));
         }
-        let barred = held.barred(Some(sa.source));
+        let barred = Barred {
+            paying: Some(Paying::Ability(sa.source, ab)),
+            ..held.barred(Some(sa.source))
+        };
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
@@ -10257,7 +10279,7 @@ impl GameState {
             let before = (self.mana_trigger_sources > 0)
                 .then(|| (had, self.restricted_pool.len(), unspent(self)));
             self.resolve_top();
-            if treasure {
+            if made_by != 0 {
                 let now = self.player(controller).mana_pool;
                 let mut made: SmallVec<[(crate::mana::Mana, u32); 6]> = SmallVec::new();
                 for (c, color) in Color::ALL.into_iter().enumerate() {
@@ -10266,7 +10288,7 @@ impl GameState {
                 }
                 let n = now.colorless.saturating_sub(had.colorless);
                 made.push((crate::mana::Mana::Colorless, n));
-                self.mark_treasure_mana(controller, &made);
+                self.mark_made_by(controller, made_by, &made);
             }
             // CR 605.4a: mana abilities it triggered by tapping its source
             // for mana resolve right after it. Only if it made mana (CR
@@ -10605,20 +10627,18 @@ impl GameState {
         // nor the life another part takes (`spell_held`).
         let held = {
             let sources = self.spell_sources(spell);
-            let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred(None));
+            let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred_for(spell));
             let mut held = self.spell_held(spell, self.x_of(spell), (sacrifice, discard), &pays);
             if !pays(&held) {
                 self.undo_cast(spell, false);
                 return;
             }
-            // Mana abilities that give up another permanent, which only a
-            // player paying by hand uses, leave the chosen ones too.
-            if self.pays_by_hand(self.objects[spell].controller) {
-                held.leaving.extend(sacrifice.into_iter().chain(discard));
-            }
+            // Mana abilities that give up another permanent leave the chosen
+            // ones too.
+            held.leaving.extend(sacrifice.into_iter().chain(discard));
             held
         };
-        let barred = held.barred(None);
+        let barred = held.barred_for(spell);
         // CR 601.2b: how the Phyrexian symbols are paid is announced
         // before the total cost is paid.
         if req.phyrexian_count() > 0 {
@@ -10716,7 +10736,10 @@ impl GameState {
                     n,
                     sacrifice,
                     &sources,
-                    |st, picks| st.payable_tapping(caster, &sources, &req, picks, held.life),
+                    |st, picks| {
+                        let paying = Some(Paying::Spell(spell));
+                        st.payable_tapping_for(caster, &sources, &req, picks, held.life, paying)
+                    },
                 );
                 for c in picks {
                     self.tap(c);
@@ -10793,15 +10816,9 @@ impl GameState {
             .filter(|(_, this_way)| !*this_way || self.objects[spell].alt == AltCast::AltCost)
             .map(|(f, _)| f.clone());
         let (sources, set_aside) = match only_from {
-            Some(f) => (
-                self.sources_only_from(caster, &f, &sources),
-                Some({
-                    let ps = self.player_mut(caster);
-                    (
-                        std::mem::take(&mut ps.mana_pool),
-                        std::mem::take(&mut ps.treasure_mana),
-                    )
-                }),
+            Some(ref f) => (
+                self.sources_only_from(caster, f, &sources),
+                Some(self.set_pool_aside(caster, f)),
             ),
             None => (sources, None),
         };
@@ -10821,6 +10838,10 @@ impl GameState {
         if self.pay_asks != 0 {
             self.paying = Some(spell);
         }
+        let barred = Barred {
+            only: only_from.as_deref(),
+            ..barred
+        };
         self.pay_recorded(spell, caster, &req, &sources, want, barred);
         self.paying = None;
         // Expend (CR 700.14): the mana spent to cast spells this turn: the
@@ -10836,14 +10857,8 @@ impl GameState {
         self.mana_spent_before_cast[i] = before;
         self.mana_spent_this_turn[i] =
             before.saturating_add(u16::try_from(spent).unwrap_or(u16::MAX));
-        if let Some((kept, treasure)) = set_aside {
-            let ps = self.player_mut(caster);
-            for (pool, kept) in [(&mut ps.mana_pool, kept), (&mut ps.treasure_mana, treasure)] {
-                for (i, n) in kept.colored.iter().enumerate() {
-                    pool.colored[i] += n;
-                }
-                pool.colorless += kept.colorless;
-            }
+        if let Some(aside) = set_aside {
+            self.put_pool_back(caster, &aside);
         }
         if let Some(c) = self.convoking.take() {
             self.convoked.retain(|(s, _)| *s != spell);
@@ -18473,7 +18488,8 @@ impl GameState {
                 effects,
                 spells,
                 ability,
-            } => self.spend_rider_effect(ctx, effects, spells, *ability),
+                at_once,
+            } => self.spend_rider_effect(ctx, effects, spells, *ability, *at_once),
             Effect::KeepMana(inner) => self.keep_mana_effect(ctx, inner),
             Effect::KeepRedManaThisTurn => {
                 self.player_mut(ctx.controller).keep_red_turn = true;

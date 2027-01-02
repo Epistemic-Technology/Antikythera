@@ -1,0 +1,341 @@
+// What made the mana in the pool is remembered once it floats (CR 106.1,
+// 107.4h, 106.6), mana abilities that tap other permanents pay for spells,
+// and what "if that mana is spent on" a spell does is no trigger.
+
+// CR 107.4h: "{S} ... represents a cost that can be paid with one mana of
+// any type produced by a snow source."
+scenario "floating snow mana pays {S}" {
+  battlefield A: 4 "Snow-Covered Plains", "Boreal Druid"
+  battlefield A: "Faceless Haven"
+  turn 1 A: tap "Boreal Druid"
+  turn 1 A: activate "Faceless Haven" ability 2
+  run_to turn 1 begin_combat
+  assert pt "Faceless Haven" 4 3
+  assert tapped_count "Snow-Covered Plains" 2
+}
+
+scenario "floating mana no snow source made doesn't pay {S}" {
+  battlefield A: "Snow-Covered Plains", "Palladium Myr"
+  battlefield A: "Faceless Haven"
+  turn 1 A: activate "Palladium Myr"
+  illegal turn 1 A: activate "Faceless Haven" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "a floating snow mana pays {S} only once" {
+  battlefield A: 2 "Snow-Covered Plains", "Boreal Druid", "Palladium Myr"
+  battlefield A: 2 "Faceless Haven"
+  turn 1 A: tap "Boreal Druid"
+  turn 1 A: activate "Palladium Myr"
+  turn 1 A: activate "Faceless Haven" ability 2
+  illegal turn 1 A: activate "Faceless Haven" ability 2
+  run_to turn 1 postcombat_main
+}
+
+// Tundra Fumarole: "Add {C} for each {S} spent to cast this spell."
+scenario "floating snow mana counts as {S} spent" {
+  battlefield A: 2 "Mountain", "Boreal Druid"
+  battlefield B: "Hill Giant"
+  hand A: "Tundra Fumarole", "Sol Ring"
+  turn 1 A: tap "Boreal Druid"
+  turn 1 A: cast "Tundra Fumarole" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Sol Ring"
+}
+
+// "Spend only mana produced by creatures to cast this spell." (CR 106.6)
+scenario "Myr Superion is cast with two mana of one creature" {
+  battlefield A: "Palladium Myr"
+  hand A: "Myr Superion"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Myr Superion"
+}
+
+scenario "Myr Superion is cast with creatures' mana already in the pool" {
+  battlefield A: "Palladium Myr"
+  hand A: "Myr Superion"
+  turn 1 A: activate "Palladium Myr"
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Myr Superion"
+}
+
+scenario "Myr Superion isn't cast with an artifact's mana, floating or not" {
+  battlefield A: "Sol Ring", 2 "Forest"
+  hand A: "Myr Superion"
+  illegal turn 1 A: cast "Myr Superion"
+  turn 1 A: activate "Sol Ring"
+  illegal turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+}
+
+// Springleaf Drum: "{T}, Tap an untapped creature you control: Add one mana
+// of any color." (CR 601.2g, 605.3a)
+scenario "Springleaf Drum pays for a spell, tapping a summoning-sick creature" {
+  battlefield A: "Springleaf Drum"
+  hand A: "Memnite", "Llanowar Elves"
+  turn 1 A: cast "Memnite"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped_count "Memnite" 1
+}
+
+scenario "Springleaf Drum pays nothing without an untapped creature" {
+  battlefield A: 2 "Springleaf Drum", "Memnite"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Urza taps artifacts to pay for a spell and for his own ability" {
+  battlefield A: "Urza, Lord High Artificer", 3 "Darksteel Ingot", 2 "Ornithopter"
+  library A: 5 "Mountain"
+  turn 1 A: activate "Urza, Lord High Artificer" ability 2
+  run_to turn 1 postcombat_main
+  assert tapped_count "Ornithopter" 2
+  assert tapped_count "Darksteel Ingot" 3
+}
+
+scenario "Heritage Druid taps three Elves to pay for a spell" {
+  battlefield A: "Heritage Druid", "Llanowar Elves", "Elvish Mystic", "Nettle Sentinel"
+  hand A: "Leatherback Baloth"
+  turn 1 A: cast "Leatherback Baloth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Leatherback Baloth"
+}
+
+scenario "Heritage Druid needs three untapped Elves" {
+  battlefield A: "Heritage Druid", "Nettle Sentinel", "Grizzly Bears"
+  hand A: "Leatherback Baloth"
+  illegal turn 1 A: cast "Leatherback Baloth"
+  run_to turn 1 postcombat_main
+}
+
+// Arena of Glory: "If that mana is spent on a creature spell, it gains haste
+// until end of turn.": no "when", so no trigger (CR 603.1).
+scenario "Arena of Glory's haste doesn't use the stack" {
+  battlefield A: "Arena of Glory", 2 "Mountain"
+  hand A: "Goblin Piker"
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: check stack count 1
+  turn 1 A: attack "Goblin Piker"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Scaled Nurturer's life gain is a trigger, and uses it" {
+  battlefield A: "Scaled Nurturer", 5 "Mountain"
+  hand A: "Shivan Dragon"
+  turn 1 A: activate "Scaled Nurturer"
+  turn 1 A: cast "Shivan Dragon"
+  turn 1 A: check stack count 2
+  run_to turn 1 end
+  assert life A 22
+}
+
+// K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life
+// rather than pay that mana.", in a cost paid as an ability resolves too.
+scenario "K'rrik's life pays for extort" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Crypt Ghast", "Forest"
+  hand A: "Llanowar Elves"
+  answer A: yes
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 19
+}
+
+// Phyrexian Tower: "{T}, Sacrifice a creature: Add {B}{B}." (CR 601.2g,
+// 605.3a)
+scenario "Phyrexian Tower pays for a spell, its player choosing the creature" {
+  battlefield A: "Phyrexian Tower", 2 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand A: "Yawgmoth, Thran Physician"
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "a creature tapped for mana is sacrificed to Phyrexian Tower" {
+  battlefield A: "Phyrexian Tower", "Swamp", "Llanowar Elves"
+  hand A: "Yawgmoth, Thran Physician"
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "no creature is sacrificed while lands can pay" {
+  battlefield A: "Phyrexian Tower", 3 "Swamp", "Grizzly Bears"
+  hand A: "Yawgmoth, Thran Physician"
+  turn 1 A: cast "Yawgmoth, Thran Physician"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Yawgmoth, Thran Physician"
+}
+
+// CR 118.3: one creature isn't sacrificed twice, for the mana and for the
+// spell's additional cost.
+scenario "one creature doesn't pay Phyrexian Tower and Village Rites" {
+  battlefield A: "Phyrexian Tower", "Grizzly Bears"
+  hand A: "Village Rites"
+  illegal turn 1 A: cast "Village Rites"
+  run_to turn 1 postcombat_main
+}
+
+scenario "two creatures pay Phyrexian Altar and Village Rites" {
+  battlefield A: "Phyrexian Altar", "Grizzly Bears", "Hill Giant"
+  library A: 5 "Forest"
+  hand A: "Village Rites"
+  turn 1 A: cast "Village Rites" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+// CR 118.12, 605.3a: a player asked for mana as a spell resolves may
+// activate mana abilities for it.
+scenario "Springleaf Drum makes the third mana Metallic Rebuke asks for" {
+  battlefield A: 6 "Island", "Springleaf Drum", "Memnite"
+  battlefield B: 3 "Island"
+  hand A: "Goblin Charbelcher"
+  hand B: "Metallic Rebuke"
+  turn 1 A: cast "Goblin Charbelcher"
+  turn 1 B: cast "Metallic Rebuke" targeting "Goblin Charbelcher" in response to "Goblin Charbelcher"
+  turn 1 A: accept "Metallic Rebuke"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Charbelcher"
+  assert tapped_count "Memnite" 1
+}
+
+scenario "one creature doesn't pay Phyrexian Altar and Village Rites" {
+  battlefield A: "Phyrexian Altar", "Grizzly Bears"
+  hand A: "Village Rites"
+  illegal turn 1 A: cast "Village Rites"
+  run_to turn 1 postcombat_main
+}
+
+scenario "a Goblin only Skirk Prospector's sacrifices can pay for is offered" {
+  battlefield A: 2 "Mountain", "Skirk Prospector", 2 "Goblin Guide"
+  hand A: "Goblin Ringleader"
+  turn 1 A: cast "Goblin Ringleader"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Ringleader"
+  assert battlefield A contains "Skirk Prospector"
+  assert graveyard A contains "Goblin Guide"
+}
+
+scenario "Mana Leak's {3} is paid with Skirk Prospector's sacrifices" {
+  battlefield A: "Mountain", "Skirk Prospector", 3 "Goblin Guide"
+  battlefield B: 2 "Island"
+  hand A: "Raging Goblin"
+  hand B: "Mana Leak"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 B: cast "Mana Leak" targeting "Raging Goblin" in response to "Raging Goblin"
+  turn 1 A: accept "Mana Leak"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Raging Goblin"
+  assert graveyard A contains "Goblin Guide"
+  assert graveyard B contains "Mana Leak"
+}
+
+scenario "Great Hall of the Biblioplex's mana pays for an instant" {
+  battlefield A: "Great Hall of the Biblioplex"
+  battlefield B: "Grizzly Bears"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 19
+}
+
+scenario "Great Hall of the Biblioplex's mana doesn't pay for a creature" {
+  battlefield A: 2 "Great Hall of the Biblioplex"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Great Hall of the Biblioplex's mana pays beside another cost" {
+  battlefield A: "Great Hall of the Biblioplex", "Grizzly Bears"
+  hand A: "Village Rites"
+  turn 1 A: cast "Village Rites" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Village Rites"
+  assert life A 19
+}
+
+scenario "Castle Garenbrig and four Forests pay for a six-mana creature" {
+  battlefield A: "Castle Garenbrig", 4 "Forest"
+  hand A: "Carnage Tyrant"
+  turn 1 A: cast "Carnage Tyrant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Carnage Tyrant"
+}
+
+scenario "Castle Garenbrig's six mana pay for no enchantment" {
+  battlefield A: "Castle Garenbrig", 4 "Forest"
+  hand A: "Primeval Bounty"
+  illegal turn 1 A: cast "Primeval Bounty"
+  run_to turn 1 begin_combat
+}
+
+scenario "Gene Pollinators make the mana No More Lies asks for" {
+  battlefield A: 3 "Gene Pollinator", 3 "Clue", "Swamp", "Forest"
+  battlefield B: 2 "Hallowed Fountain"
+  hand A: "Witherbloom Charm"
+  hand B: "No More Lies"
+  turn 1 A: cast "Witherbloom Charm" mode 2
+  turn 1 B: cast "No More Lies" targeting "Witherbloom Charm" in response to "Witherbloom Charm"
+  turn 1 A: accept "No More Lies"
+  run_to turn 1 end
+  assert life A 25
+}
+
+scenario "Gene Pollinator and a Clue pay for a two-drop" {
+  battlefield A: "Gene Pollinator", "Swamp", "Clue"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: cast "Umbral Collar Zealot"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Umbral Collar Zealot"
+  assert tapped_count "Clue" 1
+}
+
+scenario "a granted {T}: Add {G}{G} pays for a spell" {
+  battlefield A: "Sachi, Daughter of Seshiro", "Llanowar Elves", "Orochi Sustainer", "Forest"
+  hand A: "Grizzly Bears", "Trained Armodon"
+  turn 1 A: cast "Trained Armodon"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Trained Armodon"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Clement's Frogs make mana for a creature spell, not for an instant" {
+  battlefield A: "Clement, the Worrywort"
+  hand A: "Llanowar Elves", "Giant Growth"
+  illegal turn 1 A: cast "Giant Growth" targeting "Clement, the Worrywort"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Tazri's creatures make mana only for creatures' abilities" {
+  battlefield A: "Tazri, Stalwart Survivor", "Prodigal Pyromancer", "Goblin Balloon Brigade", "Goblin Medics"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Goblin Balloon Brigade"
+  run_to turn 1 begin_combat
+  assert has "Goblin Balloon Brigade" flying
+}

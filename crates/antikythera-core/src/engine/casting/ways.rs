@@ -2,7 +2,7 @@
 //! the payment: the offer describes the card it would cast where it is,
 //! the payment the spell on the stack, and both read `cost_of`.
 
-use super::{Barred, Sources, Spend, adjust_generic};
+use super::{Barred, Paying, Sources, Spend, adjust_generic};
 use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
@@ -1396,6 +1396,7 @@ impl GameState {
             Barred {
                 source: Some(id),
                 life: life + def.additional.life,
+                paying: Some(Paying::Offer(b)),
                 ..Barred::default()
             },
         ) || self.restricted_mana_possible()
@@ -1426,20 +1427,15 @@ impl GameState {
                 modes
                     .get(mode)
                     .is_some_and(|md| self.targets_available(p, &md.targets, Some(id)))
-                    && self.payable(
-                        p,
-                        srcs,
-                        &ps.mana_pool,
-                        &self.cost_of(
-                            &CostBasis {
-                                mode: Some(m),
-                                ..*b
-                            },
-                            changers,
-                        ),
-                        ps.life,
-                        None,
-                    )
+                    && {
+                        let b = CostBasis {
+                            mode: Some(m),
+                            ..*b
+                        };
+                        let req = self.cost_of(&b, changers);
+                        let paying = Some(Paying::Offer(&b));
+                        self.payable_tapping_for(p, srcs, &req, &[], 0, paying)
+                    }
             });
         }
         true

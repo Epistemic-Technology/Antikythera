@@ -210,6 +210,12 @@ impl GameState {
                     .iter()
                     .any(|f| self.pool.get(*f).asks_as_it_transforms());
         }
+        if !self.altars && self.pool.get(def).flags().has_mana_ability() {
+            self.altars = self.pool.get(def).ability_ids.iter().any(|a| {
+                matches!(self.pool.ability(*a), crate::card::AbilityDef::Activated(ab)
+                    if ab.cost.sacrifices_chosen() && ab.is_mana_ability())
+            });
+        }
         if !self.enter_as_host_cards && self.pool.get(def).flags().has_replacements() {
             self.enter_as_host_cards = self.pool.get(def).abilities.iter().any(|a| {
                 matches!(a, crate::card::AbilityDef::Replacement(r)
