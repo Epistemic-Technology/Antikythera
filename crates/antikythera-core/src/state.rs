@@ -8373,9 +8373,11 @@ impl GameState {
                 | Flow::Bottoming { .. },
                 _,
             )
-            | (Flow::Priority, Some(Choice::Activate { .. } | Choice::PlayLand(_))) => {
+            | (Flow::Priority, Some(Choice::PlayLand(_))) => {
                 return false;
             }
+            // Its own cost is judged apart, as below.
+            (Flow::Priority, Some(Choice::Activate { .. })) => Some(false),
             (Flow::Priority, Some(Choice::Cast(id))) => self
                 .objects
                 .get(*id)

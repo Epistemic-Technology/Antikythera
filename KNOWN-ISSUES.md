@@ -897,12 +897,6 @@ an entry that can't be reproduced should be deleted.
   `scenarios/xmage/copy/CopyOfDoubleFacedCardTest.scn` with "Undone: activate":
   the activation is offered as legal and then undone when it is tried. The
   tests pass without the flags. Seen on 27 December 2026, not traced.
-- **A question missed when Molt Tender's mana pays for an untargeted
-  ability.** From reading the test for when a question can come mid-action
-  (`may_need_mid_decision`, `state.rs`), not from a failing game: activating
-  an ability with no target, paid with mana from Molt Tender's graveyard
-  exile, may not be foreseen as asking. A release build then takes the
-  first option silently; a debug build would assert.
 - **"This creature or equipped creature" as a leaves or dies trigger's
   subject.** It still sees only the equipped creature, not the source (the
   attack, block and damage forms see both). No card known.

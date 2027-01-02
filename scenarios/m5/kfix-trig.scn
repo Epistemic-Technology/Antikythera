@@ -87,3 +87,17 @@ scenario "Murder isn't offered against a creature under Autumn's Veil" {
   run_to turn 1 postcombat_main
   assert battlefield B contains "Grizzly Bears"
 }
+
+# CR 601.2h: which card pays Molt Tender's cost is the player's choice, also
+# when its mana pays for an ability with no target.
+scenario "Molt Tender's mana for an untargeted ability exiles the card chosen" {
+  battlefield A: "Molt Tender", "Shivan Dragon"
+  graveyard A: "Opt", "Shock"
+  library A: 10 "Forest"
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert pt "Shivan Dragon" 6 5
+  assert exile A contains "Shock"
+  assert graveyard A contains "Opt"
+}
