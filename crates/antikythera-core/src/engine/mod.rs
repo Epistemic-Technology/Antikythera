@@ -1090,7 +1090,7 @@ impl GameState {
             undo: undo::Undo::default(),
             cast_origin: None,
             undone_actions: 0,
-            top_hidden: None,
+            tops_before: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
             turned_face_down: Vec::new(),
@@ -1242,6 +1242,7 @@ impl GameState {
             cache: crate::state::DerivedCache::default(),
             casting_face: std::cell::Cell::new(None),
             judged_spell: std::cell::Cell::new(None),
+            top_leaving: std::cell::Cell::new(None),
             mana_cache: std::cell::RefCell::new(Default::default()),
             tap_epoch: [0; 2],
             spare_options: Vec::new(),
@@ -3386,9 +3387,22 @@ impl GameState {
         }
     }
 
-    #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
     fn apply_choice(&mut self, player: PlayerId, choice: Choice) {
         self.note_action(&choice);
+        let acts = matches!(self.flow, Flow::Priority) && choice != Choice::Pass;
+        if acts {
+            self.note_tops(None);
+        }
+        self.make_choice(player, choice);
+        // CR 401.5: a land play or special action is done; a cast or an
+        // activation goes on, and has the note as its own.
+        if acts {
+            self.forget_tops(None);
+        }
+    }
+
+    #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
+    fn make_choice(&mut self, player: PlayerId, choice: Choice) {
         // A land played, a spell cast or an ability activated was offered:
         // no "can't" rule forbids it.
         debug_assert!(
@@ -4156,6 +4170,9 @@ impl GameState {
                 },
             ) => {
                 self.activate(player, source, ability, sacrifice, discard);
+                if let Some(t) = &mut self.tops_before {
+                    t.by = self.stack.last().copied();
+                }
             }
             // CR 605.3a: a mana ability activated at priority.
             (Flow::Priority, Choice::TapForMana { source, mana }) => {

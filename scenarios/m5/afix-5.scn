@@ -1,0 +1,168 @@
+# CR 401.5: "If the top card of the player's library changes while a spell is
+# being cast, the new top card won't be revealed and can't be looked at until
+# the spell becomes cast (see rule 601.2i). The same is true with relation to an
+# ability being activated." Special actions likewise. What depends on the
+# revealed top card finds none meanwhile. Conspicuous Snoop's ruling: "While the
+# top card isn't revealed, Conspicuous Snoop doesn't have any abilities of that
+# card."
+
+# CR 601.2a comes before 601.2g: the Hierarch has left the library, and the
+# Snoop has lost its mana ability, before mana abilities can be activated.
+scenario "hidden top: Ignoble Hierarch can't pay for itself through Conspicuous Snoop" {
+  battlefield A: "Conspicuous Snoop"
+  library A: "Ignoble Hierarch", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Ignoble Hierarch"
+  run_to turn 1 begin_combat
+}
+
+scenario "hidden top: Ignoble Hierarch is cast from the top with a Forest" {
+  battlefield A: "Conspicuous Snoop", "Forest"
+  library A: "Ignoble Hierarch", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ignoble Hierarch"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ignoble Hierarch"
+}
+
+scenario "hidden top: Ignoble Hierarch on top pays for a spell cast from the hand" {
+  battlefield A: "Conspicuous Snoop"
+  hand A: "Llanowar Elves"
+  library A: "Ignoble Hierarch", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Conspicuous Snoop"
+}
+
+scenario "hidden top: during a cast from the top Conspicuous Snoop lacks the next card's abilities" {
+  battlefield A: "Conspicuous Snoop", "Goblin Piker", 2 "Mountain", "Wastes"
+  library A: "Battle Cry Goblin", "Skirk Prospector", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battle Cry Goblin"
+  illegal turn 1 A: pay with "Conspicuous Snoop" for red sacrificing "Goblin Piker"
+  run_to turn 1 begin_combat
+}
+
+# The new top card is revealed once the spell is cast, before it resolves.
+scenario "hidden top: once the Goblin is cast Conspicuous Snoop has the next card's abilities" {
+  battlefield A: "Conspicuous Snoop", "Goblin Piker", 2 "Mountain"
+  library A: "Battle Cry Goblin", "Skirk Prospector", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battle Cry Goblin"
+  turn 1 A: activate "Conspicuous Snoop" sacrificing "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin Piker"
+  assert battlefield A contains "Battle Cry Goblin"
+}
+
+# Mul Daya Channelers: "As long as the top card of your library is a land card,
+# this creature has '{T}: Add two mana of any one color.'"
+scenario "hidden top: during a cast from the top Mul Daya Channelers can't tap for the land below" {
+  battlefield A: "Vizier of the Menagerie", "Mul Daya Channelers", 2 "Forest", "Wastes"
+  library A: "Grizzly Bears", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: pay with "Mul Daya Channelers"
+  run_to turn 1 begin_combat
+}
+
+scenario "hidden top: Mul Daya Channelers pays for an activation by the land on top" {
+  battlefield A: "Royal Herbalist", "Mul Daya Channelers", 2 "Plains"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Royal Herbalist"
+  turn 1 A: pay with "Mul Daya Channelers", pool white, pool white
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert tapped "Mul Daya Channelers"
+}
+
+# Vampire Nocturnus: "As long as the top card of your library is black,
+# Vampire Nocturnus and other Vampire creatures you control get +2/+1 and have
+# flying." Sacrificed while the top card is hidden, it is a 3/3.
+scenario "hidden top: Vampire Nocturnus flung while the black top card is revealed deals 5" {
+  battlefield A: "Vampire Nocturnus", 2 "Mountain"
+  hand A: "Fling"
+  library A: "Dark Ritual", "Doom Blade", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Vampire Nocturnus" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}
+
+scenario "hidden top: Vampire Nocturnus is a 3/3 for the cost of a Fling cast from the top" {
+  battlefield A: "Vampire Nocturnus", "Future Sight", 2 "Mountain"
+  library A: "Fling", "Doom Blade", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Vampire Nocturnus" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# The top card can change with a cast from the hand or an activation too: a
+# Sliver sacrificed for mana goes on top ("All Slivers have 'If this permanent
+# would be put into a graveyard, you may put it on top of its owner's library
+# instead.'", Pulmonic Sliver). Black as it is, it isn't revealed yet.
+scenario "hidden top: Vampire Nocturnus is a 3/3 for a Fling paid for by putting a black card on top" {
+  battlefield A: "Vampire Nocturnus", "Pulmonic Sliver", "Plague Sliver", "Phyrexian Altar", "Mountain", "Wastes"
+  hand A: "Fling"
+  library A: "Dark Ritual", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Vampire Nocturnus" targeting player B
+  turn 1 A: pay with "Phyrexian Altar" for red sacrificing "Plague Sliver", pool red, "Wastes"
+  answer A: yes
+  run_to turn 1 begin_combat
+  assert library A count 3
+  assert life B 17
+}
+
+# "{B}, {T}, Sacrifice another creature: Create X 2/2 black Zombie creature
+# tokens, where X is the sacrificed creature's power."
+scenario "hidden top: Ghoulcaller Gisa counts Vampire Nocturnus with the black top card revealed" {
+  battlefield A: "Ghoulcaller Gisa", "Vampire Nocturnus", "Swamp"
+  library A: "Dark Ritual", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ghoulcaller Gisa" sacrificing "Vampire Nocturnus"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 5 "Zombie"
+}
+
+scenario "hidden top: Ghoulcaller Gisa counts Vampire Nocturnus with a black card put on top as she is activated" {
+  battlefield A: "Ghoulcaller Gisa", "Vampire Nocturnus", "Pulmonic Sliver", "Plague Sliver", "Phyrexian Altar", "Swamp"
+  library A: "Dark Ritual", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ghoulcaller Gisa" sacrificing "Vampire Nocturnus"
+  turn 1 A: pay with "Phyrexian Altar" for black sacrificing "Plague Sliver", pool black
+  run_to turn 1 begin_combat
+  assert library A count 3
+  assert battlefield A contains 3 "Zombie"
+}
+
+# Skill Borrower's ruling: "If the top card of your library changes while you're
+# activating one of Skill Borrower's activated abilities gained from that card,
+# the ability will still be activated and will resolve normally even though Skill
+# Borrower has lost that ability."
+scenario "hidden top: Skill Borrower's borrowed ability exiles the card it came from and resolves" {
+  battlefield A: "Skill Borrower", 2 "Plains"
+  library A: "Royal Herbalist", "Prodigal Sorcerer", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skill Borrower"
+  turn 1 A: wait
+  turn 1 A: activate "Skill Borrower" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert life B 19
+}
+
+# An undone or finished action leaves nothing hidden.
+scenario "hidden top: a land played from the top reveals the next card" {
+  battlefield A: "Courser of Kruphix", "Mul Daya Channelers"
+  library A: "Forest", "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert known B "Grizzly Bears"
+  assert power "Mul Daya Channelers" 5
+}

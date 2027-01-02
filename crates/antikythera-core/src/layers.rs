@@ -3769,8 +3769,8 @@ fn same_filled<'f>(
     {
         source
             .and_then(|s| work.state.objects.get(s))
-            .and_then(|o| work.state.player(o.controller).library.last())
-            .map(|t| work.state.base_characteristics(&work.state.objects[*t]))
+            .and_then(|o| work.state.shown_top(o.controller))
+            .map(|t| work.state.base_characteristics(&work.state.objects[t]))
     } else {
         of.and_then(|s| work.index.get(&s).map(|wi| work.chars[*wi]))
     };
@@ -3940,8 +3940,8 @@ fn activated_of(
         // "this creature has all activated abilities of that card": the
         // top card of your library, as printed.
         CountExpr::LibraryTop => {
-            if let Some(t) = state.player(you).library.last() {
-                take(&state.base_characteristics(&state.objects[*t]), None, false);
+            if let Some(t) = state.shown_top(you) {
+                take(&state.base_characteristics(&state.objects[t]), None, false);
             }
         }
         // The card language compiles no other source.

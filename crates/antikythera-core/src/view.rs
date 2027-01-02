@@ -122,7 +122,7 @@ impl GameState {
                 .library
                 .last()
                 .copied()
-                .filter(|t| top && self.top_hidden != Some(*t));
+                .filter(|_| top && !self.top_is_hidden(p));
             let pool = std::sync::Arc::clone(&self.pool);
             for (id, o) in &mut self.objects {
                 let hidden_face = pool.is_face_down(o.def)
@@ -190,7 +190,7 @@ impl GameState {
             let Some(top) = self.player(p).library.last().copied() else {
                 continue;
             };
-            if self.top_hidden == Some(top) {
+            if self.top_is_hidden(p) {
                 continue;
             }
             let bits = if self.top_revealed(p) {
@@ -326,9 +326,9 @@ impl GameState {
         match o.zone {
             // CR 708.5: "even if it's phased out".
             Zone::Battlefield | Zone::PhasedOut => self.face_down_card_for(viewer, id).is_some(),
-            // CR 401.5: a card that became the top as a spell was cast
-            // from the library is hidden until it is cast.
-            Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),
+            // CR 401.5: a card that became the top during a cast, an
+            // activation or a special action is hidden until it is done.
+            Zone::Library if self.top_is_hidden(o.owner) => Self::seen_by(o, viewer),
             Zone::Library => {
                 Self::seen_by(o, viewer)
                     || (!self.shared_tops().is_empty() && self.shared_top(viewer, id))
@@ -694,6 +694,7 @@ impl GameState {
         for i in 0..self.num_players() {
             let p = PlayerId(u8::try_from(i).unwrap_or(0));
             let library = self.players[i].library.clone();
+            let top_hidden = self.top_is_hidden(p);
             let lib_known: Vec<bool> = library
                 .iter()
                 .map(|id| Self::seen_by(&self.objects[*id], viewer))
@@ -782,6 +783,12 @@ impl GameState {
             }
             if p != viewer {
                 self.players[i].hand = hand;
+            }
+            // The top card stays hidden, or not, whichever it is now.
+            if let Some(t) = &mut self.tops_before
+                && let Some(was) = t.tops.get_mut(i)
+            {
+                *was = library.last().copied().filter(|_| !top_hidden);
             }
             self.players[i].library = library;
         }

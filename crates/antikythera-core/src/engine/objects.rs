@@ -1312,8 +1312,8 @@ impl GameState {
         let shown = (to == Zone::Hand || hidden_entering)
             && self.top_play_sources > 0
             && self.objects[id].zone == Zone::Library
-            && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
+            && !self.top_is_hidden(self.objects[id].owner)
             && self.top_revealed(self.objects[id].owner);
         // "Players play with their hands revealed.": every player sees a card
         // that goes there, and knows it there once the hand is hidden again

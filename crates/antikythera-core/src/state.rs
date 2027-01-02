@@ -101,6 +101,30 @@ pub struct Lookback {
     pub graveyard_exile_lost: bool,
 }
 
+/// The top card of each library as an action began
+/// (`GameState::tops_before`).
+#[derive(Clone, Debug)]
+pub struct TopsBefore {
+    /// The spell or ability being cast or activated; `None` for an action
+    /// done at once (a land play, a special action).
+    pub by: Option<ObjId>,
+    /// By player; `None` for a library that was empty, or whose top card is
+    /// hidden whichever it is (`determinize`).
+    pub tops: SmallVec<[Option<ObjId>; 2]>,
+}
+
+/// While it lives, `GameState::top_leaving` is set.
+pub(crate) struct TopGone<'a> {
+    cell: &'a std::cell::Cell<Option<PlayerId>>,
+    was: Option<PlayerId>,
+}
+
+impl Drop for TopGone<'_> {
+    fn drop(&mut self) {
+        self.cell.set(self.was);
+    }
+}
+
 /// The greatest X `GameState::spell_cant_be_cast` tries for a spell with
 /// {X} under a ban by mana value.
 const X_BAN_PROBE: u32 = 20;
@@ -3816,10 +3840,10 @@ pub struct GameState {
     /// Nothing in the game reads it: the legality check (`engine/legality.rs`)
     /// compares it before and after an action.
     pub undone_actions: u32,
-    /// The card that became the top of a library as a spell was cast from
-    /// it: not revealed, and not to be looked at, until the spell becomes
-    /// cast (CR 401.5, 601.2i).
-    pub top_hidden: Option<ObjId>,
+    /// The tops of the libraries as the cast, activation or special action
+    /// under way began: a card that became one since is not revealed, and
+    /// not to be looked at, until it is done (CR 401.5; `top_is_hidden`).
+    pub tops_before: Option<TopsBefore>,
     /// Activated abilities granted to cards in exile, each with its card
     /// ("That nonland card gains \"Exile a card from your hand: ...
     /// Activate only during your turn and only if this card is
@@ -4304,6 +4328,10 @@ pub struct GameState {
     /// isn't on the stack yet: as a source, it is the spell it would be and
     /// not an ability's (`source_is_spell`).
     pub judged_spell: std::cell::Cell<Option<ObjId>>,
+    /// The player whose library's top card a priority listing is judging
+    /// for a cast: what reads the revealed top card finds none, as while
+    /// the cast is paid for (CR 401.5, 601.2a; `judge_top_gone`).
+    pub top_leaving: std::cell::Cell<Option<PlayerId>>,
     /// Each player's untapped mana sources, keyed by (`cversion`,
     /// `tap_epoch`, turn): priority listings ask for them again and again
     /// with nothing changed.
@@ -9084,21 +9112,79 @@ impl GameState {
         out
     }
 
+    /// A cast, an activation (`by`) or a special action begins: the tops
+    /// of the libraries as they are now (`tops_before`).
+    pub(crate) fn note_tops(&mut self, by: Option<ObjId>) {
+        let tops = self
+            .players
+            .iter()
+            .map(|p| p.library.last().copied())
+            .collect();
+        self.tops_before = Some(TopsBefore { by, tops });
+    }
+
+    /// The action `by` (`note_tops`) is done: new top cards may be seen.
+    pub(crate) fn forget_tops(&mut self, by: Option<ObjId>) {
+        if self.tops_before.as_ref().is_some_and(|t| t.by == by) {
+            self.tops_before = None;
+        }
+    }
+
+    /// CR 401.5: whether the top card of `p`'s library became that during
+    /// the cast, activation or special action under way. It isn't revealed
+    /// and can't be looked at yet.
+    #[inline]
+    pub fn top_is_hidden(&self, p: PlayerId) -> bool {
+        self.tops_before.as_ref().is_some_and(|t| {
+            let top = self.player(p).library.last();
+            top.is_some() && t.tops.get(p.index()).is_some_and(|was| was.as_ref() != top)
+        })
+    }
+
+    /// The top card of `p`'s library for an effect that depends on it being
+    /// revealed ("As long as the top card of your library is a Goblin
+    /// card"): none while it is hidden (`top_is_hidden`; Conspicuous
+    /// Snoop's ruling).
+    pub fn shown_top(&self, p: PlayerId) -> Option<ObjId> {
+        if self.top_leaving.get() == Some(p) || self.top_is_hidden(p) {
+            return None;
+        }
+        self.player(p).library.last().copied()
+    }
+
+    /// `card` is judged for a cast, which takes it from where it is before
+    /// anything is paid (CR 601.2a): on top of a library, what reads that
+    /// library's top card finds none while the result lives.
+    pub(crate) fn judge_top_gone(&self, card: ObjId) -> TopGone<'_> {
+        let was = self.top_leaving.get();
+        if self.top_static_sources > 0 {
+            let o = &self.objects[card];
+            if o.zone == Zone::Library {
+                self.top_leaving.set(Some(o.owner));
+            }
+        }
+        TopGone {
+            cell: &self.top_leaving,
+            was,
+        }
+    }
+
     /// The cards on top of the libraries, as a key: a static ability that
     /// reads them (`StaticCondition::TopCard`, `CountExpr::LibraryTop`) is
     /// stale once one changes, which no `cbump` marks (a draw, a shuffle,
-    /// a card put on top). Exact for two players.
+    /// a card put on top, one hidden during a cast and then shown). Exact
+    /// for two players.
     pub fn top_key(&self) -> u64 {
         let mut k = 0u64;
         for (i, p) in self.players.iter().enumerate() {
-            let top = p
-                .library
-                .last()
-                .map_or(0, |t| u64::from(self.objects[*t].def.0) + 1);
+            let id = PlayerId(u8::try_from(i).unwrap_or(0));
+            let top = self
+                .shown_top(id)
+                .map_or(0, |t| u64::from(self.objects[t].def.0) + 1);
             // "as long as you have six or more unspent mana"
             // (`StaticCondition::UnspentMana`): the pools change with no
             // `cbump`, so their sizes are mixed in too.
-            let mana = u64::from(self.unspent_mana(PlayerId(u8::try_from(i).unwrap_or(0))));
+            let mana = u64::from(self.unspent_mana(id));
             // "for each unspent green mana you have" (Omnath, Locus of
             // Mana): the colors' amounts too.
             let colors = p
@@ -13292,15 +13378,15 @@ impl GameState {
             C::CountAtLeastLibrary(c) => {
                 self.eval_count_of(c, source, you) as usize >= self.player(you).library.len()
             }
-            // "the top card of your library is a Goblin card": by its
-            // printed characteristics.
             C::UnspentMana(n) => self.unspent_mana(you) >= *n,
-            C::TopCard(f) => self.player(you).library.last().is_some_and(|t| {
-                let o = &self.objects[*t];
+            // "the top card of your library is a Goblin card": by its
+            // printed characteristics, once it is revealed (CR 401.5).
+            C::TopCard(f) => self.shown_top(you).is_some_and(|t| {
+                let o = &self.objects[t];
                 f.matches(
-                    *t,
+                    t,
                     o.owner,
-                    &self.zone_characteristics(*t, o),
+                    &self.zone_characteristics(t, o),
                     Some(source),
                     Some(you),
                 )
