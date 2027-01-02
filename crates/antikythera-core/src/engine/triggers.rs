@@ -22,28 +22,13 @@ use crate::state::{
 
 use super::casting::EffectCtx;
 
-/// A permanent whose triggered abilities may see an event, or a card in a
-/// graveyard whose graveyard abilities may (CR 113.6k).
-/// Whether a "becomes the target of a spell or ability an opponent
-/// controls" ability is a ward ability (CR 702.21a): it counters that
-/// spell or ability unless its controller pays a cost.
-fn is_ward(effects: &[crate::card::Effect]) -> bool {
-    use crate::card::{Effect, Recipient};
-    matches!(
-        effects,
-        [Effect::CounterUnlessPays {
-            to: Recipient::TriggeringObject,
-            ..
-        } | Effect::UnlessPaysCost { .. }
-            | Effect::UnlessSacrifices { .. }]
-    )
-}
-
 /// Whether `t` is a ward ability (CR 702.21a).
 pub(crate) fn is_ward_ability(t: &crate::card::TriggeredAbility) -> bool {
-    t.trigger == TriggerSpec::TargetedByOpponent && is_ward(&t.effects)
+    t.trigger == TriggerSpec::Ward
 }
 
+/// A permanent whose triggered abilities may see an event, or a card in a
+/// graveyard whose graveyard abilities may (CR 113.6k).
 #[allow(clippy::struct_excessive_bools)] // independent records
 struct Watcher {
     source: ObjId,
@@ -186,8 +171,7 @@ impl GameState {
                 // "Ward abilities of those creatures don't trigger."
                 // (Nowhere to Run, CR 702.21a).
                 if self.player_static_sources > 0
-                    && matches!(t.trigger, TriggerSpec::TargetedByOpponent)
-                    && is_ward(&t.effects)
+                    && is_ward_ability(t)
                     && w.chars.is_creature()
                     && self.creatures_exposed(w.controller)
                 {
@@ -4318,7 +4302,10 @@ impl GameState {
                 (b.kind == crate::state::ObjKind::Ability && b.controller == w.controller)
                     .then_some((None, Some(*player)))
             }
-            (TriggerSpec::TargetedByOpponent, Event::Targeted { target, by }) => {
+            (
+                TriggerSpec::TargetedByOpponent | TriggerSpec::Ward,
+                Event::Targeted { target, by },
+            ) => {
                 let by_ctl = self.objects.get(*by)?.controller;
                 (*target == w.source && by_ctl != w.controller).then_some((Some(*by), Some(by_ctl)))
             }

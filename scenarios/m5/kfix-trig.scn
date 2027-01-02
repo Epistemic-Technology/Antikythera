@@ -1,6 +1,18 @@
 # Faults of KNOWN-ISSUES.md's "Triggered abilities", "Targets" and
 # "Replacement and prevention", fixed on the branch kfix-trig.
 
+# CR 702.21a: Nowhere to Run ("Ward abilities of those creatures don't
+# trigger") stops a ward ability whatever its cost is.
+scenario "Nowhere to Run stops Ward-Pay life (CR 702.21a)" {
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Sedgemoor Witch"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Sedgemoor Witch"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Sedgemoor Witch"
+}
+
 # CR 601.2c, 702.16b: the card being cast is a spell by the time it chooses
 # targets, so protection from spells leaves Murder none.
 scenario "Murder can't be cast with only Emrakul, the World Anew to target" {

@@ -262,12 +262,6 @@ touch the most played cards come first.
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to
   Herald of Anafenza without that text wouldn't trigger it.
-- **Ward abilities are recognized by shape, so a non-ward trigger worded like
-  ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
-  Frost Titan's "counter it unless that player pays {2}" stops triggering,
-  and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
-  A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
-  variant or a field).
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
