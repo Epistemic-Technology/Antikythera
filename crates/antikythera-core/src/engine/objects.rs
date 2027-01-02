@@ -6236,7 +6236,7 @@ impl GameState {
         };
         let before = o.counters(kind);
         o.add_counters(kind, n);
-        if kind.keyword().is_some() {
+        if kind.is_keyword() {
             let t = self.tick();
             let objects = &self.objects;
             self.counter_stamps.retain(|(x, k, _)| {

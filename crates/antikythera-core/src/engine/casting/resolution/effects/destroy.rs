@@ -164,13 +164,88 @@ impl GameState {
         }
     }
 
+    /// What `p` chooses for `effect` (`SacrificeChosen`, `ReturnChosen`,
+    /// `ExileChosen`) among their permanents that match `filter`, added to
+    /// `picks`, those chosen before them; whether they fell short of its
+    /// count.
+    pub(super) fn edict_picks(
+        &mut self,
+        ctx: &mut EffectCtx,
+        p: PlayerId,
+        effect: &Effect,
+        filter: &ObjFilter,
+        picks: &mut SmallVec<[ObjId; 4]>,
+    ) -> bool {
+        let (Effect::SacrificeChosen { who, count, .. }
+        | Effect::ReturnChosen { who, count, .. }
+        | Effect::ExileChosen { who, count, .. }) = effect
+        else {
+            unreachable!("not one of these: {effect:?}")
+        };
+        let (who, count) = (*who, *count);
+        let bounce = matches!(effect, Effect::ReturnChosen { .. });
+        let exile = matches!(effect, Effect::ExileChosen { .. });
+        self.set_acting(Some(p));
+        let n = self.eval_num(count, ctx);
+        self.set_acting(None);
+        // A player who can't be made to sacrifice sacrifices nothing,
+        // and is one who can't (CR 101.2, 609.3).
+        let barred = !bounce && !exile && self.sacrifice_barred(p);
+        // "Each opponent who can't discards a card."
+        let mut done = 0;
+        for _ in 0..n {
+            let options: Vec<Choice> = self
+                .permanents_of(p)
+                .filter(|_| !barred)
+                .filter(|id| {
+                    !picks.contains(id)
+                        && self.characteristics(*id).is_some_and(|c| {
+                            filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                        })
+                        && self.status_ok_from(filter, *id, ctx.source)
+                        // "a creature of their choice that's blocking
+                        // it": the creature that became blocked
+                        // (Labyrinth Raptor).
+                        && self.combat_with_ok(
+                            filter.combat_with,
+                            ctx.trigger_obj.or(Some(ctx.source)),
+                            *id,
+                        )
+                        // "a creature of their choice other
+                        // than enchanted creature".
+                        && !(filter.not_attached
+                            && self.attached_or_was(ctx.source) == Some(*id))
+                        // "Destroy target land. If that land was
+                        // legendary, its controller sacrifices another
+                        // land" (Feast of Worms): other than the target.
+                        && !(filter.relation == crate::card::Relation::Other
+                            && matches!(who, Recipient::ControllerOf(n)
+                                if ctx.targets.get(n) == Some(&Target::Object(*id))))
+                        && (bounce || exile || self.can_be_sacrificed(*id))
+                })
+                .map(Choice::Sacrifice)
+                .collect();
+            if options.is_empty() {
+                // "You may sacrifice a creature. When you do,
+                // ...": nothing was sacrificed.
+                ctx.did = false;
+                break;
+            }
+            let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
+            if let Choice::Sacrifice(id) = options[k] {
+                picks.push(id);
+                done += 1;
+            }
+        }
+        done < n
+    }
+
     /// `Effect::SacrificeChosen`, `Effect::ReturnChosen`, `Effect::ExileChosen`.
     pub(in crate::engine::casting) fn sacrifice_chosen_effect(
         &mut self,
         ctx: &mut EffectCtx,
         who: Recipient,
         filter: &ObjFilter,
-        count: Num,
         effect: &Effect,
     ) {
         let bounce = matches!(effect, Effect::ReturnChosen { .. });
@@ -192,62 +267,11 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            self.set_acting(Some(p));
-            let n = self.eval_num(count, ctx);
-            self.set_acting(None);
-            // A player who can't be made to sacrifice sacrifices nothing,
-            // and is one who can't (CR 101.2, 609.3).
-            let barred = !bounce && !exile && self.sacrifice_barred(p);
-            // "Each opponent who can't discards a card."
-            let mut done = 0;
-            for _ in 0..n {
-                let options: Vec<Choice> = self
-                    .permanents_of(p)
-                    .filter(|_| !barred)
-                    .filter(|id| {
-                        !picks.contains(id)
-                            && self.characteristics(*id).is_some_and(|c| {
-                                filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                            })
-                            && self.status_ok_from(filter, *id, ctx.source)
-                            // "a creature of their choice that's blocking
-                            // it": the creature that became blocked
-                            // (Labyrinth Raptor).
-                            && self.combat_with_ok(
-                                filter.combat_with,
-                                ctx.trigger_obj.or(Some(ctx.source)),
-                                *id,
-                            )
-                            // "a creature of their choice other
-                            // than enchanted creature".
-                            && !(filter.not_attached
-                                && self.attached_or_was(ctx.source) == Some(*id))
-                            // "Destroy target land. If that land was
-                            // legendary, its controller sacrifices another
-                            // land" (Feast of Worms): other than the target.
-                            && !(filter.relation == crate::card::Relation::Other
-                                && matches!(who, Recipient::ControllerOf(n)
-                                    if ctx.targets.get(n) == Some(&Target::Object(*id))))
-                            && (bounce || exile || self.can_be_sacrificed(*id))
-                    })
-                    .map(Choice::Sacrifice)
-                    .collect();
-                if options.is_empty() {
-                    // "You may sacrifice a creature. When you do,
-                    // ...": nothing was sacrificed.
-                    ctx.did = false;
-                    break;
-                }
-                let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
-                if let Choice::Sacrifice(id) = options[k] {
-                    picks.push(id);
-                    done += 1;
-                }
-            }
-            if done < n {
+            let short = self.edict_picks(ctx, p, effect, filter, &mut picks);
+            if short {
                 ctx.couldnt += 1;
             }
-            self.note_asked(p, done < n);
+            self.note_asked(p, short);
         }
         let together = self.begin_together(picks.len());
         for id in picks {

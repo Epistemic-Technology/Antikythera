@@ -2750,6 +2750,23 @@ impl GameState {
                 offer(choice, face, Some(i));
             }
         }
+        // CR 718.3: or as a prototyped spell, for {2} (airbent) or nothing
+        // (plotted) all the same (CR 118.9).
+        if let Some(face) = def.prototype_face {
+            let free = Choice::CastFreePrototyped(card);
+            match alt(self.pool.get(face)) {
+                AltCast::Airbend => offer(
+                    Choice::CastFaceAlt {
+                        card,
+                        face: GRANTED_PROTOTYPED,
+                    },
+                    face,
+                    None,
+                ),
+                AltCast::Free => offer(free, face, None),
+                _ => {}
+            }
+        }
     }
 
     /// The faces of an exiled card but its front that `pe` lets `p` cast

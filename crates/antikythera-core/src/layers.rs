@@ -4280,6 +4280,20 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
                 }
             }
         }
+        let stamped = |k: crate::card::CounterKind| {
+            state
+                .counter_stamps
+                .iter()
+                .find(|(x, kind, _)| x == id && *kind == k)
+                .map_or(o.timestamp, |s| s.2)
+        };
+        for (k, n) in &o.counters {
+            if *n > 0
+                && let Some(a) = state.pool.hexproof_from(*k)
+            {
+                push_part(stamped(*k), Modification::AddAbility(a), 1);
+            }
+        }
         let mut push = |timestamp: Timestamp, kw: crate::card::Keyword, n: u32| {
             push_part(
                 timestamp,
@@ -4293,13 +4307,8 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
             if *n > 0
                 && let Some(kw) = k.keyword()
             {
-                let stamp = state
-                    .counter_stamps
-                    .iter()
-                    .find(|(x, kind, _)| x == id && kind == k)
-                    .map_or(o.timestamp, |s| s.2);
                 let each = state.pool.keyword_trigger(kw).is_some();
-                push(stamp, kw, if each { *n } else { 1 });
+                push(stamped(*k), kw, if each { *n } else { 1 });
             }
         }
         // CR 701.60c: a suspected creature has menace and "This creature

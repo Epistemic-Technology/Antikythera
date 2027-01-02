@@ -1,0 +1,147 @@
+# CR 702.24a, 701.21a: a player can't sacrifice what they don't control.
+scenario "cumulative upkeep: given away with the trigger on the stack, it stays" {
+  battlefield A: "Illusions of Grandeur", "Puca's Mischief"
+  battlefield B: "Kor Celebrant"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Illusions of Grandeur"
+  turn 1 A: trigger "Puca's Mischief" targeting "Illusions of Grandeur", "Kor Celebrant"
+  turn 1 A: accept "Puca's Mischief"
+  run_to turn 1 precombat_main
+  assert battlefield B contains "Illusions of Grandeur"
+  assert battlefield A contains "Kor Celebrant"
+}
+
+# CR 702.95e: "another player gains control of it or the creature it's
+# paired with".
+scenario "soulbond: one player taking both creatures unpairs them" {
+  battlefield A: 3 "Forest", "Elite Vanguard"
+  battlefield B: 8 "Mountain"
+  hand A: "Trusted Forcemage"
+  hand B: "Insurrection"
+  turn 1 A: cast "Trusted Forcemage"
+  turn 1 A: choose "Elite Vanguard"
+  turn 2 B: cast "Insurrection"
+  run_to turn 2 postcombat_main
+  assert pt "Trusted Forcemage" 2 2
+  assert pt "Elite Vanguard" 2 1
+}
+
+# Porphyry Nodes' ruling; CR 603.8: "as soon as the game state matches".
+scenario "a state trigger sees no creatures in the middle of Momentary Blink" {
+  battlefield A: "Porphyry Nodes", "Grizzly Bears", 2 "Plains"
+  hand A: "Momentary Blink"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Momentary Blink" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Porphyry Nodes"
+}
+
+# CR 702.62a: each removal is seen, whatever removes the counter.
+scenario "Veiling Oddity: the last time counter removed by Fury Charm" {
+  battlefield A: 2 "Island", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Fury Charm", "Veiling Oddity"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Veiling Oddity"
+  turn 5 A: cast "Fury Charm" mode 3 targeting "Veiling Oddity"
+  turn 5 A: attack "Grizzly Bears"
+  illegal turn 5 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 5 postcombat_main
+  assert life B 18
+}
+
+# CR 718.3, 118.9: a prototype card cast for an alternative cost may be cast
+# prototyped all the same; CR 701.65a: an airbent card's cost is {2}.
+scenario "an airbent prototype card cast prototyped for {2}" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Phyrexian Fleshgorger", 2 "Swamp"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Phyrexian Fleshgorger"
+  turn 2 B: cast "Phyrexian Fleshgorger" from exile prototyped granted
+  run_to turn 2 postcombat_main
+  assert pt "Phyrexian Fleshgorger" 3 3
+  assert untapped_count "Swamp" 0
+}
+
+# CR 702.56b: "each is paid separately and triggers based on the payments
+# made for it, not any other instance of replicate."
+scenario "two Hatchery Slivers: both replicates of a Sliver spell are paid" {
+  battlefield A: 2 "Hatchery Sliver", 4 "Forest"
+  hand A: "Metallic Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Sliver" replicated 1 replicated 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Metallic Sliver"
+  assert untapped_count "Forest" 0
+}
+
+# The same: the spell's own cost for one, its mana cost for the other.
+scenario "Djinn Illuminatus: Pyromatics pays its own replicate and the one given" {
+  battlefield A: "Djinn Illuminatus", 6 "Mountain"
+  hand A: "Pyromatics"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Pyromatics" replicated 3 targeting player B
+  turn 1 A: cast "Pyromatics" replicated 1 replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped_count "Mountain" 0
+}
+
+# CR 122.1b, 702.11d: every quality a creature card has hexproof from.
+scenario "Indominus Rex: a counter for each hexproof from a quality" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Indominus Rex, Alpha", "Knight of Malice", "Sporeweb Weaver", "Knight of Grace", "Sphinx of the Guildpact", "Niv-Mizzet, Guildpact", "Breaker of Creation", "Eradicator Valkyrie", "Elenda, Saint of Dusk", "Volatile Stormdrake"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Knight of Malice"
+  turn 1 A: choose "Sporeweb Weaver"
+  turn 1 A: choose "Knight of Grace"
+  turn 1 A: choose "Sphinx of the Guildpact"
+  turn 1 A: choose "Niv-Mizzet, Guildpact"
+  turn 1 A: choose "Breaker of Creation"
+  turn 1 A: choose "Eradicator Valkyrie"
+  turn 1 A: choose "Elenda, Saint of Dusk"
+  turn 1 A: choose "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert counters "Indominus Rex, Alpha" hexproof_from_white 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_blue 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_black 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_monocolored 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_multicolored 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_colored 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_planeswalkers 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_instants 1
+  assert counters "Indominus Rex, Alpha" hexproof_from_activated_and_triggered_abilities 1
+}
+
+# CR 101.4: the active player makes every choice the effect asks of them
+# before the next player makes any.
+scenario "Possessed Portal: what each sacrifices is chosen before the next decides" {
+  battlefield A: "Possessed Portal", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Island"
+  hand B: "Swamp"
+  start turn 1 A postcombat_main
+  turn 1 A: decline "Possessed Portal"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: accept "Possessed Portal"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+  assert battlefield B contains "Serra Angel"
+  assert hand B count 0
+}
+
+# CR 702.170d, 718.3: the same of a plotted one, without paying its mana cost.
+scenario "a plotted prototype card cast prototyped for nothing" {
+  battlefield A: "Fblthp, Lost on the Range", 7 "Swamp"
+  library A: "Phyrexian Fleshgorger", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Phyrexian Fleshgorger"
+  turn 3 A: cast "Phyrexian Fleshgorger" free prototyped
+  run_to turn 3 postcombat_main
+  assert pt "Phyrexian Fleshgorger" 3 3
+  assert untapped_count "Swamp" 7
+}

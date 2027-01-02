@@ -7081,6 +7081,18 @@ pub enum CounterKind {
     /// A shadow counter (CR 122.1b): the permanent has shadow (Minas
     /// Morgul, Dark Fortress).
     Shadow,
+    /// "Hexproof from [quality]" counters (CR 122.1b: "any variants of
+    /// those keywords"), one for each quality a creature card has hexproof
+    /// from: `CounterKind::HEXPROOF_FROM`.
+    HexproofFromWhite,
+    HexproofFromBlue,
+    HexproofFromBlack,
+    HexproofFromMonocolored,
+    HexproofFromMulticolored,
+    HexproofFromColored,
+    HexproofFromPlaneswalkers,
+    HexproofFromInstants,
+    HexproofFromAbilities,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -7132,7 +7144,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 185] = [
+    pub const NAMED: [(&'static str, CounterKind); 194] = [
         ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
@@ -7318,6 +7330,27 @@ impl CounterKind {
         ("delay", CounterKind::Delay),
         ("hatching", CounterKind::Hatching),
         ("shadow", CounterKind::Shadow),
+        ("hexproof from white", CounterKind::HexproofFromWhite),
+        ("hexproof from blue", CounterKind::HexproofFromBlue),
+        ("hexproof from black", CounterKind::HexproofFromBlack),
+        (
+            "hexproof from monocolored",
+            CounterKind::HexproofFromMonocolored,
+        ),
+        (
+            "hexproof from multicolored",
+            CounterKind::HexproofFromMulticolored,
+        ),
+        ("hexproof from colored", CounterKind::HexproofFromColored),
+        (
+            "hexproof from planeswalkers",
+            CounterKind::HexproofFromPlaneswalkers,
+        ),
+        ("hexproof from instants", CounterKind::HexproofFromInstants),
+        (
+            "hexproof from activated and triggered abilities",
+            CounterKind::HexproofFromAbilities,
+        ),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -7408,6 +7441,74 @@ impl CounterKind {
     /// 122.1b: exalted, decayed): `GameState::trigger_counters`.
     pub const fn triggers(self) -> bool {
         matches!(self, CounterKind::Exalted | CounterKind::Decayed)
+    }
+
+    /// The counters that give hexproof from a quality, in the order of
+    /// `CardPool::hexproof_from`.
+    pub const HEXPROOF_FROM: [CounterKind; 9] = [
+        CounterKind::HexproofFromWhite,
+        CounterKind::HexproofFromBlue,
+        CounterKind::HexproofFromBlack,
+        CounterKind::HexproofFromMonocolored,
+        CounterKind::HexproofFromMulticolored,
+        CounterKind::HexproofFromColored,
+        CounterKind::HexproofFromPlaneswalkers,
+        CounterKind::HexproofFromInstants,
+        CounterKind::HexproofFromAbilities,
+    ];
+
+    /// What a counter of `HEXPROOF_FROM`, in its order, gives its permanent.
+    fn hexproof_abilities() -> [AbilityDef; 9] {
+        let color = |c: crate::mana::Color| ObjFilter {
+            colors: Some(ColorSet::of([c])),
+            ..ObjFilter::default()
+        };
+        let count = |n: ColorCount| ObjFilter {
+            color_count: Some(n),
+            ..ObjFilter::default()
+        };
+        let card_type = |t: CardType| ObjFilter {
+            types: TypeSet::of([t]),
+            ..ObjFilter::default()
+        };
+        [
+            AbilityDef::HexproofFrom(color(crate::mana::Color::White)),
+            AbilityDef::HexproofFrom(color(crate::mana::Color::Blue)),
+            AbilityDef::HexproofFrom(color(crate::mana::Color::Black)),
+            AbilityDef::HexproofFrom(count(ColorCount::Monocolored)),
+            AbilityDef::HexproofFrom(count(ColorCount::Multicolored)),
+            AbilityDef::HexproofFrom(count(ColorCount::Colored)),
+            AbilityDef::HexproofFrom(card_type(CardType::Planeswalker)),
+            AbilityDef::HexproofFrom(card_type(CardType::Instant)),
+            AbilityDef::Untargetable(Box::new(Untargetable {
+                from: ObjFilter::default(),
+                spells: false,
+                abilities: true,
+                opponents: true,
+            })),
+        ]
+    }
+
+    /// Whether it gives its permanent an ability (CR 122.1b), so that when
+    /// it was put there matters (CR 613.7).
+    pub const fn is_keyword(self) -> bool {
+        self.keyword().is_some() || self.hexproof_index().is_some()
+    }
+
+    /// Its place in `HEXPROOF_FROM`.
+    const fn hexproof_index(self) -> Option<usize> {
+        Some(match self {
+            CounterKind::HexproofFromWhite => 0,
+            CounterKind::HexproofFromBlue => 1,
+            CounterKind::HexproofFromBlack => 2,
+            CounterKind::HexproofFromMonocolored => 3,
+            CounterKind::HexproofFromMulticolored => 4,
+            CounterKind::HexproofFromColored => 5,
+            CounterKind::HexproofFromPlaneswalkers => 6,
+            CounterKind::HexproofFromInstants => 7,
+            CounterKind::HexproofFromAbilities => 8,
+            _ => return None,
+        })
     }
 
     /// The keyword a keyword counter grants (CR 122.1b).
@@ -20296,6 +20397,8 @@ pub struct CardPool {
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
     builtins: [AbilityId; Builtin::RefineCast as usize + 1],
+    /// What each of `CounterKind::HEXPROOF_FROM` gives its permanent.
+    hexproof_from: [AbilityId; 9],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -20505,6 +20608,7 @@ impl CardPool {
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
             builtins: [AbilityId(0); Builtin::RefineCast as usize + 1],
+            hexproof_from: [AbilityId(0); 9],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             face_down_artifact: CardRef(0),
@@ -20876,6 +20980,7 @@ impl CardPool {
                     what: Recipient::SameObject,
                 }],
             }));
+        pool.hexproof_from = CounterKind::hexproof_abilities().map(|a| pool.register(a));
         pool.add_designations();
         // Named only for logs: a face-down permanent has no name.
         pool.face_down = pool.add(
@@ -21319,6 +21424,15 @@ impl CardPool {
     /// A built-in triggered ability (madness, suspend, rebound, cascade).
     pub const fn builtin(&self, b: Builtin) -> AbilityId {
         self.builtins[b as usize]
+    }
+
+    /// The "hexproof from [quality]" a counter of `kind` gives its permanent
+    /// (CR 122.1b).
+    pub const fn hexproof_from(&self, kind: CounterKind) -> Option<AbilityId> {
+        match kind.hexproof_index() {
+            Some(i) => Some(self.hexproof_from[i]),
+            None => None,
+        }
     }
 
     /// The designations' built-in abilities and source definitions.
