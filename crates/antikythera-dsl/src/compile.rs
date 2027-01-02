@@ -4362,6 +4362,52 @@ impl Compiler<'_> {
         Ok(out)
     }
 
+    /// "You gain X life if {G} was spent to cast this spell and X life if
+    /// {W} was spent to cast this spell." (Dawnglow Infusion): with both it
+    /// is one gain of twice X, and "whenever you gain life" triggers once
+    /// (the ruling). The last two effects of `out`, if they are such gains,
+    /// become one for each way the conditions can come out.
+    fn gain_life_once(&mut self, out: &mut Vec<CoreEffect>) {
+        let [
+            ..,
+            CoreEffect::IfCondition(first, a),
+            CoreEffect::IfCondition(second, b),
+        ] = out.as_slice()
+        else {
+            return;
+        };
+        let ([gain @ CoreEffect::GainLife { amount, who }], true) = (a.as_slice(), a == b) else {
+            return;
+        };
+        let twice = CoreEffect::GainLife {
+            amount: match amount {
+                Num::N(n) => Num::N(n.saturating_mul(2)),
+                Num::X => Num::XTimes(2),
+                _ => return,
+            },
+            who: *who,
+        };
+        let (first, second, gain) = (*first, *second, gain.clone());
+        let mut not = |i: u16| {
+            let c = self.pool.condition(i).clone();
+            self.pool
+                .intern_condition(StaticCondition::Not(Box::new(c)))
+        };
+        let (not_first, not_second) = (not(first), not(second));
+        out.truncate(out.len() - 2);
+        out.push(CoreEffect::IfCondition(
+            first,
+            vec![
+                CoreEffect::IfCondition(second, vec![twice]),
+                CoreEffect::IfCondition(not_second, vec![gain.clone()]),
+            ],
+        ));
+        out.push(CoreEffect::IfCondition(
+            not_first,
+            vec![CoreEffect::IfCondition(second, vec![gain])],
+        ));
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per condition
     fn static_cond(&mut self, c: &StaticCond) -> StaticCondition {
         match c {
@@ -7062,6 +7108,9 @@ impl Compiler<'_> {
                     e
                 };
                 self.effect(e, &mut out)?;
+                if i > 0 && s.joins.get(i - 1) == Some(&crate::ast::Join::And) {
+                    self.gain_life_once(&mut out);
+                }
                 // "Enchanted permanent's controller sacrifices a nonland
                 // permanent of their choice, then that player loses 1
                 // life." (Strangling Grasp): the player who sacrificed.

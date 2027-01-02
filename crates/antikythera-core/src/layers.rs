@@ -124,7 +124,8 @@ struct Work<'a> {
     entering: Option<(ObjId, PlayerId)>,
     /// `entering` is not entering: a card judged where it is, for its
     /// characteristic-defining ability (`off_battlefield_pt`). A count of
-    /// permanents leaves it out (`counted`).
+    /// permanents leaves it out (`counted`), and the effects of others
+    /// don't apply to it (`matching_in`).
     elsewhere: bool,
     /// CR 305.7: lost the abilities of its rules text.
     lost_printed: Vec<bool>,
@@ -327,8 +328,11 @@ impl Work<'_> {
             .iter()
             .enumerate()
             .filter(|&(i, id)| {
+                // A card judged where it is only by its own ability (CR
+                // 604.3): an effect on permanents isn't on it.
                 let affectable = self.state.objects[*id].zone == Zone::Battlefield
-                    || self.entering.is_some_and(|(e, _)| e == *id);
+                    || self.entering.is_some_and(|(e, _)| e == *id)
+                        && (!self.elsewhere || source == Some(*id));
                 let c = if in_step {
                     &chars[i]
                 } else {
@@ -678,8 +682,12 @@ pub fn compute_entering(state: &GameState, obj: ObjId, controller: PlayerId) -> 
 thread_local! {
     /// Whether a layer pass is running on this thread: a card off the
     /// battlefield read during one keeps its printed power and toughness
-    /// rather than start another (`GameState::cda_off_battlefield`).
+    /// rather than start another (`GameState::cda_off_battlefield`), but
+    /// where its power or toughness is what the pass is after
+    /// (`off_battlefield_pt_in_pass`).
     static PASSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether `off_battlefield_pt_in_pass` is running on this thread.
+    static INNER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Whether a layer pass is running on this thread.
@@ -700,10 +708,34 @@ pub(crate) fn off_battlefield_pt(
 ) -> Option<(i16, i16)> {
     #[cfg(debug_assertions)]
     let _guard = PassGuard::enter();
+    cda_pass(state, obj, controller)
+}
+
+fn cda_pass(state: &GameState, obj: ObjId, controller: PlayerId) -> Option<(i16, i16)> {
     match pass(state, Some((obj, controller)), None, Layer::L7aCda).0 {
         Derived::Printed => None,
         Derived::Battlefield(map) => map.get(&obj).map(|c| (c.power, c.toughness)),
     }
+}
+
+/// `off_battlefield_pt` asked by a layer pass under way, for the total
+/// power or toughness of the cards exiled with a permanent (Sutured Ghoul's
+/// ruling: such a card's characteristic-defining ability applies). `None`
+/// outside a pass, and inside the pass this starts: that one meets the
+/// same permanent, whose count must not ask again.
+#[cold]
+#[inline(never)]
+pub(crate) fn off_battlefield_pt_in_pass(
+    state: &GameState,
+    obj: ObjId,
+    controller: PlayerId,
+) -> Option<(i16, i16)> {
+    if !in_pass() || INNER.with(|f| f.replace(true)) {
+        return None;
+    }
+    let pt = cda_pass(state, obj, controller);
+    INNER.with(|f| f.set(false));
+    pt
 }
 
 #[cfg(debug_assertions)]

@@ -344,56 +344,20 @@ touch the most played cards come first.
 - **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
   so doubling a large power again and again ends there, and so does the
   damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
-  80,000). `scenarios/m5/power-over-the-cap.scn`.
-- **The Necrobloom's dredge grant survives losing its abilities.** "Land
-  cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
-  from each of the player's permanents' definitions as a draw is replaced
-  (`GameState::dredge`), not a static ability the layers apply: under
-  Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
-  should remove it).
-- **"Until end of combat" made outside combat lasts to the end of the turn's
-  next combat.**
-- **A card off the battlefield gets its characteristic-defining power and
-  toughness as if entering.** `layers::off_battlefield_pt` runs a layer
-  pass to layer 7a with the card judged as it would enter (CR 604.3 has the
-  ability work in every zone, and only it), so a battlefield effect that
-  would apply to the card on the battlefield applies to it first: under
-  Humility a Tarmogoyf in a graveyard or library has lost the ability and
-  has its printed power. Inside a layer pass such a card has its printed
-  values, so Sutured Ghoul counts Tymaret, Chosen from Death's toughness as 0
-  instead of its owner's devotion to black (its ruling has the ability apply).
+  80,000). `scenarios/m5/power-over-the-cap.scn`. `Characteristics` is 80
+  bytes with no room left (`hot_structs_stay_small`), so 32-bit values make
+  it 88, and it is copied on every rules query.
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
   two creatures; the rules don't say which. The engine uses the last one
   returned (7, Bruna, for Brisela), which XMage's `MeldTest.testMeld3` accepts.
   Not settled which is right: a sum or a choice are the other readings.
-- **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
-  owner.** "Creature cards you own ... have flash" is the cost changer's spell
-  grant: it covers spells its controller casts and owns, not a card its owner
-  casts while another player controls Teferi.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Assimilate acts on one card at a time.** Borg Cube, Death Is
-  Irrelevant.
-- **"Card types among spells you've cast this turn" reads the cast cards'
-  printed types.** April O'Neil, Hacktivist: it should read the spells as they
-  were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **A split card's combined mana cost isn't equal to the same cost printed
-  whole.** "Different mana costs" compares symbols as they are listed, so
-  Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
-  (CR 709.4b makes them the same). Embodiment of Agonies.
-  `EmbodimentOfAgoniesTest`.
-- **A blocking rule written `static <group>: has ability { can't block ... }`
-  stops applying to a creature that loses all abilities.** "Cowards can't
-  block Warriors" is a rule the source makes, not an ability of each Coward
-  (CR 509.1b, 613.1f). Boldwyr Intimidator, Kargan Intimidator, Canopy Cover.
-  About 40 files have the form with `can't block` or `can't be blocked`; it is
-  right only where the Oracle text does grant an ability, and they aren't
-  checked.
 
 ### Copying
 
@@ -519,12 +483,6 @@ touch the most played cards come first.
 
 ### Players and life
 
-- **Dawnglow Infusion gains life twice when both colors were spent.** "You
-  gain X life if {G} was spent to cast this spell and X life if {W} was
-  spent": with both, it gains X + X life as one event, and an ability that
-  triggers whenever its controller gains life triggers once (its ruling). The
-  card has two instructions (`you gain X life if spent {G} and ...`), so
-  Ajani's Pridemate gets two counters. The total is right.
 - **Damage in two instructions in a row is one event.** Damage instructions next to each other in a resolution are taken
   as one ("deals 2 damage to any target and 1 damage to another target",
   `apply_effects`), so two sentences that each deal damage ("~ deals 2

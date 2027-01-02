@@ -1913,7 +1913,7 @@ impl GameState {
             CountExpr::DifferentManaCosts(filter) => {
                 let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                 let f = f.as_deref();
-                let mut seen: Vec<&crate::mana::ManaCost> = Vec::new();
+                let mut seen: Vec<crate::mana::ManaCost> = Vec::new();
                 for id in &self.player(you).graveyard {
                     let o = &self.objects[*id];
                     // "A card with no mana cost is never counted" (its
@@ -1925,7 +1925,7 @@ impl GameState {
                     if f.is_none_or(|f| {
                         f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
                     }) {
-                        let cost = self.mana_cost_of(o);
+                        let cost = self.mana_cost_of(o).normalized();
                         if !seen.contains(&cost) {
                             seen.push(cost);
                         }

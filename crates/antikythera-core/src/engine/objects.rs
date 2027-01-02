@@ -2880,7 +2880,8 @@ impl GameState {
 
     /// `CountExpr::ExiledStat` and `CountExpr::ExiledColors` for the
     /// cards exiled with `source` (CR 607.2a, 702.167c): their printed
-    /// values, a face-down card having none (CR 406.3); 0 for any other
+    /// values, or what a characteristic-defining ability gives them (CR
+    /// 604.3), a face-down card having none (CR 406.3); 0 for any other
     /// count.
     pub(crate) fn exiled_with_count(&self, source: ObjId, count: &crate::card::CountExpr) -> u32 {
         use crate::card::{CountExpr, Stat};
@@ -2891,7 +2892,15 @@ impl GameState {
             if o.exiled_face_down() {
                 continue;
             }
-            let c = self.zone_characteristics(id, o);
+            let mut c = self.zone_characteristics(id, o);
+            if matches!(count, CountExpr::ExiledStat(Stat::Power | Stat::Toughness))
+                && self.pool.get(o.def).has_cda()
+                && let Some((power, toughness)) =
+                    crate::layers::off_battlefield_pt_in_pass(self, id, o.controller)
+            {
+                c.power = power;
+                c.toughness = toughness;
+            }
             match count {
                 CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
                 CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),
@@ -4608,7 +4617,10 @@ impl GameState {
         // the greatest such N among `p`'s permanents.
         let land = self
             .permanents_of(p)
-            .map(|id| self.pool.get(self.objects[id].def).land_dredge)
+            .map(|id| (id, self.pool.get(self.objects[id].def).land_dredge))
+            // CR 613.1f: not one that has lost its abilities (Dress Down).
+            .filter(|(id, n)| *n > 0 && !self.printed_abilities_lost(*id))
+            .map(|(_, n)| n)
             .max()
             .unwrap_or(0);
         let dredge_of = |s: &Self, id: ObjId| {
