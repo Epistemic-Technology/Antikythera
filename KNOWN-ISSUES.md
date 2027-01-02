@@ -923,14 +923,6 @@ an entry that can't be reproduced should be deleted.
 - **"This creature or equipped creature" as a leaves or dies trigger's
   subject.** It still sees only the equipped creature, not the source (the
   attack, block and damage forms see both). No card known.
-- **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
-  Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
-  Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
-  is filled in by hand) is lost each time. The commit the converted tests came
-  from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
-  unknown" at the top of each file, as every file in `scenarios/xmage/` now
-  says. The entry should be carried over from the file being replaced. The
-  last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
 - **Decided: Ghost Council of Orzhova sacrificed to its own ability stays in
   the graveyard**, as its ruling of 2006-02-01 says ("it will wind up in the
   graveyard, not exiled"). CR 400.7j lets an ability's effects find an object
