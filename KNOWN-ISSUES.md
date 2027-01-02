@@ -290,11 +290,6 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
-- **Awe Strike gains life once for each recipient.** "Prevent that damage.
-  You gain life equal to the damage prevented this way." A trampler's damage to a
-  creature and a player is prevented as one event, but Awe Strike's life
-  comes in two gains, so "whenever you gain life" triggers twice; the total
-  is right. `scenarios/m5/life-gained-once.scn`.
 - **The order of a permanent's own "As this enters, choose ..." and another
   replacement is never offered.** CR 616.1: the entering permanent's
   controller chooses. A chosen creature type or color the permanent's own

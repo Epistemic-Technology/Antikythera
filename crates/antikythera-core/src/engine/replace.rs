@@ -5230,6 +5230,20 @@ impl GameState {
             }
             _ => None,
         };
+        // "Prevent that damage. You gain life equal to the damage prevented
+        // this way." (Awe Strike): one gain for all that one source deals
+        // at once.
+        let life_rider = matches!(c.key, Key::Stored(_))
+            && ev_target.is_some()
+            && self.lifelink_batch.is_some()
+            && matches!(
+                c.ability.replacement,
+                Replacement::Prevent | Replacement::PreventNext(_) | Replacement::PreventNextTime
+            )
+            && matches!(
+                c.ability.then.as_slice(),
+                [crate::card::Effect::GainLife { .. }]
+            );
         if let Some(k) = fixed_rider
             && self.shield_batch.contains(&k)
         {
@@ -5303,9 +5317,16 @@ impl GameState {
                 effects: c.ability.then.clone(),
                 instead: c.ability.replacement == Replacement::DamageInstead,
             };
-            if let Some((_, ability)) = counted_rider {
+            if counted_rider.is_some() || life_rider {
+                let ability = counted_rider.map(|k| k.1);
                 match self.damage_riders.iter_mut().find(|(a, r)| {
-                    *a == ability && r.source == after.source && r.damaged == damaged
+                    *a == ability
+                        && r.source == after.source
+                        && if life_rider {
+                            r.by == after.by
+                        } else {
+                            r.damaged == damaged
+                        }
                 }) {
                     Some((_, r)) => r.amount = r.amount.saturating_add(after.amount),
                     None => self.damage_riders.push((ability, after)),
@@ -5327,6 +5348,20 @@ impl GameState {
             self.shield_batch.push(k);
         }
         outcome
+    }
+
+    /// The life gained for damage a shield prevented, which the damage event
+    /// holds beside the rest's results (CR 120.4d, Worship and Awe Strike):
+    /// before the life that damage costs.
+    #[cold]
+    pub(super) fn follow_life_riders(&mut self) {
+        let (life, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.damage_riders)
+            .into_iter()
+            .partition(|(a, _)| a.is_none());
+        self.damage_riders = others;
+        for (_, after) in life {
+            self.after_damage(after);
+        }
     }
 
     /// The damage dealt at once is done: what follows its prevention, once

@@ -3066,8 +3066,11 @@ pub struct GameState {
     /// While damage is dealt at once: what follows the prevention of it by
     /// an ability that removes "that many" counters (Ugin's Conjurant),
     /// with the damage it has prevented so far. Carried out once, for all
-    /// of it, when that damage is done (CR 615.5, 510.2).
-    pub damage_riders: Vec<(crate::card::AbilityId, AfterDamage)>,
+    /// of it, when that damage is done (CR 615.5, 510.2). Without an
+    /// ability: the life a spell's or ability's shield gains for it (Awe
+    /// Strike), for each source of the damage, carried out with the
+    /// damage's own results.
+    pub damage_riders: Vec<(Option<crate::card::AbilityId>, AfterDamage)>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).

@@ -5887,6 +5887,9 @@ impl GameState {
         // CR 120.4b: what triggers on damage being dealt does so before its
         // results.
         self.note_excess(&results.dealt);
+        if !self.damage_riders.is_empty() {
+            self.follow_life_riders();
+        }
         // Every gain and loss is replaced before any life total changes.
         let outer = self.life_results.replace(Vec::new());
         for (p, amount) in results.losses {
