@@ -538,7 +538,7 @@ impl GameState {
                 for (d, k) in self.copies_to_create(taker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of((def, front), over, sized, taker, *tapped)
+                            self.create_token_copy_of((def, front), (x, was), sized, taker, *tapped)
                         } else {
                             self.create_token_with(d, taker, *tapped)
                         };
@@ -606,7 +606,7 @@ impl GameState {
                 for (d, k) in self.copies_to_create(taker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of((def, front), over, sized, taker, *tapped)
+                            self.create_token_copy_of((def, front), (x, was), sized, taker, *tapped)
                         } else {
                             self.create_token_with(d, taker, *tapped)
                         };

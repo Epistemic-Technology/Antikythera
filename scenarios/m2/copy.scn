@@ -62,11 +62,13 @@ scenario "a copy does not copy counters (CR 707.2)" {
   assert counters A "Grizzly Bears" +1/+1 0
 }
 
+# Cursed Mirror isn't a creature as it enters, so it keeps the ability that
+# copies (CR 614.12); a Clone would not (scenarios/m5/afix-8.scn).
 scenario "a copy of a creature under Humility copies the printed card, then Humility applies" {
-  battlefield A: 4 "Island", "Humility"
+  battlefield A: 3 "Mountain", "Humility"
   battlefield B: "Serra Angel"
-  hand A: "Clone"
-  turn 1 A: cast "Clone"
+  hand A: "Cursed Mirror"
+  turn 1 A: cast "Cursed Mirror"
   turn 1 A: copy "Serra Angel"
   run_to turn 1 begin_combat
   assert battlefield A contains "Serra Angel"

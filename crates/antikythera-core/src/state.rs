@@ -3200,8 +3200,9 @@ pub struct GameState {
     /// which a copy of the spell has too (CR 707.10); emptied each turn.
     pub spell_counters: Vec<(ObjId, u32, bool)>,
     /// Bloodthirst spells on the stack gained ("it gains bloodthirst 3",
-    /// `Effect::SpellBloodthirst`): the spell and N; emptied each turn.
-    pub spell_bloodthirst: Vec<(ObjId, u32)>,
+    /// `Effect::SpellBloodthirst`): the spell, N and when it gained it;
+    /// emptied each turn.
+    pub spell_bloodthirst: Vec<(ObjId, u32, Timestamp)>,
     /// "Artifact spells you cast this turn cost {1} less to cast", "The
     /// next noncreature spell you cast this turn has affinity for
     /// artifacts" (`Effect::SpellsThisTurn`); empty in most games.

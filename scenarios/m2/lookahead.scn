@@ -40,12 +40,13 @@ scenario "without Blood Moon, Azorius Guildgate enters tapped" {
 }
 
 # A Humility already resolving does not count: the look-ahead sees only
-# effects that exist as the permanent enters, and a Clone copying Phantom
-# Tiger under Humility is likewise a 1/1 with no counters.
-scenario "a Clone entering as a Phantom Tiger under Humility gets no counters" {
-  battlefield A: "Humility", "Phantom Tiger" with 2 +1/+1, 4 "Island"
-  hand A: "Clone"
-  turn 1 A: cast "Clone"
+# effects that exist as the permanent enters, and a Cursed Mirror, no
+# creature until it copies Phantom Tiger under Humility, is likewise a 1/1
+# with no counters.
+scenario "a Cursed Mirror entering as a Phantom Tiger under Humility gets no counters" {
+  battlefield A: "Humility", "Phantom Tiger" with 2 +1/+1, 3 "Mountain"
+  hand A: "Cursed Mirror"
+  turn 1 A: cast "Cursed Mirror"
   turn 1 A: copy "Phantom Tiger"
   run_to turn 1 begin_combat
   assert battlefield A contains 2 "Phantom Tiger"

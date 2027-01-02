@@ -723,7 +723,7 @@ impl GameState {
                 } else if here {
                     self.create_token_copy(of, taker, x, tapped)
                 } else {
-                    self.create_token_copy_of((def, front), over, sized, taker, tapped)
+                    self.create_token_copy_of((def, front), (x, was), sized, taker, tapped)
                 };
                 ctx.created = Some(new);
                 ctx.created_tokens.push(new);

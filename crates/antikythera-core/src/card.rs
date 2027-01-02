@@ -18282,6 +18282,33 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// "[This] enters with ... counters on it", perhaps only if something
+    /// holds: the kind, the number and the pool's condition. Among a copy
+    /// effect's exceptions ("except it enters with an additional +1/+1
+    /// counter on it if it's a creature", Spark Double) it is an additional
+    /// effect of that copy effect, and nothing that copies the copy has it
+    /// (CR 707.9e).
+    pub(crate) fn copy_counters(&self) -> Option<(CounterKind, Num, Option<u16>)> {
+        let AbilityDef::Replacement(r) = self else {
+            return None;
+        };
+        match (&r.replaces, &r.replacement) {
+            (Replaces::Enters, Replacement::EnterWithCounters { kind, n }) => {
+                Some((*kind, *n, r.condition))
+            }
+            (
+                Replaces::Enters,
+                Replacement::EnterWithCountersIf {
+                    cond,
+                    kind,
+                    n,
+                    more: None,
+                },
+            ) if r.condition.is_none() => Some((*kind, Num::N(*n), Some(*cond))),
+            _ => None,
+        }
+    }
+
     /// "As long as ..., this has [ability]" (a level symbol, CR 711.2; a
     /// station symbol; max speed): the ability.
     pub fn self_grant(&self) -> Option<AbilityId> {
@@ -21804,7 +21831,14 @@ impl CardPool {
         }
         if let Some(x) = def.copy_except.clone() {
             def.except_subtype_ids = x.subtypes.iter().map(|s| self.subtype(s)).collect();
-            def.except_ability_ids = x.abilities.into_iter().map(|a| self.register(a)).collect();
+            // Not the counters it enters with: an additional effect, no
+            // part of the copiable values (CR 707.9e).
+            def.except_ability_ids = x
+                .abilities
+                .into_iter()
+                .filter(|a| a.copy_counters().is_none())
+                .map(|a| self.register(a))
+                .collect();
             // "... except it has this ability" (Thespian's Stage).
             for a in &def.except_ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);

@@ -12106,17 +12106,26 @@ impl GameState {
                     n
                 };
                 // A gained bloodthirst (CR 702.54a): if an opponent was
-                // dealt damage this turn as it enters.
+                // dealt damage this turn as it enters, and no later
+                // "Creatures lose all abilities." takes it (CR 614.12).
                 let extra = if self.spell_bloodthirst.is_empty() {
                     extra
                 } else {
                     let n = self
                         .spell_bloodthirst
                         .iter()
-                        .filter(|(s, _)| *s == spell)
-                        .map(|(_, n)| *n)
+                        .filter(|(s, _, at)| {
+                            *s == spell
+                                && !crate::layers::entering_loses_granted(
+                                    self,
+                                    spell,
+                                    obj.controller,
+                                    *at,
+                                )
+                        })
+                        .map(|(_, n, _)| *n)
                         .sum::<u32>();
-                    self.spell_bloodthirst.retain(|(s, _)| *s != spell);
+                    self.spell_bloodthirst.retain(|(s, ..)| *s != spell);
                     let damaged = n > 0 && {
                         let c = crate::card::StaticCondition::happened(
                             crate::card::TurnEvent::Damaged,
@@ -12150,6 +12159,10 @@ impl GameState {
                 }
                 if obj.alt == AltCast::Impending
                     && let Some(i) = def.impending.as_deref()
+                    // Before it has them it is a creature, and under
+                    // "Creatures lose all abilities." it hasn't the ability
+                    // that gives them (CR 614.12).
+                    && !crate::layers::entering_loses_printed(self, spell, obj.controller)
                 {
                     // CR 702.176a: "it enters with N time counters".
                     enter = enter.add_counters(CounterKind::Time, i.0);
@@ -14177,13 +14190,17 @@ impl GameState {
             }
             under
         };
-        // A land that would enter as a basic land type has no rules text
-        // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
-        // untapped, as a Mountain.
-        if self.pool.get(card).is_land()
-            && self.type_static_sources > 0
-            && crate::layers::entering_loses_rules_text(self, obj, controller)
-        {
+        // CR 614.12: whether the ability applies is judged by what the
+        // permanent would be on the battlefield. Under "Creatures lose all
+        // abilities." (Dress Down, Humility) a Clone enters as itself, and
+        // under Blood Moon Vesuva as an untapped Mountain (CR 305.7). Each
+        // thing it becomes in turn is judged anew.
+        let lost = if self.is_in(obj, Zone::Battlefield) {
+            self.printed_abilities_lost(obj)
+        } else {
+            crate::layers::entering_loses_printed(self, obj, controller)
+        };
+        if lost {
             return None;
         }
         // "Raid — If you attacked this turn, you may have ..." (Protean
@@ -14288,6 +14305,13 @@ impl GameState {
         s.except = except;
         s.sized = sized;
         self.mark_back_copy(obj);
+        if let Some(own) = exceptions {
+            // "If the chosen creature has {X} in its mana cost, that X is
+            // considered to be 0." (Altered Ego's ruling): so is the X of an
+            // exception that was itself copied.
+            let x = if copied.is_empty() { self.x_of(obj) } else { 0 };
+            self.note_except_counters(obj, controller, own, x);
+        }
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values (taken onto the battlefield with it).
         if !self.merged.is_empty() {
@@ -14326,6 +14350,38 @@ impl GameState {
             }
         }
         Some((of, way))
+    }
+
+    /// The counters the copy exceptions of `own` have `obj`, entering under
+    /// `controller` as that copy, enter with ("except it enters with an
+    /// additional +1/+1 counter on it if it's a creature", Spark Double):
+    /// an additional effect of this copy effect, not a copiable value (CR
+    /// 707.9e), kept in `except_counters` until it has entered. `x`: what X
+    /// is in them.
+    pub(super) fn note_except_counters(
+        &mut self,
+        obj: ObjId,
+        controller: PlayerId,
+        own: crate::card::CardRef,
+        x: u32,
+    ) {
+        if self.is_in(obj, Zone::Battlefield) {
+            return;
+        }
+        let riders: SmallVec<[_; 2]> = self
+            .pool
+            .get(own)
+            .copy_except
+            .iter()
+            .flat_map(|e| &e.abilities)
+            .filter_map(crate::card::AbilityDef::copy_counters)
+            .collect();
+        for (kind, n, cond) in riders {
+            if cond.is_none_or(|k| self.enter_condition(k, controller, obj)) {
+                let n = n.eval(x);
+                self.except_counters.push((obj, kind, n));
+            }
+        }
     }
 
     /// "As this creature enters or is turned face up, you may choose
