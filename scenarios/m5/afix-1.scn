@@ -1,0 +1,199 @@
+# What the play audits of Modern decks found (2027-01-01).
+
+# ---- "put a land card from your hand onto the battlefield tapped"
+
+scenario "a land Arboreal Grazer puts in tapped enters untapped under Spelunking" {
+  # Spelunking ruling: "If a land you control is simply put onto the battlefield
+  # tapped without a replacement effect being applied, it always enters untapped
+  # if you control Spelunking."
+  battlefield A: "Spelunking", "Forest"
+  hand A: "Arboreal Grazer", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  turn 1 A: choose "Island"
+  run_to turn 1 begin_combat
+  assert untapped "Island"
+}
+
+scenario "a land Arboreal Grazer puts in tapped doesn't become tapped" {
+  # CR 603.2e: an ability that triggers when a permanent "becomes tapped"
+  # doesn't trigger if the permanent enters the battlefield in that state.
+  battlefield A: "Forest"
+  hand A: "Arboreal Grazer", "City of Brass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  turn 1 A: choose "City of Brass"
+  run_to turn 1 begin_combat
+  assert tapped "City of Brass"
+  assert life A 20
+}
+
+scenario "Amulet of Vigor untaps a land Arboreal Grazer puts in tapped" {
+  # "Whenever a permanent you control enters tapped, untap it."
+  battlefield A: "Amulet of Vigor", "Forest"
+  hand A: "Arboreal Grazer", "City of Brass"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  turn 1 A: choose "City of Brass"
+  run_to turn 1 begin_combat
+  assert untapped "City of Brass"
+  assert life A 20
+}
+
+scenario "Amulet of Vigor untaps a creature put in tapped and attacking, which still attacks" {
+  # CR 508.4: it is attacking though it wasn't declared; CR 506.4 doesn't
+  # remove an untapped creature from combat.
+  battlefield A: "Amulet of Vigor", "Kinscaer Sentry"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kinscaer Sentry"
+  turn 1 declare_attackers A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert untapped "Llanowar Elves"
+  assert life B 17
+}
+
+scenario "the land of Insidious Fungus and the lands of Cultivator Colossus enter untapped under Spelunking" {
+  battlefield A: "Spelunking", 7 "Forest", 2 "Swamp", "Insidious Fungus"
+  hand A: "Cultivator Colossus", "Island", "Mountain"
+  library A: 5 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Insidious Fungus" mode 3
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Cultivator Colossus"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 begin_combat
+  assert untapped "Island"
+  assert untapped "Mountain"
+}
+
+# ---- automatic payment
+
+scenario "automatic payment of a Violent Outburst leaves the mana for a second" {
+  # {1}{R}{G} twice, of three {G}{U}{R} and three {B}{G}{U} lands: the green
+  # mana comes from a land that makes no red.
+  battlefield A: 3 "Ketria Triome", 3 "Zagoth Triome"
+  hand A: 2 "Violent Outburst"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: wait
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Violent Outburst"
+}
+
+scenario "automatic payment of a Violent Outburst leaves the mana for a second, the lands in the other order" {
+  battlefield A: 3 "Zagoth Triome", 3 "Ketria Triome"
+  hand A: 2 "Violent Outburst"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: wait
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Violent Outburst"
+}
+
+# ---- the scenario language
+
+# "Plain `cast` takes the one in the hand if it can be cast, else the one in
+# exile" (SYNTAX.md).
+scenario "plain cast from exile with a card of that name in the graveyard" {
+  battlefield A: 4 "Mountain"
+  hand A: "Reckless Impulse"
+  graveyard A: "Pyretic Ritual"
+  library A: "Pyretic Ritual", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait
+  turn 1 A: cast "Pyretic Ritual"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Pyretic Ritual"
+}
+
+scenario "a target named like a permanent is the spell of that name where only that is legal" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 702.56a: "you may choose new targets for any of the copies". Both of the
+# evoked Subtlety's triggers are countered: it stays.
+scenario "a replicate copy's new target is the other trigger of one source" {
+  battlefield B: 2 "Island"
+  hand A: "Subtlety", "Opt"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Subtlety" evoked
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting newest "Subtlety" in response to trigger "Subtlety"
+  target B: oldest "Subtlety"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Subtlety"
+}
+
+scenario "a replicate copy's new target is the other trigger of one source, oldest first" {
+  battlefield B: 2 "Island"
+  hand A: "Subtlety", "Opt"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Subtlety" evoked
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting oldest "Subtlety" in response to trigger "Subtlety"
+  target B: newest "Subtlety"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Subtlety"
+}
+
+# ---- a target that a later one depends on
+
+scenario "Searing Blaze: a player who controls no creature isn't offered as its target" {
+  # CR 601.2c; ruling: "You must choose two targets as you cast Searing Blaze: a
+  # player and a creature that player controls. If you can't (...), then you
+  # can't cast the spell."
+  battlefield B: 2 "Mountain", "Goblin Guide"
+  hand B: "Searing Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Searing Blaze" targeting auto, auto
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Searing Blaze isn't offered where no player it can target controls a creature" {
+  # Player A has hexproof, and player B controls no creature.
+  battlefield A: "Leyline of Sanctity", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Searing Blaze"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Searing Blaze"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Searing Blaze"
+}
+
+scenario "Soul of Shandalar's player target needs no creature, its second target being up to one" {
+  battlefield A: 5 "Mountain", "Soul of Shandalar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul of Shandalar" targeting player B, none
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "Yosei's player target needs no permanent, its others being up to five" {
+  # "target player skips their next untap step. Tap up to five target
+  # permanents that player controls."
+  battlefield A: "Yosei, the Morning Star", "Swamp", "Swamp", "Swamp", "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  turn 1 A: trigger "Yosei, the Morning Star" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Yosei, the Morning Star"
+}

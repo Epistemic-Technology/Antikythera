@@ -1934,7 +1934,7 @@ impl GameState {
             CountExpr::DifferentManaCosts(filter) => {
                 let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                 let f = f.as_deref();
-                let mut seen: Vec<&crate::mana::ManaCost> = Vec::new();
+                let mut seen: Vec<crate::mana::ManaCost> = Vec::new();
                 for id in &self.player(you).graveyard {
                     let o = &self.objects[*id];
                     // "A card with no mana cost is never counted" (its
@@ -1946,7 +1946,7 @@ impl GameState {
                     if f.is_none_or(|f| {
                         f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
                     }) {
-                        let cost = self.mana_cost_of(o);
+                        let cost = self.mana_cost_of(o).normalized();
                         if !seen.contains(&cost) {
                             seen.push(cost);
                         }
@@ -5366,19 +5366,15 @@ impl GameState {
                 });
                 self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
             }
-            // "Exile target nonlegendary creature, then return it to the
-            // battlefield under its owner's control. If it entered under
-            // your control, ..." (Hallowed Respite): a spell's target, as
-            // the object it became (CR 400.7).
-            crate::card::StaticCondition::ItEnteredUnderYourControl
-                if ctx.trigger_obj.is_none() =>
-            {
-                let t = ctx.targets.iter().find_map(|t| match t {
-                    Target::Object(id) => Some(*id),
-                    Target::Player(_) => None,
-                });
-                self.condition_about(&c, ctx.controller, ctx.source, t, None)
-            }
+            // "Return that card to the battlefield under its owner's
+            // control. If it entered under your control, ..." (Phelia,
+            // Exuberant Shepherd; Hallowed Respite): what this resolution
+            // returned. A card that left exile on its own before then is a
+            // new object (CR 400.7), which didn't enter this way.
+            crate::card::StaticCondition::ItEnteredUnderYourControl => ctx
+                .created
+                .and_then(|id| self.objects.get(id))
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == ctx.controller),
             // "Then if that player has more cards in hand than
             // you": the player the ability triggered for, else the
             // spell's targeted player.
@@ -6190,6 +6186,35 @@ impl GameState {
         n
     }
 
+    /// As `spell` becomes cast, the copies each of its instances of
+    /// replicate makes, by what was paid for it (CR 702.56b: each triggers
+    /// on its own); the mana paid for a creature spell's counters (Chorus
+    /// of the Conclave) is noted for it instead.
+    fn replicate_triggers(&mut self, spell: ObjId, copies: &mut SmallVec<[u32; 2]>) {
+        let first = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
+        if first == 0 && self.more_replicates.is_empty() {
+            return;
+        }
+        let mut paid: SmallVec<[(u8, u32); 2]> = SmallVec::new();
+        if first > 0 {
+            paid.push((0, first));
+        }
+        self.more_replicates.retain(|&(s, i, n)| {
+            if s == spell {
+                paid.push((i, n));
+            }
+            s != spell
+        });
+        let which = self.replicates(spell);
+        for (i, n) in paid {
+            if which.get(usize::from(i)) == Some(&costs::Replicate::Counters) {
+                self.spell_counters.push((spell, n, true));
+            } else {
+                copies.push(n);
+            }
+        }
+    }
+
     /// How many instances of cascade the spell `id` has as `p` casts it,
     /// each triggering separately (CR 702.85c): those printed on it, and
     /// one for each effect giving it cascade.
@@ -6724,7 +6749,7 @@ impl GameState {
         options.push(Choice::Decline);
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
         if let Some(other) = candidates.get(k) {
-            self.pairs.push((src, *other));
+            self.pairs.push((src, *other, p));
             self.cbump();
         }
     }
@@ -8074,7 +8099,7 @@ impl GameState {
                 if let [crate::card::Effect::Modes(modes)] = ab.effects.as_slice()
                     && !modes.iter().enumerate().any(|(i, m)| {
                         !self.mode_used(id, *a, i, m)
-                            && self.targets_available(p, &m.targets, Some(id))
+                            && self.targets_available_for(p, &m.targets, Some(id), None)
                     })
                 {
                     continue;
@@ -10417,6 +10442,9 @@ impl GameState {
                         exiled.push(new);
                     }
                 }
+                // The permanents' order says which card is which no more
+                // than the shuffled pile does.
+                rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
                 for card in exiled {
                     ctx.created = Some(self.cloak_card(card, p));
                 }
@@ -11560,21 +11588,12 @@ impl GameState {
             0
         };
         let single = conspired + casualties;
-        let replicated = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
         let ability = self.pool.builtin(crate::card::Builtin::Conspire);
         for _ in 0..single {
             self.queue_builtin(caster, ability, spell, def_ref);
         }
         let mut several: SmallVec<[u32; 2]> = SmallVec::new();
-        if replicated > 0 {
-            // The mana paid for a creature spell's counters (Chorus of the
-            // Conclave).
-            if self.replicate_is_counters(spell) {
-                self.spell_counters.push((spell, replicated, true));
-            } else {
-                several.push(replicated);
-            }
-        }
+        self.replicate_triggers(spell, &mut several);
         for _ in 0..storms + next_storms {
             several.push(match self.cast_this_turn.len() {
                 0 | 1 => resolution::NO_COPIES,
@@ -15254,34 +15273,11 @@ impl GameState {
                 self.group_into(ctx, f, &mut out);
                 self.note_group(&out);
             }
-            Recipient::Batch(f) => {
-                // CR 603.2c: the objects entering together, from the first
-                // (the triggering object) on, as many as joined the batch.
-                let first = ctx.trigger_obj.and_then(|o| {
-                    self.objects
-                        .get(o)
-                        .map(|o| o.timestamp)
-                        .or_else(|| self.lki.get(&o).map(|l| l.object.timestamp))
-                });
-                if let Some(first) = first {
-                    let mut all: SmallVec<[Target; 2]> = SmallVec::new();
-                    self.group_into(ctx, f, &mut all);
-                    let mut members: Vec<(crate::ids::Timestamp, ObjId)> = all
-                        .into_iter()
-                        .filter_map(|t| match t {
-                            Target::Object(id) => Some((self.objects[id].timestamp, id)),
-                            Target::Player(_) => None,
-                        })
-                        .filter(|(ts, _)| *ts >= first)
-                        .collect();
-                    members.sort_unstable();
-                    let n = usize::try_from(ctx.trigger_amount.max(1)).unwrap_or(usize::MAX);
-                    out.extend(
-                        members
-                            .into_iter()
-                            .take(n)
-                            .map(|(_, id)| Target::Object(id)),
-                    );
+            // "for each of them": one that has left is copied as it last
+            // existed (CR 608.2h, 707.2).
+            Recipient::Batch => {
+                if let Some(log) = &self.this_way {
+                    out.extend(log.batch.iter().copied().map(Target::Object));
                 }
             }
             // CR 603.2c: the batch's objects as it triggered, those still
@@ -15667,6 +15663,13 @@ impl GameState {
                     }
                 }
                 self.note_group(&out);
+            }
+            Recipient::SourceAndGroup(f) => {
+                self.group_into(ctx, f, &mut out);
+                let source = Target::Object(ctx.source);
+                if !out.contains(&source) {
+                    out.push(source);
+                }
             }
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
@@ -17344,7 +17347,7 @@ impl GameState {
         // 120.3f).
         let damage = self.begin_simultaneous_damage();
         let announced =
-            deals_damage(effect) && self.damage_ahead.is_empty() && self.group_shield_up();
+            deals_damage(effect) && self.damage_ahead.is_empty() && self.limited_shield_up();
         if announced {
             self.announce_damage(ctx, std::slice::from_ref(effect));
         }
@@ -17853,10 +17856,10 @@ impl GameState {
             Effect::SacrificeParts { who, parts } => {
                 self.sacrifice_parts_effect(ctx, *who, parts);
             }
-            Effect::SacrificeChosen { who, filter, count }
-            | Effect::ReturnChosen { who, filter, count }
-            | Effect::ExileChosen { who, filter, count } => {
-                self.sacrifice_chosen_effect(ctx, *who, filter, *count, effect);
+            Effect::SacrificeChosen { who, filter, .. }
+            | Effect::ReturnChosen { who, filter, .. }
+            | Effect::ExileChosen { who, filter, .. } => {
+                self.sacrifice_chosen_effect(ctx, *who, filter, effect);
             }
             Effect::ExileLibrary { who, keep, face } => {
                 self.exile_library_effect(ctx, *who, *keep, *face);
@@ -19591,7 +19594,7 @@ impl GameState {
                 self.damage_run = true;
                 // A later mode's targets are its own: each of its
                 // instructions lists its damage by itself.
-                if self.group_shield_up() && splits.iter().all(|(e, _)| i < *e) {
+                if self.limited_shield_up() && splits.iter().all(|(e, _)| i < *e) {
                     let end = (i + 1..effects.len())
                         .find(|k| next_mode(*k) || !deals_damage(&effects[*k]))
                         .unwrap_or(effects.len());

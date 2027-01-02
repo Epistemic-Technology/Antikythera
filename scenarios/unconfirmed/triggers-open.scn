@@ -1,12 +1,10 @@
-# Unconfirmed KNOWN-ISSUES.md entries (triggers; replacement and prevention)
-# shown to fail. Each is skipped with its entry's title; remove the skip when fixed.
+# Suspected faults of triggers and of replacement and prevention, confirmed
+# here and since fixed.
 
 # Frost Titan's trigger is not a ward ability (CR 702.21a: ward is a keyword),
 # so Nowhere to Run ("Ward abilities of those creatures don't trigger") leaves
-# it alone: A can't pay {2}, so the Bolt is countered. The engine drops the
-# trigger (triggers.rs is_ward matches its shape) and the Bolt resolves.
+# it alone: A can't pay {2}, so the Bolt is countered.
 scenario "nowhere to run does not stop frost titan's counter-unless-pays trigger" {
-  skip "Ward abilities are recognized by shape, so a non-ward trigger worded like ward is treated as ward. (KNOWN-ISSUES.md)"
   battlefield A: "Nowhere to Run", "Mountain"
   battlefield B: "Frost Titan"
   hand A: "Lightning Bolt"

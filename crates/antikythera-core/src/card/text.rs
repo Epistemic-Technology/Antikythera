@@ -865,6 +865,7 @@ fn index_of(ty: &str, name: &str, field: &str) -> Option<Index> {
             "Recipient",
             "Group" | "GroupExceptTarget" | "TargetsWhere" | "RandomOf" | "MostControl"
             | "OpponentsWithout" | "TargetAndGroup" | "AttachedAndSharing" | "TriggeringAndGroup"
+            | "SourceAndGroup"
             | "YouAndGroup" | "ExiledWith" | "Batch" | "CounteredSources" | "DamagedWhere",
             "",
         ) => Some(Index::Filter),

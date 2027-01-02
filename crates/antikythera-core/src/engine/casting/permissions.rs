@@ -2237,7 +2237,12 @@ impl GameState {
     /// flash."), not only lets it be cast as though it had flash.
     #[cold]
     #[inline(never)]
-    fn card_given_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+    pub(in crate::engine::casting) fn card_given_flash(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
         self.flash_by(p, def, id, true)
     }
 
@@ -2773,6 +2778,23 @@ impl GameState {
                 offer(choice, face, Some(i));
             }
         }
+        // CR 718.3: or as a prototyped spell, for {2} (airbent) or nothing
+        // (plotted) all the same (CR 118.9).
+        if let Some(face) = def.prototype_face {
+            let free = Choice::CastFreePrototyped(card);
+            match alt(self.pool.get(face)) {
+                AltCast::Airbend => offer(
+                    Choice::CastFaceAlt {
+                        card,
+                        face: GRANTED_PROTOTYPED,
+                    },
+                    face,
+                    None,
+                ),
+                AltCast::Free => offer(free, face, None),
+                _ => {}
+            }
+        }
     }
 
     /// The faces of an exiled card but its front that `pe` lets `p` cast
@@ -2854,7 +2876,7 @@ impl GameState {
             return false;
         }
         let b = self.offer_basis(p, card, def, alt);
-        let targets_ok = self.as_spell(card, || match def.modes() {
+        let targets_ok = self.as_spell(Some(card), || match def.modes() {
             Some(modes) => modes.iter().any(|m| {
                 self.mode_targets_available(p, m, Some(card)) && self.zero_x_fits(&b, &m.targets)
             }),

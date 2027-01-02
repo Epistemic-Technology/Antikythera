@@ -1,0 +1,153 @@
+# CR 113.12, 613.11: "Cowards can't block Warriors" and "enchanted creature
+# can't be blocked except by creatures with flying or reach" say what the
+# creatures can't do; they aren't abilities of theirs, so a creature that
+# loses all abilities is still under them.
+
+scenario "blocking rule: a Coward with no abilities still can't block a Warrior" {
+  battlefield A: "Boldwyr Intimidator", "Mountain", 3 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Ovinize"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Boldwyr Intimidator" targeting "Serra Angel"
+  turn 3 A: cast "Ovinize" targeting "Serra Angel"
+  turn 3 A: attack "Boldwyr Intimidator"
+  illegal turn 3 B: block "Boldwyr Intimidator" with "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert toughness "Serra Angel" 1
+  assert life B 15
+}
+
+scenario "blocking rule: Canopy Cover on a creature with no abilities" {
+  battlefield A: "Grizzly Bears", "Canopy Cover" on "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dress Down"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dress Down"
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "land dredge: The Necrobloom gives lands in the graveyard dredge 2" {
+  battlefield A: "The Necrobloom", 3 "Island"
+  graveyard A: "Forest"
+  hand A: "Divination"
+  library A: 6 "Opt"
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Forest"
+}
+
+# CR 613.1f: with no abilities The Necrobloom gives nothing. (Golgari Thug
+# has dredge 4 of its own, so the draw still asks.)
+scenario "land dredge: not from a Necrobloom under Humility" {
+  battlefield A: "The Necrobloom", 3 "Island"
+  battlefield B: "Humility"
+  graveyard A: "Forest", "Golgari Thug"
+  hand A: "Divination"
+  library A: 6 "Opt"
+  turn 1 A: cast "Divination"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A lacks "Forest"
+}
+
+# Once Humility is gone the lands have dredge again.
+scenario "land dredge: Dress Down takes it, and it is back once that leaves" {
+  battlefield A: "The Necrobloom", 5 "Island"
+  graveyard A: "Forest", "Golgari Thug"
+  hand A: "Divination", "Dress Down"
+  library A: 9 "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dress Down"
+  turn 3 A: cast "Divination"
+  illegal turn 3 A: choose "Forest"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Forest"
+  turn 5 upkeep A: choose "Forest"
+  run_to turn 5 precombat_main
+  assert hand A contains "Forest"
+}
+
+# CR 604.3: a characteristic-defining ability works in every zone, and only
+# it: Humility changes creatures on the battlefield.
+scenario "off the battlefield: Tarmogoyf in a graveyard keeps its power under Humility" {
+  battlefield A: "Humility", "Smile at Death"
+  graveyard A: "Tarmogoyf", "Forest", "Shock", "Grizzly Bears"
+  start turn 3 A upkeep
+  illegal turn 3 upkeep A: trigger "Smile at Death" targeting "Tarmogoyf"
+  turn 3 upkeep A: trigger "Smile at Death" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Tarmogoyf"
+}
+
+# Sutured Ghoul's ruling: "If any of the creature cards you exile has a
+# characteristic-defining ability that defines its power and/or toughness,
+# that ability will apply." Two Ghouls, each counting its own cards.
+scenario "off the battlefield: Sutured Ghoul counts an exiled Dungrove Elder by the Forests" {
+  battlefield A: 7 "Swamp", 2 "Forest"
+  graveyard A: "Dungrove Elder", "Grizzly Bears"
+  hand A: "Sutured Ghoul", "Forest"
+  turn 1 A: cast "Sutured Ghoul"
+  target A: "Dungrove Elder"
+  target A: "Grizzly Bears"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert power "Sutured Ghoul" 5
+  assert toughness "Sutured Ghoul" 5
+}
+
+# CR 709.4b: a split card's mana cost is the two halves' combined; the
+# ruling: Fire // Ice's is "the same as the mana cost of Ral's Outburst".
+scenario "mana costs: a split card's equals the same cost printed whole" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Fire // Ice", "Ral's Outburst", "Shock"
+  hand A: "Embodiment of Agonies"
+  turn 1 A: cast "Embodiment of Agonies"
+  run_to turn 1 end
+  assert power "Embodiment of Agonies" 2
+}
+
+scenario "Dawnglow Infusion with one color spent gains X" {
+  battlefield A: 4 "Plains", "Ajani's Pridemate"
+  hand A: "Dawnglow Infusion"
+  turn 1 A: cast "Dawnglow Infusion" x 3
+  run_to turn 1 end
+  assert life A 23
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "Dawnglow Infusion with only green spent gains X" {
+  battlefield A: 4 "Forest", "Ajani's Pridemate"
+  hand A: "Dawnglow Infusion"
+  turn 1 A: cast "Dawnglow Infusion" x 3
+  run_to turn 1 end
+  assert life A 23
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+# The rule an Aura makes isn't an ability of the creature (CR 113.12).
+scenario "blocking rule: a vanilla creature under Canopy Cover has no abilities" {
+  battlefield A: "Grizzly Bears", "Canopy Cover" on "Grizzly Bears", "Muraganda Petroglyphs"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 4
+}
+
+# "For each card type among spells you've cast this turn" looks at each spell
+# as it was on the stack (CR 608.2h): under Encroaching Mycosynth a creature
+# spell was an artifact too.
+scenario "card types among spells cast: as they were on the stack" {
+  battlefield A: "April O'Neil, Hacktivist", "Encroaching Mycosynth", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 0
+  run_to turn 2 upkeep
+  assert hand A count 2
+}

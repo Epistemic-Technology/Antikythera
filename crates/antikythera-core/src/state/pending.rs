@@ -214,9 +214,11 @@ pub enum Flow {
         spell: ObjId,
     },
     /// Choosing how many times to pay a spell's replicate cost (CR
-    /// 702.56a), after offspring.
+    /// 702.56a), after offspring: that of the `instance`th of its
+    /// instances, each paid on its own (702.56b).
     ChoosingReplicate {
         spell: ObjId,
+        instance: u8,
     },
     /// Choosing whether to cast a spell using teamwork, after casualty.
     ChoosingTeamwork {

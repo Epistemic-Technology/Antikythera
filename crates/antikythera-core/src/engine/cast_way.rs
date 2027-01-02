@@ -178,7 +178,17 @@ impl GameState {
             Choice::CastFaceAlt {
                 card,
                 face: GRANTED_PROTOTYPED,
-            } => CastWay::new(card, AltCast::Granted).face(def_of(card).prototype_face),
+            } => {
+                // CR 701.65a: an airbent card's alternative cost is {2}.
+                let airbent = self.objects[card].zone == Zone::Exile
+                    && self.objects[card].alt == AltCast::Airbent;
+                let alt = if airbent {
+                    AltCast::Airbend
+                } else {
+                    AltCast::Granted
+                };
+                CastWay::new(card, alt).face(def_of(card).prototype_face)
+            }
             Choice::CastFaceAlt { card, face } => {
                 let main = def_of(card);
                 let alt = if self.top_face_for_life(player, card, face) {
