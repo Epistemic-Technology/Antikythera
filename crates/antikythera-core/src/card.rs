@@ -457,7 +457,7 @@ pub enum Keyword {
     /// per creature able to block it (CR 509.1c).
     Lure,
     /// "This creature can block an additional creature each combat."
-    /// (CR 509.1a; instances don't add up here.)
+    /// (CR 509.1a; cumulative: `KeywordSet::instances`.)
     BlockAdditional,
     /// "This creature can block any number of creatures."
     BlockAny,
@@ -876,24 +876,29 @@ impl KeywordSet {
 
     /// Requirements to attack, block or be blocked (CR 508.1d, 509.1c): as
     /// the number obeyed is what counts, two effects giving an object the
-    /// same one are two. How many there are beyond the first is kept in the
-    /// set's spare high bits, three for each (`Characteristics` has no room
-    /// for another field); eight or more count as eight.
-    const COUNTED: [Keyword; 4] = [
+    /// same one are two. So are two that let it block an additional creature
+    /// (CR 509.1a; High Ground's ruling). How many there are beyond the first
+    /// is kept in the set's spare high bits, three for each
+    /// (`Characteristics` has no room for another field); eight or more count
+    /// as eight.
+    const COUNTED: [Keyword; 5] = [
         Keyword::MustAttack,
         Keyword::MustBlock,
         Keyword::MustBeBlocked,
         Keyword::Lure,
+        Keyword::BlockAdditional,
     ];
     /// Where the counts begin in the second word: past every keyword.
-    const COUNTS_AT: usize = 52;
+    const COUNTS_AT: usize = 49;
 
-    /// The requirements whose instances are counted.
+    /// The requirements whose instances are counted, and the permission to
+    /// block an additional creature, which is counted like them.
     pub const REQUIREMENTS: KeywordSet = KeywordSet::NONE
         .with(Self::COUNTED[0])
         .with(Self::COUNTED[1])
         .with(Self::COUNTED[2])
-        .with(Self::COUNTED[3]);
+        .with(Self::COUNTED[3])
+        .with(Self::COUNTED[4]);
 
     /// `self` given `other` by one more effect: their union, a requirement
     /// in both counted once more.
@@ -918,8 +923,8 @@ impl KeywordSet {
         self
     }
 
-    /// How many times the object has `k`: more than once only for a
-    /// requirement (`and_again`).
+    /// How many times the object has `k`: more than once only for one of
+    /// `COUNTED` (`and_again`).
     pub fn instances(self, k: Keyword) -> usize {
         if !self.contains(k) {
             return 0;
@@ -934,7 +939,7 @@ impl KeywordSet {
     #[must_use]
     pub const fn without_requirements(self) -> Self {
         let out = self.difference(Self::REQUIREMENTS);
-        KeywordSet([out.0[0], out.0[1] & !(0xfff << Self::COUNTS_AT)])
+        KeywordSet([out.0[0], out.0[1] & !(0x7fff << Self::COUNTS_AT)])
     }
 
     #[must_use]
@@ -7081,6 +7086,18 @@ pub enum CounterKind {
     /// A shadow counter (CR 122.1b): the permanent has shadow (Minas
     /// Morgul, Dark Fortress).
     Shadow,
+    /// "Hexproof from [quality]" counters (CR 122.1b: "any variants of
+    /// those keywords"), one for each quality a creature card has hexproof
+    /// from: `CounterKind::HEXPROOF_FROM`.
+    HexproofFromWhite,
+    HexproofFromBlue,
+    HexproofFromBlack,
+    HexproofFromMonocolored,
+    HexproofFromMulticolored,
+    HexproofFromColored,
+    HexproofFromPlaneswalkers,
+    HexproofFromInstants,
+    HexproofFromAbilities,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -7132,7 +7149,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 185] = [
+    pub const NAMED: [(&'static str, CounterKind); 194] = [
         ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
@@ -7318,6 +7335,27 @@ impl CounterKind {
         ("delay", CounterKind::Delay),
         ("hatching", CounterKind::Hatching),
         ("shadow", CounterKind::Shadow),
+        ("hexproof from white", CounterKind::HexproofFromWhite),
+        ("hexproof from blue", CounterKind::HexproofFromBlue),
+        ("hexproof from black", CounterKind::HexproofFromBlack),
+        (
+            "hexproof from monocolored",
+            CounterKind::HexproofFromMonocolored,
+        ),
+        (
+            "hexproof from multicolored",
+            CounterKind::HexproofFromMulticolored,
+        ),
+        ("hexproof from colored", CounterKind::HexproofFromColored),
+        (
+            "hexproof from planeswalkers",
+            CounterKind::HexproofFromPlaneswalkers,
+        ),
+        ("hexproof from instants", CounterKind::HexproofFromInstants),
+        (
+            "hexproof from activated and triggered abilities",
+            CounterKind::HexproofFromAbilities,
+        ),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -7408,6 +7446,74 @@ impl CounterKind {
     /// 122.1b: exalted, decayed): `GameState::trigger_counters`.
     pub const fn triggers(self) -> bool {
         matches!(self, CounterKind::Exalted | CounterKind::Decayed)
+    }
+
+    /// The counters that give hexproof from a quality, in the order of
+    /// `CardPool::hexproof_from`.
+    pub const HEXPROOF_FROM: [CounterKind; 9] = [
+        CounterKind::HexproofFromWhite,
+        CounterKind::HexproofFromBlue,
+        CounterKind::HexproofFromBlack,
+        CounterKind::HexproofFromMonocolored,
+        CounterKind::HexproofFromMulticolored,
+        CounterKind::HexproofFromColored,
+        CounterKind::HexproofFromPlaneswalkers,
+        CounterKind::HexproofFromInstants,
+        CounterKind::HexproofFromAbilities,
+    ];
+
+    /// What a counter of `HEXPROOF_FROM`, in its order, gives its permanent.
+    fn hexproof_abilities() -> [AbilityDef; 9] {
+        let color = |c: crate::mana::Color| ObjFilter {
+            colors: Some(ColorSet::of([c])),
+            ..ObjFilter::default()
+        };
+        let count = |n: ColorCount| ObjFilter {
+            color_count: Some(n),
+            ..ObjFilter::default()
+        };
+        let card_type = |t: CardType| ObjFilter {
+            types: TypeSet::of([t]),
+            ..ObjFilter::default()
+        };
+        [
+            AbilityDef::HexproofFrom(color(crate::mana::Color::White)),
+            AbilityDef::HexproofFrom(color(crate::mana::Color::Blue)),
+            AbilityDef::HexproofFrom(color(crate::mana::Color::Black)),
+            AbilityDef::HexproofFrom(count(ColorCount::Monocolored)),
+            AbilityDef::HexproofFrom(count(ColorCount::Multicolored)),
+            AbilityDef::HexproofFrom(count(ColorCount::Colored)),
+            AbilityDef::HexproofFrom(card_type(CardType::Planeswalker)),
+            AbilityDef::HexproofFrom(card_type(CardType::Instant)),
+            AbilityDef::Untargetable(Box::new(Untargetable {
+                from: ObjFilter::default(),
+                spells: false,
+                abilities: true,
+                opponents: true,
+            })),
+        ]
+    }
+
+    /// Whether it gives its permanent an ability (CR 122.1b), so that when
+    /// it was put there matters (CR 613.7).
+    pub const fn is_keyword(self) -> bool {
+        self.keyword().is_some() || self.hexproof_index().is_some()
+    }
+
+    /// Its place in `HEXPROOF_FROM`.
+    const fn hexproof_index(self) -> Option<usize> {
+        Some(match self {
+            CounterKind::HexproofFromWhite => 0,
+            CounterKind::HexproofFromBlue => 1,
+            CounterKind::HexproofFromBlack => 2,
+            CounterKind::HexproofFromMonocolored => 3,
+            CounterKind::HexproofFromMulticolored => 4,
+            CounterKind::HexproofFromColored => 5,
+            CounterKind::HexproofFromPlaneswalkers => 6,
+            CounterKind::HexproofFromInstants => 7,
+            CounterKind::HexproofFromAbilities => 8,
+            _ => return None,
+        })
     }
 
     /// The keyword a keyword counter grants (CR 122.1b).
@@ -7741,6 +7847,12 @@ pub enum Recipient {
     /// other creature you control that shares a creature type with it"
     /// (Holy Frazzle-Cannon). The group is judged as the effect happens.
     TriggeringAndGroup(u16),
+    /// The source and every battlefield object matching the pool's `g`th
+    /// filter ("Put this creature and each creature it's blocking on top of
+    /// their owners' libraries", Gomazoa): the source whether or not it is
+    /// still there, its owner's library being shuffled all the same (CR
+    /// 701.24c).
+    SourceAndGroup(u16),
     /// The controller and every battlefield object matching the pool's
     /// `n`th interned filter: "You and permanents you control gain
     /// hexproof until end of turn." (Dawn's Truce).
@@ -7779,12 +7891,11 @@ pub enum Recipient {
     /// card exiled with this land".
     ExiledWith(u16),
     /// The permanents of the batch that triggered a "one or more ...
-    /// enter" ability (CR 603.2c), matching the pool's `n`th filter:
+    /// enter" ability (CR 603.2c), kept as it triggered
+    /// (`GameState::stack_batches`), also those that have left since:
     /// "Whenever one or more tokens your opponents control enter, for each
-    /// of them, ..." (Kambal, Profiteering Mayor): the first
-    /// `trigger_amount` such permanents on the battlefield that entered at
-    /// or after the triggering object.
-    Batch(u16),
+    /// of them, ..." (Kambal, Profiteering Mayor).
+    Batch,
     /// The objects of the batch that triggered a "one or more ..." ability
     /// (CR 603.2c), kept as it triggered (`GameState::stack_batches`),
     /// those still in the zone they were put into: "Whenever one or more
@@ -15357,10 +15468,13 @@ pub enum TriggerSpec {
         #[serde(default)]
         any: bool,
     },
-    /// Ward (CR 702.21a): "Whenever this permanent becomes the target of a
-    /// spell or ability an opponent controls"; the spell or ability is the
-    /// triggering object.
+    /// "Whenever this permanent becomes the target of a spell or ability an
+    /// opponent controls"; the spell or ability is the triggering object.
     TargetedByOpponent,
+    /// The trigger of a ward ability (CR 702.21a): `TargetedByOpponent`'s
+    /// event, for an ability that "ward abilities don't trigger" and "loses
+    /// ward" mean.
+    Ward,
     /// "Whenever a player or permanent becomes the target of an ability
     /// you control" (Loki, God of Mischief): an activated or triggered
     /// ability its controller controls targets a permanent (the
@@ -15874,7 +15988,7 @@ pub enum TriggerSpec {
     },
     /// "Whenever a spell or ability you control counters a spell" (CR
     /// 701.5): a spell (not an ability) is countered by the resolving
-    /// spell or ability, the top of the stack, whose controller matches
+    /// spell or ability (`ThisWayLog::resolving`), whose controller matches
     /// `whose`. The countered spell is the triggering object, the
     /// counterer's controller the triggering player.
     CountersSpell { whose: Who },
@@ -16751,6 +16865,7 @@ impl TriggerSpec {
             TriggerSpec::BecomesTarget(_)
             | TriggerSpec::TargetedBy { .. }
             | TriggerSpec::TargetedByOpponent
+            | TriggerSpec::Ward
             | TriggerSpec::TargetedByYourAbility
             | TriggerSpec::TargetedFirstTime
             | TriggerSpec::TargetedByYouFirstTime
@@ -18934,6 +19049,11 @@ pub struct CardDef {
     /// is turned face up.
     #[serde(default)]
     pub choose_face_up: bool,
+    /// "As this creature enters, it becomes your choice of ...": the
+    /// choice made as it enters sets its power and toughness, so it is
+    /// among its copiable values (CR 613.2a, 707.2).
+    #[serde(default)]
+    pub choice_copied: bool,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -19403,8 +19523,6 @@ impl DefFlags {
     /// Ascend, start your engines!, or becoming day as it enters
     /// (`CardDef::marks`): state-based actions and entering then look.
     const MARKS: u64 = 4_194_304;
-    /// Banding (CR 702.22): combat then looks for bands.
-    const BANDING: u64 = 8_388_608;
     /// A Room (`CardDef::doors`): priority then offers its locked doors.
     const ROOM: u64 = 16_777_216;
     /// A Saga with chapter abilities (`CardDef::final_chapter`, CR 714):
@@ -19600,10 +19718,6 @@ impl DefFlags {
 
     pub const fn has_marks(self) -> bool {
         self.has(DefFlags::MARKS)
-    }
-
-    pub const fn has_banding(self) -> bool {
-        self.has(DefFlags::BANDING)
     }
 
     pub const fn has_room(self) -> bool {
@@ -20296,6 +20410,8 @@ pub struct CardPool {
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
     builtins: [AbilityId; Builtin::RefineCast as usize + 1],
+    /// What each of `CounterKind::HEXPROOF_FROM` gives its permanent.
+    hexproof_from: [AbilityId; 9],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -20505,6 +20621,7 @@ impl CardPool {
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
             builtins: [AbilityId(0); Builtin::RefineCast as usize + 1],
+            hexproof_from: [AbilityId(0); 9],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             face_down_artifact: CardRef(0),
@@ -20876,6 +20993,7 @@ impl CardPool {
                     what: Recipient::SameObject,
                 }],
             }));
+        pool.hexproof_from = CounterKind::hexproof_abilities().map(|a| pool.register(a));
         pool.add_designations();
         // Named only for logs: a face-down permanent has no name.
         pool.face_down = pool.add(
@@ -20889,7 +21007,7 @@ impl CardPool {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
-            trigger: TriggerSpec::TargetedByOpponent,
+            trigger: TriggerSpec::Ward,
             condition: None,
             targets: Vec::new(),
             effects: vec![Effect::CounterUnlessPays {
@@ -21319,6 +21437,15 @@ impl CardPool {
     /// A built-in triggered ability (madness, suspend, rebound, cascade).
     pub const fn builtin(&self, b: Builtin) -> AbilityId {
         self.builtins[b as usize]
+    }
+
+    /// The "hexproof from [quality]" a counter of `kind` gives its permanent
+    /// (CR 122.1b).
+    pub const fn hexproof_from(&self, kind: CounterKind) -> Option<AbilityId> {
+        match kind.hexproof_index() {
+            Some(i) => Some(self.hexproof_from[i]),
+            None => None,
+        }
     }
 
     /// The designations' built-in abilities and source definitions.
@@ -22603,6 +22730,7 @@ impl Builder {
             opponent_discard_counters: 0,
             opponent_discard_top: false,
             choose_face_up: false,
+            choice_copied: false,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -22884,6 +23012,12 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_top(mut self) -> Self {
         self.0.opponent_discard_top = true;
+        self
+    }
+
+    #[must_use]
+    pub fn choice_copied(mut self) -> Self {
+        self.0.choice_copied = true;
         self
     }
 

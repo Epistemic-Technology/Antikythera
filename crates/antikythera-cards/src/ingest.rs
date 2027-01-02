@@ -28,11 +28,7 @@ struct MtgjsonMetaInner {
 /// Fetch the latest data and rewrite the lockfile.
 pub fn ingest_latest(data: &DataDir) -> Result<Lockfile> {
     let client = Client::new()?;
-    let mut lock = Lockfile {
-        version: Lockfile::SCHEMA_VERSION,
-        fetched_at: now_rfc3339(),
-        ..Lockfile::default()
-    };
+    let mut lock = fresh_lock(&data.lockfile())?;
 
     let index_text = client.get_text(&format!("{API_BASE}/bulk-data"))?;
     let index: BulkIndex = serde_json::from_str(&index_text).context("parsing bulk-data index")?;
@@ -86,6 +82,22 @@ pub fn ingest_latest(data: &DataDir) -> Result<Lockfile> {
     lock.write(&data.lockfile())?;
     eprintln!("wrote {}", data.lockfile().display());
     Ok(lock)
+}
+
+/// An empty lockfile to fill in, keeping from the file at `path` what an
+/// ingest does not fetch: the `XMage` commit, which is recorded by hand.
+fn fresh_lock(path: &std::path::Path) -> Result<Lockfile> {
+    let xmage = if path.exists() {
+        Lockfile::read(path)?.xmage
+    } else {
+        None
+    };
+    Ok(Lockfile {
+        version: Lockfile::SCHEMA_VERSION,
+        fetched_at: now_rfc3339(),
+        xmage,
+        ..Lockfile::default()
+    })
 }
 
 /// Fetch exactly what the lockfile names and verify hashes. Files already
@@ -186,7 +198,30 @@ fn now_rfc3339() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::now_rfc3339;
+    use super::{fresh_lock, now_rfc3339};
+    use crate::lock::{Lockfile, Xmage};
+
+    #[test]
+    fn a_new_lock_keeps_the_xmage_commit() {
+        let path = std::env::temp_dir().join(format!("aky-lock-{}.json", std::process::id()));
+        let old = Lockfile {
+            version: Lockfile::SCHEMA_VERSION,
+            fetched_at: "2026-12-01T00:00:00Z".into(),
+            xmage: Some(Xmage {
+                repository: "https://example.com/mage.git".into(),
+                commit: "abc123".into(),
+                date: "2026-11-16".into(),
+                path: "tests".into(),
+            }),
+            ..Lockfile::default()
+        };
+        old.write(&path).unwrap();
+        let new = fresh_lock(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(new.unwrap().xmage, old.xmage);
+        // With no file to replace there is nothing to keep.
+        assert_eq!(fresh_lock(&path).unwrap().xmage, None);
+    }
 
     #[test]
     fn timestamp_shape() {

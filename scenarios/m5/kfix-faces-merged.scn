@@ -1,0 +1,173 @@
+# Merged permanents (CR 730) and copy effects, and cards entering together.
+
+# CR 730.2a: "A merged permanent has only the characteristics of its topmost
+# component ... This is a copiable effect whose timestamp is the time the
+# objects merged. (See rule 613.2.)" The Clone's copy effect is older.
+scenario "730.2a mutate over a Clone: the top card's characteristics, and the abilities it copied" {
+  battlefield A: 9 "Island"
+  battlefield B: "Typhoid Rats"
+  hand A: "Dreamtail Heron", "Clone"
+  library A: "Island", "Island"
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting A "Typhoid Rats"
+  turn 1 A: accept "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+  assert has "Dreamtail Heron" deathtouch
+}
+
+scenario "730.2a mutate under a Clone: what it copied, and the abilities under it" {
+  battlefield A: 9 "Island"
+  battlefield B: "Typhoid Rats"
+  hand A: "Dreamtail Heron", "Clone"
+  library A: "Island", "Island"
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting A "Typhoid Rats"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt A "Typhoid Rats" 1 1
+  assert has A "Typhoid Rats" flying
+  assert has A "Typhoid Rats" deathtouch
+}
+
+# CR 611.2b: the copy effect on the card ends; the cards stay merged.
+scenario "730.2a mutate under a copy for the turn: the card keeps the abilities under it" {
+  battlefield A: 9 "Island", "Mirage Mirror", "Typhoid Rats"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 A: activate "Mirage Mirror" targeting "Typhoid Rats"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting oldest "Typhoid Rats"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert has oldest A "Typhoid Rats" flying
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mirage Mirror"
+  assert has "Mirage Mirror" flying
+}
+
+scenario "730.2a mutate over a copy for the turn: the card under it stops giving what it copied" {
+  battlefield A: 9 "Island", "Mirage Mirror", "Typhoid Rats"
+  hand A: "Dreamtail Heron"
+  library A: "Island", "Island"
+  turn 1 A: activate "Mirage Mirror" targeting "Typhoid Rats"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting oldest "Typhoid Rats"
+  turn 1 A: accept "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert has "Dreamtail Heron" deathtouch
+  run_to turn 2 upkeep
+  assert battlefield A contains "Dreamtail Heron"
+  assert has "Dreamtail Heron" flying
+  assert has not "Dreamtail Heron" deathtouch
+}
+
+# CR 707.2, 702.140e: what the token copied from under the Heron is among its
+# abilities, and so among those of what merges with it.
+scenario "707.2 a token copy of a merged permanent keeps what it copied as another card goes over it" {
+  battlefield A: 12 "Island", "Typhoid Rats"
+  hand A: "Dreamtail Heron", "Cackling Counterpart", "Sea-Dasher Octopus"
+  library A: 5 "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Typhoid Rats"
+  turn 1 A: accept "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Sea-Dasher Octopus" mutated targeting newest A "Dreamtail Heron"
+  turn 1 A: accept "Sea-Dasher Octopus"
+  run_to turn 1 postcombat_main
+  assert pt "Sea-Dasher Octopus" 2 2
+  assert has "Sea-Dasher Octopus" flying
+  assert has "Sea-Dasher Octopus" deathtouch
+}
+
+# CR 613.2a: the copy effect is later than the merge, so the cards under give
+# nothing while it lasts, and everything once it has ended.
+scenario "613.2a a merged permanent made a copy of another for the turn" {
+  battlefield A: 12 "Island", "Typhoid Rats", "Alpine Watchdog"
+  hand A: "Dreamtail Heron", "Sea-Dasher Octopus", "Mirrorweave"
+  library A: 5 "Island"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Typhoid Rats"
+  turn 1 A: accept "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Sea-Dasher Octopus" mutated targeting "Alpine Watchdog"
+  turn 1 A: accept "Sea-Dasher Octopus"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Sea-Dasher Octopus"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Sea-Dasher Octopus"
+  assert has oldest A "Sea-Dasher Octopus" vigilance
+  assert has newest A "Sea-Dasher Octopus" vigilance
+  assert has not oldest A "Sea-Dasher Octopus" deathtouch
+  assert has not newest A "Sea-Dasher Octopus" deathtouch
+  run_to turn 2 upkeep
+  assert has "Dreamtail Heron" deathtouch
+  assert has not "Dreamtail Heron" vigilance
+  assert has "Sea-Dasher Octopus" vigilance
+}
+
+# Invasion of Alara: "You may cast one of those two cards ... Put one of them
+# into your hand. Then put the other cards exiled this way on the bottom":
+# the cards are in exile as the spell is cast, and one can be its target. By
+# the time it resolves that card is in the library, so nothing happens.
+scenario "608.2g Invasion of Alara: the other exiled cards are there as the spell is cast" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Forest", "Pull from Eternity", "Shivan Dragon", "Grizzly Bears", "Swamp"
+  hand A: "Invasion of Alara // Awaken the Maelstrom"
+  start turn 1 A precombat_main
+  target A: "Forest"
+  turn 1 A: cast "Invasion of Alara"
+  turn 1 A: choose "Pull from Eternity"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Forest"
+  assert graveyard A contains "Pull from Eternity"
+  assert hand A contains "Grizzly Bears"
+  assert exile A count 0
+  assert library A count 3
+}
+
+# CR 303.4f: an Aura put onto the battlefield enchants something there; a
+# permanent entering with it isn't yet.
+scenario "303.4f Open the Vaults: an Aura can't enchant an artifact creature entering with it" {
+  battlefield A: 6 "Plains"
+  graveyard A: "Ornithopter", "Pacifism"
+  hand A: "Open the Vaults"
+  turn 1 A: cast "Open the Vaults"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Pacifism"
+}
+
+# CR 614.12: what White Ward gives isn't there as Pacifism's host is chosen;
+# both enter, and then Pacifism is put into the graveyard (704.5m).
+scenario "614.12 Replenish: an Aura entering with another isn't stopped by it" {
+  battlefield A: 4 "Plains", "Grim Guardian"
+  battlefield B: "Hill Giant"
+  graveyard A: "White Ward", "Pacifism"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "White Ward" to "Hill Giant"
+  assert graveyard A contains "Pacifism"
+  assert life B 18
+}
+
+scenario "614.12 Replenish: the same with the Auras the other way round" {
+  battlefield A: 4 "Plains", "Grim Guardian"
+  battlefield B: "Hill Giant"
+  graveyard A: "Pacifism", "White Ward"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "White Ward" to "Hill Giant"
+  assert graveyard A contains "Pacifism"
+  assert life B 18
+}

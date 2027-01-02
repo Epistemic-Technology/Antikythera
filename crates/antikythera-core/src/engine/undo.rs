@@ -265,6 +265,7 @@ impl GameState {
         self.divisions.retain(|(id, _)| *id != spell);
         self.bargains.retain(|(id, _)| *id != spell);
         self.casualties.retain(|(id, _)| *id != spell);
+        self.more_replicates.retain(|(id, ..)| *id != spell);
         self.conspire_taps.retain(|(id, _)| *id != spell);
         self.hand_exile_picks.retain(|(id, _)| *id != spell);
         self.phyrexian_life.retain(|(id, _)| *id != spell);

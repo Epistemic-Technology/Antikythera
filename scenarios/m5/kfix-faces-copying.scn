@@ -1,0 +1,224 @@
+# Copies (CR 707) and copy effects that end.
+
+# CR 707.2: "The copiable values are the values derived from the text printed
+# on the object ..., as modified by ... 'as . . . enters' ... abilities that
+# set power and toughness (and may also set additional characteristics)."
+scenario "707.2 Mirrorweave on a Primal Plasma: each copy is the 2/2 with flying that was chosen" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Primal Plasma", "Mirrorweave"
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Primal Plasma"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Primal Plasma"
+  assert pt B "Primal Plasma" 2 2
+  assert has B "Primal Plasma" flying
+  assert pt all A "Primal Plasma" 2 2
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+  assert has not "Hill Giant" flying
+  assert pt "Primal Plasma" 2 2
+}
+
+scenario "707.2 a Primal Clay made a copy of another Primal Clay, and back" {
+  battlefield A: 12 "Island"
+  hand A: "Primal Clay", "Primal Clay", "Mirrorweave"
+  turn 1 A: cast "Primal Clay"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: cast "Primal Clay"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting newest A "Primal Clay"
+  run_to turn 1 end
+  assert pt all A "Primal Clay" 2 2
+  assert is not oldest A "Primal Clay" Wall
+  run_to turn 2 upkeep
+  assert pt oldest A "Primal Clay" 1 6
+  assert is oldest A "Primal Clay" Wall
+  assert pt newest A "Primal Clay" 2 2
+}
+
+# A coin chooses for Molten Sentry; what it became is copied just the same.
+scenario "707.2 a copy of Molten Sentry has the power and toughness the coin gave it" {
+  seed 1
+  battlefield A: 4 "Mountain", 4 "Island", "Ornithopter"
+  hand A: "Molten Sentry", "Mirrorweave"
+  turn 1 A: cast "Molten Sentry"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Molten Sentry"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Molten Sentry"
+}
+
+# CR 614.12: one that enters as a copy has "as this enters" itself.
+scenario "614.12 a Clone of a Primal Plasma makes its own choice" {
+  battlefield A: 8 "Island"
+  hand A: "Primal Plasma", "Clone"
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Primal Plasma"
+  turn 1 A: choose "3"
+  run_to turn 1 end
+  assert pt oldest A "Primal Plasma" 2 2
+  assert pt newest A "Primal Plasma" 1 6
+}
+
+# CR 707.2, 608.2h: the values the creature had as it last existed on the
+# battlefield.
+scenario "707.2 Metamorphic Alteration keeps the form Primal Plasma had" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Primal Plasma", "Metamorphic Alteration"
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Metamorphic Alteration" targeting "Grizzly Bears"
+  turn 1 A: choose "Primal Plasma"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Primal Plasma"
+  assert pt all A "Primal Plasma" 2 2
+}
+
+# CR 613.2a, 613.7: two copy effects on one permanent apply in timestamp
+# order, and each ends by itself (611.2b).
+scenario "613.2a a copy effect over another: both end at cleanup" {
+  battlefield A: "Mirage Mirror", 6 "Island", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Mirrorweave"
+  turn 1 A: activate "Mirage Mirror" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mirage Mirror"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "613.2a the later copy effect ends first, and the earlier one shows again" {
+  battlefield A: "Shapesharer", 7 "Island", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Mirrorweave"
+  turn 1 A: activate "Shapesharer" targeting "Shapesharer", "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Serra Angel"
+  run_to turn 3 upkeep
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains "Shapesharer"
+}
+
+scenario "613.2a the earlier copy effect ends first, under the later one" {
+  battlefield A: "Mirage Mirror", "Shapesharer", 8 "Island", "Serra Angel"
+  turn 1 A: activate "Mirage Mirror" targeting "Shapesharer"
+  turn 1 A: wait
+  turn 1 A: activate "Shapesharer" targeting oldest "Shapesharer", "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Serra Angel"
+  run_to turn 3 upkeep
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains "Shapesharer"
+  assert battlefield A contains "Mirage Mirror"
+}
+
+# CR 702.26f: "Continuous effects that affect a phased-out permanent may
+# expire while that permanent is phased out. If so, they will no longer affect
+# that permanent once it's phased in."
+scenario "702.26f a copy effect ends while the copy is phased out" {
+  battlefield A: "Mirage Mirror", 3 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Slip Out the Back"
+  turn 1 A: activate "Mirage Mirror" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting A "Serra Angel"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Mirage Mirror"
+  assert is not "Mirage Mirror" creature
+  assert counters "Mirage Mirror" +1/+1 1
+}
+
+# The copy's static ability goes with it, and doesn't come back.
+scenario "702.26f a copy of Benalish Marshal is itself again as it phases in" {
+  battlefield A: "Mirage Mirror", 3 "Island", "Grizzly Bears"
+  battlefield B: "Benalish Marshal"
+  hand A: "Slip Out the Back"
+  turn 1 A: activate "Mirage Mirror" targeting "Benalish Marshal"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: cast "Slip Out the Back" targeting A "Benalish Marshal"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  run_to turn 3 upkeep
+  assert battlefield A contains "Mirage Mirror"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 707.2: the Licid's own effect isn't copied: the copy is the creature.
+scenario "707.2 a copy of a Licid that is an Aura is a creature" {
+  battlefield A: "Calming Licid", "Plains"
+  battlefield B: "Hill Giant", "Mirage Mirror", 2 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Calming Licid" targeting "Hill Giant"
+  turn 2 end B: activate "Mirage Mirror" targeting "Calming Licid"
+  turn 2 end B: wait
+  turn 2 end B: check battlefield B contains "Calming Licid"
+  turn 2 end B: check is B "Calming Licid" creature
+  turn 2 end B: check is not B "Calming Licid" aura
+  run_to turn 3 upkeep
+  assert battlefield B contains "Mirage Mirror"
+  assert attached A "Calming Licid" to "Hill Giant"
+}
+
+# CR 707.9b: "except his name is Hulkling": an ability of the copy is from a
+# source of that name.
+scenario "707.9b an ability of a copy that kept its name is listed under it" {
+  battlefield A: "Hulkling, Young Avenger", 2 "Mountain"
+  battlefield B: "Typhoid Rats"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: check stack top "Hulkling, Young Avenger"
+  run_to turn 1 end
+  assert life B 16
+}
+
+# CR 603.2c, 608.2h, 707.2: "for each of them": a token that has left is
+# copied as it last existed.
+scenario "608.2h Kambal: a token that died in response is copied too" {
+  battlefield A: "Kambal, Profiteering Mayor", "Mountain"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  hand A: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Raise the Alarm"
+  turn 2 A: wait one
+  turn 2 A: cast "Shock" targeting oldest B "Soldier"
+  run_to turn 2 end
+  assert battlefield B contains 1 "Soldier"
+  assert battlefield A contains 2 "Soldier"
+  assert tapped all A "Soldier"
+}
+
+# Tokens that entered since aren't among "them".
+scenario "603.2c Kambal: tokens created in response aren't copied" {
+  battlefield A: "Kambal, Profiteering Mayor"
+  battlefield B: 4 "Plains"
+  hand B: "Raise the Alarm", "Raise the Alarm"
+  start turn 2 B
+  turn 2 B: cast "Raise the Alarm"
+  turn 2 B: wait one
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 end
+  assert battlefield B contains 4 "Soldier"
+  assert battlefield A contains 2 "Soldier"
+}

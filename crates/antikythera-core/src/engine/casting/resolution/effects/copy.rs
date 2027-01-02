@@ -108,7 +108,10 @@ impl GameState {
                                 // as it last existed there.
                                 || (l.object.zone == Zone::Graveyard && triggering == Some(*t))
                         })
-                        .map(|l| (l.object.def, l.object.except, l.object.sized)),
+                        .map(|l| {
+                            let o = &l.object;
+                            (o.def, o.except, o.sized, o.chosen)
+                        }),
                     Target::Player(_) => None,
                 })
         } else {
@@ -139,13 +142,13 @@ impl GameState {
             };
             match (of_obj, left) {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
-                (None, Some((d, ex, sz))) => {
+                (None, Some((d, ex, sz, chosen))) => {
                     let d = self.undesignated_def(d, Some(id));
                     let ex = self.except_over(x, ex);
                     self.mark_copy(id);
                     self.set_copy_def(id, d, ex, sz);
                     self.mark_back_copy(id);
-                    self.objects[id].chosen = crate::state::Chosen::None;
+                    self.objects[id].chosen = self.copied_choice(d, chosen);
                     self.renew_abilities(id);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }

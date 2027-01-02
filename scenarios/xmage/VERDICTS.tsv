@@ -16,7 +16,6 @@
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
-IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
 BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"Whenever you cast a spell using mana produced by this" sees only the permanents payment tapped for the spell
@@ -101,7 +100,6 @@ AlteredEgoTest.copyXCreature	prompt	the two "enters with" effects add the same c
 OathOfKayaTest.test_AttackingTwoPlaneswalkers	rules	the card's ruling: attacking more than one planeswalker triggers it once for each; the test expects one trigger
 AcademyManufactorTest.testTokenLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 SearchShuffleTest.testEvent	rules	Cosi's Trickster triggers when an opponent shuffles; in the test only its controller does
-SetBasePTSourceTest.testSuturedGhoul	engine	A card off the battlefield gets its characteristic-defining power and toughness as if entering
 PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking
@@ -116,30 +114,23 @@ CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
 AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
-EmrakulTheWorldAnewTest.test_Protection_Spells	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
-VolatileStormdrakeTest.test_CanBeTargetted_BySpell	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
 TheCloneSagaTest.test_Normal	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)
 GracefulTakedownTest.twoCreaturesDealingDamage	engine	Scenario runner: queued targets are taken in the order the engine asks for them
-AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	engine	A search doesn't see flash given to cards in a library
 LeylineOfTheVoidTest.testGrindstoneProgenius	rules	the whole library is exiled, as Helm of Obedience's ruling says; the test counts the 71 cards of XMage's default library, and the converted one has 30
 ConspiracyTheoristTest.test_ExileOneOfDiscardedAndCast	prompt	whether to exile a card and which one is a single question
 ConspiracyTheoristTest.test_CastOnlyThisTurn	prompt	whether to exile a card and which one is a single question
 VerdantSuccessionTest.boardWipeTest	prompt	triggers of one name are ordered alike
-CumulativeUpkeepTest.controlChangeTest	engine	Cumulative upkeep sacrifices a permanent its controller has lost
 CyclingTest.cycleWithNewPerspectives	prompt	{0} instead of the cost is always taken
-SoulbondKeywordTest.testBothPairedCreaturesChangeControl	engine	Soulbond's pair survives one player taking both creatures
 CopySpellTest.copyChainOfVapor	engine	Scenario runner: a converted `target ...: none` doesn't decline a "may sacrifice"
 DoublingSeasonTest.test_LoyaltyCounters_Pir	rules	Pir adds to the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 3
 MuldrothaTheGravetideTest.test_LandThenPermanent	engine	Scenario runner: `play` takes the library's top card before one of that name in a graveyard
-EmbodimentOfAgoniesTest.testSplitCards	engine	A split card's combined mana cost isn't equal to the same cost printed whole
 MisdirectionTest.test_MisdirectionCantTargetToIllegal	prompt	with nothing legal to pick the engine asks nothing
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 OverlaidTerrainTest.test_Mana	prompt	payment picks which mana the source makes
 ThePrincessTakesFlightTest.test_TokenCopy	prompt	the chapter's trigger is not named by XMage's text for it; either order gives the same
-ReplicateTest.testMultipleInstancesReplicate	engine	Only one instance of replicate can be paid
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
 FluctuatorTest.testFluctuatorReducedBy2	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked

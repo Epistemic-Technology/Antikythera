@@ -391,6 +391,16 @@ impl GameState {
         }
     }
 
+    /// `looker` searches `p`'s hand, and so looks at every card in it (CR
+    /// 701.23a), also while something keeps them from searching libraries.
+    fn look_through_hand(&mut self, looker: PlayerId, p: PlayerId) {
+        let bit = 1 << looker.index().min(7);
+        for i in 0..self.player(p).hand.len() {
+            let id = self.player(p).hand[i];
+            self.objects[id].revealed |= bit;
+        }
+    }
+
     /// `Effect::ExileSameName` with a `player`.
     pub(in crate::engine::casting) fn exile_same_name_from_player_effect(
         &mut self,
@@ -430,6 +440,9 @@ impl GameState {
                 continue;
             }
             self.note_search(ctx.controller, p);
+            if !library {
+                self.look_through_hand(ctx.controller, p);
+            }
             let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let none: &[ObjId] = &[];
@@ -527,6 +540,7 @@ impl GameState {
                 0
             } else {
                 self.note_search(ctx.controller, owner_ctl);
+                self.look_through_hand(ctx.controller, owner_ctl);
                 self.search_cap(ctx.controller, owner_ctl)
             };
             let ps = self.player(owner_ctl);
@@ -588,6 +602,7 @@ impl GameState {
                 continue;
             };
             self.note_search(ctx.controller, p);
+            self.look_through_hand(ctx.controller, p);
             let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let mut cards: Vec<ObjId> = ps

@@ -400,7 +400,6 @@ impl Engine {
                 state.counter_deniers += u32::from(def.flags().denies_counters());
                 state.state_trigger_sources += u32::from(def.flags().has_state_trigger());
                 state.mark_sources += u32::from(def.flags().has_marks());
-                state.banding_sources += u32::from(def.flags().has_banding());
                 state.room_count += u32::from(def.flags().has_room());
                 state.saga_count += u32::from(def.flags().has_saga());
                 state.text_active |= def.flags().has_player_static();
@@ -894,6 +893,7 @@ impl GameState {
             uncounterable_answers: Vec::new(),
             bargains: Vec::new(),
             casualties: Vec::new(),
+            more_replicates: Vec::new(),
             divisions: Vec::new(),
             pairs: Vec::new(),
             splices: Vec::new(),
@@ -1078,7 +1078,6 @@ impl GameState {
             turn_static_sources: 0,
             state_trigger_sources: 0,
             mark_sources: 0,
-            banding_sources: 0,
             attack_rule_sources: 0,
             grant_sources: 0,
             trigger_grant_sources: 0,
@@ -1241,6 +1240,7 @@ impl GameState {
             logging,
             cache: crate::state::DerivedCache::default(),
             casting_face: std::cell::Cell::new(None),
+            judged_spell: std::cell::Cell::new(None),
             mana_cache: std::cell::RefCell::new(Default::default()),
             tap_epoch: [0; 2],
             spare_options: Vec::new(),
@@ -1829,13 +1829,15 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingReplicate { spell } => {
+                Flow::ChoosingReplicate { spell, instance } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
                     };
                     let player = obj.controller;
-                    let options = (0..=self.replicate_max(spell)).map(Choice::X).collect();
+                    let options = (0..=self.replicate_max(spell, instance))
+                        .map(Choice::X)
+                        .collect();
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Replicate { spell },
@@ -3922,9 +3924,13 @@ impl GameState {
                 self.objects[spell].cast.set_kicks(n);
                 self.flow = self.after_kicker(spell);
             }
-            (Flow::ChoosingReplicate { spell }, Choice::X(n)) => {
-                self.objects[spell].cast.set_replicated(n);
-                self.flow = self.after_replicate(spell);
+            (Flow::ChoosingReplicate { spell, instance }, Choice::X(n)) => {
+                if instance == 0 {
+                    self.objects[spell].cast.set_replicated(n);
+                } else if n > 0 {
+                    self.more_replicates.push((spell, instance, n));
+                }
+                self.flow = self.replicate_from(spell, instance + 1);
             }
             // CR 702.166a: the sacrifice is an additional cost, paid with
             // the others; the spell is bargained from here on, for its
@@ -4391,14 +4397,27 @@ impl GameState {
     /// The players who goaded `creature` (CR 701.15a): by an effect, or
     /// by the static ability of a permanent attached to it ("enchanted
     /// creature is goaded"), and those an effect says it doesn't attack if
-    /// able without goading it.
-    pub(super) fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
+    /// able without goading it. With them, how many times a player goaded it
+    /// who had already, by another permanent or effect: that goads it no
+    /// further (CR 701.15d), though each gave it a requirement.
+    pub(super) fn goaders(&self, creature: ObjId) -> (smallvec::SmallVec<[PlayerId; 2]>, usize) {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
             .iter()
             .filter(|(g, _)| *g == creature)
             .map(|(_, by)| *by)
             .collect();
+        let mut again = 0;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
+                if out.contains(&o.controller) {
+                    again += 1;
+                } else {
+                    out.push(o.controller);
+                }
+            }
+        }
         // "attacks a player other than you if able" (Maximum Carnage).
         out.extend(
             self.attack_demands
@@ -4406,13 +4425,7 @@ impl GameState {
                 .filter(|d| d.creature.is_none() && d.group == crate::state::DemandGroup::Everyones)
                 .map(|d| d.by),
         );
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
-                out.push(o.controller);
-            }
-        }
-        out
+        (out, again)
     }
 
     fn after_activated_mode(
@@ -4552,12 +4565,19 @@ impl GameState {
     }
 
     fn after_offspring(&self, spell: ObjId) -> Flow {
-        // CR 702.56a: replicate, payable at least once.
-        if self.replicate_max(spell) > 0 {
-            Flow::ChoosingReplicate { spell }
-        } else {
-            self.after_replicate(spell)
-        }
+        self.replicate_from(spell, 0)
+    }
+
+    /// CR 702.56a, b: the spell's instances of replicate from `instance`
+    /// on, each asked about while it is payable at least once.
+    fn replicate_from(&self, spell: ObjId, instance: u8) -> Flow {
+        let n = u8::try_from(self.replicates(spell).len()).unwrap_or(u8::MAX);
+        (instance..n)
+            .find(|i| self.replicate_max(spell, *i) > 0)
+            .map_or_else(
+                || self.after_replicate(spell),
+                |instance| Flow::ChoosingReplicate { spell, instance },
+            )
     }
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
