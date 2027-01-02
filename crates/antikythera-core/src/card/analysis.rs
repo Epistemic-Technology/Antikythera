@@ -1811,7 +1811,6 @@ impl CardPool {
         if def.granted_once {
             flags.set(DefFlags::RESTRICTED_MANA, true);
         }
-        flags.set(DefFlags::BANDING, def.keywords.contains(Keyword::Banding));
         // CR 714.2d: the final chapter number is the greatest among its
         // chapter abilities.
         let final_chapter = def

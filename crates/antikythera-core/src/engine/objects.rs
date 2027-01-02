@@ -3221,7 +3221,6 @@ impl GameState {
             self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
             self.mark_sources += d(flags.has_marks());
-            self.banding_sources += d(flags.has_banding());
             self.room_count += d(flags.has_room());
             self.saga_count += d(flags.has_saga());
             self.player_static_sources += d(flags.has_player_static());
@@ -3265,7 +3264,6 @@ impl GameState {
             self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
             self.mark_sources -= d(flags.has_marks());
-            self.banding_sources -= d(flags.has_banding());
             self.room_count -= d(flags.has_room());
             self.saga_count -= d(flags.has_saga());
             self.player_static_sources -= d(flags.has_player_static());

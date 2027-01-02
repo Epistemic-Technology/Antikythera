@@ -996,22 +996,19 @@ impl GameState {
         })
     }
 
-    /// How many attackers `blocker` may block (CR 509.1a): one, two with
-    /// "can block an additional creature each combat", or any number.
+    /// How many attackers `blocker` may block (CR 509.1a): one, one more for
+    /// each "can block an additional creature each combat" (they add up:
+    /// High Ground's ruling), or any number.
     pub(super) fn block_capacity(&self, blocker: ObjId) -> usize {
         match self.characteristics(blocker) {
             Some(c) if c.has(Keyword::BlockAny) => usize::MAX,
             Some(c) => {
-                let mut n = if c.has(Keyword::BlockAdditional) {
-                    2
-                } else {
-                    1
-                };
+                let mut n = 1 + c.keywords.instances(Keyword::BlockAdditional);
                 for id in &c.abilities {
                     if let AbilityDef::BlockRule(BlockRule::BlocksAdditional(k)) =
                         self.pool.ability(*id)
                     {
-                        n = n.max(1 + *k as usize);
+                        n += usize::from(*k);
                     }
                     if matches!(
                         self.pool.ability(*id),
@@ -1957,7 +1954,7 @@ impl GameState {
             self.offer_attack_options(&events);
         }
         // CR 702.22c: bands are formed as attackers are declared.
-        if self.banding_sources > 0 && events.len() >= 2 && self.band_leader(&[]).is_some() {
+        if events.len() >= 2 && self.band_leader(&[]).is_some() {
             self.flow = crate::state::Flow::FormBands {
                 band: Vec::new(),
                 led: Vec::new(),
@@ -2030,9 +2027,6 @@ impl GameState {
     /// with banding they control is blocking it or blocked by it.
     pub(super) fn damage_assigner(&self, source: ObjId) -> crate::ids::PlayerId {
         let own = self.objects[source].controller;
-        if self.banding_sources == 0 {
-            return own;
-        }
         let Some(c) = self.combat.as_ref() else {
             return own;
         };
@@ -2161,8 +2155,7 @@ impl GameState {
         }
         // CR 702.22h: a creature blocking one creature in a band blocks
         // the whole band.
-        if self.banding_sources > 0
-            && let Some(c) = self.combat.as_ref()
+        if let Some(c) = self.combat.as_ref()
             && !c.bands.is_empty()
         {
             let mut extra = Vec::new();

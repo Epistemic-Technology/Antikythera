@@ -400,7 +400,6 @@ impl Engine {
                 state.counter_deniers += u32::from(def.flags().denies_counters());
                 state.state_trigger_sources += u32::from(def.flags().has_state_trigger());
                 state.mark_sources += u32::from(def.flags().has_marks());
-                state.banding_sources += u32::from(def.flags().has_banding());
                 state.room_count += u32::from(def.flags().has_room());
                 state.saga_count += u32::from(def.flags().has_saga());
                 state.text_active |= def.flags().has_player_static();
@@ -1077,7 +1076,6 @@ impl GameState {
             turn_static_sources: 0,
             state_trigger_sources: 0,
             mark_sources: 0,
-            banding_sources: 0,
             attack_rule_sources: 0,
             grant_sources: 0,
             trigger_grant_sources: 0,
@@ -4390,14 +4388,27 @@ impl GameState {
     /// The players who goaded `creature` (CR 701.15a): by an effect, or
     /// by the static ability of a permanent attached to it ("enchanted
     /// creature is goaded"), and those an effect says it doesn't attack if
-    /// able without goading it.
-    pub(super) fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
+    /// able without goading it. With them, how many times a player goaded it
+    /// who had already, by another permanent or effect: that goads it no
+    /// further (CR 701.15d), though each gave it a requirement.
+    pub(super) fn goaders(&self, creature: ObjId) -> (smallvec::SmallVec<[PlayerId; 2]>, usize) {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
             .iter()
             .filter(|(g, _)| *g == creature)
             .map(|(_, by)| *by)
             .collect();
+        let mut again = 0;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
+                if out.contains(&o.controller) {
+                    again += 1;
+                } else {
+                    out.push(o.controller);
+                }
+            }
+        }
         // "attacks a player other than you if able" (Maximum Carnage).
         out.extend(
             self.attack_demands
@@ -4405,13 +4416,7 @@ impl GameState {
                 .filter(|d| d.creature.is_none() && d.group == crate::state::DemandGroup::Everyones)
                 .map(|d| d.by),
         );
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
-                out.push(o.controller);
-            }
-        }
-        out
+        (out, again)
     }
 
     fn after_activated_mode(
