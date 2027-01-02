@@ -9,7 +9,7 @@ The crates that use the engine. All of them go through the [decision interface](
 | [`antikythera-mcp`](../../crates/antikythera-mcp/src/lib.rs) | `aky-mcp`: games for language models | [README.md](../../README.md) |
 | [`antikythera-review`](../../crates/antikythera-review/src/lib.rs) | `aky-review`: list and play back recorded games and matches | [README.md](../../README.md) |
 | [`antikythera-bench`](../../crates/antikythera-bench/src/main.rs) | `aky-bench`: rate language models | [BENCHMARK.md](../../BENCHMARK.md) |
-| [`antikythera-agents`](../../crates/antikythera-agents/src/lib.rs) | Random, greedy and IS-MCTS players | |
+| [`antikythera-agents`](../../crates/antikythera-agents/src/lib.rs) | Random, greedy and IS-MCTS players. Greedy looks one action ahead and judges cards by their effects (`worth.rs`): who gains, and whether an ability gains more than it costs. IS-MCTS plays out its games with greedy | |
 | [`antikythera-match`](../../crates/antikythera-match/src/lib.rs) | Matches: games, sideboarding, the score | [Matches](#matches) |
 | [`antikythera-sim`](../../crates/antikythera-sim/src/lib.rs) | Many games in parallel | |
 

@@ -9,7 +9,9 @@
 //! follow the greedy policy. A new child is expanded once per iteration,
 //! and the game is played out by greedy agents for both seats up to a
 //! decision cap, then scored: a win 1, a loss 0, otherwise a life-and-board
-//! estimate. The most visited root option is chosen.
+//! estimate. The most visited root option is chosen, the better one of two
+//! visited alike. A spell whose "pay or lose the game" can't be paid is not
+//! searched: few iterations see that far for each option.
 
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::Engine;
@@ -18,7 +20,7 @@ use antikythera_core::state::{GameResult, GameState};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
-use crate::{Agent, GreedyAgent};
+use crate::{Agent, GreedyAgent, worth};
 
 struct Node {
     visits: u32,
@@ -104,7 +106,7 @@ impl MctsAgent {
                     && Self::searched(decision.kind)
                     && decision.options.len() > 1;
                 let choice = if mine && !expanded {
-                    let (c, next, new) = self.select(&mut nodes, node, decision);
+                    let (c, next, new) = self.select(&mut nodes, node, sim.state(), decision);
                     node = next;
                     path.push(node);
                     expanded = new;
@@ -129,7 +131,10 @@ impl MctsAgent {
         let best = root
             .children
             .iter()
-            .max_by_key(|c| nodes[c.node].visits)
+            .max_by(|a, b| {
+                let (a, b) = (&nodes[a.node], &nodes[b.node]);
+                a.visits.cmp(&b.visits).then(a.value.total_cmp(&b.value))
+            })
             .map(|c| c.choice.clone());
         best.and_then(|c| d.options.iter().position(|o| *o == c))
             .map_or_else(
@@ -146,9 +151,13 @@ impl MctsAgent {
         &mut self,
         nodes: &mut Vec<Node>,
         node: usize,
+        state: &GameState,
         d: &Decision,
     ) -> (ChoiceId, usize, bool) {
-        let legal: Vec<usize> = (0..d.options.len()).collect();
+        let mut legal: Vec<usize> = (0..d.options.len()).collect();
+        if d.kind == DecisionKind::PriorityAction {
+            legal.retain(|i| !worth::ruinous(state, d.player, &d.options[*i]));
+        }
         for c in &mut nodes[node].children {
             if d.options.contains(&c.choice) {
                 c.available += 1;
@@ -180,7 +189,8 @@ impl MctsAgent {
             return (u32::try_from(i).unwrap_or(0), child, true);
         }
         let mut best = (0usize, 0usize, f64::NEG_INFINITY);
-        for (i, opt) in d.options.iter().enumerate() {
+        for i in legal {
+            let opt = &d.options[i];
             let Some(c) = nodes[node].children.iter().find(|c| c.choice == *opt) else {
                 continue;
             };
@@ -203,6 +213,10 @@ impl Agent for MctsAgent {
 
     fn choose_in(&mut self, engine: &Engine, d: &Decision) -> ChoiceId {
         if d.options.len() <= 1 || !Self::searched(d.kind) || engine.mid_decision() {
+            return self.fallback.choose_in(engine, d);
+        }
+        // Mana owed this upkeep is not for anything else.
+        if d.kind == DecisionKind::PriorityAction && worth::owes_now(engine.state(), d.player) {
             return self.fallback.choose_in(engine, d);
         }
         let c = self.search(engine, d);
