@@ -795,6 +795,49 @@ impl GameState {
         if self.pool.life_for_mana && self.cost_change_sources > 0 {
             self.activation_pay_life(p, &mut req);
         }
+        self.spent_freely(p, &req)
+    }
+
+    /// `req` as `p` may pay it whatever it is the cost of (CR 609.4b): "You
+    /// may spend mana as though it were mana of any color." (Chromatic
+    /// Orrery), which isn't only about spells or the abilities of some
+    /// permanents. Applying it again changes nothing.
+    #[inline]
+    pub(in crate::engine) fn spent_freely(
+        &self,
+        p: PlayerId,
+        req: &ManaRequirement,
+    ) -> ManaRequirement {
+        if self.pool.spend_grants && self.cost_change_sources > 0 {
+            return self.spent_by_grants(p, *req);
+        }
+        *req
+    }
+
+    /// `spent_freely` with something in play that may say so.
+    #[cold]
+    #[inline(never)]
+    fn spent_by_grants(&self, p: PlayerId, mut req: ManaRequirement) -> ManaRequirement {
+        let mut spend = crate::card::SpendAs::Normal;
+        for src in self.cost_changers() {
+            let you = self.objects[src].controller;
+            for a in self.own_abilities(src) {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && let Some(g) = &cc.grant
+                    && g.spend_abilities
+                    && !g.abilities_only
+                    && cc.spells == crate::card::ObjFilter::default()
+                    && match cc.whose {
+                        crate::card::Who::Any => true,
+                        crate::card::Who::You => p == you,
+                        crate::card::Who::Opponents => p != you,
+                    }
+                {
+                    spend = spend.or(g.spend);
+                }
+            }
+        }
+        spend.apply(&mut req);
         req
     }
 

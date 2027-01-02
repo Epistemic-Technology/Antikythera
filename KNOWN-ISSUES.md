@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 112 |
+| 2. Wrong in a specific interaction | 83 |
 | 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 18 |
-| 5. Unconfirmed | 4 |
-| 6. Card-language traps | 158 |
+| 5. Unconfirmed | 2 |
+| 6. Card-language traps | 157 |
 | 7. Tools and performance | 61 |
 
 ## 1. Wrong in ordinary play
@@ -145,32 +145,11 @@ touch the most played cards come first.
   Elf as the only land, Lightning Bolt isn't offered, though the land could be
   tapped for restricted {R} and the Wake's extra {R}, which nothing
   restricts, pays for it.
-- **Mana for "costs that contain {X}" doesn't pay an attack or block tax, nor
-  a cost asked for as one of several parts.** Rosheen Meanderer's mana is
-  refused for "can't attack you unless their controller pays {X}" (Sphere of
-  Safety, Collective Restraint), counted as plain generic mana, and for an
-  "unless" cost paid through `Effect::UnlessPaysCost`, which spends no
-  restricted mana at all.
-- **Rider mana can't pay a cost an effect asks for.** Mana with "When you
-  spend this mana to cast ..." is not usable for ward, "unless its controller
-  pays" or cumulative upkeep.
-- **Blue mana doesn't pay every colored symbol for Quicksilver Elemental.**
-  `ManaRequirement::spend_too` turns a symbol of one color into a hybrid with
-  blue; a hybrid symbol of two other colors stays as it is, since no
-  requirement names three. An ability gained with {R/G} in its cost can't be
-  paid for in blue at that symbol.
-- **Under Celestial Dawn, mana of other colors doesn't pay {C}.** "You may
-  spend other mana only as though it were colorless mana", so {R} should pay
-  a {C} symbol. `ManaRequirement::spend_only` leaves {C} to colorless mana.
-- **"Spend mana as though it were mana of any type" leaves Phyrexian symbols
-  as they are, and misses costs added during the cast.** It does not reach a
-  kicker or buyback cost added during the cast.
-- **Chromatic Orrery covers spells and activated abilities only.** Not ward,
-  echo or "unless its controller pays".
-- **Mana kept "until end of turn" and firebending's mana assume the player's
-  other mana is spent first.** `PlayerState::turn_mana`, `combat_mana`:
-  spending the kept mana in an earlier step leaves other mana in the pool to
-  be kept instead.
+- **Mana for "costs that contain {X}" doesn't pay an attack or block tax.**
+  Rosheen Meanderer's mana is refused for "can't attack you unless their
+  controller pays {X}" (Sphere of Safety, Collective Restraint): the taxes are
+  added up as plain generic mana (`combat_tax`), which doesn't say that one of
+  them was printed with {X}.
 - **The first of several casts from one effect can strand the next by its land
   choice.** "You may cast that card" / "You may cast any number of the copies"
   queue in `ExileCasts::pending` and are cast one after another, each offered
@@ -574,10 +553,13 @@ hand first.
   the card from paying twice, for its mana and as a card exiled for the same
   cost (delve, escape, collecting evidence), which `Barred` can't say.
 - **Payment can't foresee a triggered mana ability that adds mana for a
-  restricted-mana source.** Roxanne, Starfall Savant's "one mana of any type
-  that artifact token produced" is not counted for a permanent whose mana
-  ability makes restricted mana (a Powerstone token): a cast that needs the
-  extra mana is not offered, though tapping by hand works.
+  restricted-mana source.** Only where a creature or an artifact makes
+  restricted mana of one fixed kind, which the planner can't tell from its tap
+  for convoke or improvise (`restricted_taps`): Roxanne, Starfall Savant's
+  "one mana of any type that artifact token produced" is not counted for a
+  Powerstone token, so a cast that needs the extra mana is not offered, though
+  tapping by hand works. Lands, and "one mana of any color" (Delighted
+  Halfling under Badgermole Cub), are foreseen.
 
 
 ### Replacement and prevention

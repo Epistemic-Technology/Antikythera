@@ -177,7 +177,7 @@ pass	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.VeilbornGh
 pass	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.VeilbornGhoulTest2	
 untranslated	cards/abilities/activated/ReturnToHandTest.java	ReturnToHandTest.BrutalExpulsionTest	unknown name: mode=1Pillarfield Ox
 internals	cards/abilities/activated/TokenImplActivatedAbilityTest.java	TokenImplActivatedAbilityTest.testActivatedManaAbility	uncovered card: Freyalise, Llanowar's Fury; activateAbility source: 0 match(es) for "+2: Create a 1/1 green Elf Druid creature token with "{T}: Add {G}.""; unknown name: Elf Druid Token; internals: raw Java
-known-issue	cards/abilities/add/AddAbilitiesToNonPermanentsTest.java	AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	A search doesn't see flash given to cards in a library (ran: copies of "Keranos, God of Storms" in A's Hand is 0, expected 1)
+pass	cards/abilities/add/AddAbilitiesToNonPermanentsTest.java	AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	
 internals	cards/abilities/add/GainAbilitiesTest.java	GainAbilitiesTest.behindTheScenesShouldOnlyGrantSkulkToCreaturesYouControl	internals: card built in Java
 uncovered	cards/abilities/curses/CurseOfShallowGravesTest.java	CurseOfShallowGravesTest.test_AttackPlayer	uncovered card: Curse of Shallow Graves
 uncovered	cards/abilities/curses/CurseOfShallowGravesTest.java	CurseOfShallowGravesTest.test_AttackPlaneswalker	uncovered card: Curse of Shallow Graves

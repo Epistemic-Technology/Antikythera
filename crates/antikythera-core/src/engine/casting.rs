@@ -4790,7 +4790,7 @@ impl GameState {
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
-                let mut sources = self.mana_sources(p);
+                let mut sources = self.sources_for(p, &req);
                 sources.extend(self.waterbend_sources(p, req.generic, None));
                 let ps = self.player(p);
                 self.payable(p, &sources, &ps.mana_pool, &req, ps.life, None)

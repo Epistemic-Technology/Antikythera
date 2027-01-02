@@ -472,14 +472,9 @@ impl GameState {
             .collect();
         let mut picks = Vec::new();
         for (p, n) in owed {
-            let ps = self.player(p);
-            let sources = self.mana_sources(p);
             let most = (0..=n)
                 .rev()
-                .find(|k| {
-                    let req = generic(*k).mana.requirements(0);
-                    self.payable(p, &sources, &ps.mana_pool, &req, ps.life, None)
-                })
+                .find(|k| self.can_pay(p, &generic(*k).mana.requirements(0)))
                 .unwrap_or(0);
             let paid = if most == 0 {
                 0

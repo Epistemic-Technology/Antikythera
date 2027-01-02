@@ -467,6 +467,12 @@ pub enum ColoredWith {
     Colorless,
     /// Mana from a snow source, as `{S}` is paid.
     Snow,
+    /// Mana of this color (Quicksilver Elemental's blue).
+    Color(Color),
+    /// Nothing else, but mana of every color except this one pays {C}
+    /// ("You may spend other mana only as though it were colorless mana.",
+    /// Celestial Dawn).
+    OthersColorless(Color),
 }
 
 /// What a cost needs once `X` is chosen. Hybrid and Phyrexian symbols are
@@ -600,10 +606,14 @@ impl ManaRequirement {
     }
 
     /// "You may spend blue mana as though it were mana of any color"
-    /// (Quicksilver Elemental; CR 609.4b): each symbol of another color may
-    /// be paid with `with` too. A symbol already of two other colors keeps
-    /// them only: no requirement says three.
+    /// (Quicksilver Elemental; CR 609.4b): each symbol, a hybrid one too,
+    /// may be paid with `with` as well as with its own colors.
     pub fn spend_too(&mut self, with: Color) {
+        // A symbol of two other colors has no hybrid symbol with a third.
+        if self.hybrid != [0; 10] || self.hybrid_phyrexian != [0; 10] || self.two_hybrid != [0; 5] {
+            self.colored_with = ColoredWith::Color(with);
+            return;
+        }
         for c in Color::ALL {
             if c == with {
                 continue;
@@ -619,7 +629,7 @@ impl ManaRequirement {
     /// "You may spend white mana as though it were mana of any color. You
     /// may spend other mana only as though it were colorless mana."
     /// (Celestial Dawn; CR 609.4b): every colored symbol, hybrid ones too,
-    /// takes `with` alone. {C} still takes colorless mana only.
+    /// takes `with` alone, and {C} any mana but that.
     pub fn spend_only(&mut self, with: Color) {
         let w = with as usize;
         self.colored = {
@@ -642,6 +652,9 @@ impl ManaRequirement {
             let mut to = [0; 5];
             to[w] = by.iter().sum::<u8>();
             *by = to;
+        }
+        if self.colorless > 0 {
+            self.colored_with = ColoredWith::OthersColorless(with);
         }
     }
 
@@ -1055,7 +1068,8 @@ impl ManaRequirement {
 
 impl ManaRequirement {
     /// `ways` with each colored symbol paid with its own color or with what
-    /// `colored_with` says, as few of the latter as can be first.
+    /// `colored_with` says, as few of the latter as can be first (for
+    /// `OthersColorless`, each {C} with colorless mana or a color).
     #[cold]
     fn colored_otherwise(
         &self,
@@ -1066,14 +1080,26 @@ impl ManaRequirement {
             let from = out.len();
             out.push(*way);
             for c in 0..5 {
+                // What one symbol is moved from and to.
+                let of = |r: &ManaRequirement| match self.colored_with {
+                    ColoredWith::Own => 0,
+                    ColoredWith::Color(w) | ColoredWith::OthersColorless(w) if w as usize == c => 0,
+                    ColoredWith::OthersColorless(_) => r.colorless,
+                    _ => r.colored[c],
+                };
                 for i in from..out.len() {
                     let (mut r, life) = out[i];
-                    while r.colored[c] > 0 {
-                        r.colored[c] -= 1;
-                        if self.colored_with == ColoredWith::Snow {
-                            r.snow += 1;
+                    while of(&r) > 0 {
+                        if matches!(self.colored_with, ColoredWith::OthersColorless(_)) {
+                            r.colorless -= 1;
+                            r.colored[c] += 1;
                         } else {
-                            r.colorless += 1;
+                            r.colored[c] -= 1;
+                            match self.colored_with {
+                                ColoredWith::Snow => r.snow += 1,
+                                ColoredWith::Color(w) => r.colored[w as usize] += 1,
+                                _ => r.colorless += 1,
+                            }
                         }
                         out.push((r, life));
                     }
@@ -1081,7 +1107,11 @@ impl ManaRequirement {
             }
         }
         // The least life first, then the least snow and colorless mana.
-        out.sort_by_key(|(r, life)| (*life, r.snow, r.colorless));
+        if matches!(self.colored_with, ColoredWith::OthersColorless(_)) {
+            out.sort_by_key(|(r, life)| (*life, std::cmp::Reverse(r.colorless)));
+        } else {
+            out.sort_by_key(|(r, life)| (*life, r.snow, r.colorless));
+        }
         out
     }
 }

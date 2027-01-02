@@ -164,12 +164,14 @@ pub struct PlayerState {
     pub skip_turns: u32,
     /// Red mana in the pool that lasts until end of combat (firebending,
     /// CR 702.189a): at most this much red stays as each combat step
-    /// ends (the player spends their other mana first).
+    /// ends (the player spends their other mana first), and no more than a
+    /// payment left in the pool (`kept_within_pool`).
     pub combat_mana: u32,
     /// Mana in the pool that lasts until end of turn ("Until end of turn,
     /// you don't lose this mana as steps and phases end."): at most this
     /// much of each kind stays as a step ends (the player's other mana is
-    /// taken to be spent first).
+    /// taken to be spent first), and no more than a payment left in the
+    /// pool (`kept_within_pool`).
     pub turn_mana: crate::mana::ManaPool,
     /// Mana in the pool that Treasures made ("mana from a Treasure"): at
     /// most this much of each kind, never more than the pool holds. Where
@@ -193,6 +195,22 @@ impl PlayerState {
             Zone::Battlefield | Zone::Stack | Zone::Command | Zone::PhasedOut => {
                 unreachable!("{zone:?} is not a per-player zone")
             }
+        }
+    }
+}
+
+impl PlayerState {
+    /// Of the mana that lasts past the step (`combat_mana`, `turn_mana`),
+    /// what was just spent is gone: mana added later doesn't last in its
+    /// place.
+    #[inline]
+    pub(crate) fn kept_within_pool(&mut self) {
+        if self.combat_mana > 0 {
+            let red = self.mana_pool.colored[crate::mana::Color::Red as usize];
+            self.combat_mana = self.combat_mana.min(red);
+        }
+        if !self.turn_mana.is_empty() {
+            self.turn_mana = self.turn_mana.min_each(&self.mana_pool);
         }
     }
 }

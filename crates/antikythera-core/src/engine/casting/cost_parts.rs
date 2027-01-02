@@ -717,7 +717,6 @@ impl GameState {
     /// (X being 0), never one with none (CR 118.6).
     fn graveyard_creatures_payable(&self, p: PlayerId, this: ObjId) -> Vec<ObjId> {
         let ps = self.player(p);
-        let sources = self.mana_sources(p);
         ps.graveyard
             .iter()
             .copied()
@@ -728,7 +727,7 @@ impl GameState {
                     // A land has no mana cost to pay (CR 202.1b, 118.6).
                     && !def.no_mana_cost
                     && !def.is_land()
-                    && self.payable(p, &sources, &ps.mana_pool, &def.mana_req, ps.life, None)
+                    && self.can_pay(p, &def.mana_req)
             })
             .collect()
     }
@@ -741,14 +740,6 @@ impl GameState {
     }
 
     fn two_payable(&self, p: PlayerId) -> bool {
-        let ps = self.player(p);
-        self.payable(
-            p,
-            &self.mana_sources(p),
-            &ps.mana_pool,
-            &Self::two(),
-            ps.life,
-            None,
-        )
+        self.can_pay(p, &Self::two())
     }
 }
