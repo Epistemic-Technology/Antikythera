@@ -162,14 +162,15 @@ player meets looks at the front of them:
 
 - A target being chosen for a spell or ability takes the front of the
   target queue, which must be a legal target (the first legal one of that
-  name; `none` declines an optional target). A target scripted on the
+  name, or with `oldest` or `newest` the one that is; `none` declines an optional target). A target scripted on the
   `cast` line itself comes first; `targeting auto` gives way to the queue.
 - Any other choice takes the front answer if it can answer it: `yes`/`no`
   a yes-or-no question, `x N` a choice of X, `done` a choice that can be
   ended, and a quoted text the option of that name or description (a card,
   a color, a type, an alternative's number). A card or permanent picked
   without targeting (a sacrifice, a search) may also come from the front
-  of the target queue. An entry that cannot answer the decision stays, and
+  of the target queue, and so may a copy's new target (CR 707.10c), where
+  `target A: newest "Subtlety"` tells two triggers of one source apart. An entry that cannot answer the decision stays, and
   the decision is made as if nothing were queued.
 - Some answers read as XMage writes them. The cards a scry or surveil puts
   down come from the front of the target queue, and the order of its piles
@@ -227,7 +228,10 @@ the top card of the player's library of that name, for "You may cast
 creature spells from the top of your library".
 A target that names an object that is not a legal choice falls back to
 an ability on the stack from a source of that name, for "target
-activated ability" (`cast "Rust" targeting "Aeolipile"`).
+activated ability" (`cast "Rust" targeting "Aeolipile"`), and then to a
+spell there of that name, for "target spell" with a permanent of the same
+name on the battlefield. Of several, that is the newest, or with
+`oldest "Aeolipile"` the oldest.
 
 ## Running
 
