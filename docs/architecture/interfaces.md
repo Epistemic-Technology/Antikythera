@@ -7,7 +7,7 @@ The crates that use the engine. All of them go through the [decision interface](
 | [`antikythera-cli`](../../crates/antikythera-cli/src/main.rs) | `aky`: simulate, play, replay, run scenarios, check decks, benchmark | `aky --help` |
 | [`antikythera-py`](../../crates/antikythera-py/src/lib.rs) | Python bindings and a PettingZoo environment | [README](../../crates/antikythera-py/README.md) |
 | [`antikythera-mcp`](../../crates/antikythera-mcp/src/lib.rs) | `aky-mcp`: games for language models | [README.md](../../README.md) |
-| [`antikythera-review`](../../crates/antikythera-review/src/lib.rs) | `aky-review`: list and play back recorded games | [README.md](../../README.md) |
+| [`antikythera-review`](../../crates/antikythera-review/src/lib.rs) | `aky-review`: list and play back recorded games and matches | [README.md](../../README.md) |
 | [`antikythera-bench`](../../crates/antikythera-bench/src/main.rs) | `aky-bench`: rate language models | [BENCHMARK.md](../../BENCHMARK.md) |
 | [`antikythera-agents`](../../crates/antikythera-agents/src/lib.rs) | Random, greedy and IS-MCTS players | |
 | [`antikythera-match`](../../crates/antikythera-match/src/lib.rs) | Matches: games, sideboarding, the score | [Matches](#matches) |
@@ -52,7 +52,15 @@ A deck list file's `Sideboard` section is the sideboard. `--max-games`, `--max-t
 
 ## Records and replay
 
-`aky sim --record-dir DIR`, `aky-mcp --record-dir DIR` and the benchmark write each game as a JSON [record](decisions.md#game-records) with a format version, the engine version, a fingerprint of its cards and a trace of every decision.
+Every program that plays games can write each as a JSON [record](decisions.md#game-records) with a format version, the engine version, a fingerprint of its cards and a trace of every decision:
+
+| Program | Option | Writes |
+|---|---|---|
+| `aky sim` | `--record-dir DIR` | Each game, or each match with `--best-of` |
+| `aky play` | `--record FILE` | The game or match, also when you quit |
+| `aky-mcp` | `--record-dir DIR` | Each finished game |
+| `aky-bench ladder`, `rated`, `puzzles`, `duel` | `--records DIR` | Each game, with a model's notes. `duel` writes to `data/games` by default. A puzzle's record has its starting position as the label `position`; `aky-review` plays it back and `aky replay` can't |
+| Python | `Engine.record_json()`, `simulate_batch(..., record_dir=DIR)` | The game so far; each game |
 
 `aky replay RECORD` plays a record again, prints the event log and the result, and says whether the replay is the recorded game. It exits with an error if not.
 
@@ -87,3 +95,16 @@ The numbers in brackets are hashes of the options' text. The record keeps those 
 ## Review
 
 The store is a directory of record files with an SQLite index beside it. The server replays a record to get every step, so nothing else is saved. A reviewer sees both hands. The page is a single static file in [`static/`](../../crates/antikythera-review/static/index.html), with no build step.
+
+A match is one item in the list. Its page has the score, how each game ended, who chose to play or draw, each player's sideboarding before each game and the deck it was played with. The sideboarding is worked out from those decks. Each game opens in the same view as a single game.
+
+The server checks a replay as `aky replay` does. A record another version made is shown, with a note, if its trace agrees at every decision. Otherwise the page gives the reason and offers the steps before the first difference, or the whole replay if the record has no trace to compare with.
+
+| Request | Answer |
+|---|---|
+| `/api/games?q=TEXT&kind=game\|match&limit=N` | The list, newest first, and the files that could not be read as records |
+| `/api/games/ID` | The index's row and the record |
+| `/api/games/ID/replay` | A game's steps; for a match, its summary |
+| `/api/games/ID/replay?game=N` | The steps of a match's game `N`, from 1, and the match's summary |
+
+A replay that isn't the recorded game is an error, 409 if another build made the record and 500 if not, with the reason as JSON. `best_effort=1` returns the steps anyway.

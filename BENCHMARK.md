@@ -60,8 +60,8 @@ fallbacks are counted.
 
 Every model decision's reply text, input, output, and cache-read tokens,
 latency, and invalid-reply count are stored in the game's `GameRecord`
-(`notes`), written with `--records DIR`, and the records replay in
-`antikythera-review`.
+(`notes`), written with `--records DIR` (`ladder` and `puzzles` take it
+too), and the records play back in `aky-review`.
 
 ## Model against model
 

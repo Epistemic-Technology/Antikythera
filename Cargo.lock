@@ -224,6 +224,8 @@ dependencies = [
  "antikythera-agents",
  "antikythera-core",
  "antikythera-dsl",
+ "antikythera-match",
+ "antikythera-scenario",
  "antikythera-sim",
  "anyhow",
  "axum",

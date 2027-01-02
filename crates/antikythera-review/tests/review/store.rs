@@ -174,3 +174,103 @@ fn the_cache_builds_a_replay_once() {
     cache.get_or_build("g3", build).unwrap();
     assert_eq!(count.get(), 4);
 }
+
+#[test]
+fn an_index_from_an_older_version_is_made_again() {
+    let dir = TempDir::new("old-index");
+    let elsewhere = TempDir::new("old-index-elsewhere");
+    dir.write("g1", &games()[0]);
+    let imported = elsewhere.write("g2", &games()[1]);
+    let db = rusqlite::Connection::open(dir.path().join("index.sqlite")).unwrap();
+    db.execute_batch(
+        "CREATE TABLE games (
+            id TEXT PRIMARY KEY, path TEXT NOT NULL,
+            deck_a TEXT, deck_b TEXT, agent_a TEXT, agent_b TEXT, source TEXT,
+            result TEXT, turns INTEGER, actions INTEGER, seed INTEGER,
+            imported INTEGER, tags TEXT
+        );",
+    )
+    .unwrap();
+    for (id, path) in [
+        ("g1", dir.path().join("g1.json")),
+        ("g2", imported),
+        ("gone", dir.path().join("gone.json")),
+    ] {
+        db.execute(
+            "INSERT INTO games (id, path) VALUES (?1, ?2)",
+            [id, path.to_str().unwrap()],
+        )
+        .unwrap();
+    }
+    drop(db);
+    // Records imported from another directory are still listed.
+    let store = Store::open(dir.path()).unwrap();
+    let mut ids: Vec<String> = store
+        .list("", 10)
+        .unwrap()
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    ids.sort();
+    assert_eq!(ids, ["g1", "g2"]);
+    assert_eq!(store.get("g2").unwrap().unwrap().0.deck_a, "mono-white");
+    drop(store);
+    // The second time there is nothing to do.
+    assert_eq!(
+        Store::open(dir.path()).unwrap().list("", 10).unwrap().len(),
+        2
+    );
+}
+
+#[test]
+fn files_that_cannot_be_read_are_named() {
+    let dir = TempDir::new("unread");
+    dir.write("g1", &games()[0]);
+    let path = dir.path().join("later.json");
+    std::fs::write(&path, "{\"match_format\": 9, \"rounds\": []}").unwrap();
+    let store = Store::open_in_memory(dir.path()).unwrap();
+    store.refresh().unwrap();
+    let files = |s: &Store| -> Vec<String> { s.unread().into_iter().map(|u| u.file).collect() };
+    assert_eq!(files(&store), ["later.json"]);
+    store.refresh().unwrap();
+    assert_eq!(files(&store), ["later.json"], "it is still unread");
+    dir.write("later", &games()[1]);
+    touch_later(&path, 5);
+    assert_eq!(store.refresh().unwrap(), ["later"]);
+    assert!(store.unread().is_empty());
+}
+
+#[test]
+fn a_seed_keeps_every_bit() {
+    let dir = TempDir::new("seed");
+    let store = Store::open(dir.path()).unwrap();
+    let mut rec = games()[0].clone();
+    rec.seed = u64::MAX - 1;
+    store.add("g1", &rec).unwrap();
+    assert_eq!(store.get("g1").unwrap().unwrap().0.seed, u64::MAX - 1);
+}
+
+#[test]
+fn the_cache_keeps_a_matchs_games_apart_and_drops_the_oldest() {
+    let cache = ReplayCache::default();
+    let count = Cell::new(0);
+    let build = || {
+        count.set(count.get() + 1);
+        replay(&pool(), &games()[0])
+    };
+    cache.game_or_build("m1", 1, build).unwrap();
+    cache.game_or_build("m1", 2, build).unwrap();
+    cache.game_or_build("m1", 1, build).unwrap();
+    assert_eq!(count.get(), 2);
+    cache.forget("m1");
+    cache.game_or_build("m1", 2, build).unwrap();
+    assert_eq!(count.get(), 3);
+    for n in 3..19 {
+        cache.game_or_build("m1", n, build).unwrap();
+    }
+    assert_eq!(count.get(), 19);
+    cache.game_or_build("m1", 18, build).unwrap();
+    assert_eq!(count.get(), 19);
+    cache.game_or_build("m1", 2, build).unwrap();
+    assert_eq!(count.get(), 20, "the oldest was dropped");
+}
