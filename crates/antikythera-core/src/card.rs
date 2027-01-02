@@ -15453,10 +15453,13 @@ pub enum TriggerSpec {
         #[serde(default)]
         any: bool,
     },
-    /// Ward (CR 702.21a): "Whenever this permanent becomes the target of a
-    /// spell or ability an opponent controls"; the spell or ability is the
-    /// triggering object.
+    /// "Whenever this permanent becomes the target of a spell or ability an
+    /// opponent controls"; the spell or ability is the triggering object.
     TargetedByOpponent,
+    /// The trigger of a ward ability (CR 702.21a): `TargetedByOpponent`'s
+    /// event, for an ability that "ward abilities don't trigger" and "loses
+    /// ward" mean.
+    Ward,
     /// "Whenever a player or permanent becomes the target of an ability
     /// you control" (Loki, God of Mischief): an activated or triggered
     /// ability its controller controls targets a permanent (the
@@ -15970,7 +15973,7 @@ pub enum TriggerSpec {
     },
     /// "Whenever a spell or ability you control counters a spell" (CR
     /// 701.5): a spell (not an ability) is countered by the resolving
-    /// spell or ability, the top of the stack, whose controller matches
+    /// spell or ability (`ThisWayLog::resolving`), whose controller matches
     /// `whose`. The countered spell is the triggering object, the
     /// counterer's controller the triggering player.
     CountersSpell { whose: Who },
@@ -16847,6 +16850,7 @@ impl TriggerSpec {
             TriggerSpec::BecomesTarget(_)
             | TriggerSpec::TargetedBy { .. }
             | TriggerSpec::TargetedByOpponent
+            | TriggerSpec::Ward
             | TriggerSpec::TargetedByYourAbility
             | TriggerSpec::TargetedFirstTime
             | TriggerSpec::TargetedByYouFirstTime
@@ -20994,7 +20998,7 @@ impl CardPool {
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
-            trigger: TriggerSpec::TargetedByOpponent,
+            trigger: TriggerSpec::Ward,
             condition: None,
             targets: Vec::new(),
             effects: vec![Effect::CounterUnlessPays {

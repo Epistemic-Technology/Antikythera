@@ -8080,7 +8080,7 @@ impl GameState {
                 if let [crate::card::Effect::Modes(modes)] = ab.effects.as_slice()
                     && !modes.iter().enumerate().any(|(i, m)| {
                         !self.mode_used(id, *a, i, m)
-                            && self.targets_available(p, &m.targets, Some(id))
+                            && self.targets_available_for(p, &m.targets, Some(id), None)
                     })
                 {
                     continue;
@@ -17297,7 +17297,7 @@ impl GameState {
         // 120.3f).
         let damage = self.begin_simultaneous_damage();
         let announced =
-            deals_damage(effect) && self.damage_ahead.is_empty() && self.group_shield_up();
+            deals_damage(effect) && self.damage_ahead.is_empty() && self.limited_shield_up();
         if announced {
             self.announce_damage(ctx, std::slice::from_ref(effect));
         }
@@ -19544,7 +19544,7 @@ impl GameState {
                 self.damage_run = true;
                 // A later mode's targets are its own: each of its
                 // instructions lists its damage by itself.
-                if self.group_shield_up() && splits.iter().all(|(e, _)| i < *e) {
+                if self.limited_shield_up() && splits.iter().all(|(e, _)| i < *e) {
                     let end = (i + 1..effects.len())
                         .find(|k| next_mode(*k) || !deals_damage(&effects[*k]))
                         .unwrap_or(effects.len());

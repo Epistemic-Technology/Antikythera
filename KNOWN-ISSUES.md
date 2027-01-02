@@ -81,9 +81,8 @@ touch the most played cards come first.
   (Spell Blast, Disembowel, Stolen by the Fae, Lazav, the Multifarious,
   Likeness Looter, Geth, Hearth Kami, Aryel, Knollspine Invocation,
   Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
-  Otherworldly Light); a target the spell's colour can't have (Doom Blade
-  under Autumn's Veil or Display of Dominance, Murder at Karplusan Strider);
-  and a required player target under Leyline of Sanctity (Searing Blaze).
+  Otherworldly Light); and a required player target under Leyline of Sanctity
+  (Searing Blaze).
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
@@ -253,16 +252,6 @@ touch the most played cards come first.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
-- **A card being offered for casting is judged as an ability's source by
-  protection from spells and by hexproof from abilities.** Target legality
-  tells a spell from an ability by whether its source is on the stack
-  (`legal_target` in state.rs, for `Untargetable` and `protected_from`), and
-  as casts are listed the card is still in its owner's hand. Murder is
-  offered with only Emrakul, the World Anew (protection from spells) to
-  target, and the cast is reversed when the target is chosen (CR 702.16b,
-  601.2c); it is not offered with only Volatile Stormdrake ("hexproof from
-  activated and triggered abilities") to target, which it may target (CR
-  702.11d). A fix tells the listing of a cast from that of an activation.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
@@ -273,12 +262,6 @@ touch the most played cards come first.
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to
   Herald of Anafenza without that text wouldn't trigger it.
-- **Ward abilities are recognized by shape, so a non-ward trigger worded like
-  ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
-  Frost Titan's "counter it unless that player pays {2}" stops triggering,
-  and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
-  A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
-  variant or a field).
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -286,20 +269,13 @@ touch the most played cards come first.
   two that a card separates with "then" or a full stop, which should be two
   events. Other kinds joined with "and" are still one event each. Life lost at
   once is one loss for "whenever you lose life".
-- **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
-  a spell or ability counters a spell" trigger names whatever is on top of the
-  stack, which need not be the object that countered. Baral, Chief of
-  Compliance and Lullmage Mentor carry this trigger.
-- **"With the greatest power among creatures that player controls" ignores
-  creatures dying in the same event.** Kraven the Hunter compares the dying
-  creature's last known power only with the creatures its controller still
-  controls; creatures leaving in the same event (a wrath) aren't compared, so
-  each may count as the greatest (its ruling looks at the board immediately
-  before). `lki_status_ok` would need the event's batch of leaving objects.
 - **"Whenever you cast a spell using mana produced by this" sees only the
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
+  The pool remembers Treasures' mana (`PlayerState::treasure_mana`: marked as
+  it is made, taken as it is spent, cleared as the pool empties); a watched
+  source's would need the same.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
@@ -307,11 +283,6 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
-- **Awe Strike gains life once for each recipient.** "Prevent that damage.
-  You gain life equal to the damage prevented this way." A trampler's damage to a
-  creature and a player is prevented as one event, but Awe Strike's life
-  comes in two gains, so "whenever you gain life" triggers twice; the total
-  is right. `scenarios/m5/life-gained-once.scn`.
 - **The order of a permanent's own "As this enters, choose ..." and another
   replacement is never offered.** CR 616.1: the entering permanent's
   controller chooses. A chosen creature type or color the permanent's own
@@ -709,13 +680,12 @@ hand first.
   order.** The controller of a creature with both chooses which replacement
   of its untapping applies first (CR 616.1); `untap_all` always takes the
   stun counter, which keeps the +1/+1 counter.
-- **A limited shield over one recipient takes damage in the engine's order.**
-  When several sources deal damage to it at once, its player chooses which
-  the shield prevents (CR 615.7): "Prevent the next 3 damage that would be
-  dealt to any target this turn" with two attackers unblocked. Only shields
-  over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
-  and those only about combat damage and plain damage instructions
-  (`announce_damage`), not a fight or "each creature deals damage ...".
+- **A limited shield takes some damage in the engine's order.** When several
+  sources deal it damage at once, the player it would be dealt to chooses
+  which the shield prevents (CR 615.7). Asked about combat damage and plain
+  damage instructions (`announce_damage`, `shield_takes`), not about a fight
+  or "each creature deals damage ...": the damage those deal isn't listed
+  ahead.
 
 ### Copying
 
@@ -829,21 +799,6 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-- **An {X} ability offered and then undone on a copy of a double-faced
-  card.** `aky scenario --verify-cache --legality` fails the Lazav and
-  Likeness Looter tests of
-  `scenarios/xmage/copy/CopyOfDoubleFacedCardTest.scn` with "Undone: activate":
-  the activation is offered as legal and then undone when it is tried. The
-  tests pass without the flags. Seen on 27 December 2026, not traced.
-- **A question missed when Molt Tender's mana pays for an untargeted
-  ability.** From reading the test for when a question can come mid-action
-  (`may_need_mid_decision`, `state.rs`), not from a failing game: activating
-  an ability with no target, paid with mana from Molt Tender's graveyard
-  exile, may not be foreseen as asking. A release build then takes the
-  first option silently; a debug build would assert.
-- **"This creature or equipped creature" as a leaves or dies trigger's
-  subject.** It still sees only the equipped creature, not the source (the
-  attack, block and damage forms see both). No card known.
 - **Decided: Ghost Council of Orzhova sacrificed to its own ability stays in
   the graveyard**, as its ruling of 2006-02-01 says ("it will wind up in the
   graveyard, not exiled"). CR 400.7j lets an ability's effects find an object

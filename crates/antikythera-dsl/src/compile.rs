@@ -13608,6 +13608,7 @@ impl Compiler<'_> {
                 TriggerSpec::BecomesTarget(self.trigger_obj(o))
             }
             Trigger::TargetedByOpponent => TriggerSpec::TargetedByOpponent,
+            Trigger::Ward => TriggerSpec::Ward,
             Trigger::TargetedByYourAbility => TriggerSpec::TargetedByYourAbility,
             Trigger::TargetedBy {
                 obj,
@@ -18981,7 +18982,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             targets: Vec::new(),
             effects: one(E::CounterUnlessPays {
@@ -18996,7 +18997,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // sacrifice one as it resolves.
         Mechanic::WardCost(cost) if ward_sacrifice(cost).is_some() => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19018,7 +19019,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // "Ward—Pay 3 life." (CR 702.21a).
         Mechanic::WardCost(cost) if ward_simple(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19045,7 +19046,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // at all as the trigger resolves.
         Mechanic::WardCost(_) | Mechanic::WardAlts(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19846,6 +19847,7 @@ fn spell_is_the_object(trigger: &crate::ast::Trigger) -> bool {
             obj: TriggerObj::This,
             ..
         } | T::TargetedByOpponent
+            | T::Ward
             | T::TargetedFirstTime
             | T::TargetedByYouFirstTime
             | T::YouOrYoursTargeted { .. }

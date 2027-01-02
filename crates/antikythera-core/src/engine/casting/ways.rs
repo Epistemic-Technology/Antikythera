@@ -947,7 +947,7 @@ impl GameState {
     fn open_targets(&self, b: &CostBasis, spec: TargetSpec) -> Vec<crate::state::Target> {
         use crate::state::Target;
         if !b.stack || b.x == 0 || self.x_chosen(b.id).is_some() {
-            return self.legal_targets(b.p, spec, Some(b.id));
+            return self.as_spell(Some(b.id), || self.legal_targets(b.p, spec, Some(b.id)));
         }
         self.battlefield
             .iter()

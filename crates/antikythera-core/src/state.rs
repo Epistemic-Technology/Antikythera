@@ -3074,8 +3074,11 @@ pub struct GameState {
     /// While damage is dealt at once: what follows the prevention of it by
     /// an ability that removes "that many" counters (Ugin's Conjurant),
     /// with the damage it has prevented so far. Carried out once, for all
-    /// of it, when that damage is done (CR 615.5, 510.2).
-    pub damage_riders: Vec<(crate::card::AbilityId, AfterDamage)>,
+    /// of it, when that damage is done (CR 615.5, 510.2). Without an
+    /// ability: the life a spell's or ability's shield gains for it (Awe
+    /// Strike), for each source of the damage, carried out with the
+    /// damage's own results.
+    pub damage_riders: Vec<(Option<crate::card::AbilityId>, AfterDamage)>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).
@@ -4071,8 +4074,8 @@ pub struct GameState {
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,
-    /// While damage is dealt at once and a shield for a limited amount
-    /// covers several recipients (`Engine::group_shield_up`): the damage
+    /// While damage is dealt at once and there is a shield for a limited
+    /// amount (`Engine::limited_shield_up`): the damage
     /// still to be dealt, before anything applies to it. The shield's
     /// player chooses which damage it takes (CR 615.7), knowing the rest.
     pub damage_ahead: Vec<DamageAssignment>,
@@ -4289,6 +4292,10 @@ pub struct GameState {
     /// source, by the face's characteristics: the spell it would be (CR
     /// 709.3b, 715.3, 601.2a).
     pub casting_face: std::cell::Cell<Option<(ObjId, CardRef)>>,
+    /// The card whose targets are being judged for a cast of it, while it
+    /// isn't on the stack yet: as a source, it is the spell it would be and
+    /// not an ability's (`source_is_spell`).
+    pub judged_spell: std::cell::Cell<Option<ObjId>>,
     /// Each player's untapped mana sources, keyed by (`cversion`,
     /// `tap_epoch`, turn): priority listings ask for them again and again
     /// with nothing changed.
@@ -6449,12 +6456,7 @@ impl GameState {
         {
             return true;
         }
-        // A spell is its own source (an ability's is its permanent).
-        let spell = || {
-            source
-                .and_then(|s| self.objects.get(s))
-                .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
-        };
+        let spell = || self.source_is_spell(source);
         // "creatures you control can't be the targets of blue or black
         // spells this turn" (Autumn's Veil).
         if !self.player_rules.is_empty()
@@ -6471,7 +6473,7 @@ impl GameState {
                         .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
                     && spell()
                     && source
-                        .and_then(|s| self.characteristics(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|c| c.colors.intersects(colors))
             })
         {
@@ -6484,7 +6486,7 @@ impl GameState {
                 who != caster
                     && spell()
                     && source
-                        .and_then(|s| self.characteristics(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|c| c.colors.iter().any(|x| colors.contains(x)))
             }
         };
@@ -8252,9 +8254,9 @@ impl GameState {
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
-            // Which damage a limited shield over several recipients takes
-            // is asked as damage is dealt to them at once (CR 615.7).
-            || self.group_shield_up()
+            // Which damage a limited shield takes is asked as more than it
+            // can take is dealt at once (CR 615.7).
+            || self.limited_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
             || ((self.legendary_count >= 2 || self.legends_shift) && self.legends_may_meet(false))
@@ -8401,9 +8403,11 @@ impl GameState {
                 | Flow::Bottoming { .. },
                 _,
             )
-            | (Flow::Priority, Some(Choice::Activate { .. } | Choice::PlayLand(_))) => {
+            | (Flow::Priority, Some(Choice::PlayLand(_))) => {
                 return false;
             }
+            // Its own cost is judged apart, as below.
+            (Flow::Priority, Some(Choice::Activate { .. })) => Some(false),
             (Flow::Priority, Some(Choice::Cast(id))) => self
                 .objects
                 .get(*id)
@@ -13643,6 +13647,58 @@ impl GameState {
         still.count() + left.count()
     }
 
+    /// "Whenever a creature an opponent controls with the greatest power
+    /// among creatures that player controls dies" (Kraven the Hunter):
+    /// whether `old`'s last known `stat` is beaten by a creature its
+    /// controller controlled then, those leaving with it too (its ruling,
+    /// CR 603.10a).
+    fn lki_beaten(
+        &self,
+        f: &crate::card::ObjFilter,
+        stat: crate::card::Stat,
+        old: ObjId,
+        last: &LastKnown,
+    ) -> bool {
+        let (quals, obj) = (&f.status, &last.object);
+        let mut g = f.clone();
+        g.status.greatest = None;
+        g.who = None;
+        g.relation = crate::card::Relation::Any;
+        let value = |c: &Characteristics, o: &GameObject| -> i64 {
+            match stat {
+                crate::card::Stat::Power => i64::from(c.power),
+                crate::card::Stat::Toughness => i64::from(c.toughness),
+                crate::card::Stat::ManaValue => i64::from(self.mana_value(o)),
+            }
+        };
+        let mine = value(&last.characteristics, obj);
+        let beats = |x: ObjId, o: &GameObject, c: &Characteristics, status: bool| {
+            (quals.greatest_all || o.controller == obj.controller)
+                && g.matches(x, obj.controller, c, None, None)
+                && status
+                && if quals.least {
+                    value(c, o) < mine
+                } else {
+                    value(c, o) > mine
+                }
+        };
+        self.battlefield.iter().any(|&x| {
+            self.characteristics(x)
+                .is_some_and(|c| beats(x, &self.objects[x], &c, self.status_ok(&g, x)))
+        }) || self.lookback.iter().flatten().any(|b| {
+            // Gone already, in the same event.
+            b.id != old
+                && self
+                    .objects
+                    .get(b.id)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+                && self.lki.get(&b.id).is_some_and(|l| {
+                    let status = self.lki_status_ok(&g, b.id, l);
+                    beats(b.id, &l.object, &b.characteristics, status)
+                })
+        })
+    }
+
     /// The state qualifiers of a filter that a permanent's last known
     /// information answers (CR 603.10a: leaves-the-battlefield abilities
     /// look back): tapped, token, counters, face down, enchanted, equipped,
@@ -13715,40 +13771,11 @@ impl GameState {
         {
             return false;
         }
-        // "Whenever a creature an opponent controls with the greatest
-        // power among creatures that player controls dies" (Kraven the
-        // Hunter): its last known power against the creatures its
-        // controller still controls (those leaving with it aren't
-        // compared).
-        if let Some(stat) = quals.greatest {
-            let mut g = f.clone();
-            g.status.greatest = None;
-            g.who = None;
-            g.relation = crate::card::Relation::Any;
-            let value = |c: &Characteristics, o: &GameObject| -> i64 {
-                match stat {
-                    crate::card::Stat::Power => i64::from(c.power),
-                    crate::card::Stat::Toughness => i64::from(c.toughness),
-                    crate::card::Stat::ManaValue => i64::from(self.mana_value(o)),
-                }
-            };
-            let mine = value(&last.characteristics, obj);
-            let beaten = self.battlefield.iter().any(|&x| {
-                let o = &self.objects[x];
-                (quals.greatest_all || o.controller == obj.controller)
-                    && self.characteristics(x).is_some_and(|c| {
-                        g.matches(x, obj.controller, &c, None, None)
-                            && self.status_ok(&g, x)
-                            && if quals.least {
-                                value(&c, o) < mine
-                            } else {
-                                value(&c, o) > mine
-                            }
-                    })
-            });
-            if beaten {
-                return false;
-            }
+        if quals
+            .greatest
+            .is_some_and(|stat| self.lki_beaten(f, stat, old, last))
+        {
+            return false;
         }
         if quals.modified && !obj.counters.iter().any(|(_, n)| *n > 0) {
             let attached = last
@@ -14798,6 +14825,27 @@ impl GameState {
         let r = f();
         self.casting_face.set(old);
         r
+    }
+
+    /// `f` run with `source` judged as a spell (`judged_spell`).
+    pub(crate) fn as_spell<R>(&self, source: Option<ObjId>, f: impl FnOnce() -> R) -> R {
+        let old = self.judged_spell.replace(source);
+        let r = f();
+        self.judged_spell.set(old);
+        r
+    }
+
+    /// Whether the source of a target is a spell, its own source, and not
+    /// an ability's permanent or card (CR 109.5, 113.7): one on the stack,
+    /// or a card judged for a cast of it.
+    fn source_is_spell(&self, source: Option<ObjId>) -> bool {
+        source.is_some_and(|s| {
+            self.judged_spell.get() == Some(s)
+                || self
+                    .objects
+                    .get(s)
+                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
+        })
     }
 
     pub fn is_creature_on_battlefield(&self, id: ObjId) -> bool {
@@ -15863,11 +15911,7 @@ impl GameState {
                         || !source
                             .and_then(|s| self.source_characteristics(s))
                             .is_some_and(|sc| {
-                                // A spell is its own source (an ability's
-                                // is its permanent or card).
-                                let spell = source
-                                    .and_then(|s| self.objects.get(s))
-                                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
+                                let spell = self.source_is_spell(source);
                                 c.abilities.iter().any(|a| match self.pool.ability(*a) {
                                     crate::card::AbilityDef::HexproofFrom(f) => {
                                         obj.controller != caster
@@ -15901,10 +15945,7 @@ impl GameState {
                     || !source
                         .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|sc| {
-                            // A spell is its own source (CR 702.16b).
-                            let spell = source
-                                .and_then(|s| self.objects.get(s))
-                                .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
+                            let spell = self.source_is_spell(source);
                             c.protected_from(
                                 &sc,
                                 self.protection_opposes(&c, id, caster),

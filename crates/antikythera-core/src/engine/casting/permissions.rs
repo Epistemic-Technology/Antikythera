@@ -2848,9 +2848,9 @@ impl GameState {
             return false;
         }
         let targets_ok = match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.mode_targets_available(p, m, Some(card))),
+            Some(modes) => modes.iter().any(|m| {
+                self.as_spell(Some(card), || self.mode_targets_available(p, m, Some(card)))
+            }),
             None => self.spell_targets_available(&self.offer_basis(p, card, def, alt)),
         };
         if !targets_ok {
