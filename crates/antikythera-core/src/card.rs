@@ -7779,12 +7779,11 @@ pub enum Recipient {
     /// card exiled with this land".
     ExiledWith(u16),
     /// The permanents of the batch that triggered a "one or more ...
-    /// enter" ability (CR 603.2c), matching the pool's `n`th filter:
+    /// enter" ability (CR 603.2c), kept as it triggered
+    /// (`GameState::stack_batches`), also those that have left since:
     /// "Whenever one or more tokens your opponents control enter, for each
-    /// of them, ..." (Kambal, Profiteering Mayor): the first
-    /// `trigger_amount` such permanents on the battlefield that entered at
-    /// or after the triggering object.
-    Batch(u16),
+    /// of them, ..." (Kambal, Profiteering Mayor).
+    Batch,
     /// The objects of the batch that triggered a "one or more ..." ability
     /// (CR 603.2c), kept as it triggered (`GameState::stack_batches`),
     /// those still in the zone they were put into: "Whenever one or more
@@ -18930,6 +18929,11 @@ pub struct CardDef {
     /// is turned face up.
     #[serde(default)]
     pub choose_face_up: bool,
+    /// "As this creature enters, it becomes your choice of ...": the
+    /// choice made as it enters sets its power and toughness, so it is
+    /// among its copiable values (CR 613.2a, 707.2).
+    #[serde(default)]
+    pub choice_copied: bool,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -22599,6 +22603,7 @@ impl Builder {
             opponent_discard_counters: 0,
             opponent_discard_top: false,
             choose_face_up: false,
+            choice_copied: false,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -22880,6 +22885,12 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_top(mut self) -> Self {
         self.0.opponent_discard_top = true;
+        self
+    }
+
+    #[must_use]
+    pub fn choice_copied(mut self) -> Self {
+        self.0.choice_copied = true;
         self
     }
 

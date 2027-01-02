@@ -201,6 +201,7 @@ impl Effect {
             Effect::CreateTokenCopy { of, .. } => {
                 F::ENTERS_UNKNOWN
                     | (F::NAMES_BATCH | F::ASKS).when(matches!(of, Recipient::BatchOne { .. }))
+                    | F::NAMES_BATCH.when(*of == Recipient::Batch)
             }
             Effect::BecomeCopy { .. } => F::ENTERS_UNKNOWN,
             // The player chooses what it enchants.

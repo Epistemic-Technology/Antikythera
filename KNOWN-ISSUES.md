@@ -419,34 +419,11 @@ touch the most played cards come first.
   was only a copy (a Sculpting Steel), Vecna gets the triggered abilities of
   the three just after entering, by a grant: an enters trigger among them
   doesn't happen, and a copy of Vecna lacks them (`create_vecna`).
-- **An ability that an "except" gives a copy is listed under the copied
-  card's name.** Hulkling, Young Avenger, a copy of Typhoid Rats that keeps
-  his name, triggers as "Typhoid Rats": `GameState::name_of` a stack ability
-  reads its source's definition. Only the name shown is wrong.
-- **A copy effect with a duration replaces the definition.** Mirrorweave,
-  Mirage Mirror, Shapesharer: it is undone by restoring the old values when it
-  ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
-  copy effect on the same permanent before the first ends keeps the first from
-  being undone.
-- **"As this creature enters, it becomes your choice of ..." isn't a copiable
-  value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
-  Entity: a creature already on the battlefield that becomes a copy of one
-  (Mirrorweave) doesn't get the chosen values (CR 707.2 says it should) and
-  dies as a 0/0. A copy entering makes its own choice. `IdentityThiefTest`.
-- **"For each of them" skips a batch member that has left the battlefield by
-  resolution.** `Recipient::Batch` should copy it as it last existed (CR
-  707.2, 111.4). The batch is found by entry timestamps from the triggering
-  object on, at most `trigger_amount` of the filter's permanents. Kambal,
-  Profiteering Mayor.
 - **A prepared permanent's copy of its spell isn't an object.** The engine
   keeps a `prepared` mark and the spell it was prepared with, and makes the
   copy as it is cast, where CR 722.3c keeps a copy in exile while the
   permanent is prepared. Play is the same and scenario assertions show the
   copy in exile; the game state a player is shown doesn't list it there.
-- **A copy of a Licid that is an Aura is an Aura.** The Licid's effect changes
-  which definition the permanent has, and a copy effect copies that. By CR
-  707.2 the effect isn't copiable: the copy should be the creature. Cards: every
-  Licid (Calming Licid).
 
 ### Zones and hidden information
 
@@ -533,40 +510,17 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
-- **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
-  face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
-  which cloaked permanent was which card from the order. A fix would
-  shuffle `exiled` in `cloak()` with `self.rng`; no scenario can observe the
-  order, so one needs a check of the face-down ids' order.
 - **A nontoken creature another card's effect made a copy of Bronzehide Lion
   or Old-Growth Troll stays in the graveyard as it dies.** The Aura faces
   (`CardPool::add_aura_returns`) are built for the two cards and for cards
   with a copy ability of their own, not for one Cytoshape changed. A Clone
   that returns as an Aura isn't offered its own "enter as a copy" either.
-- **A Clone that a mutating spell goes over loses its copy effect.** The
-  merged permanent becomes the spell's card with the copy effect gone; CR
-  730.2c keeps the copy effect on the merged permanent. Unclear against CR
-  730.2a when the spell goes under; a fix needs the copy effect kept as a
-  layer-1 effect of the merged permanent, not of the component.
 - **Only some effects find every card of a merged permanent that left.** A
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
-- **Invasion of Alara puts the other exiled cards away before the chosen
-  card is cast.** Cascade and discover now keep them in exile until the cast
-  is done; `exile_two_cast_one` does not. Read in the code, not tested
-  against the card's wording.
-- **A copy of a merged permanent loses what it copied from under the top
-  card.** A token copy of a merged permanent that is then mutated onto, or a
-  merged permanent that became such a copy and is turned face down and up,
-  rebuilds its abilities from its own cards only. Read in the code
-  (`read_components`), not tested.
 - **A creature mutated over a Room probably can't have its doors unlocked.**
   `unlock` looks only at the top card. Read in the code, not tested.
-- **An Aura entering with other cards chooses its host as it enters.** One
-  instruction's cards are all chosen before any enters, but an Aura among them
-  picks what it enchants one at a time. Whether it can pick a permanent
-  entering with it is untested.
 
 ### Turn structure
 

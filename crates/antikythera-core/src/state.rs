@@ -2141,6 +2141,14 @@ pub struct Merged {
     pub mutations: u8,
     /// The flags of `defs`, part of the permanent's (`flags_of`).
     pub flags: crate::card::DefFlags,
+    /// What a copy of a merged permanent copied from under its top card,
+    /// with the exceptions: among `defs` and `excepts` whatever it merges
+    /// with later (CR 707.2).
+    pub copied: SmallVec<[(CardRef, Option<CardRef>); 1]>,
+    /// Those of `cards` that were there as a copy effect gave the permanent
+    /// other values: their abilities aren't among `defs` while it does (CR
+    /// 613.2a).
+    pub masked: SmallVec<[ObjId; 1]>,
 }
 
 /// What one or two cards each set up for the rest of the turn, kept apart
@@ -2197,7 +2205,7 @@ pub struct OneOffLists {
     pub spider_damage: Vec<(PlayerId, ObjId)>,
     /// The copiable values an Aura locked in as it entered, which what it
     /// enchants has while it does (`ChoiceKind::CreatureToCopy`).
-    pub locked_copies: Vec<(ObjId, Copiable)>,
+    pub locked_copies: Vec<(ObjId, Copiable, Chosen)>,
 }
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
@@ -4795,6 +4803,19 @@ impl GameState {
             if n != crate::card::NameId::NONE {
                 return self.pool.name_text(n);
             }
+        }
+        // An ability of a copy that kept its own name is listed under it
+        // (CR 707.9b).
+        if let Some(a) = o.ability
+            && let Some(source) = self
+                .objects
+                .get(a.source)
+                .filter(|o| o.zone == Zone::Battlefield)
+                .or_else(|| self.lki.get(&a.source).map(|l| &l.object))
+            && source.except.is_some()
+            && source.def == o.def
+        {
+            return self.obj_name(source);
         }
         self.obj_name(o)
     }

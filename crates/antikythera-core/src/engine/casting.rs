@@ -10370,6 +10370,9 @@ impl GameState {
                         exiled.push(new);
                     }
                 }
+                // The permanents' order says which card is which no more
+                // than the shuffled pile does.
+                rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
                 for card in exiled {
                     ctx.created = Some(self.cloak_card(card, p));
                 }
@@ -15207,34 +15210,11 @@ impl GameState {
                 self.group_into(ctx, f, &mut out);
                 self.note_group(&out);
             }
-            Recipient::Batch(f) => {
-                // CR 603.2c: the objects entering together, from the first
-                // (the triggering object) on, as many as joined the batch.
-                let first = ctx.trigger_obj.and_then(|o| {
-                    self.objects
-                        .get(o)
-                        .map(|o| o.timestamp)
-                        .or_else(|| self.lki.get(&o).map(|l| l.object.timestamp))
-                });
-                if let Some(first) = first {
-                    let mut all: SmallVec<[Target; 2]> = SmallVec::new();
-                    self.group_into(ctx, f, &mut all);
-                    let mut members: Vec<(crate::ids::Timestamp, ObjId)> = all
-                        .into_iter()
-                        .filter_map(|t| match t {
-                            Target::Object(id) => Some((self.objects[id].timestamp, id)),
-                            Target::Player(_) => None,
-                        })
-                        .filter(|(ts, _)| *ts >= first)
-                        .collect();
-                    members.sort_unstable();
-                    let n = usize::try_from(ctx.trigger_amount.max(1)).unwrap_or(usize::MAX);
-                    out.extend(
-                        members
-                            .into_iter()
-                            .take(n)
-                            .map(|(_, id)| Target::Object(id)),
-                    );
+            // "for each of them": one that has left is copied as it last
+            // existed (CR 608.2h, 707.2).
+            Recipient::Batch => {
+                if let Some(log) = &self.this_way {
+                    out.extend(log.batch.iter().copied().map(Target::Object));
                 }
             }
             // CR 603.2c: the batch's objects as it triggered, those still

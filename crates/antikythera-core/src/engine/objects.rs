@@ -1862,8 +1862,9 @@ impl GameState {
                     // Its values now, whatever becomes of it.
                     if copies {
                         let values = self.copiable(*o);
+                        let chosen = self.objects[*o].chosen;
                         let lists = self.one_offs.get_or_insert_default();
-                        lists.locked_copies.push((new, values));
+                        lists.locked_copies.push((new, values, chosen));
                     }
                     // "The chosen creature gets +3/+3" reads the link.
                     self.cbump();
@@ -3767,24 +3768,39 @@ impl GameState {
     /// (CR 707.9b). Counters, damage, and attachments stay; the board
     /// counts follow the new definition.
     pub(super) fn become_copy(&mut self, id: ObjId, of: ObjId, except: Option<CardRef>) {
-        let (def, was, sized) = {
+        let (def, was, sized, chosen) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized)
+            (o.def, o.except, o.sized, o.chosen)
         };
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
         self.mark_copy(id);
         self.set_copy_def(id, def, x, sized);
         self.mark_back_copy(id);
-        // No choice was made for the abilities it copied, and one made for
-        // its own isn't used by them (CR 607.2d).
-        self.objects[id].chosen = crate::state::Chosen::None;
+        self.objects[id].chosen = self.copied_choice(def, chosen);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
         self.renew_abilities(id);
         self.copy_maker(of, id);
         self.emit(Event::BecameCopy { obj: id, of: def });
+    }
+
+    /// What a permanent that becomes a copy of `def` has chosen, `chosen`
+    /// being what the copied object did: nothing was chosen for the
+    /// abilities it copied, and a choice made for its own isn't used by them
+    /// (CR 607.2d). But the power and toughness "as this enters, it becomes
+    /// your choice of ..." set are copiable values (CR 707.2).
+    pub(super) fn copied_choice(
+        &self,
+        def: CardRef,
+        chosen: crate::state::Chosen,
+    ) -> crate::state::Chosen {
+        if self.pool.get(def).choice_copied {
+            chosen
+        } else {
+            crate::state::Chosen::None
+        }
     }
 
     /// `id` just became a copy (CR 707.2): the abilities it copied are new
@@ -3946,9 +3962,9 @@ impl GameState {
                 .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
         };
         let mut locked = std::mem::take(&mut self.one_offs.get_or_insert_default().locked_copies);
-        locked.retain(|(aura, _)| there(self, *aura));
+        locked.retain(|(aura, ..)| there(self, *aura));
         let mut any = false;
-        for (aura, values) in &locked {
+        for (aura, values, chosen) in &locked {
             let Some(host) = self.objects[*aura].attached_to else {
                 continue;
             };
@@ -3969,7 +3985,7 @@ impl GameState {
             self.mark_copy(host);
             self.set_copy_def(host, def, values.except, values.sized);
             self.mark_back_copy(host);
-            self.objects[host].chosen = crate::state::Chosen::None;
+            self.objects[host].chosen = self.copied_choice(def, *chosen);
             self.renew_abilities(host);
             self.emit(Event::BecameCopy { obj: host, of: def });
             self.temp_copy(host, before, None, Some((*aura, true)), false);
@@ -4016,7 +4032,9 @@ impl GameState {
             let now = self
                 .objects
                 .get(t.obj)
-                .filter(|o| o.zone == Zone::Battlefield)
+                // Also while it is phased out (CR 702.26f), and for a card
+                // another was put over (CR 730.2a).
+                .filter(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
                 .map(|_| self.copiable(t.obj).def)
                 .filter(|now| {
                     let copied = self.pool.get(t.copied);
@@ -4036,6 +4054,7 @@ impl GameState {
                     self.staged(t.def, t.obj)
                 };
                 self.carry_uses(t.obj, t.def, def);
+                let shown = self.objects[t.obj].def;
                 // A double-faced permanent is itself again, with the face up
                 // that is by now (CR 712.9's example).
                 let mut def = def;
@@ -4057,6 +4076,9 @@ impl GameState {
                 }
                 self.set_copy_def(t.obj, def, t.except, t.sized);
                 self.objects[t.obj].chosen = t.chosen;
+                if !self.merged.is_empty() {
+                    self.merged_copy_ended(t.obj, shown);
+                }
                 if linked {
                     self.unshelve_links(t.obj, t.def);
                 }
@@ -4110,7 +4132,7 @@ impl GameState {
     /// one what it is face up.
     pub(super) fn copiable(&self, id: ObjId) -> crate::state::Copiable {
         let o = &self.objects[id];
-        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+        if matches!(o.zone, Zone::Battlefield | Zone::PhasedOut) && self.pool.is_face_down(o.def) {
             return self.face_up_values(id);
         }
         // Nor is a text change copied (CR 707.2).
@@ -4230,7 +4252,7 @@ impl GameState {
         sized: crate::state::TokenSize,
     ) {
         let o = &self.objects[id];
-        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+        if matches!(o.zone, Zone::Battlefield | Zone::PhasedOut) && self.pool.is_face_down(o.def) {
             self.face_status_mut(id).under = Some(crate::state::Copiable {
                 def,
                 except: x,
@@ -4240,12 +4262,16 @@ impl GameState {
             self.cbump();
             return;
         }
+        // One that is phased out isn't counted (`phase_in` does).
+        let counted = o.zone != Zone::PhasedOut;
         let def = self.shown_half(id, def);
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
         };
-        self.count_sources(old_flags, old_legend, false);
+        if counted {
+            self.count_sources(old_flags, old_legend, false);
+        }
         let o = &mut self.objects[id];
         o.def = def;
         o.except = x;
@@ -4258,7 +4284,9 @@ impl GameState {
         self.legends |= legend;
         self.legends_shift |= legend || old_legend;
         self.note_legend_shift(id);
-        self.count_sources(flags, legend, true);
+        if counted {
+            self.count_sources(flags, legend, true);
+        }
         self.cbump();
     }
 

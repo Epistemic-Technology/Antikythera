@@ -89,6 +89,13 @@ impl GameState {
         self.objects[spell].def = self.shown_half(perm, self.objects[spell].card);
         let top = self.objects[perm].def;
         let i = self.merged_entry(perm, top);
+        // A copy effect has given the permanent other values since it last
+        // merged: those of the cards under it aren't part of them (CR
+        // 613.2a).
+        if self.merged[i].top != top {
+            self.merged[i].masked = self.merged[i].cards.iter().copied().collect();
+            self.merged[i].copied.clear();
+        }
         if on_top {
             // The spell's card becomes the permanent's own (the topmost
             // component, CR 730.2a); what was is now a component under it.
@@ -122,6 +129,14 @@ impl GameState {
                 s.kind = pk;
             }
             self.face_status_below(perm, spell);
+            // A copy effect that ends will end for the card that is now
+            // under the top one. (One that lasts while something is attached
+            // to the permanent stays noted for the permanent.)
+            for copy in &mut self.temp_copies {
+                if copy.obj == perm && copy.linked.is_none() {
+                    copy.obj = spell;
+                }
+            }
             self.merged[i].cards.insert(0, spell);
         } else {
             self.merged[i].cards.push(spell);
@@ -148,12 +163,45 @@ impl GameState {
 
     /// The definitions and flags of entry `i`'s components, as they are now.
     fn read_components(&mut self, i: usize) {
-        let (defs, excepts) = self.merged[i]
+        let m = &self.merged[i];
+        let (defs, excepts) = m
             .cards
             .iter()
+            .filter(|c| !m.masked.contains(c))
             .filter_map(|c| self.objects.get(*c).map(|o| (o.def, o.except)))
+            .chain(m.copied.iter().copied())
             .unzip();
         self.set_components(i, defs, excepts);
+    }
+
+    /// A copy effect on `id`, which had the definition `shown` by it, has
+    /// ended: a merged permanent has the abilities of the cards under its
+    /// top one with the values it has now, and none the effect gave it from
+    /// under another's top card. `id` may be one of the cards under.
+    pub(super) fn merged_copy_ended(&mut self, id: ObjId, shown: CardRef) {
+        let Some(i) = self
+            .merged
+            .iter()
+            .position(|m| m.perm == id || m.cards.contains(&id))
+        else {
+            return;
+        };
+        let perm = self.merged[i].perm;
+        if perm == id {
+            if self.merged[i].top != shown {
+                return;
+            }
+            self.merged[i].top = self.objects[id].def;
+        }
+        self.count_permanent(perm, false);
+        if perm == id {
+            self.merged[i].copied.clear();
+            self.merged[i].masked.clear();
+        }
+        self.read_components(i);
+        self.join_abilities(i);
+        self.count_permanent(perm, true);
+        self.cbump();
     }
 
     /// Entry `i` has the abilities of `defs`, with the copy exceptions
@@ -263,6 +311,10 @@ impl GameState {
             .collect();
         let excepts = self.merged[i].excepts.clone();
         self.set_components(i, defs, excepts);
+        for k in 0..self.merged[i].copied.len() {
+            let def = self.shown_half(id, self.merged[i].copied[k].0);
+            self.merged[i].copied[k].0 = def;
+        }
         self.join_abilities(i);
         self.count_permanent(id, true);
         self.cbump();
@@ -371,6 +423,10 @@ impl GameState {
             }
             let excepts = self.merged[i].excepts.clone();
             self.set_components(i, defs, excepts);
+            for k in 0..self.merged[i].copied.len() {
+                let def = self.staged(self.merged[i].copied[k].0, id);
+                self.merged[i].copied[k].0 = def;
+            }
             self.merged[i].top = self.staged(self.merged[i].top, id);
             self.join_abilities(i);
         }
@@ -565,6 +621,8 @@ impl GameState {
             top,
             mutations: 0,
             flags: DefFlags::default(),
+            copied: SmallVec::new(),
+            masked: SmallVec::new(),
         });
         self.merged.len() - 1
     }
@@ -718,7 +776,7 @@ impl GameState {
         };
         // Whether it is flipped isn't copied (CR 110.5a, 707.3), nor its
         // level (CR 716.2): `to` keeps its own.
-        let defs = defs
+        let defs: SmallVec<[CardRef; 3]> = defs
             .iter()
             .map(|d| self.shown_half(to, self.pool.flip_card(*d).unwrap_or(*d)))
             .map(|d| self.staged(d, to))
@@ -735,6 +793,8 @@ impl GameState {
         };
         self.count_permanent(to, false);
         let i = self.merged_entry(to, top);
+        self.merged[i].copied = defs.iter().copied().zip(excepts.iter().copied()).collect();
+        self.merged[i].masked = self.merged[i].cards.iter().copied().collect();
         self.set_components(i, defs, excepts);
         self.merged[i].top = top;
         self.join_abilities(i);

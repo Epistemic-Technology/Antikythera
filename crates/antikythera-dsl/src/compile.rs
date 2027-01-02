@@ -2438,6 +2438,7 @@ impl Compiler<'_> {
                 ..
             } = a
             {
+                b = b.choice_copied();
                 if *face_up {
                     b = b.choose_face_up();
                 }
@@ -6488,7 +6489,8 @@ impl Compiler<'_> {
                 u8::try_from(n).unwrap_or(u8::MAX),
             ),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
-            Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
+            // The trigger's own filter said which joined the batch.
+            Recipient::Batch(_) => CoreRecipient::Batch,
             Recipient::BatchKept => CoreRecipient::BatchKept,
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
