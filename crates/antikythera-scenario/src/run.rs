@@ -871,18 +871,26 @@ impl Runner {
         Some(idx_u32(i))
     }
 
-    /// The first legal target of that name, as `XMage` takes it.
+    /// The first legal target of that name, as `XMage` takes it, or with
+    /// `oldest` or `newest` the one of them that is.
     fn object_target(&self, d: &Decision, r: &ObjRef) -> Option<ChoiceId> {
-        d.options
-            .iter()
-            .position(|c| match c {
-                Choice::Target(Target::Object(id)) => {
-                    let st = self.state();
-                    st.name_of(*id) == r.name
-                        && r.player.is_none_or(|q| st.objects[*id].controller == q)
-                }
-                _ => false,
-            })
+        let st = self.state();
+        let mut legal = d.options.iter().enumerate().filter_map(|(i, c)| match c {
+            Choice::Target(Target::Object(id))
+                if st.name_of(*id) == r.name
+                    && r.player.is_none_or(|q| st.objects[*id].controller == q) =>
+            {
+                Some((i, st.objects[*id].timestamp))
+            }
+            _ => None,
+        });
+        let found = match r.pick {
+            Some(Pick::Oldest) => legal.min_by_key(|(_, t)| *t),
+            Some(Pick::Newest) => legal.max_by_key(|(_, t)| *t),
+            Some(Pick::Any | Pick::All) | None => legal.next(),
+        };
+        found
+            .map(|(i, _)| i)
             // Lenient: a face-down one by the name of its card, as XMage's
             // tests write it.
             .or_else(|| {
@@ -1696,6 +1704,16 @@ impl Runner {
         }
         for e in skipped.into_iter().rev() {
             self.answers[p].push_front(e);
+        }
+        // A copy's new target: one of several triggers of one source is
+        // told by its age.
+        if matches!(d.kind, DecisionKind::CopyTarget { .. })
+            && let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
+            && matches!(r.pick, Some(Pick::Oldest | Pick::Newest))
+            && let Some(i) = self.object_target(d, &r)
+        {
+            self.queued[p].pop_front();
+            return Ok(Some(i));
         }
         if let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
             && let Some(i) = d.options.iter().position(|c| named(self, c, &r.name))
@@ -5165,7 +5183,8 @@ impl Runner {
             })
         };
         if !in_gy.is_empty() {
-            return !offered(&|id| in_gy.contains(&id));
+            // One in exile that can be cast now needs no such effect.
+            return !offered(&|id| in_gy.contains(&id)) && self.offered_in_exile(d, name).is_none();
         }
         // Another player's graveyard ("target instant or sorcery card from
         // an opponent's graveyard"): only while no card of that name can
@@ -6567,7 +6586,9 @@ impl Runner {
 
     /// `resolve_target` for a target decision: when the named object is
     /// not among the options, an ability on the stack named after its
-    /// source that is ("target activated ability").
+    /// source that is ("target activated ability"), or a spell there of
+    /// that name that is ("target spell", with a permanent of the same name
+    /// on the battlefield): the newest, unless `oldest` is written.
     fn target_for(&self, d: &Decision, line: usize, tr: &TargetRef) -> Res<Target> {
         let t = self.resolve_target(line, tr)?;
         if index_of(d, &Choice::Target(t)).is_some() {
@@ -6577,18 +6598,20 @@ impl Runner {
             return Ok(t);
         };
         let st = self.state();
-        Ok(st
-            .stack
-            .iter()
-            .rev()
-            .copied()
-            .find(|id| {
-                st.objects[*id].kind == ObjKind::Ability
+        let find = |ability: bool| {
+            let mut legal = st.stack.iter().copied().filter(|id| {
+                (st.objects[*id].kind == ObjKind::Ability) == ability
                     && r.player.is_none_or(|p| st.objects[*id].controller == p)
                     && st.name_of(*id) == r.name
                     && index_of(d, &Choice::Target(Target::Object(*id))).is_some()
-            })
-            .map_or(t, Target::Object))
+            });
+            if matches!(r.pick, Some(Pick::Oldest)) {
+                legal.next()
+            } else {
+                legal.last()
+            }
+        };
+        Ok(find(true).or_else(|| find(false)).map_or(t, Target::Object))
     }
 
     fn resolve_target(&self, line: usize, tr: &TargetRef) -> Res<Target> {

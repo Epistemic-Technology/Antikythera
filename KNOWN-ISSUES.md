@@ -264,6 +264,12 @@ touch the most played cards come first.
   ability still goes on the stack and then does nothing (CR 603.4: it doesn't
   trigger). The trigger's own `if` can't say "if it was a Human", "if it was
   historic" or "if its mana value is equal to ..." yet.
+- **A card that "enters tapped and attacking" only if it is of a kind enters
+  first and is tapped then.** With Summoner's Grimoire ("If that card is an
+  enchantment card, it enters tapped and attacking."), the only card worded
+  so, the creature card is put in untapped and `Effect::EntersTappedAttacking`
+  taps it: Amulet of Vigor doesn't see it enter tapped, and it "becomes
+  tapped" (CR 603.2e). A fix gives `PutFromHand` the condition.
 - **"Whenever you activate this creature's outlast ability" knows the
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to
