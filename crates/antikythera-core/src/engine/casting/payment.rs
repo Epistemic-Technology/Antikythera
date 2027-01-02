@@ -423,9 +423,17 @@ fn plain_payment_plan(
         // The sources that can pay each kind, the least flexible first:
         // a basic land before a dual land before a land of any color, so
         // a source that could pay another symbol is kept for it and for
-        // the next spell. Ties stay in the order given.
+        // the next spell. Of two as flexible, the one that makes fewer of
+        // the colors of this cost (a {B}{G}{U} land for the {G} of {R}{G},
+        // not a {G}{U}{R} one): the next spell is likely to want those
+        // again. Other ties stay in the order given.
         // Only for the kinds the cost has: the others' lists aren't read.
         let mut order: [SmallVec<[usize; 8]>; 6] = Default::default();
+        let wanted = req
+            .colored
+            .iter()
+            .enumerate()
+            .fold(0u8, |w, (c, n)| w | (u8::from(*n > 0) << c));
         for (k, list) in order.iter_mut().enumerate() {
             if !kinds.contains(&k) {
                 continue;
@@ -433,7 +441,10 @@ fn plain_payment_plan(
             let mut named: SmallVec<[usize; 8]> = (0..srcs.len())
                 .filter(|v| srcs[*v].exact & (1 << k) != 0)
                 .collect();
-            named.sort_by_key(|v| (srcs[*v].any, srcs[*v].exact.count_ones()));
+            named.sort_by_key(|v| {
+                let s = &srcs[*v];
+                (s.any, s.exact.count_ones(), (s.exact & wanted).count_ones())
+            });
             list.extend(named);
             if k != COLORLESS {
                 list.extend(
