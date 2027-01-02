@@ -1379,7 +1379,7 @@ impl GameState {
                     + u32::from(spent.colored[crate::mana::Color::Red as usize]),
             });
         } else {
-            self.sacrifice(id);
+            self.sacrifice_own(ctx.controller, id);
         }
     }
 
@@ -1424,7 +1424,7 @@ impl GameState {
             text: String::new(),
         }];
         if !self.pay_unless_cost(ctx, ctx.controller, &alts) {
-            self.sacrifice(id);
+            self.sacrifice_own(ctx.controller, id);
         }
     }
 
@@ -1551,6 +1551,14 @@ impl GameState {
             }
             self.paying_cost = was;
         } else {
+            self.sacrifice_own(ctx.controller, id);
+        }
+    }
+
+    /// `p`, told to sacrifice the permanent `id`, does if they still control
+    /// it (CR 701.21a).
+    fn sacrifice_own(&mut self, p: PlayerId, id: ObjId) {
+        if self.objects.get(id).is_some_and(|o| o.controller == p) {
             self.sacrifice(id);
         }
     }
