@@ -168,6 +168,25 @@ impl GameState {
                     }
                     continue;
                 }
+                // "..., if it was a Human, ..." (Avacyn's Collar): its
+                // effect's own check (CR 603.4).
+                if t.condition == Some(Condition::LeadingIf)
+                    && !self.leading_if_holds(&PendingTrigger {
+                        trigger_other,
+                        controller: w.controller,
+                        ability: StackAbility {
+                            ability,
+                            source: w.source,
+                            def: w.chars.def,
+                            trigger_obj,
+                            trigger_player,
+                            trigger_amount: event_amount,
+                        },
+                        timestamp: 0,
+                    })
+                {
+                    continue;
+                }
                 // "Ward abilities of those creatures don't trigger."
                 // (Nowhere to Run, CR 702.21a).
                 if self.player_static_sources > 0
@@ -534,7 +553,7 @@ impl GameState {
         if fired.len() > delayed_from {
             let mut i = delayed_from;
             while i < fired.len() {
-                if self.delayed_if_holds(&fired[i]) {
+                if self.leading_if_holds(&fired[i]) {
                     i += 1;
                 } else {
                     fired.remove(i);
@@ -6675,7 +6694,7 @@ impl GameState {
             Condition::Trains => self.trains(w),
             Condition::Blitzed => self.blitzed(w.source),
             Condition::TributeNotPaid => !self.tribute_paid(w.source),
-            // Only a delayed ability's (`delayed_if_holds`).
+            // Judged with its effects (`leading_if_holds`).
             Condition::LeadingIf => true,
             Condition::Dethrones => self.dethrones(w.source),
             Condition::AttackedOpponent => self.attacked_opponent(w.controller),

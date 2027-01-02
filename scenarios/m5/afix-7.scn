@@ -1,0 +1,242 @@
+# An intervening "if" is checked as the ability would trigger, and again as
+# it resolves. CR 603.4: "When the trigger event occurs, the ability checks
+# whether the stated condition is true. The ability triggers only if it is;
+# otherwise it does nothing. If the ability triggers, it checks the stated
+# condition again as it resolves."
+
+# ----- "When you do, if ..." (CR 603.12) ---------------------------------
+
+# "When you do, if it has four or more quest counters on it, put a +1/+1
+# counter on target creature you control."
+scenario "Earthbender Ascension: with one to three quest counters nothing is targeted, so valiant doesn't trigger" {
+  battlefield A: "Earthbender Ascension" with 2 quest, "Heartfire Hero"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 combat_damage
+  assert counters "Earthbender Ascension" quest 3
+  assert counters "Heartfire Hero" +1/+1 0
+}
+
+scenario "Earthbender Ascension: the fourth quest counter's trigger targets" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Heartfire Hero"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: trigger "Earthbender Ascension" targeting "Heartfire Hero"
+  run_to turn 1 combat_damage
+  assert counters "Earthbender Ascension" quest 4
+  assert counters "Heartfire Hero" +1/+1 2
+}
+
+# CR 608.2h: the second check uses its last known information.
+scenario "Earthbender Ascension destroyed in response: it had four quest counters, so the counter is put" {
+  battlefield A: "Earthbender Ascension" with 3 quest, "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand A: "Forest"
+  hand B: "Naturalize"
+  turn 1 A: play "Forest"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  turn 1 A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Naturalize" targeting "Earthbender Ascension" in response to trigger "Earthbender Ascension"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Earthbender Ascension"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# Ruling: "if you control a red permanent other than Ajani, Nacatl Avenger, a
+# second 'reflexive' ability triggers when you create a Cat Warrior creature
+# token this way." Nothing targeted is no crime (CR 700.13).
+scenario "Ajani, Nacatl Avenger's 0 without another red permanent targets nothing: no crime" {
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty, "Swamp"
+  graveyard A: "Forsaken Miner"
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Cat Warrior"
+  assert graveyard A contains "Forsaken Miner"
+  assert life B 20
+}
+
+scenario "Ajani, Nacatl Avenger's 0 with another red permanent: damage to any target, a crime" {
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty, "Swamp", "Hill Giant"
+  graveyard A: "Forsaken Miner"
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Forsaken Miner"
+  assert life B 17
+}
+
+scenario "Ajani, Nacatl Avenger's 0: the red permanent dies in response, and the second check fails" {
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty, "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Ajani, Nacatl Avenger"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Cat Warrior"
+  assert life B 20
+}
+
+# Ruling: "After you mill a card, if there are four or more creature cards in
+# your graveyard, the reflexive triggered ability will trigger."
+scenario "Sigil of Myrkul: with three creature cards nothing is targeted" {
+  battlefield A: "Sigil of Myrkul", "Heartfire Hero"
+  graveyard A: 2 "Grizzly Bears"
+  library A: "Grizzly Bears", 2 "Forest"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 3
+  assert counters "Heartfire Hero" +1/+1 0
+}
+
+scenario "Sigil of Myrkul: the graveyard is exiled in response, and the second check fails" {
+  battlefield A: "Sigil of Myrkul", "Heartfire Hero"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: 3 "Grizzly Bears"
+  library A: "Grizzly Bears", 2 "Forest"
+  turn 1 begin_combat A: trigger "Sigil of Myrkul" targeting "Heartfire Hero"
+  turn 1 begin_combat B: activate "Tormod's Crypt" targeting player A in response to trigger "Heartfire Hero"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 0
+  # Valiant's counter alone.
+  assert counters "Heartfire Hero" +1/+1 1
+  assert has not "Heartfire Hero" deathtouch
+}
+
+# ----- "When/Whenever ..., if it was ..." --------------------------------
+
+scenario "Avacyn's Collar: the equipped creature wasn't a Human, so nothing triggers" {
+  battlefield A: "Grizzly Bears", "Avacyn's Collar" on "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "Slayer's Plate: a Human dies, and the ability waits on the stack" {
+  battlefield A: "Elite Vanguard", "Slayer's Plate" on "Elite Vanguard", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Elite Vanguard"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 combat_damage
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "Curator's Ward: a permanent that isn't historic leaves, and nothing triggers" {
+  battlefield A: "Grizzly Bears", "Curator's Ward" on "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  library A: 3 "Island"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Curator's Ward"
+  assert hand A count 0
+}
+
+scenario "Curator's Ward: a historic permanent leaves, and the ability triggers" {
+  battlefield A: "Ornithopter", "Curator's Ward" on "Ornithopter", "Mountain"
+  hand A: "Shock"
+  library A: 3 "Island"
+  turn 1 A: cast "Shock" targeting "Ornithopter"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 combat_damage
+  assert hand A count 2
+}
+
+# "if its mana value is equal to 1 plus the number of soul counters".
+scenario "Obscura Ascendancy: a spell of another mana value doesn't trigger it" {
+  battlefield A: 2 "Mountain", "Obscura Ascendancy"
+  hand A: "Volcanic Hammer"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  turn 1 A: check stack count 1
+  run_to turn 1 combat_damage
+  assert life B 17
+  assert counters "Obscura Ascendancy" soul 0
+}
+
+# ----- Delayed abilities (CR 603.7) ----------------------------------------
+
+# "At the beginning of the next end step, if any of those cards remain
+# exiled, ..."
+scenario "Glimpse the Impossible: with every card played, nothing triggers" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Forest", "Ornithopter", "Memnite"
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 end A: check stack count 0
+  run_to turn 1 cleanup
+  assert battlefield A contains "Memnite"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# "At the beginning of your next upkeep, if you haven't played it, put it
+# into its owner's graveyard."
+scenario "Grinning Totem: the card was played, so nothing triggers" {
+  battlefield A: "Grinning Totem", 2 "Mountain"
+  library A: 5 "Mountain"
+  library B: 5 "Island", "Ornithopter"
+  turn 1 A: activate "Grinning Totem" targeting player B
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 3 upkeep A: check stack count 0
+  run_to turn 3 draw
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Grinning Totem: the card wasn't played, so the ability triggers" {
+  battlefield A: "Grinning Totem", 2 "Mountain"
+  library A: 5 "Mountain"
+  library B: 5 "Island", "Ornithopter"
+  turn 1 A: activate "Grinning Totem" targeting player B
+  turn 1 A: choose "Ornithopter"
+  turn 3 upkeep A: check stack count 1
+  run_to turn 3 draw
+  assert graveyard B contains "Ornithopter"
+}
+
+# ----- Two triggers of one source ------------------------------------------
+
+# CR 603.3b: the player puts them on the stack in any order. The card copied
+# is the enters trigger's target: whichever resolves first gets it (CR 400.7).
+scenario "Superior Spider-Man as Gravedigger: the copied card's trigger resolves first" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Gravedigger"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Gravedigger"
+  turn 1 A: trigger "Superior Spider-Man"
+  turn 1 A: trigger "Gravedigger" targeting "Gravedigger"
+  run_to turn 1 combat_damage
+  assert hand A contains "Gravedigger"
+}
+
+scenario "Superior Spider-Man as Gravedigger: his own trigger resolves first" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Gravedigger"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Gravedigger"
+  turn 1 A: trigger "Gravedigger" targeting "Gravedigger"
+  # His own goes on last, with nothing left to order.
+  run_to turn 1 combat_damage
+  assert exile A contains "Gravedigger"
+}
