@@ -894,6 +894,7 @@ impl GameState {
             uncounterable_answers: Vec::new(),
             bargains: Vec::new(),
             casualties: Vec::new(),
+            more_replicates: Vec::new(),
             divisions: Vec::new(),
             pairs: Vec::new(),
             splices: Vec::new(),
@@ -1828,13 +1829,15 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingReplicate { spell } => {
+                Flow::ChoosingReplicate { spell, instance } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
                     };
                     let player = obj.controller;
-                    let options = (0..=self.replicate_max(spell)).map(Choice::X).collect();
+                    let options = (0..=self.replicate_max(spell, instance))
+                        .map(Choice::X)
+                        .collect();
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Replicate { spell },
@@ -3921,9 +3924,13 @@ impl GameState {
                 self.objects[spell].cast.set_kicks(n);
                 self.flow = self.after_kicker(spell);
             }
-            (Flow::ChoosingReplicate { spell }, Choice::X(n)) => {
-                self.objects[spell].cast.set_replicated(n);
-                self.flow = self.after_replicate(spell);
+            (Flow::ChoosingReplicate { spell, instance }, Choice::X(n)) => {
+                if instance == 0 {
+                    self.objects[spell].cast.set_replicated(n);
+                } else if n > 0 {
+                    self.more_replicates.push((spell, instance, n));
+                }
+                self.flow = self.replicate_from(spell, instance + 1);
             }
             // CR 702.166a: the sacrifice is an additional cost, paid with
             // the others; the spell is bargained from here on, for its
@@ -4551,12 +4558,19 @@ impl GameState {
     }
 
     fn after_offspring(&self, spell: ObjId) -> Flow {
-        // CR 702.56a: replicate, payable at least once.
-        if self.replicate_max(spell) > 0 {
-            Flow::ChoosingReplicate { spell }
-        } else {
-            self.after_replicate(spell)
-        }
+        self.replicate_from(spell, 0)
+    }
+
+    /// CR 702.56a, b: the spell's instances of replicate from `instance`
+    /// on, each asked about while it is payable at least once.
+    fn replicate_from(&self, spell: ObjId, instance: u8) -> Flow {
+        let n = u8::try_from(self.replicates(spell).len()).unwrap_or(u8::MAX);
+        (instance..n)
+            .find(|i| self.replicate_max(spell, *i) > 0)
+            .map_or_else(
+                || self.after_replicate(spell),
+                |instance| Flow::ChoosingReplicate { spell, instance },
+            )
     }
 
     fn after_replicate(&self, spell: ObjId) -> Flow {

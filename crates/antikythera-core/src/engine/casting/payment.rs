@@ -1829,23 +1829,26 @@ impl GameState {
         n
     }
 
-    /// How many times `spell`'s caster could pay its replicate cost on top
-    /// of its cost (CR 702.56a), at most `CastInfo::MOST_TIMES`.
-    pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
+    /// How many times `spell`'s caster could pay the cost of the
+    /// `instance`th of its replicates on top of its cost (CR 702.56a), at
+    /// most `CastInfo::MOST_TIMES`.
+    pub(in crate::engine) fn replicate_max(&self, spell: ObjId, instance: u8) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        if self.replicate_cost(spell).is_none() {
-            return 0;
-        }
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
-            0 => crate::state::CastInfo::MOST_TIMES,
+            e if e == 0 || instance > 0 => crate::state::CastInfo::MOST_TIMES,
             e => (self.player(o.controller).energy / u32::from(e))
                 .min(crate::state::CastInfo::MOST_TIMES),
         };
         while n < cap {
-            let req = self.requirements_with(spell, |c| c.set_replicated(n + 1));
+            let cast = self.objects[spell].cast;
+            let basis = ways::CostBasis {
+                weighed: ways::Weighed::Replicate(instance, n + 1),
+                ..self.open_basis(spell, 0, cast.other_cost(), cast.mode())
+            };
+            let req = self.cost_of(&basis, &self.cost_changers());
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
             }

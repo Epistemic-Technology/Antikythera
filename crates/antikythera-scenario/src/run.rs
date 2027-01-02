@@ -2114,6 +2114,11 @@ impl Runner {
             {
                 self.choose_named(d, pos)
             }
+            // The second of two replicate costs (CR 702.56b).
+            DecisionKind::Replicate { .. } if self.pending_x.is_none() => {
+                self.pending_x = self.pending_kicks.take();
+                self.choose_x(d)
+            }
             DecisionKind::Multikicker { .. } if self.pending_kicks.is_some() => {
                 let x = self.pending_x.replace(self.pending_kicks.take().unwrap_or(0));
                 let r = self.choose_x(d);
@@ -6369,6 +6374,7 @@ impl Runner {
             return Ok(false);
         }
         let mut asked = 0;
+        let mut replicated = false;
         for _ in 0..64 {
             let StepResult::Decision(d) = sim.current().clone() else {
                 return Ok(false);
@@ -6429,6 +6435,8 @@ impl Runner {
                     },
                     None => 0,
                 },
+                // `replicated N` is the first instance's (CR 702.56b).
+                DecisionKind::Replicate { .. } if std::mem::replace(&mut replicated, true) => 0,
                 // A replicate count the mana can't pay for counts as
                 // refused (CR 702.56a), and so does a scripted X the
                 // engine doesn't offer (above what the mana or the cost's

@@ -6169,6 +6169,35 @@ impl GameState {
         n
     }
 
+    /// As `spell` becomes cast, the copies each of its instances of
+    /// replicate makes, by what was paid for it (CR 702.56b: each triggers
+    /// on its own); the mana paid for a creature spell's counters (Chorus
+    /// of the Conclave) is noted for it instead.
+    fn replicate_triggers(&mut self, spell: ObjId, copies: &mut SmallVec<[u32; 2]>) {
+        let first = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
+        if first == 0 && self.more_replicates.is_empty() {
+            return;
+        }
+        let mut paid: SmallVec<[(u8, u32); 2]> = SmallVec::new();
+        if first > 0 {
+            paid.push((0, first));
+        }
+        self.more_replicates.retain(|&(s, i, n)| {
+            if s == spell {
+                paid.push((i, n));
+            }
+            s != spell
+        });
+        let which = self.replicates(spell);
+        for (i, n) in paid {
+            if which.get(usize::from(i)) == Some(&costs::Replicate::Counters) {
+                self.spell_counters.push((spell, n, true));
+            } else {
+                copies.push(n);
+            }
+        }
+    }
+
     /// How many instances of cascade the spell `id` has as `p` casts it,
     /// each triggering separately (CR 702.85c): those printed on it, and
     /// one for each effect giving it cascade.
@@ -11513,21 +11542,12 @@ impl GameState {
             0
         };
         let single = conspired + casualties;
-        let replicated = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
         let ability = self.pool.builtin(crate::card::Builtin::Conspire);
         for _ in 0..single {
             self.queue_builtin(caster, ability, spell, def_ref);
         }
         let mut several: SmallVec<[u32; 2]> = SmallVec::new();
-        if replicated > 0 {
-            // The mana paid for a creature spell's counters (Chorus of the
-            // Conclave).
-            if self.replicate_is_counters(spell) {
-                self.spell_counters.push((spell, replicated, true));
-            } else {
-                several.push(replicated);
-            }
-        }
+        self.replicate_triggers(spell, &mut several);
         for _ in 0..storms + next_storms {
             several.push(match self.cast_this_turn.len() {
                 0 | 1 => resolution::NO_COPIES,
