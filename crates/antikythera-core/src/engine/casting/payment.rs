@@ -2855,7 +2855,7 @@ impl GameState {
     /// making it, unless another of its abilities makes it freely.
     #[cold]
     #[inline(never)]
-    pub(super) fn restriction_on(
+    pub(in crate::engine) fn restriction_on(
         &self,
         id: ObjId,
         mana: Mana,
@@ -5682,6 +5682,12 @@ impl GameState {
                 self.put_counters_as_cost(p, act.id, k, n);
             }
             let made = !act.mana.is_empty();
+            // Delighted Halfling's or Cavern of Souls's mana.
+            if act.ability == crate::engine::ability_mana::RESTRICTED_TAP
+                && let Some((m, _)) = act.mana.first()
+            {
+                self.note_uncounterable(&smallvec::smallvec![(act.id, *m)]);
+            }
             let before = self.player(p).mana_pool;
             let restricted = self.restricted_pool.len();
             for &(m, n) in &act.mana {

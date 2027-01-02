@@ -755,10 +755,13 @@ hand first.
   the card from paying twice, for its mana and as a card exiled for the same
   cost (delve, escape, collecting evidence), which `Barred` can't say.
 - **Payment can't foresee a triggered mana ability that adds mana for a
-  restricted-mana source.** Roxanne, Starfall Savant's "one mana of any type
-  that artifact token produced" is not counted for a permanent whose mana
-  ability makes restricted mana (a Powerstone token): a cast that needs the
-  extra mana is not offered, though tapping by hand works.
+  restricted-mana source.** Only where a creature or an artifact makes
+  restricted mana of one fixed kind, which the planner can't tell from its tap
+  for convoke or improvise (`restricted_taps`): Roxanne, Starfall Savant's
+  "one mana of any type that artifact token produced" is not counted for a
+  Powerstone token, so a cast that needs the extra mana is not offered, though
+  tapping by hand works. Lands, and "one mana of any color" (Delighted
+  Halfling under Badgermole Cub), are foreseen.
 
 
 ### Replacement and prevention

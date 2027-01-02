@@ -141,3 +141,58 @@ scenario "Birgi: the kept mana itself lasts" {
   run_to turn 1 end
   assert power "Dragon Hatchling" 1
 }
+
+# "Whenever you tap a creature for mana, add an additional {G}." (Badgermole
+# Cub) beside mana with a restriction (Delighted Halfling: "Add one mana of
+# any color. Spend this mana only to cast a legendary spell, and that spell
+# can't be countered."): the {G} is another ability's mana, added as the
+# first is, and isn't restricted (CR 605.1b, 605.4a, 106.6).
+scenario "Badgermole Cub: Delighted Halfling alone casts a legendary spell of {1}{W}" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling"
+  battlefield B: 2 "Island"
+  hand A: "Thalia, Guardian of Thraben"
+  hand B: "Counterspell"
+  turn 1 A: cast "Thalia, Guardian of Thraben"
+  turn 1 B: cast "Counterspell" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Badgermole Cub: Delighted Halfling's {C} and {G} still cast what isn't legendary" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling"
+  hand A: "Grizzly Bears", "Knight of Meadowgrain"
+  turn 1 A: check cannot_cast "Knight of Meadowgrain"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# The restricted mana doesn't pay for the Signet's ability, and nothing but
+# the spell is paid with it: {W} from the Halfling, {G} for the Signet.
+scenario "Badgermole Cub: the added {G} pays for a Signet, the Halfling's mana for the spell" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling", "Dimir Signet"
+  hand A: "Kambal, Consul of Allocation"
+  turn 1 A: cast "Kambal, Consul of Allocation"
+  run_to turn 1 end
+  assert battlefield A contains "Kambal, Consul of Allocation"
+}
+
+# "add one mana of any type that land produced": the color chosen for it.
+scenario "Mirari's Wake: Cavern of Souls makes two mana of one color for its creature type" {
+  battlefield A: "Mirari's Wake"
+  hand A: "Thalia's Lieutenant", "Cavern of Souls"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 1 A: cast "Thalia's Lieutenant"
+  run_to turn 1 end
+  assert battlefield A contains "Thalia's Lieutenant"
+}
+
+# The {B} is the Halfling's, {G} the Cub's and the other {G} the Forest's.
+scenario "Badgermole Cub: a Forest and Delighted Halfling cast Grist" {
+  battlefield A: "Forest", "Delighted Halfling", "Badgermole Cub"
+  hand A: "Grist, the Hunger Tide"
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
