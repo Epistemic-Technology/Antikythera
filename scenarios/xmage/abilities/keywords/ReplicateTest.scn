@@ -62,7 +62,6 @@ scenario "ReplicateTest.testReplicate_User" {
 }
 
 scenario "ReplicateTest.testMultipleInstancesReplicate" {
-  skip "known issue: Only one instance of replicate can be paid (ran: untapped permanents named 'Forest' is 2, expected 0)"
   # from cards/abilities/keywords/ReplicateTest.java
   hand A: "Hatchery Sliver"
   hand A: "Metallic Sliver"

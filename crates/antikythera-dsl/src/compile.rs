@@ -2438,6 +2438,7 @@ impl Compiler<'_> {
                 ..
             } = a
             {
+                b = b.choice_copied();
                 if *face_up {
                     b = b.choose_face_up();
                 }
@@ -4359,6 +4360,52 @@ impl Compiler<'_> {
             out.push(m);
         }
         Ok(out)
+    }
+
+    /// "You gain X life if {G} was spent to cast this spell and X life if
+    /// {W} was spent to cast this spell." (Dawnglow Infusion): with both it
+    /// is one gain of twice X, and "whenever you gain life" triggers once
+    /// (the ruling). The last two effects of `out`, if they are such gains,
+    /// become one for each way the conditions can come out.
+    fn gain_life_once(&mut self, out: &mut Vec<CoreEffect>) {
+        let [
+            ..,
+            CoreEffect::IfCondition(first, a),
+            CoreEffect::IfCondition(second, b),
+        ] = out.as_slice()
+        else {
+            return;
+        };
+        let ([gain @ CoreEffect::GainLife { amount, who }], true) = (a.as_slice(), a == b) else {
+            return;
+        };
+        let twice = CoreEffect::GainLife {
+            amount: match amount {
+                Num::N(n) => Num::N(n.saturating_mul(2)),
+                Num::X => Num::XTimes(2),
+                _ => return,
+            },
+            who: *who,
+        };
+        let (first, second, gain) = (*first, *second, gain.clone());
+        let mut not = |i: u16| {
+            let c = self.pool.condition(i).clone();
+            self.pool
+                .intern_condition(StaticCondition::Not(Box::new(c)))
+        };
+        let (not_first, not_second) = (not(first), not(second));
+        out.truncate(out.len() - 2);
+        out.push(CoreEffect::IfCondition(
+            first,
+            vec![
+                CoreEffect::IfCondition(second, vec![twice]),
+                CoreEffect::IfCondition(not_second, vec![gain.clone()]),
+            ],
+        ));
+        out.push(CoreEffect::IfCondition(
+            not_first,
+            vec![CoreEffect::IfCondition(second, vec![gain])],
+        ));
     }
 
     #[allow(clippy::too_many_lines)] // one arm per condition
@@ -6488,7 +6535,8 @@ impl Compiler<'_> {
                 u8::try_from(n).unwrap_or(u8::MAX),
             ),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
-            Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
+            // The trigger's own filter said which joined the batch.
+            Recipient::Batch(_) => CoreRecipient::Batch,
             Recipient::BatchKept => CoreRecipient::BatchKept,
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
@@ -7060,6 +7108,9 @@ impl Compiler<'_> {
                     e
                 };
                 self.effect(e, &mut out)?;
+                if i > 0 && s.joins.get(i - 1) == Some(&crate::ast::Join::And) {
+                    self.gain_life_once(&mut out);
+                }
                 // "Enchanted permanent's controller sacrifices a nonland
                 // permanent of their choice, then that player loses 1
                 // life." (Strangling Grasp): the player who sacrificed.
@@ -8951,20 +9002,20 @@ impl Compiler<'_> {
             }
             // "Put this creature and each creature it's blocking on top of
             // their owners' libraries, then those players shuffle."
-            // (Gomazoa): the group first, while its combat relation to
-            // the source still restricts it (CR 113.7a), then the source.
+            // (Gomazoa): one instruction, with one shuffle for each owner.
             Effect::PutInLibrary {
                 what: Recipient::SourceAnd(g),
                 place,
                 ..
             } => {
-                for what in [r(Recipient::Group(*g)), CoreRecipient::Source] {
-                    out.push(CoreEffect::PutInLibrary {
-                        what,
-                        place: *place,
-                        by: None,
-                    });
-                }
+                let CoreRecipient::Group(g) = r(Recipient::Group(*g)) else {
+                    unreachable!("a group compiles to a group")
+                };
+                out.push(CoreEffect::PutInLibrary {
+                    what: CoreRecipient::SourceAndGroup(g),
+                    place: *place,
+                    by: None,
+                });
             }
             Effect::PutInGraveyard(what, _) => {
                 out.push(CoreEffect::PutInGraveyard { what: r(*what) });
@@ -13606,6 +13657,7 @@ impl Compiler<'_> {
                 TriggerSpec::BecomesTarget(self.trigger_obj(o))
             }
             Trigger::TargetedByOpponent => TriggerSpec::TargetedByOpponent,
+            Trigger::Ward => TriggerSpec::Ward,
             Trigger::TargetedByYourAbility => TriggerSpec::TargetedByYourAbility,
             Trigger::TargetedBy {
                 obj,
@@ -18979,7 +19031,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             targets: Vec::new(),
             effects: one(E::CounterUnlessPays {
@@ -18994,7 +19046,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // sacrifice one as it resolves.
         Mechanic::WardCost(cost) if ward_sacrifice(cost).is_some() => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19016,7 +19068,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // "Ward—Pay 3 life." (CR 702.21a).
         Mechanic::WardCost(cost) if ward_simple(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19043,7 +19095,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // at all as the trigger resolves.
         Mechanic::WardCost(_) | Mechanic::WardAlts(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
-            trigger: Trigger::TargetedByOpponent,
+            trigger: Trigger::Ward,
             condition: None,
             from_graveyard: false,
             from_exile: false,
@@ -19844,6 +19896,7 @@ fn spell_is_the_object(trigger: &crate::ast::Trigger) -> bool {
             obj: TriggerObj::This,
             ..
         } | T::TargetedByOpponent
+            | T::Ward
             | T::TargetedFirstTime
             | T::TargetedByYouFirstTime
             | T::YouOrYoursTargeted { .. }

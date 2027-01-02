@@ -4,5 +4,5 @@ card "Walltop Sentries" {
   type Creature — Human Soldier Ally
   pt 2/3
   keywords reach, deathtouch
-  triggered when this dies: if there's Lesson card in your graveyard, you gain 2 life
+  triggered when this dies if there's Lesson card in your graveyard: you gain 2 life
 }

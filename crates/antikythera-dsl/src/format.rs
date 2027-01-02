@@ -12709,7 +12709,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         )
         .trim_end()
         .to_string(),
-        Trigger::TargetedByOpponent => "whenever this becomes targeted by opponent".to_string(),
+        Trigger::TargetedByOpponent | Trigger::Ward => "whenever this becomes targeted by opponent".to_string(),
         Trigger::TargetedByYourAbility => {
             "whenever a player or permanent becomes targeted by your ability".to_string()
         }

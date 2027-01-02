@@ -1,0 +1,50 @@
+# Found by a play audit of Modern decks (2027-01-01).
+
+# --- "If it entered under your control" ---
+# Phelia: "At the beginning of the next end step, return that card to the battlefield under its owner's control. If it
+# entered under your control, put a +1/+1 counter on Phelia." CR 400.7: a card that left exile is a new object, which
+# the delayed trigger doesn't return.
+
+scenario "Phelia returns Misthollow Griffin: a counter" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Misthollow Griffin"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Misthollow Griffin"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Misthollow Griffin"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 1
+}
+
+scenario "Phelia exiles Misthollow Griffin, which is cast from exile before the end step: nothing returned, no counter" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Misthollow Griffin", 4 "Island"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Misthollow Griffin"
+  turn 1 postcombat_main A: cast "Misthollow Griffin" from exile
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Misthollow Griffin"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+}
+
+scenario "Phelia exiles Misthollow Griffin, which is cast from exile and dies before the end step: it stays dead" {
+  battlefield A: "Phelia, Exuberant Shepherd", "Misthollow Griffin", "Viscera Seer", 4 "Island"
+  turn 1 A: attack "Phelia, Exuberant Shepherd"
+  turn 1 declare_attackers A: trigger "Phelia, Exuberant Shepherd" targeting "Misthollow Griffin"
+  turn 1 postcombat_main A: cast "Misthollow Griffin" from exile
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Viscera Seer" sacrificing "Misthollow Griffin"
+  run_to turn 2 upkeep
+  assert graveyard A contains 1 "Misthollow Griffin"
+  assert counters "Phelia, Exuberant Shepherd" +1/+1 0
+}
+
+# "At the beginning of your next upkeep, return that card to the battlefield under its owner's control. If you do,
+# discard cards equal to that creature's toughness."
+scenario "Vanish into Memory on Misthollow Griffin, cast from exile before the upkeep: nothing returned, no discard" {
+  battlefield A: "Misthollow Griffin", 2 "Plains", 6 "Island"
+  hand A: "Vanish into Memory"
+  library A: 9 "Forest"
+  turn 1 A: cast "Vanish into Memory" targeting "Misthollow Griffin"
+  turn 1 postcombat_main A: cast "Misthollow Griffin" from exile
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Misthollow Griffin"
+  assert graveyard A count 1
+}

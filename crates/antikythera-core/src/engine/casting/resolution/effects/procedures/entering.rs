@@ -2,7 +2,7 @@
 //! procedure ...`, `Replacement::EnterDoing`): it isn't on the battlefield
 //! yet, and neither is what enters with it (CR 614.12).
 
-use crate::card::{CardType, CounterKind, EnterPrice, Keyword, Procedure};
+use crate::card::{AbilityId, CardType, CounterKind, EnterPrice, Keyword, Procedure};
 use crate::decision::Choice;
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
@@ -86,6 +86,15 @@ impl GameState {
                     (Keyword::Vigilance, CounterKind::Vigilance),
                 ] {
                     if seen.iter().any(|c| c.has(keyword)) {
+                        self.copy_counters.push((ctx.source, kind, 1));
+                    }
+                }
+                // "hexproof from black" and the like are hexproof too (CR
+                // 702.11d, 122.1b).
+                for kind in CounterKind::HEXPROOF_FROM {
+                    let given = self.pool.hexproof_from(kind).map(|a| self.pool.ability(a));
+                    let has = |a: &AbilityId| Some(self.pool.ability(*a)) == given;
+                    if seen.iter().any(|c| c.abilities.iter().any(has)) {
                         self.copy_counters.push((ctx.source, kind, 1));
                     }
                 }

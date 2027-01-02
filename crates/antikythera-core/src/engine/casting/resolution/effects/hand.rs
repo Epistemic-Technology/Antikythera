@@ -5,9 +5,20 @@
 use crate::card::{Effect, LibraryPlace, Num, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::engine::replace::Enter;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{GameState, HandSizeEffect, Target, Zone};
 use smallvec::SmallVec;
+
+/// How a card an effect puts onto the battlefield, `tapped` or not, enters:
+/// it never becomes tapped there (CR 603.2e), and replacement effects see
+/// it entering that way ("Lands you control enter untapped.").
+fn entering(tapped: bool) -> Enter {
+    Enter {
+        tapped,
+        ..Enter::default()
+    }
+}
 
 impl GameState {
     /// `Effect::DrawCards`.
@@ -230,10 +241,7 @@ impl GameState {
             .get(card)
             .is_some_and(|o| o.zone == Zone::Hand && o.owner == p);
         if in_hand {
-            let new = self.put_onto_battlefield(card, p);
-            if tapped && self.objects.contains_key(new) {
-                self.tap(new);
-            }
+            let new = self.put_onto_battlefield_with(card, p, entering(tapped));
             ctx.created = Some(new);
         } else {
             ctx.nothing_done();
@@ -344,11 +352,8 @@ impl GameState {
                 let h = host.flatten();
                 let aura = self.pool.get(self.objects[card].def).enchant().is_some();
                 self.aura_hosted = h.is_some() && aura;
-                let new = self.put_onto_battlefield(card, p);
+                let new = self.put_onto_battlefield_with(card, p, entering(tapped));
                 self.aura_hosted = false;
-                if tapped && self.objects.contains_key(new) {
-                    self.tap(new);
-                }
                 // An Equipment that can't equip the host enters
                 // unattached (CR 301.5c; `attach` checks).
                 if let Some(h) = h

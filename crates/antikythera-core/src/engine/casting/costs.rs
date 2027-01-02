@@ -9,7 +9,7 @@ use super::{CostBasis, EffectCtx, grants};
 use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
-use crate::state::{AltCast, Characteristics, GameState, StaticKinds, Target, Zone};
+use crate::state::{AltCast, Characteristics, Flow, GameState, StaticKinds, Target, Zone};
 use smallvec::SmallVec;
 
 /// {3}: what a face-down spell costs (CR 702.37c).
@@ -29,6 +29,18 @@ pub(super) fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
     } else {
         req.generic = req.generic.saturating_add(delta.unsigned_abs());
     }
+}
+
+/// Where an instance of replicate comes from (CR 702.56b), or what is asked
+/// the same way.
+#[derive(Copy, Clone, PartialEq, Eq)]
+pub(in crate::engine) enum Replicate {
+    /// The spell's own (`CardDef::replicate`).
+    Own,
+    /// Given by a static ability, for the spell's mana cost.
+    Granted,
+    /// Any amount of mana, for that many +1/+1 counters.
+    Counters,
 }
 
 /// Which statics `GameState::static_activation_cost` applies.
@@ -1203,44 +1215,52 @@ impl GameState {
         u32::try_from(off).unwrap_or(0)
     }
 
-    /// The replicate cost of `spell` being cast (CR 702.56a): its own, or
-    /// its mana cost when a static ability gives it replicate ("The
-    /// replicate cost is equal to its mana cost.", Djinn Illuminatus).
-    pub(in crate::engine) fn replicate_cost(&self, spell: ObjId) -> Option<crate::mana::ManaCost> {
-        let o = self.objects.get(spell)?;
-        let def = self.pool.get(o.def);
-        if let Some(c) = &def.replicate {
-            return Some(c.clone());
-        }
-        if self.cost_change_sources == 0 {
-            return None;
-        }
-        // "you may pay any amount of mana" (Chorus of the Conclave).
-        if self.replicate_is_counters(spell) {
-            return Some(crate::mana::ManaCost::generic(1));
-        }
-        let mut granted = false;
-        self.for_spell_grants(o.controller, def, spell, |g| granted |= g.replicate);
-        granted.then(|| def.mana_cost.clone())
-    }
-
-    /// Whether what `spell` is asked as its replicate is the mana paid for
-    /// that many +1/+1 counters (Chorus of the Conclave), not a replicate
-    /// of its own or one given to it (Hatchery Sliver), which goes first.
-    pub(crate) fn replicate_is_counters(&self, spell: ObjId) -> bool {
+    /// The instances of replicate `spell` has as it is cast (CR 702.56b):
+    /// its own, then those static abilities give it, then what is asked the
+    /// same way (Chorus of the Conclave).
+    pub(in crate::engine) fn replicates(&self, spell: ObjId) -> SmallVec<[Replicate; 2]> {
+        let mut out = SmallVec::new();
         let Some(o) = self.objects.get(spell) else {
-            return false;
+            return out;
         };
         let def = self.pool.get(o.def);
-        if self.cost_change_sources == 0 || def.replicate.is_some() {
-            return false;
+        if def.replicate.is_some() {
+            out.push(Replicate::Own);
         }
-        let (mut granted, mut mana) = (false, false);
-        self.for_spell_grants(o.controller, def, spell, |g| {
-            granted |= g.replicate && g.counters == 0;
-            mana |= g.replicate && g.counters > 0;
-        });
-        mana && !granted
+        if self.cost_change_sources > 0 {
+            let mut mana = 0;
+            self.for_spell_grants(o.controller, def, spell, |g| match g.counters {
+                _ if !g.replicate => {}
+                0 => out.push(Replicate::Granted),
+                _ => mana += 1,
+            });
+            out.extend((0..mana).map(|_| Replicate::Counters));
+        }
+        out
+    }
+
+    /// The cost of `which` instance of `spell`'s replicate (CR 702.56a).
+    fn replicate_cost(&self, spell: ObjId, which: Replicate) -> Option<crate::mana::ManaCost> {
+        let def = self.pool.get(self.objects.get(spell)?.def);
+        match which {
+            Replicate::Own => def.replicate.clone(),
+            // "The replicate cost is equal to its mana cost." (Djinn
+            // Illuminatus).
+            Replicate::Granted => Some(def.mana_cost.clone()),
+            // "you may pay any amount of mana" (Chorus of the Conclave).
+            Replicate::Counters => Some(crate::mana::ManaCost::generic(1)),
+        }
+    }
+
+    /// Whether what `spell` is being asked as its replicate is the mana paid
+    /// for that many +1/+1 counters (Chorus of the Conclave), not a
+    /// replicate of its own or one given to it (Hatchery Sliver).
+    pub(crate) fn replicate_is_counters(&self, spell: ObjId) -> bool {
+        let instance = match self.flow {
+            Flow::ChoosingReplicate { spell: s, instance } if s == spell => instance,
+            _ => 0,
+        };
+        self.replicates(spell).get(usize::from(instance)) == Some(&Replicate::Counters)
     }
 
     /// The mana a spell being cast costs with X fixed: its mana cost (or
@@ -1308,9 +1328,28 @@ impl GameState {
             }
         }
         // CR 702.56a: the replicate cost, once for each time it was paid.
-        if times > 0
-            && let Some(r) = &self.replicate_cost(spell)
-        {
+        if times > 0 {
+            self.add_replicate(spell, 0, times, x, req);
+        }
+        for &(s, instance, n) in &self.more_replicates {
+            if s == spell {
+                self.add_replicate(spell, instance, n, x, req);
+            }
+        }
+    }
+
+    /// The cost of the `instance`th replicate of `spell`, `times` over.
+    #[cold]
+    pub(super) fn add_replicate(
+        &self,
+        spell: ObjId,
+        instance: u8,
+        times: u32,
+        x: u32,
+        req: &mut ManaRequirement,
+    ) {
+        let which = self.replicates(spell).get(usize::from(instance)).copied();
+        if let Some(r) = which.and_then(|w| self.replicate_cost(spell, w)) {
             for _ in 0..times {
                 req.add(&r.requirements(x));
             }
