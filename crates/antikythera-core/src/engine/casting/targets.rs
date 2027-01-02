@@ -156,25 +156,23 @@ impl GameState {
         // (CR 115.3).
         if let Some((_, t)) = def.fused {
             let specs = def.cast_targets();
-            return self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
-                && self.related_targets_available(
-                    p,
-                    specs,
-                    (&[usize::from(t)], 0),
-                    Some(id),
-                    None,
-                );
+            return self.as_spell(Some(id), || {
+                self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
+                    && self.related_targets_available(
+                        p,
+                        specs,
+                        (&[usize::from(t)], 0),
+                        Some(id),
+                        None,
+                    )
+            });
         }
         // Separate "target" words that may name one object (CR 115.3):
         // each needs one legal target, the others as usual.
         if def.free_targets != 0 {
-            return self.free_targets_available(
-                p,
-                def.cast_targets(),
-                def.free_targets,
-                Some(id),
-                None,
-            );
+            return self.as_spell(Some(id), || {
+                self.free_targets_available(p, def.cast_targets(), def.free_targets, Some(id), None)
+            });
         }
         self.targets_available(p, def.unkicked_cast_targets(), Some(id))
             || (def.gift.is_some()
@@ -196,15 +194,18 @@ impl GameState {
                 && self.kicker_payable_as(b))
     }
 
-    /// Whether every one of `specs` has a legal target for `p` (for an
-    /// ability of `source`).
+    /// Whether every one of `specs` has a legal target for `p`, for the
+    /// spell `source`, on the stack or a card that might be cast. An
+    /// ability's are judged by `targets_available_for`.
     pub(in crate::engine) fn targets_available(
         &self,
         p: PlayerId,
         specs: &[TargetSpec],
         source: Option<ObjId>,
     ) -> bool {
-        self.targets_available_for(p, specs, source, None)
+        self.as_spell(source, || {
+            self.targets_available_for(p, specs, source, None)
+        })
     }
 
     /// The targets of the spell or ability `obj` on the stack that are
@@ -254,7 +255,7 @@ impl GameState {
         }) && self.related_targets_available(p, specs, (&[], free_bits), source, trigger_player)
     }
 
-    /// `targets_available` for a mode of a modal spell or ability. A
+    /// `targets_available_for` for a mode of a modal spell or ability. A
     /// combined mode ("choose two") is several modes' "target" words, and
     /// one object may be chosen for each of them (CR 115.3): only targets
     /// within one part must differ.
@@ -265,7 +266,7 @@ impl GameState {
         source: Option<ObjId>,
     ) -> bool {
         if m.split.is_none() || m.different_players {
-            return self.targets_available(p, &m.targets, source);
+            return self.targets_available_for(p, &m.targets, source, None);
         }
         let starts = mode_target_starts(m);
         self.plain_targets_in_parts(p, &m.targets, &starts, source)

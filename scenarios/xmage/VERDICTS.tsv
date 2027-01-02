@@ -118,8 +118,6 @@ CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
 AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
-EmrakulTheWorldAnewTest.test_Protection_Spells	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
-VolatileStormdrakeTest.test_CanBeTargetted_BySpell	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
 TheCloneSagaTest.test_Normal	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)

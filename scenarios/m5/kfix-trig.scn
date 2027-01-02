@@ -1,0 +1,77 @@
+# Faults of KNOWN-ISSUES.md's "Triggered abilities", "Targets" and
+# "Replacement and prevention", fixed on the branch kfix-trig.
+
+# CR 601.2c, 702.16b: the card being cast is a spell by the time it chooses
+# targets, so protection from spells leaves Murder none.
+scenario "Murder can't be cast with only Emrakul, the World Anew to target" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Murder"
+  turn 1 A: check cannot_cast "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Emrakul, the World Anew"
+}
+
+# Emrakul has no protection from activated abilities.
+scenario "Prodigal Pyromancer may target Emrakul, the World Anew" {
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Emrakul, the World Anew"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert damage "Emrakul, the World Anew" 1
+}
+
+# A card's own activated ability is an ability, not a spell, from the hand
+# too (CR 113.7a): one with hexproof from abilities can't be its target.
+scenario "Volatile Stormdrake: a spell may target it, a channel ability may not" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: "Volatile Stormdrake"
+  hand A: "Colossal Skyturtle", "Murder"
+  illegal turn 1 A: activate "Colossal Skyturtle" ability 2 targeting "Volatile Stormdrake"
+  turn 1 A: cast "Murder" targeting "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Volatile Stormdrake"
+  assert hand A contains "Colossal Skyturtle"
+}
+
+scenario "Emrakul, the World Anew: a channel ability may target it, a spell may not" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Colossal Skyturtle", "Murder"
+  turn 1 A: check cannot_cast "Murder"
+  turn 1 A: activate "Colossal Skyturtle" ability 2 targeting "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Emrakul, the World Anew"
+}
+
+# An Aura spell targets as a spell (CR 303.4a).
+scenario "An Aura can't be cast on Emrakul, and can on Volatile Stormdrake" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Volatile Stormdrake"
+  hand A: "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Volatile Stormdrake"
+}
+
+scenario "Pacifism isn't offered with only Emrakul to enchant" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Pacifism"
+  turn 1 A: check cannot_cast "Pacifism"
+  run_to turn 1 postcombat_main
+}
+
+# "can't be the targets of blue or black spells this turn" (Autumn's Veil):
+# Murder is a black spell as it is cast.
+scenario "Murder isn't offered against a creature under Autumn's Veil" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Murder"
+  hand B: "Autumn's Veil"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Autumn's Veil"
+  turn 1 A: check cannot_cast "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}

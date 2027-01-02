@@ -81,9 +81,8 @@ touch the most played cards come first.
   (Spell Blast, Disembowel, Stolen by the Fae, Lazav, the Multifarious,
   Likeness Looter, Geth, Hearth Kami, Aryel, Knollspine Invocation,
   Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
-  Otherworldly Light); a target the spell's colour can't have (Doom Blade
-  under Autumn's Veil or Display of Dominance, Murder at Karplusan Strider);
-  and a required player target under Leyline of Sanctity (Searing Blaze).
+  Otherworldly Light); and a required player target under Leyline of Sanctity
+  (Searing Blaze).
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
@@ -253,16 +252,6 @@ touch the most played cards come first.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
-- **A card being offered for casting is judged as an ability's source by
-  protection from spells and by hexproof from abilities.** Target legality
-  tells a spell from an ability by whether its source is on the stack
-  (`legal_target` in state.rs, for `Untargetable` and `protected_from`), and
-  as casts are listed the card is still in its owner's hand. Murder is
-  offered with only Emrakul, the World Anew (protection from spells) to
-  target, and the cast is reversed when the target is chosen (CR 702.16b,
-  601.2c); it is not offered with only Volatile Stormdrake ("hexproof from
-  activated and triggered abilities") to target, which it may target (CR
-  702.11d). A fix tells the listing of a cast from that of an activation.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.

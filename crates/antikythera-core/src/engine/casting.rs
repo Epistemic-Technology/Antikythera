@@ -8051,7 +8051,7 @@ impl GameState {
                 if let [crate::card::Effect::Modes(modes)] = ab.effects.as_slice()
                     && !modes.iter().enumerate().any(|(i, m)| {
                         !self.mode_used(id, *a, i, m)
-                            && self.targets_available(p, &m.targets, Some(id))
+                            && self.targets_available_for(p, &m.targets, Some(id), None)
                     })
                 {
                     continue;

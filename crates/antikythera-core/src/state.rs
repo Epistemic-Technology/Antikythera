@@ -4275,6 +4275,10 @@ pub struct GameState {
     /// source, by the face's characteristics: the spell it would be (CR
     /// 709.3b, 715.3, 601.2a).
     pub casting_face: std::cell::Cell<Option<(ObjId, CardRef)>>,
+    /// The card whose targets are being judged for a cast of it, while it
+    /// isn't on the stack yet: as a source, it is the spell it would be and
+    /// not an ability's (`source_is_spell`).
+    pub judged_spell: std::cell::Cell<Option<ObjId>>,
     /// Each player's untapped mana sources, keyed by (`cversion`,
     /// `tap_epoch`, turn): priority listings ask for them again and again
     /// with nothing changed.
@@ -6422,12 +6426,7 @@ impl GameState {
         {
             return true;
         }
-        // A spell is its own source (an ability's is its permanent).
-        let spell = || {
-            source
-                .and_then(|s| self.objects.get(s))
-                .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
-        };
+        let spell = || self.source_is_spell(source);
         // "creatures you control can't be the targets of blue or black
         // spells this turn" (Autumn's Veil).
         if !self.player_rules.is_empty()
@@ -6444,7 +6443,7 @@ impl GameState {
                         .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
                     && spell()
                     && source
-                        .and_then(|s| self.characteristics(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|c| c.colors.intersects(colors))
             })
         {
@@ -6457,7 +6456,7 @@ impl GameState {
                 who != caster
                     && spell()
                     && source
-                        .and_then(|s| self.characteristics(s))
+                        .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|c| c.colors.iter().any(|x| colors.contains(x)))
             }
         };
@@ -14773,6 +14772,27 @@ impl GameState {
         r
     }
 
+    /// `f` run with `source` judged as a spell (`judged_spell`).
+    pub(crate) fn as_spell<R>(&self, source: Option<ObjId>, f: impl FnOnce() -> R) -> R {
+        let old = self.judged_spell.replace(source);
+        let r = f();
+        self.judged_spell.set(old);
+        r
+    }
+
+    /// Whether the source of a target is a spell, its own source, and not
+    /// an ability's permanent or card (CR 109.5, 113.7): one on the stack,
+    /// or a card judged for a cast of it.
+    fn source_is_spell(&self, source: Option<ObjId>) -> bool {
+        source.is_some_and(|s| {
+            self.judged_spell.get() == Some(s)
+                || self
+                    .objects
+                    .get(s)
+                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
+        })
+    }
+
     pub fn is_creature_on_battlefield(&self, id: ObjId) -> bool {
         self.objects
             .get(id)
@@ -15836,11 +15856,7 @@ impl GameState {
                         || !source
                             .and_then(|s| self.source_characteristics(s))
                             .is_some_and(|sc| {
-                                // A spell is its own source (an ability's
-                                // is its permanent or card).
-                                let spell = source
-                                    .and_then(|s| self.objects.get(s))
-                                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
+                                let spell = self.source_is_spell(source);
                                 c.abilities.iter().any(|a| match self.pool.ability(*a) {
                                     crate::card::AbilityDef::HexproofFrom(f) => {
                                         obj.controller != caster
@@ -15874,10 +15890,7 @@ impl GameState {
                     || !source
                         .and_then(|s| self.source_characteristics(s))
                         .is_some_and(|sc| {
-                            // A spell is its own source (CR 702.16b).
-                            let spell = source
-                                .and_then(|s| self.objects.get(s))
-                                .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
+                            let spell = self.source_is_spell(source);
                             c.protected_from(
                                 &sc,
                                 self.protection_opposes(&c, id, caster),
