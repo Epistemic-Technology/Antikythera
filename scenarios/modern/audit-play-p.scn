@@ -1,0 +1,4216 @@
+# Play audit play-p (2027-01-02): sideboard hate and stax pieces against the field's Modern decks.
+
+# CR 305.7: a land whose subtype is set to a basic type loses its old land types and the abilities generated from its rules text. CR 613.7: two type-setting effects that don't depend on each other apply in timestamp order.
+scenario "play-p: Blood Moon then Dryad of the Ilysian Grove: nonbasics are every basic type but keep none of their own abilities" {
+  battlefield A: "Blood Moon"
+  battlefield B: "Dryad of the Ilysian Grove", "Valakut, the Molten Pinnacle", "Scalding Tarn"
+  start turn 2 B precombat_main
+  turn 2 B: check is "Valakut, the Molten Pinnacle" island
+  turn 2 B: check is "Valakut, the Molten Pinnacle" mountain
+  turn 2 B: check is "Scalding Tarn" forest
+  turn 2 B: check cannot_activate "Scalding Tarn"
+  run_to turn 2 begin_combat
+}
+
+# The Moon is the later effect, and it sets the type.
+scenario "play-p: Dryad of the Ilysian Grove then Blood Moon: nonbasics are only Mountains, basics are every type" {
+  battlefield A: "Dryad of the Ilysian Grove", "Steam Vents", "Plains"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Steam Vents" mountain
+  assert is not "Steam Vents" island
+  assert is not "Steam Vents" forest
+  assert is "Plains" island
+  assert is "Plains" plains
+}
+
+# CR 613.8a: Urborg's effect depends on the Moon's (the Moon takes away the ability it comes from), so the Moon applies first whatever the timestamps.
+scenario "play-p: Urborg, Tomb of Yawgmoth newer than Blood Moon: it is a Mountain and no land is a Swamp" {
+  battlefield A: "Blood Moon", "Plains"
+  battlefield B: "Urborg, Tomb of Yawgmoth", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Urborg, Tomb of Yawgmoth" mountain
+  assert is not "Urborg, Tomb of Yawgmoth" swamp
+  assert is not "Forest" swamp
+  assert is not "Plains" swamp
+  assert is "Urborg, Tomb of Yawgmoth" legendary
+}
+
+# CR 305.7, 613.8a, as for Urborg.
+scenario "play-p: Yavimaya, Cradle of Growth older than Harbinger of the Seas: nothing is a Forest" {
+  battlefield A: "Yavimaya, Cradle of Growth", "Plains"
+  battlefield B: "Harbinger of the Seas"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Yavimaya, Cradle of Growth" island
+  assert is not "Yavimaya, Cradle of Growth" forest
+  assert is not "Plains" forest
+}
+
+# CR 613.7: Spreading Seas is the later of two effects that set the type.
+scenario "play-p: Spreading Seas cast on a land under Blood Moon makes it an Island" {
+  battlefield A: "Blood Moon"
+  battlefield B: "Steam Vents", "Urza's Tower", "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Spreading Seas" targeting "Urza's Tower"
+  run_to turn 2 begin_combat
+  assert is "Urza's Tower" island
+  assert is not "Urza's Tower" mountain
+  assert is "Steam Vents" mountain
+}
+
+# The Moon resolves after the Seas were attached: later timestamp.
+scenario "play-p: Blood Moon cast after Spreading Seas turns the enchanted nonbasic back into a Mountain, not a basic" {
+  battlefield A: 3 "Mountain", "Steam Vents", "Plains"
+  battlefield B: "Spreading Seas" on "Steam Vents", "Spreading Seas" on "Plains"
+  hand A: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  run_to turn 1 begin_combat
+  assert is "Steam Vents" mountain
+  assert is not "Steam Vents" island
+  assert is "Plains" island
+  assert is not "Plains" mountain
+}
+
+# Dryad Arbor is a nonbasic land (Land Creature — Forest Dryad). CR 305.7: it loses land types only; it doesn't affect card types or creature types. CR 205.1b.
+scenario "play-p: Dryad Arbor under Blood Moon is a green 1/1 Dryad creature and a Mountain that taps for red" {
+  battlefield A: "Dryad Arbor"
+  battlefield B: "Blood Moon"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert is "Dryad Arbor" creature
+  assert is "Dryad Arbor" dryad
+  assert is "Dryad Arbor" mountain
+  assert is not "Dryad Arbor" forest
+  assert is "Dryad Arbor" green
+  assert pt "Dryad Arbor" 1 1
+  assert life B 17
+}
+
+# 613.1d, 613.1f: Dress Down removes the creature's abilities in layer 6, after layer 4 gave it a land type. CR 305.6/305.7: the mana ability of a basic land type is intrinsic to the type; an ability removed by layer 6 is gone.
+scenario "play-p: Dress Down and Dryad Arbor: the land creature loses its mana ability" {
+  battlefield A: "Dryad Arbor", "Dress Down"
+  hand A: "Birds of Paradise"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Birds of Paradise"
+  illegal turn 1 A: tap "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert is "Dryad Arbor" forest
+  assert no_abilities "Dryad Arbor"
+}
+
+# 305.7 takes only abilities from rules text or copy effects; the animation already resolved keeps making it a 2/2 creature (CR 611.2c).
+scenario "play-p: Mutavault animated, then Harbinger of the Seas from Aether Vial: still an attacking 2/2, now an Island" {
+  battlefield A: "Mutavault", "Swamp"
+  battlefield B: "Aether Vial" with 3 charge
+  hand B: "Harbinger of the Seas"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  turn 1 declare_attackers  B: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert is "Mutavault" island
+  assert is "Mutavault" creature
+  assert pt "Mutavault" 2 2
+  assert battlefield B contains "Harbinger of the Seas"
+}
+
+# As above; flying and infect were granted by the resolved ability (layer 6), not by the land's own text.
+scenario "play-p: Inkmoth Nexus animated, then Harbinger of the Seas: it keeps flying and infect" {
+  battlefield A: "Inkmoth Nexus", "Swamp"
+  battlefield B: "Aether Vial" with 3 charge
+  hand B: "Harbinger of the Seas"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  turn 1 declare_attackers  B: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+  assert has "Inkmoth Nexus" flying
+  assert is "Inkmoth Nexus" island
+}
+
+# The land has no "{1}: becomes a creature" ability while the Moon is there.
+scenario "play-p: Inkmoth Nexus can't be animated under Magus of the Moon" {
+  battlefield A: "Inkmoth Nexus", "Swamp"
+  battlefield B: "Magus of the Moon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Inkmoth Nexus"
+  run_to turn 1 begin_combat
+  assert is not "Inkmoth Nexus" creature
+}
+
+# Ruling: a nonbasic land loses "enters tapped" before it can apply and "when it enters" before it can trigger.
+scenario "play-p: Simic Growth Chamber played under Blood Moon enters untapped and returns nothing" {
+  battlefield A: "Forest"
+  battlefield B: "Blood Moon"
+  hand A: "Simic Growth Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert untapped "Simic Growth Chamber"
+  assert battlefield A contains "Forest"
+  assert hand A count 0
+  assert is "Simic Growth Chamber" mountain
+}
+
+# Ruling: "any other abilities that modify how a land enters" are lost: no life is paid or asked for.
+scenario "play-p: Steam Vents played under Blood Moon enters untapped for no life" {
+  battlefield B: "Blood Moon"
+  hand A: "Steam Vents", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Steam Vents"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 17
+}
+
+# The Titan's own instruction puts them onto the battlefield tapped; Amulet of Vigor untaps each.
+scenario "play-p: Primeval Titan under Blood Moon: the lands enter tapped by his effect, the Amulet untaps them, Bojuka Bog exiles nothing" {
+  battlefield A: 6 "Forest", "Amulet of Vigor"
+  battlefield B: "Blood Moon"
+  graveyard B: "Grizzly Bears"
+  hand A: "Primeval Titan"
+  library A: "Bojuka Bog", "Simic Growth Chamber", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Bojuka Bog"
+  turn 1 A: choose "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert untapped "Bojuka Bog"
+  assert untapped "Simic Growth Chamber"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 6 "Forest"
+}
+
+# Valakut is a Mountain with only "{T}: Add {R}".
+scenario "play-p: Scapeshift with Valakut under Blood Moon: no damage" {
+  battlefield A: "Valakut, the Molten Pinnacle", 7 "Forest"
+  battlefield B: "Blood Moon"
+  hand A: "Scapeshift"
+  library A: 7 "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield A contains 7 "Mountain"
+}
+
+# Ruling (Vesuva): it loses the copying ability before it can apply.
+scenario "play-p: Vesuva played under Blood Moon copies nothing and is an untapped Mountain" {
+  battlefield A: "Urza's Tower"
+  battlefield B: "Blood Moon"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vesuva"
+  assert untapped "Vesuva"
+  assert is "Vesuva" mountain
+}
+
+# A Gardens that has become a copy of an artifact is no land (CR 707.2), so the Moon doesn't affect it.
+scenario "play-p: The Mycosynth Gardens that became an Ornithopter is no Mountain when Blood Moon comes down" {
+  battlefield A: "The Mycosynth Gardens", "Ornithopter"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mycosynth Gardens" ability 2 x 0 targeting "Ornithopter"
+  turn 2 B: cast "Blood Moon"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Ornithopter"
+  assert battlefield A lacks "The Mycosynth Gardens"
+  assert is not newest A "Ornithopter" land
+  assert has newest A "Ornithopter" flying
+  assert has oldest A "Ornithopter" flying
+}
+
+# Domain counts basic land types among lands you control: under the Moon only Mountain and Plains.
+scenario "play-p: Leyline Binding under Blood Moon costs for domain two: four lands cast it" {
+  battlefield A: "Steam Vents", "Breeding Pool", "Blood Crypt", "Plains"
+  battlefield B: "Blood Moon"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Blood Moon"
+  assert is "Steam Vents" island
+}
+
+# As above, {3}{W} can't be paid with three lands.
+scenario "play-p: Leyline Binding under Blood Moon isn't castable with three lands of six printed types" {
+  battlefield A: "Steam Vents", "Breeding Pool", "Plains"
+  battlefield B: "Blood Moon"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+}
+
+# Territorial Kavu is */* for domain (layer 7a); the Moon works in layer 4. At 1/1 it lives.
+scenario "play-p: Territorial Kavu shrinks as Blood Moon resolves and grows back when it is destroyed" {
+  battlefield A: "Stomping Ground", "Hallowed Fountain", "Territorial Kavu", 2 "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  hand A: "Nature's Claim"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blood Moon"
+  turn 2 B: wait
+  turn 2 B: check pt "Territorial Kavu" 2 2
+  turn 2 end  A: cast "Nature's Claim" targeting "Blood Moon"
+  run_to turn 3 upkeep
+  assert pt "Territorial Kavu" 4 4
+  assert life B 24
+}
+
+# Chalice of the Void: "Whenever a player casts a spell with mana value equal to the number of charge counters". CR 202.3b, 118.9c: an alternative cost doesn't change mana value.
+scenario "play-p: Chalice of the Void on three counters a Force of Negation cast by exiling a card" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Chalice of the Void" with 3 charge, "Mountain"
+  hand B: "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main  B: cast "Force of Negation" alternative targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Force of Negation"
+  assert exile B contains "Subtlety"
+}
+
+# The warped Riddler still has mana value 5.
+scenario "play-p: Chalice of the Void on two doesn't counter a Quantum Riddler warped for two mana" {
+  battlefield A: 2 "Island"
+  hand A: "Quantum Riddler"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Quantum Riddler"
+}
+
+scenario "play-p: Chalice of the Void on five counters a Quantum Riddler warped for two mana, which goes to the graveyard" {
+  battlefield A: 2 "Island"
+  hand A: "Quantum Riddler"
+  battlefield B: "Chalice of the Void" with 5 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Quantum Riddler"
+  assert exile A lacks "Quantum Riddler"
+}
+
+scenario "play-p: Chalice of the Void on one counters a dashed Ragavan" {
+  battlefield A: 2 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ragavan, Nimble Pilferer"
+}
+
+# CR 707.10: a copy of a spell isn't cast. Chalice counters only the original.
+scenario "play-p: Chalice of the Void on two counters Grapeshot but not its storm copies" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Bolt", "Grapeshot"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+# Replicate (CR 702.56a) is a cast trigger; the active player's Chalice trigger goes on the stack first (CR 603.3b), so the copy is made and resolves before the original is countered.
+scenario "play-p: Consign to Memory replicated under the active player's Chalice on one: the copy counters Thought-Knot Seer" {
+  battlefield A: "Chalice of the Void" with 1 charge, 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: 2 "Island"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 precombat_main  B: cast "Consign to Memory" replicated 1 targeting "Thought-Knot Seer" in response to "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Thought-Knot Seer"
+  assert graveyard B contains "Consign to Memory"
+}
+
+# The other way round the original is countered first; the replicate trigger still copies it from last known information (CR 608.2h, 707.10a-b, as the storm rulings say of a countered spell).
+scenario "play-p: Consign to Memory replicated on one's own turn against an opposing Chalice on one: the copy is still made and saves Phlage" {
+  battlefield A: 3 "Plateau", 2 "Island"
+  hand A: "Consign to Memory", "Phlage, Titan of Fire's Fury"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  turn 1 A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  turn 1 A: cast "Consign to Memory" replicated 1 targeting oldest "Phlage, Titan of Fire's Fury" in response to trigger "Phlage, Titan of Fire's Fury"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+  assert life B 17
+  assert graveyard A contains "Consign to Memory"
+}
+
+# X counts on the stack (CR 202.3e): Ballista for X=1 is mana value 2, for 2 it is 4.
+scenario "play-p: Chalice of the Void on two: Walking Ballista for one is countered, for two it isn't" {
+  battlefield A: 6 "Wastes"
+  hand A: 2 "Walking Ballista"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert battlefield A contains 1 "Walking Ballista"
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "play-p: Chalice of the Void on three counters Wrath of the Skies for one" {
+  battlefield A: 3 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Chalice of the Void" with 3 charge, "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  run_to turn 1 begin_combat
+  assert energy A 0
+  assert battlefield B contains "Ornithopter"
+}
+
+# CR 715.3b: the Adventure has only its own mana value on the stack.
+scenario "play-p: Chalice of the Void on two counters Petty Theft, which goes to the graveyard and not on an adventure" {
+  battlefield A: 2 "Island"
+  hand A: "Brazen Borrower"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Brazen Borrower"
+  assert battlefield B contains "Chalice of the Void"
+}
+
+# CR 702.102d/709.4b: fused, the split spell has the combined mana value, 3.
+scenario "play-p: Chalice of the Void on one doesn't counter a fused Wear // Tear, which destroys it and Stony Silence" {
+  battlefield A: 2 "Plateau", "Plains"
+  hand A: "Wear // Tear"
+  battlefield B: "Chalice of the Void" with 1 charge, "Stony Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Chalice of the Void", "Stony Silence"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Stony Silence"
+  assert graveyard B contains "Chalice of the Void"
+}
+
+# Ruling: if it leaves the battlefield once its ability has triggered, that ability will still counter the spell.
+scenario "play-p: Chalice of the Void destroyed by Boseiju with its trigger on the stack still counters" {
+  battlefield A: 3 "Forest"
+  hand A: "Birds of Paradise", "Boseiju, Who Endures"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birds of Paradise"
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Chalice of the Void" in response to trigger "Chalice of the Void"
+  turn 1 precombat_main  B: decline "Boseiju, Who Endures"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Chalice of the Void"
+  assert graveyard A contains "Birds of Paradise"
+}
+
+# Solemnity ruling: it stops counters as a permanent enters. A Chalice with none counters mana value 0.
+scenario "play-p: Chalice of the Void for one under Solemnity has no counters and counters Mox Opal, not Lightning Bolt" {
+  battlefield A: 2 "Wastes"
+  hand A: "Chalice of the Void"
+  battlefield B: "Solemnity", "Mountain"
+  hand B: "Lightning Bolt", "Mox Opal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chalice of the Void" x 1
+  turn 2 B: cast "Mox Opal"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert graveyard B contains "Mox Opal"
+  assert counters "Chalice of the Void" charge 0
+}
+
+# Veil of Summer itself is countered by a Chalice on one; on two it resolves and "Spells you control can't be countered this turn".
+scenario "play-p: Veil of Summer resolves past a Chalice on two and then a Strangleroot Geist can't be countered" {
+  battlefield A: 3 "Forest"
+  hand A: "Veil of Summer", "Strangleroot Geist"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Veil of Summer"
+  turn 1 A: wait
+  turn 1 A: cast "Strangleroot Geist"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Strangleroot Geist"
+  assert hand A count 0
+}
+
+# Delighted Halfling: "that spell can't be countered".
+scenario "play-p: Chalice of the Void on two can't counter a Samwise Gamgee paid with Delighted Halfling's mana" {
+  battlefield A: "Delighted Halfling", "Plains"
+  hand A: "Samwise Gamgee"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Samwise Gamgee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Samwise Gamgee"
+}
+
+# CR 702.34a: a flashback cost is an alternative cost; mana value stays 4.
+scenario "play-p: Chalice of the Void on four counters Past in Flames from the graveyard, and it is exiled" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Past in Flames"
+  battlefield B: "Chalice of the Void" with 4 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames" from graveyard
+  run_to turn 1 begin_combat
+  assert exile A contains "Past in Flames"
+}
+
+# Void Mirror looks at mana spent: life isn't mana (CR 107.4f).
+scenario "play-p: Void Mirror counters a Surgical Extraction paid with life, not one paid with black mana" {
+  battlefield A: "Swamp"
+  hand A: 2 "Surgical Extraction"
+  graveyard B: "Lightning Bolt", "Shock"
+  battlefield B: "Void Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Surgical Extraction" targeting "Shock"
+  run_to turn 1 begin_combat
+  assert exile B contains "Lightning Bolt"
+  assert graveyard B contains "Shock"
+  assert life A 18
+}
+
+# Colored mana that pays a generic cost is still colored mana spent.
+scenario "play-p: Void Mirror doesn't counter a Mind Stone paid with a Forest and a Plains, but counters one paid with Wastes" {
+  battlefield A: "Forest", "Plains"
+  battlefield B: "Void Mirror", 2 "Wastes"
+  hand A: "Mind Stone"
+  hand B: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Mind Stone"
+  assert graveyard B contains "Mind Stone"
+}
+
+# Thalia's {1} is part of the cost; paid with an Island, colored mana was spent.
+scenario "play-p: Void Mirror doesn't counter a pitched Force of Negation that paid Thalia's tax with an Island" {
+  battlefield A: "Mountain", "Mountain", "Void Mirror"
+  hand A: "Lightning Bolt"
+  battlefield B: "Thalia, Guardian of Thraben", "Island"
+  hand B: "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main  B: cast "Force of Negation" alternative targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}
+
+# CR 702.51b: a creature tapped for convoke pays; no mana was spent.
+scenario "play-p: Void Mirror and Vexing Bauble counter a Chord of Calling convoked with creatures only" {
+  battlefield A: "Birds of Paradise", "Llanowar Elves", "Dryad Arbor"
+  hand A: "Chord of Calling"
+  battlefield B: "Vexing Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Chord of Calling"
+}
+
+# Eldrazi Temple's {C}{C} and Wastes are colorless.
+scenario "play-p: Void Mirror counters Thought-Knot Seer off Eldrazi Temple; its leaves trigger doesn't happen" {
+  battlefield A: "Eldrazi Temple", 2 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: "Void Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Thought-Knot Seer"
+  assert hand B count 0
+}
+
+# Roiling Vortex: "if no mana was spent to cast that spell, this enchantment deals 5 damage to that player".
+scenario "play-p: Roiling Vortex burns for an evoked Solitude and an Ornithopter, not for a spell off a Mox" {
+  battlefield A: "Mox Opal", "Darksteel Citadel", "Mountain"
+  hand A: "Solitude", "Path to Exile", "Ornithopter", "Lava Spike"
+  battlefield B: "Roiling Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Solitude" evoked
+  run_to turn 1 begin_combat
+  assert life A 10
+  assert life B 17
+}
+
+# "Your opponents can't gain life this turn."
+scenario "play-p: Roiling Vortex activated in response to Phlage's trigger: 3 damage and no life gained" {
+  battlefield A: 3 "Plateau"
+  hand A: "Phlage, Titan of Fire's Fury"
+  battlefield B: "Roiling Vortex", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  turn 1 precombat_main  B: activate "Roiling Vortex" in response to trigger "Phlage, Titan of Fire's Fury"
+  turn 1 A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 17
+}
+
+# Trinisphere ruling: start with the mana cost or alternative cost, add increases, apply reductions, then apply Trinisphere if the mana component is less than three.
+scenario "play-p: Trinisphere: an evoked Solitude costs three mana as well as the exiled card" {
+  battlefield A: 2 "Plains"
+  hand A: "Solitude", "Path to Exile"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Solitude" evoked
+  run_to turn 1 begin_combat
+}
+
+scenario "play-p: Trinisphere: with three Plains Solitude is evoked, and Vexing Bauble lets it be since mana was spent" {
+  battlefield A: 3 "Plains"
+  hand A: "Solitude", "Path to Exile"
+  battlefield B: "Trinisphere", "Vexing Bauble", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert life B 22
+  assert exile A contains "Path to Exile"
+  assert tapped_count "Plains" 3
+  assert graveyard A contains "Solitude"
+}
+
+# CR 702.66b: delve applies after the total cost is determined; {5}{U}{U} is already three or more, so delving five leaves {U}{U}.
+scenario "play-p: Trinisphere doesn't raise what delve has paid for: Murktide Regent for two Islands" {
+  battlefield A: 2 "Island"
+  graveyard A: 5 "Consider"
+  hand A: "Murktide Regent"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Murktide Regent"
+  assert counters "Murktide Regent" +1/+1 5
+}
+
+# CR 702.51b: convoke likewise applies once the total cost is determined; X=0 is {G}{G}{G}.
+scenario "play-p: Trinisphere: Chord of Calling for zero is paid by three green creatures" {
+  battlefield A: "Birds of Paradise", "Llanowar Elves", "Dryad Arbor"
+  hand A: "Chord of Calling"
+  library A: "Grizzly Bears", "Walking Ballista"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Chord of Calling"
+  assert graveyard A contains "Walking Ballista"
+}
+
+# Affinity is a cost reduction (CR 702.41a), applied before Trinisphere.
+scenario "play-p: Trinisphere: Thought Monitor with six artifacts costs three, not one" {
+  battlefield A: 4 "Darksteel Citadel", "Ornithopter", "Memnite", "Island"
+  hand A: "Thought Monitor"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Monitor"
+  run_to turn 1 begin_combat
+  assert tapped_count "Darksteel Citadel" 2
+  assert tapped "Island"
+  assert hand A count 2
+}
+
+scenario "play-p: Trinisphere: Thought Monitor with six artifacts can't be cast off two lands" {
+  battlefield A: "Darksteel Citadel", "Ornithopter", "Memnite", "Welding Jar", "Tormod's Crypt", "Shadowspear", "Island"
+  hand A: "Thought Monitor"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thought Monitor"
+  run_to turn 1 begin_combat
+}
+
+# Ruling: if Trinisphere becomes tapped as a cost to cast a spell, this cost is paid after you've locked in the total cost. Improvise can tap it.
+scenario "play-p: Trinisphere tapped for improvise by its own controller: Metallic Rebuke for Island and two artifacts, then it taxes nobody" {
+  battlefield A: "Trinisphere", "Darksteel Citadel", "Island"
+  hand A: "Metallic Rebuke"
+  battlefield B: 4 "Mountain"
+  hand B: "Lightning Bolt", "Burst Lightning"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main  A: pay with "Trinisphere", "Darksteel Citadel", "Island"
+  turn 2 precombat_main  A: cast "Metallic Rebuke" targeting "Lightning Bolt"
+  turn 2 B: wait
+  turn 2 B: cast "Burst Lightning" targeting player A
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 18
+  assert tapped "Trinisphere"
+}
+
+# Ruling: increases first, then Trinisphere only if less than three: {R}+{1} is still three in all.
+scenario "play-p: Trinisphere and Thalia, Guardian of Thraben: Lightning Bolt costs three, not four" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Trinisphere", "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "play-p: Trinisphere and Thalia, Guardian of Thraben: Wrath of the Skies for one costs four" {
+  battlefield A: 3 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Trinisphere", "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Wrath of the Skies" x 1
+  turn 1 A: cast "Wrath of the Skies" x 0
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Trinisphere"
+  assert graveyard A contains "Wrath of the Skies"
+}
+
+# Flashback—Sacrifice a Mountain has a mana component of zero.
+scenario "play-p: Trinisphere: Lava Dart's flashback costs three mana and the Mountain" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Lava Dart"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert battlefield A contains 2 "Mountain"
+  assert exile A contains "Lava Dart"
+}
+
+# The cost includes kicker and replicate (CR 601.2f): {U}+{1}+{1} is three already.
+scenario "play-p: Trinisphere: Consign to Memory replicated twice costs no more than unreplicated" {
+  battlefield A: 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: 3 "Island", "Trinisphere"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 precombat_main  B: cast "Consign to Memory" replicated 2 targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Thought-Knot Seer"
+  assert tapped_count "Island" 3
+}
+
+# A cost of {3}: "Expect an Opal" — a free artifact costs three too.
+scenario "play-p: Trinisphere: a cascaded Crashing Footfalls must still be paid for, and can't be with no mana left" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A contains "Crashing Footfalls"
+}
+
+scenario "play-p: Trinisphere: with six lands the cascaded Crashing Footfalls is paid {3}, and neither Bauble nor Void Mirror minds" {
+  battlefield A: "Breeding Pool", 3 "Forest", 2 "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Trinisphere", "Vexing Bauble", "Void Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert tapped_count "Forest" 3
+}
+
+# Damping Sphere ruling: counts spells cast before it arrived; itself the third spell, the next costs {3} more.
+scenario "play-p: Damping Sphere cast as the third spell: the fourth costs three more" {
+  battlefield A: 2 "Wastes", 3 "Mountain"
+  hand A: "Damping Sphere", "Ornithopter", "Memnite", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Damping Sphere"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+scenario "play-p: Damping Sphere cast as the third spell: with four Mountains the Bolt is cast" {
+  battlefield A: 2 "Wastes", 4 "Mountain"
+  hand A: "Damping Sphere", "Ornithopter", "Memnite", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Damping Sphere"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 4
+}
+
+# The Sphere's increase applies to spells cast without paying their mana cost (CR 118.8d, 118.9d).
+scenario "play-p: Damping Sphere: the cascaded Crashing Footfalls costs {1}, and with it paid Vexing Bauble doesn't counter it" {
+  battlefield A: "Breeding Pool", "Forest", 2 "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Damping Sphere", "Vexing Bauble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert tapped_count "Island" 2
+}
+
+# A spell that was countered was still cast.
+scenario "play-p: Damping Sphere counts a countered spell" {
+  battlefield A: 2 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer", "Lightning Bolt"
+  battlefield B: "Damping Sphere", "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+# Copies aren't cast (CR 707.10), and each player's spells are counted apart.
+scenario "play-p: Damping Sphere: Consign's replicated copies aren't counted, so the next Bolt costs one more" {
+  battlefield A: 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: 3 "Island", 2 "Mountain", "Damping Sphere"
+  hand B: "Consign to Memory", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 precombat_main  B: cast "Consign to Memory" replicated 2 targeting "Thought-Knot Seer"
+  turn 1 begin_combat  B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Thought-Knot Seer"
+  assert life A 17
+  assert tapped_count "Mountain" 2
+}
+
+# Tron: each Urza land would be tapped for two or three.
+scenario "play-p: Damping Sphere: assembled Tron makes three mana, not seven" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower"
+  hand A: "The One Ring", "Trinisphere"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "The One Ring"
+  turn 1 A: cast "Trinisphere"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Trinisphere"
+}
+
+# The creature-tap trigger of Badgermole Cub is a separate mana ability (CR 605.1b); the land itself was tapped for one.
+scenario "play-p: Damping Sphere: Dryad Arbor beside Badgermole Cub still gives two green mana" {
+  battlefield A: "Dryad Arbor", "Badgermole Cub"
+  hand A: "Strangleroot Geist"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strangleroot Geist"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Strangleroot Geist"
+}
+
+# Rule of Law ruling: a countered spell counts, and spells cast before it arrived count.
+scenario "play-p: Eidolon of Rhetoric: after an opponent's Chalice counters your spell you can't cast another" {
+  battlefield A: 3 "Mountain"
+  hand A: "Ragavan, Nimble Pilferer", "Lightning Bolt"
+  battlefield B: "Eidolon of Rhetoric", "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+# Storm copies aren't cast; each player may cast one.
+scenario "play-p: Rule of Law: a rebounded Ephemerate is the turn's one spell" {
+  battlefield A: 3 "Plains", "Solitude"
+  hand A: "Ephemerate", "Path to Exile"
+  battlefield B: "Rule of Law", "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  turn 3 upkeep  A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep  A: trigger "Solitude" targeting "Ornithopter"
+  illegal turn 3 A: cast "Path to Exile" targeting "Solitude"
+  run_to turn 3 begin_combat
+  assert exile B contains "Ornithopter"
+  assert life B 22
+}
+
+scenario "play-p: Deafening Silence: Shardless Agent is a creature spell, so its Footfalls may be cast; then no Bolt" {
+  battlefield A: "Breeding Pool", "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent", "Lightning Bolt"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Deafening Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+}
+
+# Drannith Magistrate: "Your opponents can't cast spells from anywhere other than their hands."
+scenario "play-p: Drannith Magistrate: Phlage can't escape" {
+  battlefield A: 2 "Plateau", 2 "Sacred Foundry"
+  graveyard A: "Phlage, Titan of Fire's Fury", 5 "Lightning Bolt"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Phlage, Titan of Fire's Fury" from graveyard
+  run_to turn 1 begin_combat
+}
+
+scenario "play-p: Drannith Magistrate: a warped Quantum Riddler stays in exile; once the Magistrate is pushed it can be cast" {
+  battlefield A: 5 "Island", "Swamp"
+  hand A: "Quantum Riddler", "Fatal Push"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 3 A: check exile A contains "Quantum Riddler"
+  turn 3 A: check cannot_cast "Quantum Riddler"
+  turn 5 A: cast "Fatal Push" targeting "Drannith Magistrate"
+  turn 5 A: wait
+  turn 5 A: cast "Quantum Riddler"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Quantum Riddler"
+}
+
+scenario "play-p: Drannith Magistrate: Brazen Borrower on an adventure can't be cast; Ragavan's card neither, but a land is played" {
+  battlefield A: "Ragavan, Nimble Pilferer", 5 "Island"
+  hand A: "Brazen Borrower"
+  battlefield B: "Drannith Magistrate", "Ornithopter" tapped
+  library B: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Brazen Borrower"
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Brazen Borrower"
+  assert exile B contains "Forest"
+}
+
+# CR 707.12: Isochron Scepter's copy is cast from exile, where it was made.
+scenario "play-p: Drannith Magistrate stops the Lightning Bolt copied by Isochron Scepter" {
+  battlefield A: 4 "Wastes"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert tapped "Isochron Scepter"
+  assert exile A contains "Lightning Bolt"
+  assert battlefield B contains "Drannith Magistrate"
+}
+
+# "may play lands from zones other than their hand and activate abilities of cards in zones other than their hand" (ruling).
+scenario "play-p: Drannith Magistrate: Cauldron Familiar still comes back for a Food, and Emry's artifact can't be cast" {
+  battlefield A: "Food", "Emry, Lurker of the Loch", "Swamp"
+  graveyard A: "Cauldron Familiar", "Ornithopter"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Ornithopter"
+  turn 1 A: activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert life B 19
+}
+
+# Karn's -2 puts the card into the hand; from there it may be cast.
+scenario "play-p: Drannith Magistrate doesn't stop the sideboard card Karn, the Great Creator puts into the hand" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Wastes"
+  battlefield B: "Drannith Magistrate"
+  sideboard A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: choose "Pithing Needle"
+  turn 1 A: wait
+  turn 1 A: cast "Pithing Needle"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Pithing Needle"
+}
+
+# Lurrus' permission is overruled (ruling); the land drop from the graveyard by Wrenn and Six is a return to hand.
+scenario "play-p: Drannith Magistrate: Lurrus can't recast Mishra's Bauble" {
+  battlefield A: "Lurrus of the Dream-Den"
+  graveyard A: "Mishra's Bauble"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mishra's Bauble" from graveyard
+  run_to turn 1 begin_combat
+}
+
+# Teferi, Time Raveler: "Each opponent can cast spells only any time they could cast a sorcery." A suspended card is cast as a trigger resolves in the upkeep.
+scenario "play-p: Teferi, Time Raveler: Crashing Footfalls coming off suspend can't be cast and stays in exile" {
+  battlefield A: "Forest"
+  exile A: "Opt"
+  hand A: "Crashing Footfalls"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  run_to turn 9 draw
+  assert exile A contains "Crashing Footfalls"
+  assert battlefield A lacks "Rhino"
+}
+
+scenario "play-p: Teferi, Time Raveler: Shardless Agent is cast in the main phase but its cascade can't cast Footfalls" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A lacks "Rhino"
+  assert library A contains "Crashing Footfalls"
+}
+
+# A counterspell needs a spell on the stack, when a sorcery can't be cast.
+scenario "play-p: Teferi, Time Raveler: no Force of Negation or Veil of Summer in response, on either turn, but channeling Otawara is no cast" {
+  battlefield A: "Teferi, Time Raveler" with 4 loyalty, 4 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Otawara, Soaring City", 3 "Island", "Forest"
+  hand B: "Force of Negation", "Subtlety", "Veil of Summer", "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 0
+  turn 1 precombat_main  B: check cannot_cast "Force of Negation"
+  turn 1 precombat_main  B: check cannot_cast "Veil of Summer"
+  turn 1 precombat_main  B: activate "Otawara, Soaring City" targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert hand A contains "Teferi, Time Raveler"
+  assert graveyard B contains "Otawara, Soaring City"
+}
+
+# Aether Vial puts, it doesn't cast.
+scenario "play-p: Teferi, Time Raveler: Aether Vial still puts Lord of Atlantis in at instant speed, a flashed Harbinger of the Tides can't be cast" {
+  battlefield A: "Teferi, Time Raveler" with 4 loyalty
+  battlefield B: "Aether Vial" with 2 charge, 4 "Island"
+  hand B: "Lord of Atlantis", "Harbinger of the Tides"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main  B: cast "Harbinger of the Tides" alternative
+  turn 1 begin_combat  B: activate "Aether Vial"
+  turn 1 begin_combat  B: choose "Lord of Atlantis"
+  run_to turn 1 end
+  assert battlefield B contains "Lord of Atlantis"
+}
+
+# "+1: Until your next turn, you may cast sorcery spells as though they had flash."
+scenario "play-p: Teferi's +1 lets Wrath of the Skies be cast in the opponent's combat" {
+  battlefield A: "Teferi, Time Raveler" with 4 loyalty, 4 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Ragavan, Nimble Pilferer", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Time Raveler"
+  turn 2 B: attack "Ragavan, Nimble Pilferer"
+  turn 2 declare_attackers  A: cast "Wrath of the Skies" x 1
+  answer A: "1"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert graveyard B contains "Ornithopter"
+}
+
+# Grafdigger's Cage: creature cards in graveyards and libraries can't enter the battlefield.
+scenario "play-p: Grafdigger's Cage: Collected Company puts nothing in and all six go to the bottom" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Young Wolf", "Kitchen Finks", "Grizzly Bears", "Strangleroot Geist", "Forest", "Forest", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert library A count 7
+  assert battlefield A lacks "Young Wolf"
+  assert battlefield A lacks "Kitchen Finks"
+}
+
+# Urza's Saga's third chapter: Haywire Mite is a creature card, Pithing Needle isn't.
+scenario "play-p: Grafdigger's Cage: Haywire Mite found by Urza's Saga stays in the library" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Plains", "Haywire Mite", "Tormod's Crypt", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 3 A
+  turn 3 A: choose "Haywire Mite"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Haywire Mite"
+  assert library A contains "Haywire Mite"
+  assert graveyard A contains "Urza's Saga"
+}
+
+scenario "play-p: Grafdigger's Cage: Urza's Saga still finds Tormod's Crypt" {
+  battlefield A: "Urza's Saga" with 2 lore
+  library A: "Plains", "Haywire Mite", "Tormod's Crypt", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 3 A
+  turn 3 A: choose "Tormod's Crypt"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Tormod's Crypt"
+}
+
+# Dryad Arbor is a creature card in the library.
+scenario "play-p: Grafdigger's Cage: Green Sun's Zenith for zero can't put Dryad Arbor in, and a fetch land can't either" {
+  battlefield A: "Forest", "Windswept Heath"
+  hand A: "Green Sun's Zenith"
+  library A: "Dryad Arbor", "Plains"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 0
+  turn 1 A: wait
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Dryad Arbor"
+  assert library A contains "Dryad Arbor"
+  assert life A 19
+  assert graveyard A contains "Windswept Heath"
+}
+
+# From the graveyard: undying, persist and Goryo's Vengeance do nothing; Ephemerate goes through exile.
+scenario "play-p: Grafdigger's Cage: Goryo's Vengeance leaves Griselbrand in the graveyard, and undying Young Wolf stays there" {
+  battlefield A: 2 "Swamp", "Young Wolf", "Goblin Bombardment"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Griselbrand"
+  assert graveyard A contains "Young Wolf"
+  assert life B 19
+}
+
+scenario "play-p: Grafdigger's Cage doesn't stop Ephemerate's return from exile" {
+  battlefield A: 3 "Plains", "Solitude"
+  hand A: "Ephemerate"
+  battlefield B: "Grafdigger's Cage", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Solitude"
+  assert exile B contains "Grizzly Bears"
+}
+
+# Living End: exiled first, then put onto the battlefield from exile.
+scenario "play-p: Grafdigger's Cage: Living End by cascade returns the creatures, which come from exile" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  graveyard A: 2 "Street Wraith"
+  library A: "Living End", "Plains"
+  battlefield B: "Grafdigger's Cage", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Street Wraith"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "play-p: Grafdigger's Cage: no Phlage escape, no Lava Dart flashback, no Unearth of Cityscape Leveler onto the battlefield" {
+  battlefield A: 8 "Plateau"
+  graveyard A: "Phlage, Titan of Fire's Fury", "Lava Dart", 5 "Lightning Bolt", "Cityscape Leveler"
+  battlefield B: "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Phlage, Titan of Fire's Fury"
+  turn 1 A: check cannot_cast "Lava Dart"
+  turn 1 A: activate "Cityscape Leveler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cityscape Leveler"
+  assert tapped_count "Plateau" 8
+}
+
+# CR 616.1: the affected object's controller (or owner) chooses which replacement applies; once it is exiled instead, the other no longer applies.
+scenario "play-p: Rest in Peace and Dauthi Voidwalker: the dying creature's controller applies Rest in Peace, so there is no void counter to use" {
+  battlefield A: "Dauthi Voidwalker", "Rest in Peace"
+  battlefield B: "Strangleroot Geist", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: activate "Goblin Bombardment" sacrificing "Strangleroot Geist" targeting player A
+  turn 1 precombat_main  B: apply "Rest in Peace"
+  run_to turn 1 begin_combat
+  assert exile B contains "Strangleroot Geist"
+  assert counters "Strangleroot Geist" void 0
+  assert life A 19
+}
+
+scenario "play-p: Rest in Peace and Dauthi Voidwalker: the controller may apply the Voidwalker, whose controller then casts the card" {
+  battlefield A: "Dauthi Voidwalker", "Rest in Peace"
+  battlefield B: "Strangleroot Geist", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: activate "Goblin Bombardment" sacrificing "Strangleroot Geist" targeting player A
+  turn 1 precombat_main  B: apply "Dauthi Voidwalker"
+  turn 1 precombat_main  B: wait
+  turn 1 begin_combat  B: check counters "Strangleroot Geist" void 1
+  turn 1 postcombat_main  A: activate "Dauthi Voidwalker"
+  turn 1 postcombat_main  A: wait
+  turn 1 postcombat_main  A: cast "Strangleroot Geist"
+  run_to turn 1 end
+  assert battlefield A contains "Strangleroot Geist"
+  assert exile A contains "Dauthi Voidwalker"
+}
+
+# Dies triggers need the card to reach a graveyard (CR 700.4).
+scenario "play-p: Rest in Peace: Yawgmoth's sacrifice is paid but undying and Zulaport Cutthroat see no death" {
+  battlefield A: "Yawgmoth, Thran Physician", "Young Wolf", "Zulaport Cutthroat"
+  battlefield B: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Young Wolf" targeting none
+  run_to turn 1 begin_combat
+  assert exile A contains "Young Wolf"
+  assert life A 19
+  assert life B 20
+  assert hand A count 1
+}
+
+# Leyline of the Void exiles cards; a token isn't a card (ruling) and still dies.
+scenario "play-p: Leyline of the Void and a token: the Cat token dies and Ajani flips; under Stone of Erech the token is exiled and he doesn't" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+}
+
+# Stone of Erech: "If a creature an opponent controls would die, exile it instead." That includes tokens.
+scenario "play-p: Stone of Erech exiles the dying Cat Warrior token, so Ajani doesn't flip" {
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Stone of Erech"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ajani, Nacatl Pariah"
+  assert life B 19
+}
+
+scenario "play-p: Stone of Erech: Hangarback Walker leaves no Thopters, but a Witch's Oven is an artifact, not a creature, and goes to the graveyard" {
+  battlefield A: "Hangarback Walker" with 2 +1/+1, "Witch's Oven", "Grinding Station", "Ornithopter"
+  battlefield B: "Stone of Erech"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Hangarback Walker"
+  turn 1 A: wait
+  turn 1 A: activate "Grinding Station" sacrificing "Witch's Oven" targeting player B
+  run_to turn 1 begin_combat
+  assert exile A contains "Hangarback Walker"
+  assert battlefield A lacks "Thopter"
+  assert graveyard A contains "Witch's Oven"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "play-p: Stone of Erech's own ability exiles the graveyard and draws; its controller's creatures die as usual" {
+  battlefield A: "Stone of Erech", 2 "Wastes", "Young Wolf", "Goblin Bombardment"
+  graveyard B: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Stone of Erech" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Griselbrand"
+  assert hand A count 1
+  assert graveyard A contains "Stone of Erech"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+# "When this Aura is put into a graveyard from the battlefield".
+scenario "play-p: Rancor is exiled under the opponent's Leyline of the Void and doesn't return to hand" {
+  battlefield A: "Slippery Bogle", "Rancor" on "Slippery Bogle", "Goblin Bombardment"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Slippery Bogle" targeting player B
+  run_to turn 1 begin_combat
+  assert exile A contains "Rancor"
+  assert hand A count 0
+}
+
+scenario "play-p: Nihil Spellbomb sacrificed under the opponent's Leyline of the Void: the exile works, the draw doesn't trigger" {
+  battlefield A: "Nihil Spellbomb", "Swamp"
+  graveyard B: "Griselbrand"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nihil Spellbomb" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Griselbrand"
+  assert exile A contains "Nihil Spellbomb"
+  assert hand A count 0
+  assert untapped "Swamp"
+}
+
+# Ruling (Rest in Peace): destroyed by a spell, it is exiled, then the spell is put into its owner's graveyard.
+scenario "play-p: Force of Vigor destroys Rest in Peace and Leyline of the Void: Rest in Peace is exiled, Force of Vigor goes to the graveyard" {
+  battlefield A: 4 "Forest"
+  hand A: "Force of Vigor"
+  battlefield B: "Rest in Peace", "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Force of Vigor" targeting "Rest in Peace", "Leyline of the Void"
+  run_to turn 1 begin_combat
+  assert exile B contains "Rest in Peace"
+  assert exile B contains "Leyline of the Void"
+  assert graveyard A contains "Force of Vigor"
+}
+
+# Ketramose: "Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn".
+scenario "play-p: Ketramose sees Rest in Peace's enters trigger once, and a creature exiled instead of dying" {
+  battlefield A: "Ketramose, the New Dawn", 2 "Plains", "Goblin Bombardment", "Young Wolf"
+  hand A: "Rest in Peace"
+  graveyard A: 3 "Plains"
+  graveyard B: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rest in Peace"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert life A 18
+  assert life B 19
+}
+
+# Living End has no mana cost: it can be cast only without paying it (CR 118.6a). The Voidwalker is in the graveyard by then, comes back with Living End, and so is on the battlefield when Living End is put away as the last step of resolving (CR 608.2n).
+scenario "play-p: Dauthi Voidwalker casts the Living End that Thoughtseize took, comes back with it, and exiles it again" {
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Living End"
+  battlefield B: "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: check counters "Living End" void 1
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Living End"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dauthi Voidwalker"
+  assert graveyard B contains "Street Wraith"
+  assert exile B contains "Living End"
+  assert counters "Living End" void 1
+  assert life A 18
+}
+
+# Yixlid Jailer: graveyard cards lose all abilities. Cycling works from the hand.
+scenario "play-p: Yixlid Jailer: a cycled Street Wraith draws, but Phlage can't escape, Lava Dart can't flash back and the Familiar stays" {
+  battlefield A: "Food", 4 "Plateau"
+  hand A: "Street Wraith"
+  graveyard A: "Phlage, Titan of Fire's Fury", 5 "Lightning Bolt", "Lava Dart", "Cauldron Familiar"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Phlage, Titan of Fire's Fury"
+  turn 1 A: check cannot_cast "Lava Dart"
+  turn 1 A: check cannot_activate "Cauldron Familiar"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert life A 18
+}
+
+# CR 613.7: Past in Flames' effect is newer than the Jailer, so flashback is gained after the abilities were lost (both layer 6).
+scenario "play-p: Yixlid Jailer then Past in Flames: Lightning Bolt has flashback" {
+  battlefield A: 5 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Lightning Bolt"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting "Yixlid Jailer"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Yixlid Jailer"
+  assert exile A contains "Lightning Bolt"
+}
+
+# The same rule with permanents: an older Six loses, a newer Six wins.
+scenario "play-p: Six newer than Yixlid Jailer: permanent cards in the graveyard have retrace" {
+  battlefield A: "Yixlid Jailer", "Plains"
+  battlefield B: "Six", 3 "Forest"
+  hand B: "Forest"
+  graveyard B: "Young Wolf"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Young Wolf" from graveyard
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Young Wolf"
+  assert graveyard B contains "Forest"
+}
+
+# Ruling: an ability that triggers when its object is put into a graveyard from the battlefield triggers from the battlefield.
+scenario "play-p: Yixlid Jailer doesn't stop undying or modular" {
+  battlefield A: "Young Wolf", "Goblin Bombardment", "Arcbound Worker" with 1 +1/+1, "Ornithopter"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Arcbound Worker" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Young Wolf" +1/+1 1
+  assert counters "Ornithopter" +1/+1 1
+}
+
+# "{2}{C}, Sacrifice a land" and Kozilek's Return's trigger are abilities of the card in the graveyard.
+scenario "play-p: Yixlid Jailer: Kozilek's Return in the graveyard doesn't trigger for World Breaker" {
+  battlefield A: 7 "Forest"
+  hand A: "World Breaker"
+  graveyard A: "Kozilek's Return"
+  battlefield B: "Yixlid Jailer", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Wastes"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Yixlid Jailer"
+  assert graveyard A contains "Kozilek's Return"
+  assert exile B contains "Wastes"
+}
+
+# Unlicensed Hearse in response: the target is gone (CR 608.2b).
+scenario "play-p: Unlicensed Hearse answers Goryo's Vengeance and grows" {
+  battlefield A: 2 "Swamp"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand", "Consider"
+  battlefield B: "Unlicensed Hearse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 precombat_main  B: activate "Unlicensed Hearse" targeting "Griselbrand", "Consider"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Griselbrand"
+  assert pt "Unlicensed Hearse" 2 2
+}
+
+# "up to two target cards from a single graveyard": one from each isn't legal. Under Stony Silence neither ability works and it can't be crewed.
+scenario "play-p: Unlicensed Hearse can't take cards from two graveyards, nor be activated or crewed under Stony Silence" {
+  battlefield A: "Unlicensed Hearse", "Memnite", "Grizzly Bears"
+  graveyard A: "Consider"
+  graveyard B: "Griselbrand", "Opt"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Unlicensed Hearse" targeting "Consider", "Griselbrand"
+  run_to turn 1 begin_combat
+}
+
+# Crewed before anything was exiled it is 0/0 and dies (ruling); CR 704.5f.
+scenario "play-p: Unlicensed Hearse crewed with nothing exiled is put into the graveyard" {
+  battlefield A: "Unlicensed Hearse", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unlicensed Hearse" ability 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Unlicensed Hearse"
+}
+
+# CR 400.7: after a blink it's a new object, with nothing exiled with it.
+scenario "play-p: Unlicensed Hearse blinked by Flickerwisp comes back 0/0 in size" {
+  battlefield A: "Unlicensed Hearse", 3 "Plains"
+  graveyard B: "Griselbrand", "Consider"
+  hand A: "Flickerwisp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unlicensed Hearse" targeting "Griselbrand", "Consider"
+  turn 1 A: wait
+  turn 1 A: check pt "Unlicensed Hearse" 2 2
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "Unlicensed Hearse"
+  run_to turn 2 upkeep
+  assert pt "Unlicensed Hearse" 0 0
+}
+
+# Ruling: the targeted player chooses as the ability resolves. Six cards less one leaves four others: no escape.
+scenario "play-p: Relic of Progenitus tapped in the upkeep leaves Phlage one card short of escaping" {
+  battlefield A: 2 "Plateau", 2 "Sacred Foundry"
+  graveyard A: "Phlage, Titan of Fire's Fury", 5 "Lightning Bolt"
+  battlefield B: "Relic of Progenitus"
+  start turn 3 A upkeep
+  turn 3 upkeep  B: activate "Relic of Progenitus" targeting player A
+  turn 3 upkeep  A: choose "Lightning Bolt"
+  turn 3 A: check cannot_cast "Phlage, Titan of Fire's Fury"
+  run_to turn 3 begin_combat
+  assert exile A contains "Lightning Bolt"
+}
+
+# A cost can't be responded to between its payment and the cast (CR 601.2h, 601.2i): with the Murktide cast, its five cards are already exiled.
+scenario "play-p: Relic of Progenitus cracked in response to a delved Murktide Regent: it still enters with five counters" {
+  battlefield A: 2 "Island"
+  graveyard A: 5 "Consider"
+  hand A: "Murktide Regent"
+  battlefield B: "Relic of Progenitus", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  turn 1 precombat_main  B: activate "Relic of Progenitus" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Murktide Regent" +1/+1 5
+  assert hand B count 1
+  assert exile B contains "Relic of Progenitus"
+}
+
+# Soul-Guide Lantern: "Exile each opponent's graveyard" has no target, so Leyline of Sanctity doesn't stop it.
+scenario "play-p: Soul-Guide Lantern exiles the graveyard of a player with Leyline of Sanctity; Tormod's Crypt can't target them" {
+  battlefield A: "Soul-Guide Lantern", "Tormod's Crypt"
+  battlefield B: "Leyline of Sanctity"
+  graveyard B: "Griselbrand"
+  graveyard A: "Consider"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tormod's Crypt" targeting player B
+  turn 1 A: activate "Soul-Guide Lantern"
+  run_to turn 1 begin_combat
+  assert exile B contains "Griselbrand"
+  assert graveyard A contains "Consider"
+}
+
+# Stony Silence, Collector Ouphe, Karn, Clarion Conqueror, Cursed Totem, Needle.
+# Ruling: no abilities of artifacts can be activated, including mana abilities. Treasure and Clue are artifacts.
+scenario "play-p: Karn, the Great Creator: the opponent's Treasure makes no mana, Karn's controller's does" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Treasure"
+  hand A: "Lightning Bolt"
+  battlefield B: "Treasure"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: check cannot_cast "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield B contains "Treasure"
+}
+
+# CR 702.126a: improvise taps an artifact as payment; it isn't an activated ability.
+scenario "play-p: Karn, the Great Creator: the opponent's artifacts still tap for improvise" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: "Island", "Mox Opal", "Tormod's Crypt"
+  hand B: "Metallic Rebuke", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 precombat_main  B: cast "Metallic Rebuke" targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Thought-Knot Seer"
+  assert tapped "Mox Opal"
+}
+
+# Urza's Saga is an enchantment land: its Construct ability isn't an artifact's. Equip is an activated ability of the Equipment.
+scenario "play-p: Karn, the Great Creator: Urza's Saga still makes Constructs; equip, Springleaf Drum and crew are off" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  battlefield B: "Urza's Saga" with 1 lore, 4 "Wastes", "Shadowspear", "Springleaf Drum", "Unlicensed Hearse", "Memnite", "Grizzly Bears"
+  start turn 2 B draw
+  turn 2 B: check cannot_activate "Shadowspear"
+  turn 2 B: check cannot_activate "Springleaf Drum"
+  turn 2 B: check cannot_activate "Unlicensed Hearse"
+  turn 2 B: activate "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Construct"
+}
+
+# The +1 makes an artifact creature with power and toughness equal to its mana value; a manifest 0/0 dies. Chalice has {X}{X}: mana value 0.
+scenario "play-p: Karn, the Great Creator's +1 kills the opponent's Chalice of the Void" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Chalice of the Void"
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+# Face-up artifact card in exile, for instance one Rest in Peace put there.
+scenario "play-p: Karn, the Great Creator's -2 takes back a Walking Ballista exiled by the opponent's Leyline of the Void" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Walking Ballista" with 1 +1/+1
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Walking Ballista"
+  assert life B 19
+}
+
+# Ygra makes other creatures artifacts, so their activated abilities, mana included, stop.
+scenario "play-p: Collector Ouphe and Ygra: Delighted Halfling makes no mana; Ygra's food trigger still works" {
+  battlefield A: "Ygra, Eater of All", "Delighted Halfling", "Goblin Bombardment", "Young Wolf"
+  battlefield B: "Collector Ouphe"
+  start turn 1 A precombat_main
+  illegal turn 1 A: tap "Delighted Halfling"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Ygra, Eater of All" +1/+1 2
+}
+
+# Dress Down: creatures lose all abilities, so the Ouphe stops nothing until the end step.
+scenario "play-p: Dress Down and Collector Ouphe: Mox Opal works again" {
+  battlefield A: "Mox Opal", "Darksteel Citadel", "Mishra's Bauble", "Dress Down"
+  hand A: "Lightning Bolt"
+  battlefield B: "Collector Ouphe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Collector Ouphe"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Collector Ouphe"
+}
+
+# Dress Down and Walking Ballista: its counters stay and the ability is gone.
+scenario "play-p: Dress Down shuts Walking Ballista's abilities off; a Hangarback Walker dying makes no Thopters" {
+  battlefield A: "Walking Ballista" with 2 +1/+1, "Hangarback Walker" with 2 +1/+1, "Goblin Bombardment", 4 "Wastes"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Walking Ballista"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Hangarback Walker" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Thopter"
+  assert pt "Walking Ballista" 2 2
+}
+
+# Cursed Totem: also mana abilities of creatures; crewing is the Vehicle's ability (ruling).
+scenario "play-p: Cursed Totem: no Yawgmoth, no Birds mana, no Walking Ballista, but Goblin Bombardment and crew go on" {
+  battlefield A: "Yawgmoth, Thran Physician", "Birds of Paradise", "Walking Ballista" with 1 +1/+1, "Goblin Bombardment", "Unlicensed Hearse", "Grizzly Bears"
+  graveyard B: "Opt"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Yawgmoth, Thran Physician"
+  turn 1 A: check cannot_activate "Birds of Paradise"
+  turn 1 A: check cannot_activate "Walking Ballista"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Birds of Paradise" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Unlicensed Hearse" ability 2
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Unlicensed Hearse"
+}
+
+# Ruling: cards in hand, graveyard are not affected by Cursed Totem: cycling works, and unearth too.
+scenario "play-p: Cursed Totem doesn't stop Street Wraith's cycling or Cauldron Familiar in the graveyard; an animated Mutavault loses nothing but its abilities' use" {
+  battlefield A: "Food", "Mutavault", "Wastes"
+  hand A: "Street Wraith"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cauldron Familiar"
+  assert is "Mutavault" creature
+  assert life A 19
+}
+
+# Clarion Conqueror: artifacts, creatures and planeswalkers.
+scenario "play-p: Clarion Conqueror: no loyalty abilities, no Ballista, no Birds, but Urza's Saga's Construct ability works" {
+  battlefield A: "Liliana of the Veil" with 3 loyalty, "Birds of Paradise", "Mox Opal", "Urza's Saga" with 2 lore, 2 "Wastes"
+  battlefield B: "Clarion Conqueror"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Liliana of the Veil"
+  turn 1 A: check cannot_activate "Birds of Paradise"
+  turn 1 A: check cannot_activate "Mox Opal"
+  run_to turn 1 begin_combat
+}
+
+# Pithing Needle: mana abilities are excepted; loyalty abilities are not.
+scenario "play-p: Pithing Needle naming Wrenn and Six stops all three loyalty abilities of every copy" {
+  battlefield A: "Wrenn and Six" with 7 loyalty
+  graveyard A: "Forest"
+  battlefield B: "Wastes"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Wrenn and Six"
+  turn 3 A: check cannot_activate "Wrenn and Six"
+  run_to turn 3 begin_combat
+}
+
+# Ruling: if it has both a mana ability and another, the mana ability can be activated.
+scenario "play-p: Pithing Needle naming Gilded Goose: it still eats a Food for mana but can't make one" {
+  battlefield A: "Gilded Goose", "Food", "Forest", "Wastes"
+  hand A: "Young Wolf"
+  battlefield B: "Wastes"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Gilded Goose"
+  turn 3 A: check cannot_activate "Gilded Goose" ability 1
+  turn 3 A: activate "Gilded Goose"
+  turn 3 A: choose green
+  turn 3 A: cast "Young Wolf"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Young Wolf"
+  assert battlefield A lacks "Food"
+  assert untapped "Forest"
+}
+
+# Ruling: it affects cards in every zone: channel from the hand.
+scenario "play-p: Pithing Needle naming Boseiju, Who Endures stops the channel in hand, not the land's mana" {
+  battlefield A: "Boseiju, Who Endures", 2 "Forest"
+  hand A: "Boseiju, Who Endures"
+  battlefield B: "Wastes", "Blood Moon"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Boseiju, Who Endures"
+  illegal turn 3 A: activate "Boseiju, Who Endures" targeting "Pithing Needle"
+  run_to turn 3 begin_combat
+  assert battlefield B contains "Pithing Needle"
+}
+
+# The animated Needle is a creature, so Dress Down takes its abilities (layer 6) until the end step.
+scenario "play-p: Pithing Needle animated by Karn's +1 under Dress Down stops nothing" {
+  battlefield A: "Goblin Charbelcher", 5 "Island", "Karn, the Great Creator" with 5 loyalty
+  hand A: "Dress Down"
+  battlefield B: "Wastes"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Goblin Charbelcher"
+  turn 3 A: check cannot_activate "Goblin Charbelcher"
+  turn 3 A: activate "Karn, the Great Creator" ability 1 targeting "Pithing Needle"
+  turn 3 A: wait
+  turn 3 A: cast "Dress Down"
+  turn 3 A: wait
+  turn 3 A: check can_activate "Goblin Charbelcher"
+  run_to turn 3 begin_combat
+  assert pt "Pithing Needle" 1 1
+}
+
+# Harsh Mentor: fetch lands, equip, but not mana abilities, and not cards in hand or graveyard (rulings).
+scenario "play-p: Harsh Mentor: 2 damage for a fetch land and for a Food, none for a Treasure, a channel or the Familiar" {
+  battlefield A: "Wooded Foothills", "Food", "Treasure"
+  hand A: "Lightning Bolt"
+  graveyard A: "Cauldron Familiar"
+  battlefield B: "Harsh Mentor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cauldron Familiar"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: activate "Wooded Foothills"
+  turn 1 A: wait
+  turn 1 A: check life A 18
+  turn 1 A: cast "Lightning Bolt" targeting "Harsh Mentor"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert graveyard B contains "Harsh Mentor"
+}
+
+# The Mentor triggers as the ability is activated and resolves first.
+scenario "play-p: Harsh Mentor: an opponent at 2 life who cracks a fetch land dies before it resolves" {
+  life A 3
+  battlefield A: "Wooded Foothills"
+  battlefield B: "Harsh Mentor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wooded Foothills"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+# The ban is a rule about the object, not an ability it has (CR 101.2, 613.11), so a later "lose all abilities" doesn't lift it: the Cauldron is the newest and gives the Bears the Ballista's abilities after Dress Down.
+scenario "play-p: Cursed Totem, then Dress Down, then Agatha's Soul Cauldron: the abilities the Cauldron gives a creature can't be activated" {
+  battlefield A: "Cursed Totem", "Dress Down", 2 "Wastes"
+  battlefield B: "Agatha's Soul Cauldron", "Grizzly Bears" with 1 +1/+1, 4 "Wastes"
+  graveyard B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 2 B: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check counters "Grizzly Bears" +1/+1 2
+  turn 2 B: check cannot_activate "Grizzly Bears"
+  run_to turn 2 begin_combat
+}
+
+# Without the Totem they can be: the grant is newer than Dress Down.
+scenario "play-p: Dress Down, then Agatha's Soul Cauldron: the Bears ping with the Ballista's ability" {
+  battlefield A: "Dress Down"
+  battlefield B: "Agatha's Soul Cauldron", "Grizzly Bears" with 1 +1/+1, 4 "Wastes"
+  graveyard B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 2 B: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: activate "Grizzly Bears" ability 2 targeting player A
+  run_to turn 2 begin_combat
+  assert life A 19
+}
+
+# The Mountain's {T}: Add {R} is still an activated ability of an artifact.
+scenario "play-p: Blood Moon and Stony Silence: Darksteel Citadel is a Mountain and an artifact, and makes no mana" {
+  battlefield A: "Darksteel Citadel"
+  hand A: "Lightning Bolt"
+  battlefield B: "Stony Silence", "Blood Moon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert is "Darksteel Citadel" mountain
+  assert is "Darksteel Citadel" artifact
+}
+
+scenario "play-p: Cursed Totem and Magus of the Moon: Dryad Arbor makes no red mana" {
+  battlefield A: "Dryad Arbor"
+  hand A: "Lightning Bolt"
+  battlefield B: "Magus of the Moon", "Cursed Totem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+}
+
+# Torpor Orb: "Creatures entering don't cause abilities to trigger."
+scenario "play-p: Torpor Orb: Phlage isn't sacrificed when hardcast, nor deals 3; its attack trigger works" {
+  battlefield A: 3 "Plateau"
+  hand A: "Phlage, Titan of Fire's Fury"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  turn 3 A: attack "Phlage, Titan of Fire's Fury"
+  turn 3 A: trigger "Phlage, Titan of Fire's Fury" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+  assert life B 11
+  assert life A 23
+}
+
+scenario "play-p: Torpor Orb: Dryad Arbor is a creature as it enters, so no landfall and no Amulet; the Forest beside it triggers Ruin Crab" {
+  battlefield A: "Amulet of Vigor", "Ruin Crab", 4 "Forest"
+  hand A: "Scapeshift"
+  library A: "Dryad Arbor", "Forest"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert library B count 37
+  assert tapped "Dryad Arbor"
+}
+
+# Ruling: counters are a replacement effect. Kicked/offspring and Quantum Riddler's draw are triggers; the warped card's end-step exile isn't an enters trigger.
+scenario "play-p: Torpor Orb: a warped Quantum Riddler draws nothing and is exiled at the end step" {
+  battlefield A: 2 "Island"
+  hand A: "Quantum Riddler"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  run_to turn 2 upkeep
+  assert exile A contains "Quantum Riddler"
+  assert hand A count 0
+}
+
+# Living weapon is an enters trigger of an Equipment, not a creature; the Germ entering triggers nothing.
+scenario "play-p: Torpor Orb doesn't stop Kaldra Compleat's living weapon; Doorkeeper Thrull does" {
+  battlefield A: 7 "Wastes"
+  hand A: "Kaldra Compleat"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kaldra Compleat"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phyrexian Germ"
+  assert attached "Kaldra Compleat" to "Phyrexian Germ"
+}
+
+scenario "play-p: Doorkeeper Thrull: Nettlecyst brings no Germ and Puresteel Paladin draws nothing" {
+  battlefield A: 3 "Wastes", "Puresteel Paladin"
+  hand A: "Nettlecyst"
+  battlefield B: "Doorkeeper Thrull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettlecyst"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Phyrexian Germ"
+  assert hand A count 0
+}
+
+# Cast triggers aren't enters triggers.
+scenario "play-p: Torpor Orb: World Breaker's cast trigger and Shardless Agent's cascade still happen" {
+  battlefield A: 10 "Breeding Pool"
+  hand A: "World Breaker", "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Torpor Orb"
+  turn 1 A: wait
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert exile B contains "Torpor Orb"
+}
+
+# Hushbringer ruling: a creature that dies doesn't trigger "leaves the battlefield" either.
+scenario "play-p: Hushbringer: Thought-Knot Seer destroyed gives no card; bounced it does" {
+  battlefield A: "Hushbringer", 2 "Swamp", 2 "Island"
+  hand A: "Drown in the Loch", "Petty Theft"
+  graveyard B: 4 "Opt"
+  battlefield B: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Thought-Knot Seer"
+  assert hand A count 1
+}
+
+scenario "play-p: Hushbringer: Thought-Knot Seer returned to hand by Petty Theft still gives the card" {
+  battlefield A: "Hushbringer", 2 "Island"
+  hand A: "Brazen Borrower"
+  battlefield B: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert hand B contains "Thought-Knot Seer"
+  assert hand A count 1
+}
+
+# Undying and persist are dies triggers; modular too.
+scenario "play-p: Hushbringer: Young Wolf doesn't come back and Arcbound Worker moves no counter, and The Ozolith gets nothing" {
+  battlefield A: "Young Wolf", "Arcbound Worker" with 1 +1/+1, "The Ozolith", "Goblin Bombardment", "Ornithopter"
+  battlefield B: "Hushbringer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Arcbound Worker" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Young Wolf"
+  assert counters "Ornithopter" +1/+1 0
+  assert counters "The Ozolith" +1/+1 0
+}
+
+# Ruling: an ability that triggers on the event that causes the death still triggers; Haywire Mite's life doesn't.
+scenario "play-p: Hushbringer: a sacrificed Haywire Mite exiles its target but gains no life" {
+  battlefield A: "Haywire Mite", "Forest"
+  battlefield B: "Hushbringer", "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Haywire Mite" targeting "Torpor Orb"
+  run_to turn 1 begin_combat
+  assert exile B contains "Torpor Orb"
+  assert life A 20
+}
+
+# Dress Down: Hushbringer has lost its ability, but so has the creature that dies or enters.
+scenario "play-p: Dress Down over Hushbringer: Young Wolf has no undying either; Zulaport Cutthroat is silent, but The Ozolith triggers" {
+  battlefield A: "Dress Down", "Young Wolf" with 1 +1/+1, "The Ozolith", "Goblin Bombardment", "Zulaport Cutthroat"
+  battlefield B: "Hushbringer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Young Wolf"
+  assert life A 20
+  assert life B 19
+  assert counters "The Ozolith" +1/+1 1
+}
+
+# Dress Down doesn't stop cast triggers or "enters with"; the escape clause is an ability of Phlage's that it has lost.
+scenario "play-p: Dress Down: a hardcast Phlage stays, since its sacrifice trigger is gone, even after Dress Down leaves" {
+  battlefield A: 3 "Plateau", "Dress Down"
+  hand A: "Phlage, Titan of Fire's Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+  assert life B 20
+  assert graveyard A contains "Dress Down"
+}
+
+# CR 614.12: an entering permanent's own "enters with" is checked as it would exist on the battlefield: under Dress Down it has no abilities.
+scenario "play-p: Dress Down: a Walking Ballista for two enters with no counters and dies" {
+  battlefield A: 4 "Wastes"
+  hand A: "Walking Ballista"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+}
+
+# Characteristic-defining */* is lost (layer 7a never applies): CR 208.2a, 604.3: 0/0.
+scenario "play-p: Dress Down: Territorial Kavu and Cultivator Colossus are 0/0 and die, Death's Shadow is 13/13" {
+  battlefield A: "Territorial Kavu", "Cultivator Colossus", "Death's Shadow", "Steam Vents", 2 "Island"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Territorial Kavu"
+  assert graveyard A contains "Cultivator Colossus"
+  assert pt "Death's Shadow" 13 13
+}
+
+scenario "play-p: Dress Down: Urza's Saga's Construct is 0/0 and dies" {
+  battlefield A: "Urza's Saga" with 2 lore, 2 "Island", "Construct", "Ornithopter"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Construct"
+  assert has not "Ornithopter" flying
+}
+
+# Umbra armor is the Aura's ability; hexproof is the Bogle's.
+scenario "play-p: Dress Down: Slippery Bogle can be targeted, keeps what its Auras give, and Spider Umbra still saves it" {
+  battlefield A: "Slippery Bogle", "Spider Umbra" on "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle"
+  battlefield B: "Dress Down", 2 "Swamp"
+  hand B: "Fatal Push"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: cast "Fatal Push" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Spider Umbra"
+  assert pt "Slippery Bogle" 2 2
+  assert has not "Slippery Bogle" first_strike
+}
+
+# Elesh Norn: triggers double on her side, and none on the other.
+scenario "play-p: Elesh Norn, Mother of Machines: an evoked Solitude exiles two creatures; the opponent's Solitude exiles nothing and stays" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  hand A: "Solitude", "Path to Exile"
+  battlefield B: "Grizzly Bears", "Ornithopter", "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  turn 1 A: trigger "Solitude" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Ornithopter"
+  assert life B 22
+  assert graveyard A contains "Solitude"
+}
+
+scenario "play-p: Elesh Norn, Mother of Machines: an opponent's evoked Solitude exiles nothing and isn't sacrificed" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  battlefield B: "Forest"
+  hand B: "Solitude", "Path to Exile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Solitude" evoked
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Solitude"
+  assert battlefield A contains "Elesh Norn, Mother of Machines"
+}
+
+# Landfall of a permanent you control: twice, also for lands the opponent plays? No: it reads "a land you control".
+scenario "play-p: Elesh Norn: Ruin Crab mills six for a land, a fetch twelve in all, and the opponent's Orb stops only creatures" {
+  battlefield A: "Elesh Norn, Mother of Machines", "Ruin Crab"
+  hand A: "Scalding Tarn"
+  library A: "Island", "Plains"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: play "Scalding Tarn"
+  turn 1 A: wait
+  turn 1 A: activate "Scalding Tarn"
+  run_to turn 1 begin_combat
+  assert library B count 28
+}
+
+# Torpor Orb and Elesh Norn: a trigger that doesn't happen can't happen twice.
+scenario "play-p: Torpor Orb beats Elesh Norn: Thought Monitor draws nothing" {
+  battlefield A: "Elesh Norn, Mother of Machines", 7 "Island"
+  hand A: "Thought Monitor"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Monitor"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+# Sagas' chapter abilities trigger on lore counters, not on entering.
+scenario "play-p: Elesh Norn doesn't double Urza's Saga's first chapter, and doesn't stop the opponent's" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  battlefield B: "Forest"
+  hand B: "Urza's Saga"
+  start turn 2 B precombat_main
+  turn 2 B: play "Urza's Saga"
+  run_to turn 2 begin_combat
+  assert counters "Urza's Saga" lore 1
+}
+
+# Solemnity: "Players can't get counters. Counters can't be put on artifacts, creatures, enchantments, or lands."
+scenario "play-p: Solemnity: Young Wolf comes back from undying again and again" {
+  battlefield A: "Young Wolf", "Goblin Bombardment", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 0
+}
+
+scenario "play-p: Solemnity with Yawgmoth: each Finks costs a life and draws, and no counter is put" {
+  battlefield A: "Yawgmoth, Thran Physician", "Kitchen Finks"
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Kitchen Finks" targeting none
+  turn 1 A: wait
+  turn 1 A: activate "Yawgmoth, Thran Physician" sacrificing "Kitchen Finks" targeting none
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert hand A count 2
+  assert pt "Yawgmoth, Thran Physician" 2 4
+  assert battlefield A contains "Kitchen Finks"
+}
+
+# Ruling: a cost that requires putting counters can't be paid.
+scenario "play-p: Solemnity: Devoted Druid can't untap itself" {
+  battlefield A: "Devoted Druid" tapped
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Devoted Druid"
+  run_to turn 1 begin_combat
+}
+
+# CR 714.2b-c: chapters trigger on lore counters; with none put, nothing triggers, and the land has no mana ability.
+scenario "play-p: Solemnity: Urza's Saga gets no lore counter, makes no mana and stays" {
+  battlefield A: "Solemnity"
+  battlefield B: "Forest"
+  hand B: "Urza's Saga", "Mishra's Bauble"
+  start turn 2 B precombat_main
+  turn 2 B: play "Urza's Saga"
+  turn 2 B: wait
+  illegal turn 2 B: tap "Urza's Saga"
+  run_to turn 6 begin_combat
+  assert battlefield B contains "Urza's Saga"
+  assert counters "Urza's Saga" lore 0
+}
+
+# Ruling: suspended cards still get time counters. Loyalty counters go on planeswalkers.
+scenario "play-p: Solemnity doesn't stop suspend, a planeswalker's +1 or a void counter on an exiled card" {
+  battlefield A: "Forest", "Karn, the Great Creator" with 5 loyalty, "Dauthi Voidwalker", "Goblin Bombardment"
+  hand A: "Crashing Footfalls"
+  battlefield B: "Solemnity", "Young Wolf", "Viscera Seer"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting none
+  turn 1 begin_combat  B: activate "Viscera Seer" sacrificing "Young Wolf"
+  run_to turn 1 end
+  assert counters "Crashing Footfalls" time 4
+  assert counters "Karn, the Great Creator" loyalty 6
+  assert counters "Young Wolf" void 1
+}
+
+# "Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring."
+scenario "play-p: Solemnity: The One Ring draws nothing and costs no life" {
+  battlefield A: "The One Ring"
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The One Ring"
+  run_to turn 3 upkeep
+  assert life A 20
+  assert hand A count 0
+  assert counters "The One Ring" burden 0
+}
+
+# Energy counters are counters a player gets.
+scenario "play-p: Solemnity: Wrath of the Skies gives no energy, so only energy already there can be paid" {
+  energy A: 1
+  battlefield A: 4 "Plains"
+  hand A: "Wrath of the Skies"
+  battlefield B: "Solemnity", "Guide of Souls", "Strangleroot Geist", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 2
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Guide of Souls"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Strangleroot Geist"
+  assert energy A 0
+}
+
+# Infect ruling: no poison and no life lost.
+scenario "play-p: Solemnity: Inkmoth Nexus connects for nothing" {
+  battlefield A: "Inkmoth Nexus", "Wastes"
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert life B 20
+}
+
+# A land earthbent to 0/0 with no counter dies (CR 704.5f) and is returned tapped.
+scenario "play-p: Solemnity: Badgermole Cub's land dies and comes back tapped, no creature" {
+  battlefield A: 2 "Forest", "Mutavault"
+  hand A: "Badgermole Cub"
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Mutavault"
+  run_to turn 1 begin_combat
+  assert tapped "Mutavault"
+  assert is not "Mutavault" creature
+}
+
+# Torpor Orb and Solemnity together: Ballista dies, Vial never grows.
+scenario "play-p: Solemnity: Aether Vial gets no charge counter, and at zero puts in an Ornithopter" {
+  battlefield A: "Aether Vial"
+  hand A: "Ornithopter"
+  battlefield B: "Solemnity", "Torpor Orb"
+  start turn 3 A
+  turn 3 A: activate "Aether Vial"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert counters "Aether Vial" charge 0
+}
+
+# Suncleanser: "Target opponent loses all counters. That player can't get counters for as long as this creature remains on the battlefield."
+scenario "play-p: Suncleanser takes the energy of a Guide of Souls player; after it dies they get energy again" {
+  energy B: 4
+  battlefield A: 2 "Plains"
+  hand A: "Suncleanser"
+  battlefield B: "Guide of Souls", "Goblin Bombardment", "Mountain"
+  hand B: "Ornithopter", "Memnite", "Lightning Bolt", "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 2 B: cast "Ornithopter"
+  turn 2 B: wait
+  turn 2 B: check energy B 0
+  turn 2 B: check life B 21
+  turn 2 B: cast "Lightning Bolt" targeting "Suncleanser"
+  turn 2 B: activate "Goblin Bombardment" sacrificing "Ornithopter" targeting "Suncleanser"
+  turn 2 B: wait
+  turn 2 B: cast "Memnite"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Suncleanser"
+  assert energy B 1
+}
+
+scenario "play-p: Suncleanser on a Walking Ballista: the counters are gone and it dies" {
+  battlefield A: 2 "Plains"
+  hand A: "Suncleanser"
+  battlefield B: "Walking Ballista" with 3 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Walking Ballista"
+  turn 1 precombat_main  B: activate "Walking Ballista" ability 2 targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Walking Ballista"
+  assert life A 19
+}
+
+# Ensnaring Bridge ruling: only while declaring attackers.
+scenario "play-p: Ensnaring Bridge: with two cards in its controller's hand Ragavan attacks; emptying the hand later changes nothing" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Goblin Guide", "Grizzly Bears", "Death's Shadow"
+  life A 10
+  battlefield B: "Ensnaring Bridge", "Goblin Bombardment", "Psychic Frog" tapped
+  hand B: "Young Wolf", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer", "Grizzly Bears"
+  turn 1 declare_attackers  B: activate "Psychic Frog" discarding "Young Wolf"
+  turn 1 declare_attackers  B: activate "Psychic Frog" discarding "Forest"
+  illegal turn 1 A: attack "Death's Shadow"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# The land Goblin Guide gives goes to the Bridge's controller after attackers were declared.
+scenario "play-p: Ensnaring Bridge: Goblin Guide can't attack with one card in hand" {
+  battlefield A: "Goblin Guide", "Inkmoth Nexus", "Wastes"
+  battlefield B: "Ensnaring Bridge"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  illegal turn 1 A: attack "Goblin Guide"
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+}
+
+# Exalted triggers after attackers are declared (CR 508.1m).
+scenario "play-p: Ensnaring Bridge with an empty hand: Noble Hierarch attacks with power 0 and exalted makes it 1" {
+  battlefield A: "Noble Hierarch"
+  battlefield B: "Ensnaring Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Noble Hierarch"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 508.1c-d, 508.1h: a tax. Nobody has to pay it for a creature that "attacks if able".
+scenario "play-p: Ghostly Prison: Dragon's Rage Channeler with delirium stays home when its controller won't pay" {
+  battlefield A: "Dragon's Rage Channeler", 2 "Mountain"
+  graveyard A: "Lightning Bolt", "Lava Spike", "Mishra's Bauble", "Ornithopter", "Forest"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Dragon's Rage Channeler"
+  assert untapped_count "Mountain" 2
+}
+
+scenario "play-p: Ghostly Prison twice: one Ragavan costs four" {
+  battlefield A: "Ragavan, Nimble Pilferer", 3 "Mountain"
+  battlefield B: 2 "Ghostly Prison"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Ragavan, Nimble Pilferer"
+  run_to turn 1 postcombat_main
+}
+
+# Ruling: a creature that can't attack you can still attack a planeswalker you control.
+scenario "play-p: Ghostly Prison doesn't protect Karn, the Great Creator; attacking the player as well costs two" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Ghostly Prison", "Karn, the Great Creator" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Karn, the Great Creator"
+  turn 1 A: attack "Ragavan, Nimble Pilferer" at player B
+  run_to turn 1 combat_damage
+  assert tapped_count "Mountain" 2
+  assert counters "Karn, the Great Creator" loyalty 3
+  assert life B 18
+}
+
+# The prison's tax is paid before prowess or the like can help; Dress Down doesn't matter to an enchantment.
+scenario "play-p: Ghostly Prison and Ensnaring Bridge: a 1-power Swiftspear pays two and attacks past a one-card hand" {
+  battlefield A: "Monastery Swiftspear", 3 "Mountain"
+  hand A: "Lava Dart"
+  battlefield B: "Ghostly Prison", "Ensnaring Bridge"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_attackers  A: cast "Lava Dart" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 3
+}
+
+# Spellskite's ruling: a target is changed only if Spellskite is a legal target.
+scenario "play-p: Spellskite takes Path to Exile meant for a Bogle's rival threat, paid with 2 life" {
+  battlefield A: "Plains"
+  hand A: "Path to Exile"
+  battlefield B: "Spellskite", "Death's Shadow"
+  life B 10
+  library B: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Death's Shadow"
+  turn 1 precombat_main  B: activate "Spellskite" targeting "Path to Exile"
+  run_to turn 1 begin_combat
+  assert exile B contains "Spellskite"
+  assert pt "Death's Shadow" 5 5
+  assert battlefield B contains "Island"
+}
+
+# Spellskite is not a player: Lava Spike's target can't be changed to it; Lightning Bolt's ("any target") can.
+scenario "play-p: Spellskite takes a Lightning Bolt aimed at the player but not a Lava Spike" {
+  battlefield A: 2 "Mountain"
+  hand A: "Lightning Bolt", "Lava Spike"
+  battlefield B: "Spellskite", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main  B: activate "Spellskite" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert damage "Spellskite" 3
+}
+
+# An Aura spell targets; redirected, it enters attached to Spellskite (CR 303.4f, 608.3b).
+scenario "play-p: Spellskite steals an opponent's Ethereal Armor" {
+  battlefield A: "Slippery Bogle", "Plains"
+  hand A: "Ethereal Armor"
+  battlefield B: "Spellskite", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  turn 1 precombat_main  B: activate "Spellskite" targeting "Ethereal Armor"
+  run_to turn 1 begin_combat
+  assert attached "Ethereal Armor" to "Spellskite"
+  assert pt "Spellskite" 1 5
+  assert pt "Slippery Bogle" 1 1
+}
+
+# Daybreak Coronet enchants a creature with another Aura: Spellskite isn't a legal target.
+scenario "play-p: Spellskite can't take Daybreak Coronet; equip 'target creature you control' can't be taken either" {
+  battlefield A: "Slippery Bogle", "Rancor" on "Slippery Bogle", 2 "Plains", "Colossus Hammer", 8 "Wastes"
+  hand A: "Daybreak Coronet"
+  battlefield B: "Spellskite", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daybreak Coronet" targeting "Slippery Bogle"
+  turn 1 precombat_main  B: activate "Spellskite" targeting "Daybreak Coronet" in response to "Daybreak Coronet"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Slippery Bogle"
+  turn 1 precombat_main  B: activate "Spellskite" targeting "Colossus Hammer" in response to trigger "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert attached "Daybreak Coronet" to "Slippery Bogle"
+  assert attached "Colossus Hammer" to "Slippery Bogle"
+}
+
+# Suppression Field: {2} more unless a mana ability; loyalty abilities are activated abilities (CR 606.1).
+scenario "play-p: Suppression Field: a fetch land costs {2} and a planeswalker's loyalty ability too" {
+  battlefield A: "Scalding Tarn", "Karn, the Great Creator" with 5 loyalty, 3 "Mountain"
+  library A: "Island", "Plains"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting none
+  illegal turn 1 A: activate "Scalding Tarn"
+  run_to turn 1 begin_combat
+  assert tapped_count "Mountain" 2
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+scenario "play-p: Suppression Field: Street Wraith's cycling costs {2} and 2 life, channeling Otawara six" {
+  battlefield A: 7 "Island"
+  hand A: "Street Wraith", "Otawara, Soaring City"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Otawara, Soaring City"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert tapped_count "Island" 2
+}
+
+# Puresteel: equip {0} then the increase. CR 601.2f: increases before reductions; {0}+{2}.
+scenario "play-p: Suppression Field: Puresteel Paladin's equip {0} costs two; an artifact's mana ability costs nothing more" {
+  battlefield A: "Puresteel Paladin", "Colossus Hammer", "Mox Opal", "Springleaf Drum", "Plains", "Ornithopter"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Puresteel Paladin"
+  run_to turn 1 begin_combat
+  assert attached "Colossus Hammer" to "Puresteel Paladin"
+  assert pt "Puresteel Paladin" 12 12
+}
+
+# Veil of Summer in response to discard: hexproof from black makes the player an illegal target; the spell doesn't resolve (CR 608.2b), so no life is lost.
+scenario "play-p: Veil of Summer makes Thoughtseize fizzle: no discard, no 2 life, and a card drawn" {
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  battlefield B: "Forest"
+  hand B: "Veil of Summer", "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 precombat_main  B: cast "Veil of Summer"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert hand B count 2
+  assert hand B contains "Scapeshift"
+}
+
+# "Spells you control can't be countered this turn": Counterspell still resolves and does nothing.
+scenario "play-p: Veil of Summer answers a Counterspell already on the stack" {
+  battlefield A: 7 "Forest"
+  hand A: "Scapeshift", "Veil of Summer", "Strangleroot Geist"
+  library A: "Island", "Plains"
+  battlefield B: 4 "Island"
+  hand B: "Counterspell", "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strangleroot Geist"
+  turn 1 precombat_main  B: cast "Counterspell" targeting "Strangleroot Geist"
+  turn 1 A: cast "Veil of Summer" in response to "Counterspell"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Strangleroot Geist"
+  assert graveyard B contains "Counterspell"
+  assert hand A count 2
+}
+
+# A channel ability of a land card: the source is colorless, so hexproof from blue doesn't stop it.
+scenario "play-p: Veil of Summer doesn't protect from Otawara's channel, a colorless source" {
+  battlefield A: "Yawgmoth, Thran Physician", "Forest"
+  hand A: "Veil of Summer"
+  battlefield B: 4 "Island"
+  hand B: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Veil of Summer"
+  turn 1 A: wait
+  turn 1 begin_combat  B: activate "Otawara, Soaring City" targeting "Yawgmoth, Thran Physician"
+  run_to turn 1 end
+  assert hand A contains "Yawgmoth, Thran Physician"
+  assert hand A count 1
+}
+
+# No blue or black spell was cast by the opponent: no card. The Bowmasters' trigger has a black source: the ability doesn't resolve, so no Army.
+scenario "play-p: Veil of Summer in response to Orcish Bowmasters' trigger: no damage and no Army, and the draw is for the Bowmasters spell" {
+  battlefield A: 2 "Swamp"
+  hand A: "Orcish Bowmasters"
+  battlefield B: "Forest"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  turn 1 precombat_main  B: cast "Veil of Summer" in response to trigger "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+  assert hand B count 1
+  assert pt A "Orcish Bowmasters" 1 1
+}
+
+# Sheoldred's Edict has no target; Surgical Extraction targets a card in the graveyard, which Veil doesn't protect.
+scenario "play-p: Veil of Summer stops neither Sheoldred's Edict nor Surgical Extraction" {
+  battlefield A: 2 "Swamp", "Swamp"
+  hand A: "Sheoldred's Edict", "Surgical Extraction"
+  battlefield B: "Forest", "Primeval Titan"
+  hand B: "Veil of Summer", "Scapeshift"
+  graveyard B: "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheoldred's Edict" mode 1
+  turn 1 precombat_main  B: cast "Veil of Summer"
+  turn 1 A: wait
+  turn 1 A: cast "Surgical Extraction" targeting "Scapeshift"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Primeval Titan"
+  assert exile B contains 2 "Scapeshift"
+  assert hand B count 1
+}
+
+# Mystical Dispute: "{2} less to cast if it targets a blue spell"; a gold spell with blue counts. Trinisphere comes last.
+scenario "play-p: Mystical Dispute costs {U} against Shardless Agent, and the cascade was already cast" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Island"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 precombat_main  B: cast "Mystical Dispute" targeting "Shardless Agent" in response to "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shardless Agent"
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "play-p: Mystical Dispute under Trinisphere costs three against a blue spell" {
+  battlefield A: 2 "Island", "Trinisphere", "Plains"
+  hand A: "Counterspell", "Consider"
+  battlefield B: 2 "Island"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consider"
+  illegal turn 1 precombat_main  B: cast "Mystical Dispute" targeting "Consider"
+  run_to turn 1 begin_combat
+}
+
+# Aven Mindcensor: the top four cards instead.
+scenario "play-p: Aven Mindcensor: a fetch land finds only in the top four" {
+  battlefield A: "Scalding Tarn"
+  library A: "Plains", "Plains", "Plains", "Plains", "Island", "Mountain"
+  battlefield B: "Aven Mindcensor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scalding Tarn"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Island"
+  assert library A count 6
+  assert life A 19
+}
+
+# The replacement applies to whoever searches a library: Surgical Extraction's graveyard and hand search is unaffected.
+scenario "play-p: Aven Mindcensor: Surgical Extraction finds the copies in graveyard and hand but of the library only the top four" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  battlefield B: "Aven Mindcensor"
+  graveyard B: "Scapeshift"
+  hand B: "Scapeshift"
+  library B: "Plains", "Plains", "Scapeshift", "Plains", "Plains", "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Scapeshift"
+  run_to turn 1 begin_combat
+  assert exile B contains 3 "Scapeshift"
+  assert library B contains 1 "Scapeshift"
+}
+
+# A search of the top four is a search (ruling): Archive Trap may be free.
+scenario "play-p: Aven Mindcensor: Archive Trap is still free after a fetch that found nothing" {
+  battlefield A: "Scalding Tarn"
+  library A: 20 "Plains"
+  battlefield B: "Aven Mindcensor"
+  hand B: "Archive Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scalding Tarn"
+  turn 1 A: wait
+  turn 1 begin_combat  B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 7
+}
+
+# Ashiok: no search happens at all.
+scenario "play-p: Ashiok, Dream Render: a fetch land finds nothing and Archive Trap isn't free; Path to Exile cast by Ashiok's controller doesn't help either" {
+  battlefield A: "Scalding Tarn"
+  library A: "Island", 20 "Plains"
+  battlefield B: "Ashiok, Dream Render" with 5 loyalty
+  hand B: "Archive Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scalding Tarn"
+  turn 1 A: wait
+  illegal turn 1 begin_combat  B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert battlefield A lacks "Island"
+  assert library A count 21
+}
+
+# "Spells and abilities your opponents control can't cause their controller to search": Path is controlled by Ashiok's controller, so its search goes on.
+scenario "play-p: Ashiok, Dream Render doesn't stop the land from its own controller's Path to Exile" {
+  battlefield A: "Grizzly Bears"
+  library A: "Island", 20 "Plains"
+  battlefield B: "Ashiok, Dream Render" with 5 loyalty, "Plains"
+  hand B: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: cast "Path to Exile" targeting "Grizzly Bears"
+  turn 1 A: choose "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+}
+
+# Sunburst counts colors of mana spent (CR 702.44a), whatever the mana was spent on. Trinisphere makes X=0 cost three generic.
+scenario "play-p: Engineered Explosives for zero under Trinisphere: three colors of mana give three counters" {
+  battlefield A: "Plains", "Swamp", "Forest"
+  hand A: "Engineered Explosives"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 0
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 3
+}
+
+scenario "play-p: Engineered Explosives for zero under Thalia: an Island pays the tax and gives a counter" {
+  battlefield A: "Island", 2 "Wastes"
+  hand A: "Engineered Explosives"
+  battlefield B: "Thalia, Guardian of Thraben", "Ragavan, Nimble Pilferer", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 0
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Ragavan, Nimble Pilferer"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Thalia, Guardian of Thraben"
+}
+
+# CR 202.3: tokens that aren't copies and permanents with {X}{X} have mana value 0; a transformed permanent has its front face's (202.3c).
+scenario "play-p: Engineered Explosives on zero destroys Rhinos, Chalice of the Void, a Construct and Walking Ballista" {
+  battlefield A: "Engineered Explosives", 2 "Wastes"
+  battlefield B: 2 "Rhino", "Chalice of the Void" with 1 charge, "Walking Ballista" with 2 +1/+1, "Urza's Saga" with 1 lore, "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert battlefield B lacks "Rhino"
+  assert graveyard B contains "Chalice of the Void"
+  assert graveyard B contains "Walking Ballista"
+  assert battlefield B contains "Urza's Saga"
+  assert battlefield B contains "Young Wolf"
+}
+
+scenario "play-p: Engineered Explosives on two destroys a flipped Ajani (a double-faced permanent keeps its front's mana value)" {
+  battlefield A: "Engineered Explosives" with 2 charge, 2 "Wastes"
+  battlefield B: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment", "Guide of Souls"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player A
+  turn 1 begin_combat  A: activate "Engineered Explosives"
+  run_to turn 1 end
+  assert graveyard B contains "Ajani, Nacatl Pariah"
+  assert graveyard B contains "Goblin Bombardment"
+  assert battlefield B contains "Guide of Souls"
+}
+
+# Stony Silence: the sacrifice ability is an activated ability of an artifact. Solemnity: no charge counters.
+scenario "play-p: Engineered Explosives cast for two under Solemnity blows up mana value 0 only" {
+  battlefield A: "Island", "Swamp", 2 "Wastes"
+  hand A: "Engineered Explosives"
+  battlefield B: "Solemnity", "Ornithopter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Force of Vigor: alternative cost only when it's not your turn.
+scenario "play-p: Force of Vigor: on your own turn no green card can pay for it" {
+  battlefield A: "Forest"
+  hand A: "Force of Vigor", "Endurance"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Force of Vigor" alternative targeting "Blood Moon"
+  run_to turn 1 begin_combat
+}
+
+# CR 714.2: the Construct ability, once activated, is independent of its source (CR 113.7a); two targets.
+scenario "play-p: Force of Vigor exiling Endurance destroys Urza's Saga in response to its Construct and a Mox; the Construct still comes" {
+  battlefield A: "Urza's Saga" with 1 lore, 3 "Wastes", "Mox Opal"
+  battlefield B: "Chalice of the Void" with 0 charge
+  hand B: "Force of Vigor", "Endurance"
+  start turn 3 A draw
+  turn 3 begin_combat  A: activate "Urza's Saga"
+  turn 3 begin_combat  B: cast "Force of Vigor" alternative targeting "Urza's Saga", "Mox Opal"
+  run_to turn 3 end
+  assert graveyard A contains "Urza's Saga"
+  assert graveyard A contains "Mox Opal"
+  assert battlefield A contains "Construct"
+  assert exile B contains "Endurance"
+}
+
+# Chalice on four against a Force pitched for free; Damping Sphere and Bauble likewise look at mana spent.
+scenario "play-p: Force of Vigor pitched into Vexing Bauble: countered, and the Bauble stays" {
+  battlefield A: "Blood Moon", "Vexing Bauble"
+  hand B: "Force of Vigor", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: cast "Force of Vigor" alternative targeting "Blood Moon", "Vexing Bauble"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vexing Bauble"
+  assert graveyard B contains "Force of Vigor"
+  assert exile B contains "Endurance"
+}
+
+# Boseiju: "costs {1} less for each legendary creature you control"; the reduction only takes generic mana (CR 118.7).
+scenario "play-p: Boseiju, Who Endures with two legendary creatures costs {G}, and under Suppression Field {1}{G}" {
+  battlefield A: "Yawgmoth, Thran Physician", "Samwise Gamgee", 2 "Forest"
+  hand A: "Boseiju, Who Endures"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Suppression Field"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Suppression Field"
+  assert tapped_count "Forest" 2
+}
+
+# A Triome has basic land types, a basic Plains too; Urza's Saga doesn't.
+scenario "play-p: Boseiju destroys Urza's Saga and its controller finds a Triome, untapped or not as it enters: tapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Boseiju, Who Endures"
+  battlefield B: "Urza's Saga" with 1 lore
+  library B: "Inkmoth Nexus", "Raugrin Triome"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Raugrin Triome"
+  assert tapped "Raugrin Triome"
+}
+
+# Under Blood Moon a nonbasic land is still nonbasic, and the Triome found loses "enters tapped".
+scenario "play-p: Boseiju under Blood Moon hits a nonbasic land that is a Mountain; the Triome found enters untapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Boseiju, Who Endures"
+  battlefield B: "Blood Moon", "Steam Vents"
+  library B: "Raugrin Triome"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Steam Vents"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Steam Vents"
+  assert untapped "Raugrin Triome"
+  assert is "Raugrin Triome" mountain
+}
+
+# Opening hand (CR 103.6a) and the ordinary cast: both Leylines on the battlefield before turn 1.
+scenario "play-p: Leyline of the Void and Leyline of Sanctity begin on the battlefield: Thoughtseize has no legal target but its caster" {
+  opening hand
+  hand A: "Leyline of the Void", "Leyline of Sanctity"
+  battlefield B: "Swamp"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Thoughtseize" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Leyline of the Void"
+  assert battlefield A contains "Leyline of Sanctity"
+}
+
+scenario "play-p: Leyline of the Void begun in play against a fetch land and a Bauble: both exiled, Dragon's Rage Channeler gets no delirium" {
+  opening hand
+  hand A: "Leyline of the Void"
+  battlefield B: "Scalding Tarn", "Mishra's Bauble", "Dragon's Rage Channeler"
+  library B: "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Scalding Tarn"
+  turn 2 B: wait
+  turn 2 B: activate "Mishra's Bauble" targeting player B
+  run_to turn 2 begin_combat
+  assert exile B contains "Scalding Tarn"
+  assert exile B contains "Mishra's Bauble"
+  assert pt "Dragon's Rage Channeler" 1 1
+}
+
+# Cast normally for {2}{B}{B}: cards already in the graveyard stay.
+scenario "play-p: Leyline of the Void cast for four mana leaves the graveyard there; Young Wolf dying afterwards is exiled" {
+  battlefield A: 4 "Swamp"
+  hand A: "Leyline of the Void"
+  graveyard B: "Griselbrand"
+  battlefield B: "Young Wolf", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of the Void"
+  turn 1 begin_combat  B: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player A
+  run_to turn 1 end
+  assert graveyard B contains "Griselbrand"
+  assert exile B contains "Young Wolf"
+}
+
+# Dress Down under both: Blood Moon is an enchantment, and Dryad of the Ilysian Grove loses her ability; layer 4 still sees it (CR 613.6).
+scenario "play-p: Dress Down and Dryad of the Ilysian Grove: her land types are applied in layer 4, before the abilities go in layer 6" {
+  battlefield A: "Dryad of the Ilysian Grove", "Plains"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Plains" mountain
+  assert is "Plains" island
+  assert no_abilities "Dryad of the Ilysian Grove"
+}
+
+# The extra land drop isn't applied in layers (CR 613.11): gone.
+scenario "play-p: Dress Down takes Dryad's additional land play away" {
+  battlefield A: "Dryad of the Ilysian Grove"
+  hand A: "Plains", "Forest"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 begin_combat
+}
+
+# Yixlid Jailer and Rest in Peace; Leyline of the Void and Relic: both players' hate together.
+scenario "play-p: Blood Moon, Chalice on one and Trinisphere together: a Bolt off three Mountains-to-be is paid {2}{R} and countered" {
+  battlefield A: "Steam Vents", "Scalding Tarn", "Urza's Saga" with 1 lore
+  hand A: "Lightning Bolt"
+  battlefield B: "Blood Moon", "Chalice of the Void" with 1 charge, "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+  assert tapped "Urza's Saga"
+  assert battlefield A contains "Urza's Saga"
+}
+
+# Kataki gives each artifact the ability; with no mana it is sacrificed.
+scenario "play-p: Kataki, War's Wage: with one land one artifact is kept, and Darksteel Citadel can pay with its own mana" {
+  battlefield A: "Darksteel Citadel", "Ornithopter"
+  battlefield B: "Kataki, War's Wage"
+  start turn 3 A
+  turn 3 upkeep  A: decline "Ornithopter"
+  run_to turn 3 draw
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Darksteel Citadel"
+}
+
+# Stony Silence with Kataki: no mana from artifacts to pay.
+scenario "play-p: Kataki, War's Wage and Stony Silence: Mox Opal and Darksteel Citadel are both sacrificed" {
+  battlefield A: "Darksteel Citadel", "Mox Opal", "Ornithopter"
+  battlefield B: "Kataki, War's Wage", "Stony Silence"
+  start turn 3 A
+  run_to turn 3 draw
+  assert graveyard A contains "Ornithopter"
+  assert graveyard A contains "Darksteel Citadel"
+  assert graveyard A contains "Mox Opal"
+}
+
+# Kataki under Dress Down has no ability to give.
+scenario "play-p: Kataki, War's Wage under Dress Down: nothing to pay" {
+  battlefield A: "Ornithopter", "Memnite"
+  battlefield B: "Kataki, War's Wage", "Dress Down"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Memnite"
+}
+
+# Hate against the combo decks, corner by corner.
+# Breach gives escape; Drannith Magistrate and Cage forbid the cast; Damping Sphere taxes it.
+scenario "play-p: Underworld Breach under Damping Sphere: the second spell of the turn escapes for one more" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Lightning Bolt", 6 "Forest"
+  battlefield B: "Damping Sphere"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 2
+  assert exile A count 3
+}
+
+# Rest in Peace: a permanent card in a graveyard that is never there. Ruby Medallion and Thalia cancel out.
+scenario "play-p: Ruby Medallion and Thalia, Guardian of Thraben: Lightning Bolt costs {R}, Grapeshot {1}{R}" {
+  battlefield A: "Ruby Medallion", 3 "Mountain"
+  hand A: "Lightning Bolt", "Grapeshot"
+  battlefield B: "Thalia, Guardian of Thraben"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert tapped_count "Mountain" 3
+}
+
+# CR 601.2f: the reduction takes only generic mana: {R} + {1} - {1}.
+scenario "play-p: Ruby Medallion under Trinisphere: Desperate Ritual costs three and still nets nothing" {
+  battlefield A: "Ruby Medallion", 3 "Mountain"
+  hand A: "Desperate Ritual", "Lightning Bolt"
+  battlefield B: "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 3
+}
+
+# CR 613.6: Grist's own type-changing effect applies in layer 4, before the Jailer takes the ability in layer 6 (the changeling ruling says the same of creature types).
+scenario "play-p: Yixlid Jailer: Grist in a graveyard is still a creature card, so Unearth returns her" {
+  battlefield A: "Swamp"
+  hand A: "Unearth"
+  graveyard A: "Grist, the Hunger Tide"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearth" targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "play-p: Without Yixlid Jailer Unearth returns Grist, a creature card in the graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Unearth"
+  graveyard A: "Grist, the Hunger Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearth" targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}
+
+# Ruling: characteristic-defining */* in a graveyard is 0/0 under the Jailer; types aren't lost, so Dragon's Rage Channeler keeps delirium.
+scenario "play-p: Yixlid Jailer leaves card types alone: Dragon's Rage Channeler keeps delirium" {
+  battlefield A: "Dragon's Rage Channeler"
+  graveyard A: "Mishra's Bauble", "Lightning Bolt", "Lava Spike", "Forest"
+  battlefield B: "Yixlid Jailer"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Dragon's Rage Channeler" 3 3
+  assert has "Dragon's Rage Channeler" flying
+}
+
+# Soulless Jailer: permanent cards in graveyards can't enter; noncreature spells can't be cast from graveyards or exile.
+scenario "play-p: Soulless Jailer: a cascaded Crashing Footfalls can't be cast, and Young Wolf doesn't come back" {
+  battlefield A: "Breeding Pool", "Forest", "Island", "Young Wolf", "Goblin Bombardment"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Soulless Jailer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Young Wolf"
+}
+
+# Containment Priest: a nontoken creature that wasn't cast is exiled instead.
+scenario "play-p: Containment Priest: Living End exiles everything that would return; Rhino tokens are fine" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  graveyard A: 2 "Street Wraith"
+  library A: "Living End", "Plains"
+  battlefield B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Street Wraith"
+  assert graveyard B contains "Containment Priest"
+}
+
+# CR 614.12: whether the Priest applies is judged as the creature enters; Cub's land comes back as a land.
+scenario "play-p: Containment Priest: an undying Young Wolf is exiled, and Ephemerate exiles its own target for good" {
+  battlefield A: "Young Wolf", "Goblin Bombardment", "Solitude", "Plains"
+  hand A: "Ephemerate"
+  battlefield B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  run_to turn 1 begin_combat
+  assert exile A contains "Young Wolf"
+  assert exile A contains "Solitude"
+  assert battlefield B contains "Containment Priest"
+}
+
+# Containment Priest and Grafdigger's Cage / Rest in Peace: a card that can't leave isn't exiled either.
+scenario "play-p: Containment Priest and Grafdigger's Cage: Goryo's Vengeance leaves Griselbrand in the graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  battlefield B: "Containment Priest", "Grafdigger's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Griselbrand"
+  assert exile A lacks "Griselbrand"
+}
+
+# Disruptor Flute on a free spell's name: the increase applies to the alternative cost (ruling as for Thalia).
+scenario "play-p: Disruptor Flute naming Solitude: evoking costs {3} as well as the card" {
+  battlefield A: 2 "Plains"
+  hand A: "Solitude", "Path to Exile", "Plains"
+  battlefield B: 2 "Wastes", "Grizzly Bears"
+  hand B: "Disruptor Flute"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disruptor Flute"
+  turn 2 B: choose "Solitude"
+  turn 3 A: check cannot_cast "Solitude"
+  turn 3 A: play "Plains"
+  turn 3 A: cast "Solitude" evoked
+  turn 3 A: trigger "Solitude" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert tapped_count "Plains" 3
+}
+
+# The Stone Brain names a card: graveyard, hand and library, up to four; a card drawn for each from hand.
+scenario "play-p: The Stone Brain on Living End: up to four copies go and the two from hand are replaced" {
+  battlefield A: "The Stone Brain", 2 "Wastes"
+  graveyard B: "Living End"
+  hand B: 2 "Living End"
+  library B: "Living End", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Stone Brain" targeting player B
+  turn 1 A: choose "Living End"
+  turn 1 A: choose "Living End"
+  turn 1 A: choose "Living End"
+  turn 1 A: choose "Living End"
+  turn 1 A: choose "Living End"
+  run_to turn 1 begin_combat
+  assert exile B contains 4 "Living End"
+  assert hand B count 2
+  assert exile A contains "The Stone Brain"
+}
+
+# Kozilek's Return etc. aside: Consign counters a triggered ability, for instance Chalice's.
+scenario "play-p: Consign to Memory counters the Chalice trigger on one's own Strangleroot Geist" {
+  battlefield A: 2 "Forest", "Island"
+  hand A: "Strangleroot Geist", "Consign to Memory"
+  battlefield B: "Chalice of the Void" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strangleroot Geist"
+  turn 1 A: cast "Consign to Memory" targeting "Chalice of the Void" in response to trigger "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Strangleroot Geist"
+}
+
+# Tidebinder: the artifact whose ability is countered loses all its abilities, so the Chalice counters nothing more.
+scenario "play-p: Tishana's Tidebinder countering a Chalice trigger turns the Chalice off" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Tishana's Tidebinder", "Lightning Bolt", "Lava Spike"
+  battlefield B: "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Tishana's Tidebinder" in response to trigger "Chalice of the Void"
+  turn 1 A: trigger "Tishana's Tidebinder" targeting "Chalice of the Void"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert no_abilities "Chalice of the Void"
+  assert counters "Chalice of the Void" charge 1
+}
+
+# ... and for Trinisphere-like statics: after Dress Down the Tidebinder's own effect lasts as long as it remains on the battlefield.
+scenario "play-p: Tishana's Tidebinder on Urza's Saga's chapter: an enchantment land isn't an artifact, creature or planeswalker, so it keeps its abilities" {
+  battlefield A: 3 "Island"
+  hand A: "Tishana's Tidebinder"
+  battlefield B: "Forest"
+  hand B: "Urza's Saga"
+  start turn 2 B precombat_main
+  turn 2 B: play "Urza's Saga"
+  turn 2 precombat_main  A: cast "Tishana's Tidebinder" in response to trigger "Urza's Saga"
+  turn 2 precombat_main  A: trigger "Tishana's Tidebinder" targeting "Urza's Saga"
+  run_to turn 4 end
+  assert counters "Urza's Saga" lore 2
+  assert battlefield B contains "Urza's Saga"
+}
+
+# CR 702.62a, 116.2f: a card may be suspended only if its player could begin to cast it; effects that prohibit the cast count.
+scenario "play-p: High Noon: after one spell Rift Bolt can't be suspended either; coming off suspend it is that turn's spell" {
+  battlefield A: 3 "Mountain"
+  hand A: "Lava Spike", "Rift Bolt", "Lightning Bolt"
+  battlefield B: "High Noon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: suspend "Rift Bolt"
+  turn 3 A: suspend "Rift Bolt"
+  turn 5 upkeep  A: cast "Rift Bolt" targeting player B
+  turn 5 A: check cannot_cast "Lightning Bolt"
+  run_to turn 5 begin_combat
+  assert life B 14
+}
+
+# CR 616.1, 702.88a: rebound and Rest in Peace both replace going to the graveyard; the spell's controller chooses. Only rebound's own exile lets it be cast again.
+scenario "play-p: Rest in Peace and a resolving Ephemerate: applying Rest in Peace exiles it with no rebound" {
+  battlefield A: 2 "Plains", "Solitude"
+  hand A: "Ephemerate"
+  battlefield B: "Rest in Peace", "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  turn 1 A: apply "Rest in Peace"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "play-p: Rest in Peace and a resolving Ephemerate: applying rebound, it is cast again next upkeep" {
+  battlefield A: 2 "Plains", "Solitude"
+  hand A: "Ephemerate"
+  battlefield B: "Rest in Peace", "Grizzly Bears", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ephemerate" targeting "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Grizzly Bears"
+  turn 1 A: apply "rebound"
+  turn 3 upkeep  A: cast "Ephemerate" targeting "Solitude"
+  turn 3 upkeep  A: trigger "Solitude" targeting "Ornithopter"
+  run_to turn 3 draw
+  assert exile A contains "Ephemerate"
+  assert exile B contains "Ornithopter"
+}
+
+# Rest in Peace makes graveyard counts zero.
+scenario "play-p: Rest in Peace: Drown in the Loch can aim only at mana value 0, and Crabs' mill feeds no graveyard" {
+  battlefield A: "Ruin Crab", "Island", "Swamp"
+  hand A: "Plains", "Drown in the Loch"
+  battlefield B: "Rest in Peace", "Ornithopter", "Ragavan, Nimble Pilferer"
+  library B: "Plains", "Griselbrand", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Drown in the Loch" mode 2 targeting "Ragavan, Nimble Pilferer"
+  turn 1 begin_combat  A: cast "Drown in the Loch" mode 2 targeting "Ornithopter"
+  run_to turn 1 end
+  assert exile B count 4
+  assert graveyard B count 0
+  assert battlefield B contains "Ragavan, Nimble Pilferer"
+  assert exile A contains "Drown in the Loch"
+}
+
+# Dress Down over the graveyard hate creature: dies normally.
+scenario "play-p: Dress Down and Dauthi Voidwalker: a card discarded or dying goes to the graveyard" {
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  hand A: "Thoughtseize"
+  battlefield B: "Dress Down", "Young Wolf", "Goblin Bombardment"
+  hand B: "Griselbrand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 begin_combat  B: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting "Dauthi Voidwalker"
+  run_to turn 1 end
+  assert graveyard B contains "Griselbrand"
+  assert graveyard B contains "Young Wolf"
+}
+
+# A land creature loses its mana ability; earthbend's return is a delayed trigger, not its ability. Haste given before Dress Down is lost.
+scenario "play-p: Dress Down and an earthbent land: a 1/1 creature land with no mana ability and no haste" {
+  battlefield A: 2 "Forest", "Plains"
+  hand A: "Badgermole Cub"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Plains"
+  turn 1 begin_combat  B: cast "Dress Down"
+  turn 1 declare_attackers  A: check cannot_activate "Plains"
+  run_to turn 1 end_combat
+  assert has not "Plains" haste
+  assert no_abilities "Plains"
+  assert is "Plains" creature
+  assert is "Plains" plains
+  assert pt "Plains" 1 1
+}
+
+# The Hammer and Kaldra: power stays, granted keywords older than Dress Down go.
+scenario "play-p: Dress Down and a Germ with Kaldra Compleat: still 5/5, no longer indestructible, hasty or trampling" {
+  battlefield A: 7 "Wastes"
+  hand A: "Kaldra Compleat"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kaldra Compleat"
+  turn 1 begin_combat  B: cast "Dress Down"
+  run_to turn 1 end_combat
+  assert pt "Phyrexian Germ" 5 5
+  assert has not "Phyrexian Germ" trample
+  assert has not "Phyrexian Germ" indestructible
+  assert has not "Phyrexian Germ" haste
+}
+
+# Delve is used on the stack; "enters with" is gone as it enters (CR 614.12).
+scenario "play-p: Dress Down: Murktide Regent delves but enters as a 3/3 without flying" {
+  battlefield A: 2 "Island", "Dress Down"
+  graveyard A: 5 "Consider"
+  hand A: "Murktide Regent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 begin_combat
+  assert pt "Murktide Regent" 3 3
+  assert has not "Murktide Regent" flying
+  assert graveyard A count 0
+}
+
+# CR 613.8a: Scion's effect depends on Dress Down's (which takes away the ability it comes from), so timestamps don't matter.
+scenario "play-p: Scion of Draco newer than Dress Down gives no keywords" {
+  battlefield A: "Dress Down"
+  battlefield B: "Scion of Draco", "Leyline of the Guildpact", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has not "Grizzly Bears" hexproof
+  assert has not "Grizzly Bears" lifelink
+  assert is "Grizzly Bears" blue
+}
+
+scenario "play-p: Lord of Atlantis newer than Dress Down gives no bonus" {
+  battlefield A: "Dress Down"
+  battlefield B: "Lord of Atlantis", "Silvergill Adept"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Silvergill Adept" 2 1
+  assert has not "Silvergill Adept" islandwalk
+}
+
+# CR 613.6: Ygra's one effect starts to apply in layer 4 (Food artifact) and so goes on in layer 6 though the ability is gone by then; newer than Dress Down, its grant comes after.
+scenario "play-p: Ygra newer than Dress Down: other creatures are Food artifacts and have the Food ability" {
+  battlefield A: "Dress Down"
+  battlefield B: "Ygra, Eater of All", "Grizzly Bears", 2 "Wastes"
+  life B 10
+  start turn 2 B precombat_main
+  turn 2 B: check is "Grizzly Bears" artifact
+  turn 2 B: activate "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life B 13
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "play-p: Ygra older than Dress Down: other creatures are Food artifacts with no ability" {
+  battlefield A: "Ygra, Eater of All", "Grizzly Bears", 2 "Wastes"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Grizzly Bears" artifact
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert no_abilities "Grizzly Bears"
+}
+
+# Heliod isn't a creature with low devotion, so Dress Down doesn't touch him.
+scenario "play-p: Dress Down leaves a noncreature Heliod his ability" {
+  battlefield A: "Heliod, Sun-Crowned", "Ornithopter", 2 "Plains"
+  battlefield B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert has "Ornithopter" lifelink
+  assert is not "Heliod, Sun-Crowned" creature
+  assert has not "Ornithopter" flying
+}
+
+# Needle looks at the source's name (CR 201.4): the Bears with the Ballista's ability are still Grizzly Bears.
+scenario "play-p: Pithing Needle naming Walking Ballista doesn't stop a creature that has its ability from Agatha's Soul Cauldron" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears" with 1 +1/+1
+  graveyard A: "Walking Ballista"
+  battlefield B: "Wastes"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Walking Ballista"
+  turn 3 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 3 A: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: activate "Grizzly Bears" ability 2 targeting player B
+  run_to turn 3 begin_combat
+  assert life B 19
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "play-p: Pithing Needle naming Grizzly Bears does" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears" with 1 +1/+1
+  graveyard A: "Walking Ballista"
+  battlefield B: "Wastes"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Grizzly Bears"
+  turn 3 A: activate "Agatha's Soul Cauldron" targeting "Walking Ballista"
+  turn 3 A: trigger "Agatha's Soul Cauldron" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Grizzly Bears"
+  run_to turn 3 begin_combat
+}
+
+# A land until it is animated, then an artifact creature land.
+scenario "play-p: Stony Silence: Inkmoth Nexus can be animated, but once it is an artifact neither of its abilities can be used" {
+  battlefield A: "Inkmoth Nexus", "Wastes"
+  battlefield B: "Stony Silence"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+}
+
+# "Sacrifice this token: Add {C}" is a creature's activated ability.
+scenario "play-p: Cursed Totem: an Eldrazi Spawn can't be sacrificed for mana" {
+  battlefield A: "Eldrazi Spawn", "Wastes"
+  hand A: "Torpor Orb"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Torpor Orb"
+  run_to turn 1 begin_combat
+}
+
+# The Agent's library, then each of the searches of Modern under the Mindcensor.
+scenario "play-p: Aven Mindcensor: its controller's Field of Ruin search is whole, the opponent's only four cards deep" {
+  battlefield A: "Aven Mindcensor", "Field of Ruin", 2 "Wastes"
+  library A: 5 "Urza's Mine", "Plains"
+  battlefield B: "Steam Vents"
+  library B: 5 "Urza's Mine", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Field of Ruin" targeting "Steam Vents"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Plains"
+  assert battlefield B lacks "Island"
+  assert graveyard B contains "Steam Vents"
+}
+
+scenario "play-p: Aven Mindcensor: Primeval Titan finds both lands only from the same top four" {
+  battlefield A: 6 "Forest"
+  hand A: "Primeval Titan"
+  library A: "Plains", "Valakut, the Molten Pinnacle", "Young Wolf", "Young Wolf", "Bojuka Bog", "Plains"
+  battlefield B: "Aven Mindcensor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  illegal turn 1 A: choose "Bojuka Bog"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Valakut, the Molten Pinnacle"
+  assert library A contains "Bojuka Bog"
+}
+
+# Emrakul is colorless: hexproof from blue and black doesn't help; Leyline of Sanctity's hexproof does.
+scenario "play-p: Leyline of Sanctity: Emrakul's cast trigger has no target and is removed" {
+  battlefield A: 7 "Wastes", 2 "Wastes"
+  graveyard A: "Consider", "Lava Spike", "Forest", "Ornithopter", "Karn Liberated"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: "Leyline of Sanctity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+
+# "Each opponent" isn't a target.
+scenario "play-p: Leyline of Sanctity stops Glimpse the Unthinkable and Hedron Crab, not Fractured Sanity or Ruin Crab" {
+  battlefield A: "Hedron Crab", "Ruin Crab", 3 "Island", "Swamp"
+  hand A: "Fractured Sanity", "Island"
+  battlefield B: "Leyline of Sanctity"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: trigger "Hedron Crab" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Fractured Sanity"
+  run_to turn 1 begin_combat
+  assert library B count 23
+  assert library A count 37
+}
+
+scenario "play-p: Leyline of Sanctity: Griselbrand's reanimator Archon of Cruelty has no target, so nothing happens at all" {
+  battlefield A: 8 "Swamp"
+  hand A: "Archon of Cruelty"
+  battlefield B: "Leyline of Sanctity", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Cruelty"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Ornithopter"
+  assert life A 20
+  assert hand A count 0
+}
+
+# Elesh Norn, per ruling: affects abilities of permanents by who controls them, not who controls what enters.
+scenario "play-p: Elesh Norn, Mother of Machines: Phlage's enters trigger deals 3 twice" {
+  battlefield A: "Elesh Norn, Mother of Machines", 3 "Plateau"
+  hand A: "Phlage, Titan of Fire's Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert life A 26
+  assert graveyard A contains "Phlage, Titan of Fire's Fury"
+}
+
+scenario "play-p: Elesh Norn stops the opponent's Primeval Titan from finding lands as it enters, not as it attacks" {
+  battlefield A: "Elesh Norn, Mother of Machines" tapped
+  battlefield B: 6 "Forest"
+  hand B: "Primeval Titan"
+  library B: "Plains", "Valakut, the Molten Pinnacle", "Bojuka Bog", 20 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Primeval Titan"
+  turn 2 begin_combat  B: check library B count 23
+  turn 4 B: attack "Primeval Titan"
+  turn 4 declare_attackers  B: choose "Valakut, the Molten Pinnacle"
+  turn 4 declare_attackers  B: choose "Bojuka Bog"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Bojuka Bog"
+  assert battlefield B contains "Valakut, the Molten Pinnacle"
+}
+
+scenario "play-p: Elesh Norn: the Amulet of Vigor untaps twice over, and the opponent's Ruin Crab mills nothing" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  battlefield B: "Ruin Crab"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  run_to turn 2 begin_combat
+  assert library A count 40
+}
+
+# Living End with Elesh Norn among the returning creatures: they enter together (ruling), so her side doubles and the other side is silent.
+scenario "play-p: Elesh Norn returned by Living End along with the others silences the opponent's creatures entering with her" {
+  battlefield A: 3 "Swamp", "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  graveyard A: "Elesh Norn, Mother of Machines", "Silvergill Adept"
+  library A: "Living End", 5 "Plains"
+  graveyard B: "Silvergill Adept"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert hand B count 0
+  assert battlefield B contains "Silvergill Adept"
+}
+
+# Torpor Orb turned off by Collector Ouphe? No: a static ability isn't activated.
+scenario "play-p: Collector Ouphe doesn't turn off Torpor Orb, Chalice of the Void or Damping Sphere" {
+  battlefield A: "Collector Ouphe", 2 "Mountain", "Plains"
+  hand A: "Seasoned Pyromancer", "Memnite"
+  battlefield B: "Torpor Orb", "Chalice of the Void" with 0 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Memnite"
+  assert battlefield A contains "Seasoned Pyromancer"
+  assert hand A count 0
+}
+
+# Damping Sphere on lands that make two in Modern.
+scenario "play-p: Damping Sphere: Ugin's Labyrinth with an imprinted card makes {C}, and can still return the card" {
+  battlefield A: "Wastes"
+  hand A: "Ugin's Labyrinth", "Emrakul, the Promised End", "Mind Stone", "Trinisphere"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Emrakul, the Promised End"
+  turn 1 A: check can_cast "Mind Stone"
+  turn 1 A: check cannot_cast "Trinisphere"
+  run_to turn 1 begin_combat
+}
+
+scenario "play-p: Damping Sphere: Eldrazi Temple makes one {C} for Thought-Knot Seer" {
+  battlefield A: "Eldrazi Temple", 2 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+}
+
+scenario "play-p: Damping Sphere: Phyrexian Tower sacrificing a creature makes only {C}" {
+  battlefield A: "Phyrexian Tower", "Young Wolf", "Swamp"
+  hand A: "Orcish Bowmasters", "Dauthi Voidwalker"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dauthi Voidwalker"
+  turn 1 A: check can_cast "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+}
+
+# The counting is per player and per turn.
+scenario "play-p: Damping Sphere: spells in the opponent's turn start again at no tax in one's own" {
+  battlefield A: "Damping Sphere", 3 "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Island"
+  hand B: "Consider", "Mishra's Bauble", "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Consider"
+  turn 2 B: check can_cast "Mishra's Bauble"
+  turn 2 end  A: cast "Lightning Bolt" targeting player B
+  turn 3 A: check hand A count 1
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+# Vexing Bauble, Roiling Vortex and Void Mirror watch the mana spent; Thalia makes a Bauble cost mana.
+scenario "play-p: Vexing Bauble doesn't counter a Mishra's Bauble that paid Thalia's tax, but counters an evoked Grief" {
+  battlefield A: "Swamp"
+  hand A: "Mishra's Bauble", "Grief", "Fatal Push"
+  battlefield B: "Vexing Bauble", "Thalia, Guardian of Thraben"
+  hand B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Grief" evoked
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mishra's Bauble"
+  assert graveyard A contains "Grief"
+  assert exile A contains "Fatal Push"
+}
+
+# The Bauble's controller can sacrifice it with its trigger on the stack; the trigger still counters.
+scenario "play-p: Vexing Bauble sacrificed for a card in response still counters the cascaded Footfalls" {
+  battlefield A: "Breeding Pool", "Forest", "Island"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Vexing Bauble", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 precombat_main  B: activate "Vexing Bauble" in response to trigger "Vexing Bauble"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert hand B count 1
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+# Veil of Summer: "Spells you control can't be countered this turn" beats both.
+scenario "play-p: Veil of Summer protects a cascaded Crashing Footfalls from Vexing Bauble and Chalice of the Void on zero" {
+  battlefield A: "Breeding Pool", 2 "Forest", "Island"
+  hand A: "Shardless Agent", "Veil of Summer"
+  library A: "Crashing Footfalls", "Plains"
+  battlefield B: "Vexing Bauble", "Chalice of the Void" with 0 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Veil of Summer"
+  turn 1 A: wait
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+}
+
+# Voidwalker and the types of permission.
+scenario "play-p: Dauthi Voidwalker plays a cracked fetch land from exile as its controller's land drop" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Scalding Tarn"
+  library B: "Island", "Plains"
+  hand A: "Plains"
+  library A: "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: activate "Scalding Tarn"
+  turn 1 begin_combat  A: activate "Dauthi Voidwalker"
+  turn 1 postcombat_main  A: play "Scalding Tarn"
+  turn 1 postcombat_main  A: check cannot_play "Plains"
+  turn 1 postcombat_main  A: activate "Scalding Tarn"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert graveyard B contains "Scalding Tarn"
+  assert life A 19
+  assert life B 19
+}
+
+scenario "play-p: Dauthi Voidwalker: Wrath of the Skies cast free has X of 0" {
+  battlefield A: "Dauthi Voidwalker", "Swamp", "Ornithopter"
+  hand A: "Thoughtseize"
+  hand B: "Wrath of the Skies"
+  battlefield B: "Memnite", "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of the Skies"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Memnite"
+  assert graveyard A contains "Ornithopter"
+  assert battlefield B contains "Young Wolf"
+  assert energy A 0
+}
+
+# Roiling Vortex sees it cast for no mana.
+scenario "play-p: Roiling Vortex burns the Voidwalker's controller for the free spell, and Drannith Magistrate forbids it" {
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt"
+  battlefield B: "Roiling Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 13
+  assert life B 17
+}
+
+scenario "play-p: Drannith Magistrate: the card Dauthi Voidwalker gives can't be cast" {
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Lightning Bolt"
+  battlefield B: "Drannith Magistrate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+
+# Spellskite and a spell with two instances of "target": Kolaghan's Command; with one instance "up to two": Force of Vigor.
+scenario "play-p: Spellskite takes one of Force of Vigor's two targets" {
+  battlefield A: "Spellskite", "Blood Moon", "Chalice of the Void" with 1 charge, 2 "Island"
+  hand B: "Force of Vigor", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: cast "Force of Vigor" alternative targeting "Blood Moon", "Chalice of the Void"
+  turn 1 A: activate "Spellskite" targeting "Force of Vigor" in response to "Force of Vigor"
+  turn 1 A: choose "Blood Moon"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Spellskite"
+  assert battlefield A contains "Blood Moon"
+  assert graveyard A contains "Chalice of the Void"
+}
+
+# CR 115.7a: the same object can't be chosen twice for one instance of "target".
+scenario "play-p: Spellskite activated twice at Force of Vigor still takes only one of its targets" {
+  battlefield A: "Spellskite", "Blood Moon", "Chalice of the Void" with 1 charge, 2 "Island"
+  hand B: "Force of Vigor", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 precombat_main  B: cast "Force of Vigor" alternative targeting "Blood Moon", "Chalice of the Void"
+  turn 1 A: activate "Spellskite" targeting "Force of Vigor" in response to "Force of Vigor"
+  turn 1 A: activate "Spellskite" targeting "Force of Vigor" in response to "Force of Vigor"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Spellskite"
+}
+
+# Pick Your Poison: each opponent's own choice.
+scenario "play-p: Pick Your Poison gets a hexproof Bogle's Aura and an indestructible artifact, sacrifices that don't target" {
+  battlefield A: 2 "Forest"
+  hand A: 2 "Pick Your Poison"
+  battlefield B: "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle", "Darksteel Citadel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pick Your Poison" mode 1
+  turn 1 A: wait
+  turn 1 A: cast "Pick Your Poison" mode 2
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Darksteel Citadel"
+  assert graveyard B contains "Daybreak Coronet"
+}
+
+# Layer corners left: CR 613.8 with the Guildpact, Mutavault, Kavu and the like.
+scenario "play-p: Blood Moon and Leyline of the Guildpact older: lands are only Mountains; Scion of Draco costs for domain one" {
+  battlefield A: "Leyline of the Guildpact", "Steam Vents", "Forest"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Steam Vents" forest
+  assert is "Forest" island
+  assert is "Forest" mountain
+  assert is "Steam Vents" mountain
+}
+
+# Blood Moon destroyed by Force of Vigor with the Leyline of the Guildpact: everything gets its printed types back.
+scenario "play-p: Force of Vigor on Blood Moon and Harbinger's side: the shock land is an Island Mountain again" {
+  battlefield A: "Steam Vents", 4 "Forest"
+  hand A: "Force of Vigor"
+  battlefield B: "Blood Moon", "Chalice of the Void" with 1 charge
+  start turn 1 A precombat_main
+  turn 1 A: cast "Force of Vigor" targeting "Blood Moon", "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert is "Steam Vents" island
+  assert is "Steam Vents" mountain
+}
+
+# Dress Down doesn't stop Harbinger of the Seas (ruling), then she is bounced by Otawara's channel.
+scenario "play-p: Harbinger of the Seas under Dress Down still makes Islands; an opponent's Otawara in hand can channel her away" {
+  battlefield A: "Harbinger of the Seas", "Dress Down"
+  battlefield B: 4 "Steam Vents"
+  hand B: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: check is any "Steam Vents" island
+  turn 1 begin_combat  B: activate "Otawara, Soaring City" targeting "Harbinger of the Seas"
+  run_to turn 1 end_combat
+  assert hand A contains "Harbinger of the Seas"
+  assert is any "Steam Vents" mountain
+}
+
+# Two Moons' worth: Spreading Seas on a land and Yavimaya: Yavimaya isn't touched by an Aura on another land.
+scenario "play-p: Yavimaya, Cradle of Growth with Spreading Seas on a third land: an Island and a Forest" {
+  battlefield A: "Spreading Seas" on "Plains"
+  battlefield B: "Plains", "Yavimaya, Cradle of Growth"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is B "Plains" island
+  assert is B "Plains" forest
+  assert is not B "Plains" plains
+}
+
+scenario "play-p: Spreading Seas on Urborg: it loses its ability, so nothing is a Swamp" {
+  battlefield A: "Spreading Seas" on "Urborg, Tomb of Yawgmoth", "Forest"
+  battlefield B: "Urborg, Tomb of Yawgmoth"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Urborg, Tomb of Yawgmoth" island
+  assert is not "Forest" swamp
+  assert is not "Urborg, Tomb of Yawgmoth" swamp
+}
+
+scenario "play-p: Tide Shaper kicked at a land under Blood Moon: the later effect makes it an Island until the Shaper leaves" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Tide Shaper", "Lightning Bolt"
+  battlefield B: "Blood Moon", "Stomping Ground"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tide Shaper" kicked
+  turn 1 A: trigger "Tide Shaper" targeting "Stomping Ground"
+  turn 1 A: wait
+  turn 1 A: check is "Stomping Ground" island
+  turn 1 A: check pt "Tide Shaper" 2 2
+  turn 1 A: cast "Lightning Bolt" targeting "Tide Shaper"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+  assert is not "Stomping Ground" island
+}
+
+# CR 205.3i, 305.7: Mutavault's "all creature types" includes no land types; under the Moon animated earlier it is still a Merfolk for Lord of Atlantis.
+scenario "play-p: Mutavault animated, then made an Island by Harbinger of the Seas, still gets Lord of Atlantis' bonus" {
+  battlefield A: "Mutavault", "Swamp", "Aether Vial" with 3 charge, "Lord of Atlantis"
+  hand A: "Harbinger of the Seas"
+  battlefield B: "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: wait
+  turn 1 A: check pt "Mutavault" 3 3
+  turn 1 A: attack "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Steam Vents" island
+}
+
+# Karn's +1 lasts until his next turn; an animated Trinisphere is still a Trinisphere; tapped as an attacker it stops taxing.
+scenario "play-p: Karn's +1 makes his controller's own Trinisphere a 3/3; attacking taps it and spells are cheap again" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Trinisphere", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Chalice of the Void" with 0 charge
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Trinisphere"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: attack "Trinisphere"
+  turn 1 postcombat_main  A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+# Ensnaring Bridge animated by Karn: power 3 against its controller's hand.
+scenario "play-p: Ensnaring Bridge under Dress Down and Karn's +1: as a creature it loses its ability and holds nobody back" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Dress Down", "Goblin Guide"
+  battlefield B: "Ensnaring Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Ensnaring Bridge"
+  turn 1 A: wait
+  turn 1 A: attack "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Torpor Orb looks at the permanent as it exists on the battlefield (ruling): under Ygra a creature is an artifact; Thrull cares about both.
+scenario "play-p: Torpor Orb: a Food and a Treasure entering aren't creatures, so Grinding Station untaps; a Memnite's entering doesn't untap it" {
+  battlefield A: "Grinding Station", "Memnite"
+  hand A: "Ornithopter", "Mishra's Bauble"
+  battlefield B: "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grinding Station" sacrificing "Memnite" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check tapped "Grinding Station"
+  turn 1 A: cast "Mishra's Bauble"
+  run_to turn 1 begin_combat
+  assert untapped "Grinding Station"
+  assert library B count 37
+}
+
+# Opponent's creature enters under Torpor Orb while Orcish Bowmasters' draw half works.
+scenario "play-p: Torpor Orb and Orcish Bowmasters: no Army on entering, one ping for the opponent's second draw" {
+  battlefield A: 2 "Swamp"
+  hand A: "Orcish Bowmasters"
+  battlefield B: "Torpor Orb", 2 "Island"
+  hand B: "Consider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 begin_combat  B: cast "Consider"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert battlefield A contains "Orc Army"
+}
+
+# A kicked spell's tax, evoke and sorcery timing together.
+scenario "play-p: Thalia and Teferi: on one's own main phase a pitched Force of Negation has no target but an evoked Solitude is fine" {
+  battlefield A: "Plains"
+  hand A: "Solitude", "Path to Exile"
+  battlefield B: "Thalia, Guardian of Thraben", "Teferi, Time Raveler" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert exile B contains "Thalia, Guardian of Thraben"
+  assert untapped "Plains"
+  assert life B 22
+}
+
+# Surgical Extraction: split second it isn't; the target exiled in response.
+scenario "play-p: Surgical Extraction fizzles when Endurance puts the graveyard away in response" {
+  battlefield B: "Forest"
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: "Scapeshift"
+  hand B: "Endurance", "Veil of Summer", "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Scapeshift"
+  turn 1 precombat_main  B: cast "Endurance" evoked
+  turn 1 precombat_main  B: trigger "Endurance" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B contains "Scapeshift"
+  assert library B contains "Scapeshift"
+  assert exile B lacks "Scapeshift"
+}
+
+# "Any number": the searcher may leave some (ruling).
+scenario "play-p: Surgical Extraction on a basic isn't allowed, on Dryad Arbor it is" {
+  battlefield A: 2 "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: "Forest", "Dryad Arbor"
+  hand B: "Dryad Arbor"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Surgical Extraction" targeting "Forest"
+  turn 1 begin_combat  A: cast "Surgical Extraction" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert exile B contains 2 "Dryad Arbor"
+}
+
+# Hearse against escape: in response to the removal, not to the cost.
+scenario "play-p: Unlicensed Hearse in the draw step leaves Phlage short; the Hearse is then a 2/2 that crews" {
+  battlefield A: "Unlicensed Hearse", "Grizzly Bears"
+  battlefield B: 2 "Plateau", 2 "Sacred Foundry"
+  graveyard B: "Phlage, Titan of Fire's Fury", 5 "Lightning Bolt"
+  start turn 2 B draw
+  turn 2 draw  A: activate "Unlicensed Hearse" targeting any "Lightning Bolt", newest "Lightning Bolt"
+  turn 2 B: check cannot_cast "Phlage, Titan of Fire's Fury"
+  turn 3 A: activate "Unlicensed Hearse" ability 2
+  turn 3 A: attack "Unlicensed Hearse"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+# Grist isn't on the battlefield while on the stack, so she is a creature spell there.
+scenario "play-p: Spell Pierce and Force of Negation can't target Grist, a creature spell" {
+  battlefield A: 2 "Overgrown Tomb", "Forest"
+  hand A: "Grist, the Hunger Tide"
+  battlefield B: 2 "Island"
+  hand B: "Spell Pierce", "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  illegal turn 1 precombat_main  B: cast "Spell Pierce" targeting "Grist, the Hunger Tide"
+  illegal turn 1 precombat_main  B: cast "Force of Negation" alternative targeting "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+scenario "play-p: Deafening Silence: Grist is a creature spell, so a Fatal Push may follow her" {
+  battlefield A: 2 "Overgrown Tomb", "Forest", "Swamp"
+  hand A: "Grist, the Hunger Tide", "Fatal Push"
+  battlefield B: "Deafening Silence", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grist, the Hunger Tide"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 614.12: what enters is judged as it would exist on the battlefield, where Grist isn't a creature.
+scenario "play-p: Containment Priest doesn't exile the Grist found by Green Sun's Zenith" {
+  battlefield A: 4 "Forest"
+  hand A: "Green Sun's Zenith"
+  library A: "Grist, the Hunger Tide", "Plains"
+  battlefield B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
+
+# Playing a land isn't casting it, and Dryad Arbor is a creature as it enters.
+scenario "play-p: Containment Priest exiles a Dryad Arbor played from the hand" {
+  battlefield B: "Containment Priest"
+  hand A: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert exile A contains "Dryad Arbor"
+}
+
+# CR 613.7c-d, 400.7: a Blood Moon that comes back is a new object with a new timestamp.
+scenario "play-p: Blood Moon returned from under a destroyed Leyline Binding is newer than Dryad of the Ilysian Grove" {
+  battlefield A: "Steam Vents", "Breeding Pool", "Temple Garden", "Plains"
+  hand A: "Leyline Binding", "Dryad of the Ilysian Grove"
+  battlefield B: "Blood Moon", 2 "Forest"
+  hand B: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 3 A: cast "Dryad of the Ilysian Grove"
+  turn 3 A: wait
+  turn 3 A: check is "Plains" swamp
+  turn 3 end  B: cast "Nature's Claim" targeting "Leyline Binding"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Blood Moon"
+  assert is "Steam Vents" mountain
+  assert is not "Steam Vents" swamp
+  assert is "Plains" swamp
+}
+
+# Ruling (Dress Down): an effect that grants abilities after it entered isn't undone.
+scenario "play-p: Dress Down: an Inkmoth Nexus animated afterwards has flying and infect but no mana ability" {
+  battlefield A: "Inkmoth Nexus", "Wastes", "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Inkmoth Nexus" ability 2
+  turn 1 A: wait
+  turn 1 A: check has "Inkmoth Nexus" flying
+  turn 1 A: check cannot_activate "Inkmoth Nexus"
+  turn 1 A: attack "Inkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+}
+
+# CR 702.109a: dash's haste is a static ability of the permanent; the return is set up by the spell.
+scenario "play-p: Dress Down: a dashed Ragavan has no haste but still returns to hand" {
+  battlefield A: 2 "Mountain", "Dress Down"
+  hand A: "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ragavan, Nimble Pilferer" dashed
+  illegal turn 1 A: attack "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert hand A contains "Ragavan, Nimble Pilferer"
+}
+
+# CR 702.74a: evoke's sacrifice is a triggered ability of the permanent.
+scenario "play-p: Dress Down: an evoked Solitude exiles nothing and stays as a 3/2" {
+  battlefield A: "Dress Down"
+  hand A: "Solitude", "Path to Exile"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  run_to turn 2 upkeep
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Path to Exile"
+}
+
+# Haste is granted by the spell after Dress Down entered.
+scenario "play-p: Dress Down: Goryo's Vengeance gives Griselbrand haste, but he can't fly or draw and gains no life" {
+  battlefield A: 2 "Swamp", "Dress Down"
+  hand A: "Goryo's Vengeance"
+  graveyard A: "Griselbrand"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goryo's Vengeance" targeting "Griselbrand"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Griselbrand"
+  turn 1 A: attack "Griselbrand"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 20
+  assert has "Griselbrand" haste
+}
+
+# "At the beginning of the end step": flashed in during an end step it stays until the next one.
+scenario "play-p: Dress Down cast during the end step lasts through the next turn" {
+  battlefield A: 2 "Island"
+  hand A: "Dress Down"
+  battlefield B: "Goblin Guide", "Inkmoth Nexus"
+  start turn 1 A precombat_main
+  turn 1 end  A: cast "Dress Down"
+  turn 2 B: check no_abilities "Goblin Guide"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Dress Down"
+  assert has "Goblin Guide" haste
+}
+
+# The One Ring's enters trigger: an artifact entering, so the Thrull stops it and Torpor Orb doesn't.
+scenario "play-p: Doorkeeper Thrull: The One Ring gives no protection; Torpor Orb lets it" {
+  battlefield A: 4 "Wastes"
+  hand A: "The One Ring"
+  battlefield B: "Doorkeeper Thrull", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  turn 1 end  B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 17
+}
+
+scenario "play-p: Torpor Orb doesn't stop The One Ring's protection" {
+  battlefield A: 4 "Wastes"
+  hand A: "The One Ring"
+  battlefield B: "Torpor Orb", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  illegal turn 1 end  B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 20
+}
+
+scenario "play-p: Elesh Norn stops an opponent's The One Ring from giving protection" {
+  battlefield A: 4 "Wastes"
+  hand A: "The One Ring"
+  battlefield B: "Elesh Norn, Mother of Machines", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The One Ring"
+  turn 1 end  B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 17
+}
+
+# Mana kept in the pool keeps its color.
+scenario "play-p: Void Mirror: Grapeshot paid with a Desperate Ritual's red mana isn't countered" {
+  battlefield A: 2 "Mountain"
+  hand A: "Desperate Ritual", "Grapeshot"
+  battlefield B: "Void Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# Trinisphere with a domain reduction and with a pitch spell.
+scenario "play-p: Trinisphere: Leyline Binding with full domain costs three; a pitched Force of Negation costs three" {
+  battlefield A: "Raugrin Triome", "Indatha Triome", "Plains"
+  hand A: "Leyline Binding"
+  battlefield B: "Trinisphere", 2 "Island"
+  hand B: "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Trinisphere"
+  illegal turn 1 precombat_main  B: cast "Force of Negation" alternative targeting "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Trinisphere"
+  assert tapped "Plains"
+}
+
+# Petty Theft is an instant, the Borrower a creature.
+scenario "play-p: Thalia, Guardian of Thraben taxes Petty Theft but not the Borrower from exile" {
+  battlefield A: 3 "Island"
+  hand A: "Brazen Borrower"
+  battlefield B: "Thalia, Guardian of Thraben", "Torpor Orb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Torpor Orb"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Island" 3
+  turn 3 A: cast "Brazen Borrower" from exile
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Brazen Borrower"
+}
+
+# The counters on a Suncleansed creature are gone: undying works again, and the new object may have counters.
+scenario "play-p: Suncleanser on a Young Wolf that had undied: it can undie again, with a counter" {
+  battlefield A: 2 "Plains", "Goblin Bombardment", "Young Wolf" with 1 +1/+1
+  hand A: "Suncleanser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: check pt "Young Wolf" 1 1
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+# Can't gain life: lifelink and Solitude's gift.
+scenario "play-p: Roiling Vortex: after {R} the opponent gains nothing from lifelink or Kitchen Finks" {
+  battlefield A: "Roiling Vortex", "Mountain"
+  battlefield B: "Vault Skirge", "Wastes", 3 "Forest"
+  hand B: "Kitchen Finks"
+  start turn 2 B precombat_main
+  turn 2 precombat_main  A: activate "Roiling Vortex"
+  turn 2 B: attack "Vault Skirge"
+  turn 2 postcombat_main  B: cast "Kitchen Finks"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 20
+}
+
+# CR 702.103b, 205: a bestowed creature card is an Aura spell, not a creature spell.
+scenario "play-p: A bestowed Nimbus Naiad is a noncreature spell: prowess triggers and Deafening Silence counts it" {
+  battlefield A: 6 "Island", "Monastery Swiftspear"
+  hand A: "Nimbus Naiad", "Consider"
+  battlefield B: "Deafening Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Monastery Swiftspear"
+  turn 1 A: wait one
+  turn 1 A: check pt "Monastery Swiftspear" 2 3
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Consider"
+  run_to turn 1 begin_combat
+  assert attached "Nimbus Naiad" to "Monastery Swiftspear"
+}
+
+# Creature spell: no prowess, no limit.
+scenario "play-p: Dryad of the Ilysian Grove is an enchantment creature spell: Thalia doesn't tax it, Deafening Silence doesn't count it" {
+  battlefield A: 3 "Forest", "Swamp"
+  hand A: "Dryad of the Ilysian Grove", "Fatal Push"
+  battlefield B: "Thalia, Guardian of Thraben", "Deafening Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dryad of the Ilysian Grove"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dryad of the Ilysian Grove"
+  assert untapped "Swamp"
+}
+
+# The next Amulet and Valakut matters with the Moon leaving mid-resolution.
+scenario "play-p: Blood Moon destroyed in response to Scapeshift: Valakut sees the Mountains it enters with" {
+  battlefield A: 9 "Forest", "Plains"
+  hand A: "Scapeshift", "Nature's Claim"
+  library A: "Valakut, the Molten Pinnacle", 6 "Mountain", "Plains"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: cast "Nature's Claim" targeting "Blood Moon" in response to "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Valakut, the Molten Pinnacle"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 6
+}
+
+# Ranger-Captain of Eos' sacrifice, Orim's Chant and Silence effects: the bans by type see Living End as what it is.
+scenario "play-p: Damping Sphere alone: nothing for the first spell, one for the second, two more for the third" {
+  battlefield A: 4 "Mountain"
+  hand A: "Ornithopter", "Memnite", "Lightning Bolt"
+  battlefield B: "Damping Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Mountain" 1
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 4
+}
+
+scenario "play-p: Trinisphere with Damping Sphere: the second spell, a Bolt taxed by one, costs three and not four" {
+  battlefield A: 8 "Mountain"
+  hand A: "Ornithopter", "Memnite", "Lightning Bolt"
+  battlefield B: "Damping Sphere", "Trinisphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Mountain" 3
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped_count "Mountain" 6
+}
+
+# A second Chalice and the same spell: both trigger, one counters.
+scenario "play-p: Chalice of the Void on one and Void Mirror both trigger on a Surgical Extraction paid with life" {
+  battlefield A: "Plains"
+  hand A: "Surgical Extraction"
+  graveyard B: "Lightning Bolt"
+  battlefield B: "Chalice of the Void" with 1 charge, "Void Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Surgical Extraction"
+  assert life A 18
+}
+
+# Necrodominance: "If a card or token would be put into your graveyard from anywhere, exile it instead."
+scenario "play-p: Necrodominance and the opponent's Leyline of the Void: its owner's Karn takes back an artifact exiled by either" {
+  battlefield A: "Necrodominance", "Karn, the Great Creator" with 5 loyalty, "Mishra's Bauble"
+  battlefield B: "Leyline of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Bauble" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Mishra's Bauble"
+}
+
+# CR 614.1a: a cost "Sacrifice" is paid though the permanent is exiled instead.
+scenario "play-p: Rest in Peace: Ranger-Captain and Viscera Seer still pay by sacrificing; Goblin Bombardment still deals damage" {
+  battlefield A: "Viscera Seer", "Goblin Bombardment", "Young Wolf", "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Viscera Seer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A count 2
+}

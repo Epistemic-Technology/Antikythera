@@ -1,0 +1,1275 @@
+# Izzet Prowess and Eldrazi Tron: play audit, 2027-01-01.
+
+# CR 301.5c: an Equipment that's also a creature can't equip a creature
+# unless it has reconfigure; 704.5n/p: it becomes unattached. Karn: "Until
+# your next turn", so it is still a creature on B's turn, where the flurry
+# trigger still makes a Monk but can't attach the Cutter to it.
+scenario "Karn, the Great Creator +1 on an opponent's Cori-Steel Cutter: it falls off, and the next Monk can't take it" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: 2 "Mountain", "Monastery Swiftspear", "Cori-Steel Cutter" on "Monastery Swiftspear"
+  hand B: "Lightning Bolt", "Lava Dart"
+  turn 1 A: activate "Karn, the Great Creator" targeting "Cori-Steel Cutter"
+  run_to turn 1 postcombat_main
+  assert is "Cori-Steel Cutter" creature
+  assert pt "Cori-Steel Cutter" 2 2
+  assert pt "Monastery Swiftspear" 1 2
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lava Dart" targeting player A
+  turn 2 B: wait
+  turn 2 B: check battlefield B contains 1 "Monk"
+  turn 2 B: check pt "Monk" 1 1
+  run_to turn 3 postcombat_main
+  assert is not "Cori-Steel Cutter" creature
+}
+
+# CR 302.6: a creature's {T} ability can't be activated unless it has been
+# under its controller's control since their most recent turn began (Karn's
+# ruling on noncreature permanents that turn into creatures).
+scenario "Karn, the Great Creator +1 on a Mind Stone cast this turn: it can't be tapped for mana" {
+  battlefield A: "Karn, the Great Creator", 2 "Wastes"
+  hand A: "Mind Stone", "Expedition Map"
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" targeting "Mind Stone"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Expedition Map"
+  run_to turn 1 postcombat_main
+  assert pt "Mind Stone" 2 2
+}
+
+scenario "a Mind Stone cast this turn and not animated is tapped for mana at once" {
+  battlefield A: "Karn, the Great Creator", 2 "Wastes"
+  hand A: "Mind Stone", "Expedition Map"
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Expedition Map"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Expedition Map"
+}
+
+# Karn: "choose a face-up artifact card you own in exile". The card imprinted
+# on Ugin's Labyrinth is face up; once it has left exile the Labyrinth makes
+# only {C} ("If a card is exiled with this land").
+scenario "Karn, the Great Creator -2 takes back the artifact imprinted on Ugin's Labyrinth" {
+  battlefield A: "Karn, the Great Creator"
+  hand A: "Ugin's Labyrinth", "Cityscape Leveler", "Mind Stone"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Cityscape Leveler"
+  turn 1 A: check can_cast "Mind Stone"
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Cityscape Leveler"
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+}
+
+# Karn's static stops activated abilities, not the delayed trigger a Bauble
+# already made.
+scenario "Karn, the Great Creator: an opponent's Mishra's Bauble can't be cracked, but one cracked before still draws" {
+  battlefield A: 4 "Wastes"
+  battlefield B: 2 "Mishra's Bauble"
+  hand A: "Karn, the Great Creator"
+  turn 1 upkeep B: activate "Mishra's Bauble" targeting player B
+  turn 1 A: cast "Karn, the Great Creator"
+  illegal turn 1 postcombat_main B: activate "Mishra's Bauble" targeting player B
+  run_through turn 2 upkeep
+  assert hand B count 1
+  assert battlefield B contains 1 "Mishra's Bauble"
+}
+
+# Disruptor Flute: "Spells with the chosen name cost {3} more to cast."
+# Plotting is a special action, not casting (CR 702.170b), so it still costs
+# {1}{R}; the plotted card cast "without paying its mana cost" costs {3}.
+scenario "Disruptor Flute naming Slickshot Show-Off: plotting costs the same, casting the plotted card costs {3}" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off", "Mountain"
+  battlefield B: 2 "Wastes"
+  hand B: "Disruptor Flute"
+  start turn 2 B
+  turn 2 B: cast "Disruptor Flute"
+  turn 2 B: choose "Slickshot Show-Off"
+  turn 3 A: plot "Slickshot Show-Off"
+  illegal turn 5 A: cast "Slickshot Show-Off"
+  turn 7 A: play "Mountain"
+  turn 7 A: cast "Slickshot Show-Off"
+  turn 7 A: wait
+  turn 7 A: check tapped_count "Mountain" 3
+  run_to turn 7 postcombat_main
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+# Flashback is an alternative cost; the increase applies to it too (Lava
+# Dart's ruling: start with the alternative cost, add increases).
+scenario "Disruptor Flute naming Lava Dart: the flashback costs {3} and a Mountain, which may be one of the three" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Lava Dart"
+  battlefield B: 2 "Wastes"
+  hand B: "Disruptor Flute"
+  start turn 2 B
+  turn 2 B: cast "Disruptor Flute"
+  turn 2 B: choose "Lava Dart"
+  turn 3 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert tapped_count "Mountain" 2
+  assert graveyard A contains "Mountain"
+  assert exile A contains "Lava Dart"
+}
+
+scenario "Disruptor Flute naming Lava Dart: two Mountains can't pay the flashback" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Lava Dart"
+  battlefield B: 2 "Wastes"
+  hand B: "Disruptor Flute"
+  start turn 2 B
+  turn 2 B: cast "Disruptor Flute"
+  turn 2 B: choose "Lava Dart"
+  illegal turn 3 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+# Trinisphere: "each spell that would cost less than three mana to cast costs
+# three mana to cast"; the sacrifice and the life aren't mana.
+scenario "Trinisphere: Lava Dart's flashback costs three mana and a Mountain" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Trinisphere"
+  graveyard A: "Lava Dart"
+  turn 1 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Trinisphere: two Mountains can't flash back Lava Dart" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Trinisphere"
+  graveyard A: "Lava Dart"
+  illegal turn 1 A: cast "Lava Dart" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Trinisphere: Mutagenic Growth paid with life costs three mana too" {
+  battlefield A: 3 "Mountain", "Monastery Swiftspear"
+  battlefield B: "Trinisphere"
+  hand A: "Mutagenic Growth"
+  turn 1 A: cast "Mutagenic Growth" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert tapped_count "Mountain" 3
+  assert pt "Monastery Swiftspear" 4 5
+}
+
+scenario "Trinisphere: a plotted Slickshot Show-Off costs three mana" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off", "Mountain"
+  battlefield B: "Trinisphere"
+  turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 3 A: cast "Slickshot Show-Off"
+  turn 5 A: play "Mountain"
+  turn 5 A: cast "Slickshot Show-Off"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Slickshot Show-Off"
+  assert tapped_count "Mountain" 3
+}
+
+# The replicate cost is part of the total ({U} and {1} twice is three), so
+# Trinisphere adds nothing to it.
+scenario "Trinisphere: Consign to Memory replicated twice costs three mana" {
+  battlefield A: 3 "Island"
+  hand A: "Consign to Memory"
+  battlefield B: "Trinisphere", 8 "Wastes"
+  hand B: "Devourer of Destiny"
+  battlefield A: "Monastery Swiftspear"
+  start turn 2 B
+  turn 2 A: cast "Consign to Memory" replicated 2 targeting "Devourer of Destiny" in response to "Devourer of Destiny"
+  turn 2 B: cast "Devourer of Destiny"
+  turn 2 B: trigger "Devourer of Destiny" targeting "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Devourer of Destiny"
+  assert tapped_count "Island" 3
+}
+
+# CR 702.4d: giving double strike to a creature with first strike after it
+# dealt damage in the first combat damage step lets it deal damage in the
+# second. The graveyard has three types (artifact, land, sorcery) as the first
+# Urge resolves, four with that Urge in it as the second does.
+scenario "Violent Urge twice: first strike, then double strike in the first-strike damage step deals damage again" {
+  battlefield A: 2 "Mountain", "Monastery Swiftspear"
+  hand A: 2 "Violent Urge"
+  graveyard A: "Mishra's Bauble", "Scalding Tarn", "Preordain"
+  turn 1 A: attack "Monastery Swiftspear"
+  turn 1 declare_blockers A: cast "Violent Urge" targeting "Monastery Swiftspear"
+  turn 1 first_strike_damage A: cast "Violent Urge" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+  # 3 with first strike, then 5
+  assert life B 12
+}
+
+# Delirium is checked as Violent Urge resolves, after the Channeler's trigger
+# put a fourth type into the graveyard.
+scenario "Violent Urge on Dragon's Rage Channeler: the surveil turns delirium on for both" {
+  battlefield A: "Mountain", "Dragon's Rage Channeler"
+  hand A: "Violent Urge"
+  graveyard A: "Mishra's Bauble", "Scalding Tarn", "Preordain"
+  library A: "Mutagenic Growth", "Mountain", "Mountain"
+  turn 1 A: attack "Dragon's Rage Channeler"
+  turn 1 declare_blockers A: cast "Violent Urge" targeting "Dragon's Rage Channeler"
+  turn 1 declare_blockers A: surveil "Mutagenic Growth"
+  run_to turn 1 postcombat_main
+  # 4 power, twice
+  assert life B 12
+}
+
+# Expressive Iteration's ruling: with two cards, one goes to the hand and one
+# to the bottom, and none is exiled.
+scenario "Expressive Iteration with two cards in the library exiles nothing" {
+  battlefield A: "Steam Vents", "Mountain"
+  hand A: "Expressive Iteration"
+  library A: "Lightning Bolt", "Mutagenic Growth"
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: choose "Mutagenic Growth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mutagenic Growth"
+  assert library A contains "Lightning Bolt"
+  assert exile A count 0
+}
+
+# Murktide Regent: "Whenever an instant or sorcery card leaves your
+# graveyard": once for each card Surgical Extraction exiles from there, not
+# for the ones from the hand and library.
+scenario "Surgical Extraction on Murktide Regent's controller: a counter for each Bolt that leaves the graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  battlefield B: "Murktide Regent"
+  graveyard B: 2 "Lightning Bolt", "Lava Dart"
+  hand B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Mountain", "Mountain"
+  turn 1 A: cast "Surgical Extraction" targeting any "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains 4 "Lightning Bolt"
+  assert pt "Murktide Regent" 5 5
+}
+
+# Kozilek's Command, modes one and four with X = 2.
+scenario "Kozilek's Command exiling two graveyard cards turns off delirium and grows Murktide Regent" {
+  battlefield A: 4 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Dragon's Rage Channeler", "Murktide Regent"
+  graveyard B: "Lightning Bolt", "Preordain", "Mishra's Bauble", "Scalding Tarn"
+  start turn 2 B
+  turn 2 B: check pt "Dragon's Rage Channeler" 3 3
+  turn 2 B: attack "Dragon's Rage Channeler", "Murktide Regent"
+  turn 2 declare_blockers A: cast "Kozilek's Command" mode 3 x 2 targeting player A, "Lightning Bolt", "Preordain"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Eldrazi Spawn"
+  assert pt "Dragon's Rage Channeler" 1 1
+  assert pt "Murktide Regent" 5 5
+  assert life A 14
+}
+
+# Its ruling: "If at least one target is still legal, it will resolve and do
+# as much as it can."
+scenario "Kozilek's Command: the Spawn it would exile is sacrificed in response, and the card is still drawn" {
+  battlefield A: 2 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Eldrazi Spawn"
+  turn 1 A: cast "Kozilek's Command" mode 4 x 0 targeting player A, "Eldrazi Spawn"
+  turn 1 B: activate "Eldrazi Spawn" in response to "Kozilek's Command"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield B count 0
+}
+
+# CR 118.12, 605.3a: a player asked to pay may activate mana abilities.
+scenario "Spell Pierce on Karn: two Eldrazi Spawn sacrificed for mana pay the {2}" {
+  battlefield A: 4 "Wastes", 2 "Eldrazi Spawn"
+  hand A: "Karn, the Great Creator"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 B: cast "Spell Pierce" targeting "Karn, the Great Creator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Karn, the Great Creator"
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+# Eldrazi Temple's {C}{C} may be spent only to cast colorless Eldrazi spells
+# or activate abilities of colorless Eldrazi, not to pay for Spell Pierce.
+scenario "Spell Pierce on Karn: an untapped Eldrazi Temple is only one mana toward the {2}" {
+  battlefield A: 4 "Wastes", "Eldrazi Temple"
+  hand A: "Karn, the Great Creator"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  pay_by_hand A
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 A: pay with "Wastes", "Wastes", "Wastes", "Wastes"
+  turn 1 B: cast "Spell Pierce" targeting "Karn, the Great Creator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Karn, the Great Creator"
+}
+
+# Ward—Pay 7 life: a player with 6 life can't (CR 119.4).
+scenario "Sire of Seven Deaths: at 6 life the ward can't be paid and Unholy Heat is countered" {
+  life B 6
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Mountain"
+  hand B: "Unholy Heat"
+  turn 1 B: cast "Unholy Heat" targeting "Sire of Seven Deaths"
+  run_to turn 1 postcombat_main
+  assert life B 6
+  assert damage "Sire of Seven Deaths" 0
+  assert graveyard B contains "Unholy Heat"
+}
+
+# Six card types (kindred and instant on one card) leave Emrakul costing {7};
+# Emrakul is a colorless Eldrazi, so each Temple pays two. Protection from
+# instants: Unholy Heat can't target it.
+scenario "Emrakul, the Promised End for seven with two Eldrazi Temples; no instant can target it" {
+  battlefield A: 2 "Eldrazi Temple", 3 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  graveyard A: "Kozilek's Command", "Mind Stone", "Urza's Tower", "Karn, the Great Creator", "Thought-Knot Seer"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Unholy Heat"
+  turn 1 A: cast "Emrakul, the Promised End"
+  illegal turn 1 postcombat_main B: cast "Unholy Heat" targeting "Emrakul, the Promised End"
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 upkeep
+  assert battlefield A contains "Emrakul, the Promised End"
+  assert life B 17
+}
+
+# Torpor Orb: "Creatures entering don't cause abilities to trigger."
+scenario "Torpor Orb: Glaring Fleshraker makes its Spawn, but no creature entering pings" {
+  battlefield A: "Glaring Fleshraker", 4 "Wastes", "Torpor Orb"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert life B 20
+}
+
+# Pithing Needle leaves mana abilities; "Return the exiled card" isn't one.
+scenario "Pithing Needle naming Ugin's Labyrinth: it still makes {C}{C} but can't return its card" {
+  battlefield A: "Wastes"
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Mind Stone"
+  battlefield B: "Mountain"
+  hand B: "Pithing Needle"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Ugin's Labyrinth"
+  turn 3 A: check cannot_activate "Ugin's Labyrinth" ability 2
+  turn 3 A: check can_cast "Mind Stone"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Devourer of Destiny"
+}
+
+scenario "Blood Moon after Ugin's Labyrinth imprinted: it makes {R} and can't return its card" {
+  hand A: "Ugin's Labyrinth", "Devourer of Destiny", "Mind Stone", "Lightning Bolt"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 2 B: cast "Blood Moon"
+  turn 3 A: check is "Ugin's Labyrinth" mountain
+  turn 3 A: check cannot_cast "Mind Stone"
+  turn 3 A: check can_cast "Lightning Bolt"
+  illegal turn 3 A: activate "Ugin's Labyrinth" ability 2
+  run_to turn 3 postcombat_main
+  assert exile A contains "Devourer of Destiny"
+}
+
+# The Constructs are colorless creatures, so the Fleshraker pings for each;
+# they aren't cast, so no Spawn. In response to chapter III the Saga is still
+# there to make a second one; then it finds the Map and is sacrificed.
+scenario "Urza's Saga with Glaring Fleshraker: a Construct each from chapters II and III, two damage" {
+  battlefield A: 2 "Wastes", "Glaring Fleshraker"
+  hand A: "Urza's Saga"
+  library A: 4 "Wastes", "Expedition Map", "Chalice of the Void", "Mind Stone"
+  turn 1 A: play "Urza's Saga"
+  turn 3 A: wait
+  turn 3 A: activate "Urza's Saga" ability 2
+  turn 5 A: activate "Urza's Saga" ability 2 in response to trigger "Urza's Saga"
+  turn 5 A: choose "Expedition Map"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 2 "Construct"
+  assert battlefield A contains "Expedition Map"
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert pt all "Construct" 3 3
+  assert life B 18
+}
+
+# Ensnaring Bridge's ruling: only as attackers are declared; changing the
+# power later doesn't remove the creature from combat.
+scenario "Ensnaring Bridge: Monastery Swiftspear attacks with 1 power and is pumped afterwards" {
+  battlefield A: "Ensnaring Bridge"
+  hand A: "Wastes"
+  battlefield B: "Monastery Swiftspear"
+  hand B: 2 "Mutagenic Growth"
+  start turn 2 B
+  turn 2 B: attack "Monastery Swiftspear"
+  turn 2 declare_attackers B: cast "Mutagenic Growth" targeting "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "Ensnaring Bridge: a Swiftspear pumped before combat can't attack" {
+  battlefield A: "Ensnaring Bridge"
+  hand A: "Wastes"
+  battlefield B: "Monastery Swiftspear", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  illegal turn 2 B: attack "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# The plotted card is cast, so it counts as the turn's second spell.
+scenario "Cori-Steel Cutter: a plotted Slickshot Show-Off cast free is the second spell" {
+  battlefield A: 2 "Mountain", "Cori-Steel Cutter"
+  hand A: "Slickshot Show-Off", "Mishra's Bauble"
+  turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 1 A: cast "Slickshot Show-Off"
+  turn 3 A: cast "Mishra's Bauble"
+  turn 3 A: wait
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Monk"
+  assert pt "Monk" 2 2
+  assert pt "Slickshot Show-Off" 1 2
+  assert untapped_count "Mountain" 2
+}
+
+# CR 702.170d: during their main phase while the stack is empty.
+scenario "a plotted Slickshot Show-Off can't be cast in combat or on the opponent's turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 2 A: cast "Slickshot Show-Off"
+  illegal turn 3 begin_combat A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Slickshot Show-Off"
+}
+
+# Liquimetal Coating makes the land an artifact, whose activated abilities
+# (mana abilities too) Karn stops.
+scenario "Karn and Liquimetal Coating in the opponent's upkeep: the land can't be tapped for mana" {
+  battlefield A: "Karn, the Great Creator", "Liquimetal Coating"
+  battlefield B: "Spirebluff Canal"
+  hand B: "Lightning Bolt", "Preordain"
+  start turn 2 B
+  turn 2 upkeep A: activate "Liquimetal Coating" targeting "Spirebluff Canal"
+  turn 2 B: check cannot_cast "Lightning Bolt"
+  turn 2 B: check cannot_cast "Preordain"
+  run_to turn 2 postcombat_main
+  assert untapped "Spirebluff Canal"
+}
+
+# "When you cast this spell" of the new Ugin and "Whenever you cast a
+# colorless spell" of the one in play both trigger; the new one's second
+# ability works only on the battlefield.
+scenario "Ugin, Eye of the Storms cast with another in play: two permanents exiled" {
+  battlefield A: "Ugin, Eye of the Storms", 7 "Wastes"
+  hand A: "Ugin, Eye of the Storms"
+  battlefield B: "Monastery Swiftspear", "Dragon's Rage Channeler", "Cori-Steel Cutter"
+  turn 1 A: cast "Ugin, Eye of the Storms"
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Monastery Swiftspear"
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Cori-Steel Cutter"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Monastery Swiftspear"
+  assert exile B contains "Cori-Steel Cutter"
+  assert battlefield B contains "Dragon's Rage Channeler"
+  assert battlefield A contains 1 "Ugin, Eye of the Storms"
+}
+
+# The Monk is white and the Cutter red; the Bauble and Spawn are colorless.
+scenario "All Is Dust against Prowess: coloured permanents go, Mishra's Bauble and the lands stay" {
+  battlefield A: 7 "Wastes", "Glaring Fleshraker"
+  hand A: "All Is Dust"
+  battlefield B: "Monk", "Cori-Steel Cutter" on "Monk", "Monastery Swiftspear", "Mishra's Bauble", "Steam Vents"
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 2
+  assert battlefield A contains "Glaring Fleshraker"
+  # the sorcery is a colorless spell: one Spawn, one ping
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert life B 19
+}
+
+# CR 702.19e-f: trample over a planeswalker needs "trample over
+# planeswalkers"; the excess isn't dealt to its controller.
+scenario "Cori-Steel Cutter's trample: an attack on Karn deals nothing to its controller" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Monastery Swiftspear", "Cori-Steel Cutter" on "Monastery Swiftspear", 2 "Mountain"
+  hand B: "Lightning Bolt", "Mutagenic Growth"
+  start turn 2 B
+  turn 2 B: attack "Monastery Swiftspear" at "Karn, the Great Creator"
+  turn 2 declare_blockers B: cast "Lightning Bolt" targeting "Karn, the Great Creator"
+  turn 2 declare_blockers B: cast "Mutagenic Growth" targeting "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Karn, the Great Creator"
+  assert life A 20
+}
+
+# 1/2 with prowess twice and Mutagenic Growth twice is 7/8; -5/-5 leaves 2/3.
+scenario "Dismember on Monastery Swiftspear: two Mutagenic Growths in response save it" {
+  battlefield A: "Wastes", "Wastes"
+  hand A: 2 "Dismember"
+  battlefield B: "Monastery Swiftspear"
+  hand B: 2 "Mutagenic Growth"
+  turn 1 A: cast "Dismember" targeting "Monastery Swiftspear"
+  turn 1 B: cast "Mutagenic Growth" targeting "Monastery Swiftspear" in response to "Dismember"
+  turn 1 B: cast "Mutagenic Growth" targeting "Monastery Swiftspear" in response to "Mutagenic Growth"
+  run_to turn 1 postcombat_main
+  assert pt "Monastery Swiftspear" 2 3
+  assert life A 16
+  assert life B 16
+}
+
+# 2/3 after prowess, 4/5 after the Growth, 0 toughness after -5/-5.
+scenario "Dismember on Monastery Swiftspear: one Mutagenic Growth in response doesn't save it" {
+  battlefield A: "Wastes"
+  hand A: "Dismember"
+  battlefield B: "Monastery Swiftspear"
+  hand B: "Mutagenic Growth"
+  turn 1 A: cast "Dismember" targeting "Monastery Swiftspear"
+  turn 1 B: cast "Mutagenic Growth" targeting "Monastery Swiftspear" in response to "Dismember"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+}
+
+# CR 723.5: the controlling player makes every decision, and uses only the
+# controlled player's resources. Then "that player takes an extra turn".
+scenario "Emrakul, the Promised End against Prowess: A spends B's turn on B's own face, then B has an extra turn" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: 2 "Mountain", "Scalding Tarn", "Cori-Steel Cutter"
+  hand B: "Lava Dart", "Slickshot Show-Off"
+  library B: 6 "Plains"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: cast "Lava Dart" targeting player B
+  turn 2 A: wait
+  turn 2 A: cast "Lava Dart" from graveyard targeting player B
+  turn 2 A: wait
+  turn 2 A: activate "Scalding Tarn"
+  run_to turn 3 upkeep
+  # two Darts and the Tarn's life
+  assert life B 17
+  assert battlefield B contains 1 "Monk"
+  assert graveyard B contains "Scalding Tarn"
+  turn 3 B: play "Plains"
+  turn 3 B: attack "Monk"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Plains"
+}
+
+# Delirium with haste from the Cutter: "attacks each combat if able", though
+# the Channeler came under B's control this turn (CR 302.6, 508.1d).
+scenario "Dragon's Rage Channeler cast this turn and equipped with Cori-Steel Cutter has to attack" {
+  battlefield A: 3 "Mountain", "Cori-Steel Cutter"
+  hand A: "Dragon's Rage Channeler"
+  graveyard A: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  turn 1 A: cast "Dragon's Rage Channeler"
+  turn 1 A: wait
+  turn 1 A: activate "Cori-Steel Cutter" targeting "Dragon's Rage Channeler"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Dragon's Rage Channeler with delirium stays home under Ensnaring Bridge" {
+  battlefield A: "Dragon's Rage Channeler"
+  graveyard A: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  battlefield B: "Ensnaring Bridge"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Dragon's Rage Channeler"
+}
+
+# CR 714.4: a Saga is sacrificed once it isn't the source of a chapter
+# ability on the stack; a countered one has left it.
+scenario "Consign to Memory counters Urza's Saga's third chapter: no artifact, and the Saga is sacrificed" {
+  battlefield B: "Island"
+  hand B: "Consign to Memory"
+  hand A: "Urza's Saga"
+  library A: 4 "Wastes", "Expedition Map"
+  turn 1 A: play "Urza's Saga"
+  turn 5 B: cast "Consign to Memory" targeting "Urza's Saga" in response to trigger "Urza's Saga"
+  run_to turn 5 postcombat_main
+  assert graveyard A contains "Urza's Saga"
+  assert battlefield A count 0
+}
+
+# Ward is a triggered ability (CR 702.21a).
+scenario "Consign to Memory counters Sire of Seven Deaths's ward trigger and Unholy Heat resolves" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Mountain", "Island"
+  hand B: "Unholy Heat", "Consign to Memory"
+  graveyard B: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  turn 1 B: cast "Unholy Heat" targeting "Sire of Seven Deaths"
+  turn 1 B: cast "Consign to Memory" targeting "Sire of Seven Deaths" in response to trigger "Sire of Seven Deaths"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Sire of Seven Deaths" 6
+}
+
+# "As long as this artifact is untapped": animated, it attacks and taps.
+scenario "Karn, the Great Creator +1 on Trinisphere: attacking taps it, so B's Bolt costs {R}" {
+  battlefield A: "Karn, the Great Creator", "Trinisphere"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Karn, the Great Creator" targeting "Trinisphere"
+  turn 1 A: attack "Trinisphere"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 17
+}
+
+# The Powerstone's mana can't be spent to cast a nonartifact spell; equip is
+# an ability.
+scenario "Cityscape Leveler's cast trigger on a Mutagenic-pumped Swiftspear: the Powerstone pays equip, not Bolt" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Wastes"
+  hand A: "Cityscape Leveler"
+  battlefield B: "Cori-Steel Cutter", "Monastery Swiftspear", "Slickshot Show-Off"
+  hand B: "Lightning Bolt", "Mountain"
+  turn 1 A: cast "Cityscape Leveler"
+  turn 1 A: trigger "Cityscape Leveler" targeting "Monastery Swiftspear"
+  turn 2 B: check cannot_cast "Lightning Bolt"
+  turn 2 B: play "Mountain"
+  turn 2 B: activate "Cori-Steel Cutter" targeting "Slickshot Show-Off"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+  assert pt "Slickshot Show-Off" 2 3
+  assert tapped "Powerstone"
+}
+
+# Two colorless Wurm tokens enter: a ping each.
+scenario "Unholy Heat kills Wurmcoil Engine beside Glaring Fleshraker: two tokens, two pings" {
+  battlefield A: "Wurmcoil Engine", "Glaring Fleshraker"
+  battlefield B: "Mountain"
+  hand B: "Unholy Heat"
+  graveyard B: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  turn 1 B: cast "Unholy Heat" targeting "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wurmcoil Engine"
+  assert life B 18
+}
+
+# Flute stops activating, not an ability already on the stack (CR 113.7a).
+scenario "Disruptor Flute flashed in with a Scalding Tarn activation on the stack is too late" {
+  battlefield A: "Scalding Tarn"
+  library A: "Mountain", "Plains"
+  battlefield B: 2 "Wastes"
+  hand B: "Disruptor Flute"
+  turn 1 A: activate "Scalding Tarn"
+  turn 1 B: cast "Disruptor Flute" in response to "Scalding Tarn"
+  turn 1 B: choose "Scalding Tarn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert life A 19
+}
+
+# All four copies, one of them from the hand: B draws one card.
+scenario "The Stone Brain names Lava Dart: graveyard, hand and library, and a card drawn for the one in hand" {
+  battlefield A: 2 "Wastes", "The Stone Brain"
+  graveyard B: "Lava Dart"
+  hand B: "Lava Dart", "Lightning Bolt"
+  library B: "Mountain", 2 "Lava Dart", "Mountain", "Mountain"
+  turn 1 A: activate "The Stone Brain" targeting player B
+  turn 1 A: choose "Lava Dart"
+  run_to turn 1 postcombat_main
+  assert exile B contains 4 "Lava Dart"
+  assert hand B count 2
+  assert library B count 2
+  assert exile A contains "The Stone Brain"
+}
+
+# Blood Moon takes the lands' {C}; a Mind Stone still makes it.
+scenario "Blood Moon: with a Mind Stone for the {C}, three Urza lands cast Thought-Knot Seer" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Mind Stone"
+  hand A: "Thought-Knot Seer"
+  battlefield B: "Blood Moon"
+  hand B: "Murktide Regent"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Murktide Regent"
+  assert tapped_count "Mind Stone" 1
+}
+
+# CR 702.111b: menace.
+scenario "Sire of Seven Deaths: one Monk can't block it" {
+  battlefield A: "Sire of Seven Deaths"
+  battlefield B: "Monk"
+  turn 1 A: attack "Sire of Seven Deaths"
+  illegal turn 1 B: block "Sire of Seven Deaths" with "Monk"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 27
+}
+
+# Kozilek's Command, modes two and four: X = 1 for the scry and the card.
+scenario "Kozilek's Command exiles a Lava Dart before it can be flashed back" {
+  battlefield A: 3 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Mountain"
+  graveyard B: "Lava Dart"
+  start turn 2 B
+  turn 2 upkeep A: cast "Kozilek's Command" mode 5 x 1 targeting player A, "Lava Dart"
+  turn 2 B: check cannot_cast "Lava Dart"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Lava Dart"
+  assert hand A count 1
+}
+
+# The player of Bauble looks at the card; the other player doesn't see it.
+scenario "Mishra's Bauble then Dragon's Rage Channeler: the looked-at card is known, and the surveil bins it" {
+  battlefield A: "Dragon's Rage Channeler", "Mountain", "Mishra's Bauble"
+  hand A: "Lightning Bolt"
+  library A: "Thundering Falls", "Preordain", "Mountain", "Mountain"
+  turn 1 A: activate "Mishra's Bauble" targeting player A
+  turn 1 A: wait
+  turn 1 A: check known A "Thundering Falls"
+  turn 1 A: check unknown B "Thundering Falls"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: surveil "Thundering Falls"
+  run_through turn 2 upkeep
+  assert graveyard A contains "Thundering Falls"
+  assert hand A contains "Preordain"
+}
+# Emrakul's ruling: "Controlling a player doesn't allow you to look at that
+# player's sideboard. If an effect instructs that player to choose a card from
+# outside the game, you can't have that player choose any card."
+scenario "Emrakul's controlled turn: the opponent's Karn -2 can't bring a card from their sideboard" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: "Karn, the Great Creator"
+  sideboard B: "Wurmcoil Engine"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 2 postcombat_main
+  assert counters "Karn, the Great Creator" loyalty 3
+  assert hand B lacks "Wurmcoil Engine"
+}
+
+# A face-up artifact card in exile isn't outside the game, so that half works.
+scenario "Emrakul's controlled turn: the opponent's Karn -2 can take their artifact card from exile" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: "Karn, the Great Creator"
+  exile B: "Mind Stone"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 2 postcombat_main
+  assert hand B contains "Mind Stone"
+}
+
+# "you can see all cards in the game that player can see"
+scenario "Emrakul's controlled turn: A sees B's hand and may plot B's Slickshot Show-Off" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  battlefield B: 2 "Mountain"
+  hand B: "Slickshot Show-Off"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: check known A "Slickshot Show-Off"
+  turn 2 A: plot "Slickshot Show-Off"
+  turn 3 B: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Slickshot Show-Off"
+}
+
+# Paying for Mind Stone must leave the Temple's restricted {C}{C} for the
+# Fleshraker.
+scenario "Eldrazi Temple and three Wastes cast Mind Stone, then Glaring Fleshraker" {
+  battlefield A: "Eldrazi Temple", 3 "Wastes"
+  hand A: "Mind Stone", "Glaring Fleshraker"
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Glaring Fleshraker"
+  turn 1 A: cast "Glaring Fleshraker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glaring Fleshraker"
+  assert untapped "Mind Stone"
+}
+
+# Nothing in the cost needs an exiled card (CR 602.1a): the ability can be
+# activated and does nothing.
+scenario "Ugin's Labyrinth with nothing exiled: the second ability may still be activated" {
+  battlefield A: "Ugin's Labyrinth"
+  turn 1 A: check can_activate "Ugin's Labyrinth" ability 2
+  run_to turn 1 postcombat_main
+}
+
+# The restricted mana isn't for an artifact's ability.
+scenario "Expedition Map: Eldrazi Temple alone can't crack it, an imprinted Ugin's Labyrinth can" {
+  battlefield A: "Eldrazi Temple", "Expedition Map"
+  hand A: "Ugin's Labyrinth", "Sire of Seven Deaths"
+  library A: "Wastes", "Urza's Tower", "Wastes", "Wastes"
+  illegal turn 1 upkeep A: activate "Expedition Map"
+  turn 1 A: play "Ugin's Labyrinth"
+  turn 1 A: wait
+  turn 1 A: activate "Expedition Map"
+  turn 1 A: choose "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Urza's Tower"
+  assert untapped "Eldrazi Temple"
+}
+
+scenario "Mind Stone can't pay for its own draw" {
+  battlefield A: "Mind Stone"
+  illegal turn 1 A: activate "Mind Stone"
+  run_to turn 1 postcombat_main
+}
+
+# "You may attach": declined, the Cutter stays where it was.
+scenario "Cori-Steel Cutter: declining to move it keeps it on Monastery Swiftspear" {
+  battlefield A: 2 "Mountain", "Monastery Swiftspear", "Cori-Steel Cutter" on "Monastery Swiftspear"
+  hand A: "Lightning Bolt", "Lava Dart"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lava Dart" targeting player B
+  turn 1 A: decline "Cori-Steel Cutter"
+  run_to turn 1 postcombat_main
+  assert pt "Monk" 1 1
+  assert pt "Monastery Swiftspear" 4 5
+}
+
+# The Mountain sacrificed is the player's choice.
+scenario "Lava Dart's flashback: Steam Vents is sacrificed and the Mountain kept" {
+  battlefield A: "Mountain", "Steam Vents"
+  graveyard A: "Lava Dart"
+  turn 1 A: cast "Lava Dart" from graveyard sacrificing "Steam Vents" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert graveyard A contains "Steam Vents"
+}
+
+# Liquimetal Coating on a creature: it is an artifact of its own mana value.
+scenario "Liquimetal Coating on Monastery Swiftspear: an artifact creature still attacks, and prowess still triggers" {
+  battlefield A: "Karn, the Great Creator", "Liquimetal Coating"
+  battlefield B: "Monastery Swiftspear"
+  hand B: "Mishra's Bauble"
+  start turn 2 B
+  turn 2 upkeep A: activate "Liquimetal Coating" targeting "Monastery Swiftspear"
+  turn 2 B: cast "Mishra's Bauble"
+  turn 2 B: attack "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+# Chump-blocking Spawn sacrificed after blocks: the attacker stays blocked
+# (CR 509.1h); with the Cutter's trample all its damage goes to the player
+# (CR 702.19e).
+scenario "a blocking Eldrazi Spawn sacrificed for mana: a trampling Monk deals all its damage to the player" {
+  battlefield A: "Monk", "Cori-Steel Cutter" on "Monk", "Monastery Swiftspear"
+  battlefield B: 2 "Eldrazi Spawn"
+  turn 1 A: attack "Monk", "Monastery Swiftspear"
+  turn 1 B: block "Monk" with "Eldrazi Spawn"
+  turn 1 B: block "Monastery Swiftspear" with "Eldrazi Spawn"
+  turn 1 declare_blockers B: activate "Eldrazi Spawn"
+  turn 1 declare_blockers B: activate "Eldrazi Spawn"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Ugin's first two abilities see Mishra's Bauble, a colorless spell.
+scenario "Ugin, Eye of the Storms exiles a permanent for every colorless spell, Chalice for zero too" {
+  battlefield A: "Ugin, Eye of the Storms", "Wastes"
+  hand A: "Chalice of the Void", "Expedition Map"
+  battlefield B: "Monastery Swiftspear", "Slickshot Show-Off"
+  turn 1 A: cast "Chalice of the Void" x 0
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Monastery Swiftspear"
+  turn 1 A: wait
+  turn 1 A: cast "Expedition Map"
+  turn 1 A: trigger "Ugin, Eye of the Storms" targeting "Slickshot Show-Off"
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+}
+
+# The Spawn arrives before the spell resolves, so it can pay {1}, not {2}.
+scenario "Spell Pierce on Karn beside one Glaring Fleshraker: one Spawn isn't enough" {
+  battlefield A: 4 "Wastes", "Glaring Fleshraker"
+  hand A: "Karn, the Great Creator"
+  battlefield B: "Island"
+  hand B: "Spell Pierce"
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 B: cast "Spell Pierce" targeting "Karn, the Great Creator" in response to trigger "Glaring Fleshraker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Karn, the Great Creator"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+  assert life B 19
+}
+
+# Until A's next turn the Map is a 1/1 creature, so the creature mode can
+# target it.
+scenario "Abrade: Karn's animated Expedition Map dies to three damage" {
+  battlefield A: "Karn, the Great Creator", "Expedition Map"
+  battlefield B: 2 "Mountain"
+  hand B: "Abrade"
+  turn 1 A: activate "Karn, the Great Creator" targeting "Expedition Map"
+  turn 2 B: cast "Abrade" mode 1 targeting "Expedition Map"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Expedition Map"
+}
+
+# Karn's +1 lasts until A's next turn begins.
+scenario "Karn, the Great Creator +1 on Ensnaring Bridge: a 3/3 that blocks, and nothing bigger than A's hand attacks" {
+  battlefield A: "Karn, the Great Creator", "Ensnaring Bridge"
+  hand A: "Wastes"
+  battlefield B: "Monastery Swiftspear", "Murktide Regent"
+  turn 1 A: activate "Karn, the Great Creator" targeting "Ensnaring Bridge"
+  illegal turn 2 B: attack "Murktide Regent"
+  turn 2 B: attack "Monastery Swiftspear"
+  turn 2 A: block "Monastery Swiftspear" with "Ensnaring Bridge"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Monastery Swiftspear"
+}
+
+# CR 509.1a: the Spawn made at instant speed can block.
+scenario "Kozilek's Command in the declare attackers step makes blockers" {
+  battlefield A: 3 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Monastery Swiftspear"
+  start turn 2 B
+  turn 2 B: attack "Monastery Swiftspear"
+  turn 2 declare_attackers A: cast "Kozilek's Command" mode 1 x 1 targeting player A, player A
+  turn 2 A: block "Monastery Swiftspear" with "Eldrazi Spawn"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# A second Emrakul: each makes an extra turn (ruling).
+scenario "two Emrakuls cast in one turn: two extra turns for the opponent" {
+  battlefield A: 26 "Wastes"
+  hand A: 2 "Emrakul, the Promised End"
+  battlefield B: "Mountain"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 1 A: wait
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: wait
+  turn 3 B: wait
+  turn 4 B: wait
+  turn 5 A: wait
+  run_to turn 5 postcombat_main
+  assert battlefield A contains 1 "Emrakul, the Promised End"
+}
+# CR 702.66b: delve isn't a cost reduction; the total cost is {5}{U}{U}, which
+# Trinisphere leaves alone.
+scenario "Trinisphere: Murktide Regent is still delved for and cast for two Islands" {
+  battlefield A: 2 "Island"
+  battlefield B: "Trinisphere"
+  hand A: "Murktide Regent"
+  graveyard A: 3 "Lightning Bolt", 2 "Lava Dart"
+  turn 1 A: cast "Murktide Regent"
+  run_to turn 1 postcombat_main
+  assert pt "Murktide Regent" 8 8
+  assert graveyard A count 0
+}
+
+# The {3} more is generic, so delve pays for it too: eight cards.
+scenario "Disruptor Flute naming Murktide Regent: delve pays for the extra {3}" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Wastes"
+  hand B: "Disruptor Flute"
+  hand A: "Murktide Regent"
+  graveyard A: 6 "Lightning Bolt", 2 "Scalding Tarn"
+  start turn 2 B
+  turn 2 B: cast "Disruptor Flute"
+  turn 2 B: choose "Murktide Regent"
+  turn 3 A: cast "Murktide Regent"
+  run_to turn 3 postcombat_main
+  assert pt "Murktide Regent" 9 9
+  assert graveyard A count 0
+}
+
+scenario "Trinisphere: Walking Ballista for one costs three mana and gets one counter" {
+  battlefield A: 3 "Wastes", "Trinisphere"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 postcombat_main
+  assert counters "Walking Ballista" +1/+1 1
+  assert tapped_count "Wastes" 3
+}
+
+# Tower 3, Mine 2, Power Plant 2, Temple 2 (a colorless Eldrazi spell), Wastes 2.
+scenario "Kozilek's Command with Tron and Eldrazi Temple: eleven mana make X nine" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Eldrazi Temple", 2 "Wastes"
+  hand A: "Kozilek's Command"
+  illegal turn 1 A: cast "Kozilek's Command" mode 1 x 10 targeting player A, player A
+  turn 1 postcombat_main A: cast "Kozilek's Command" mode 1 x 9 targeting player A, player A
+  run_to turn 1 end
+  assert battlefield A contains 9 "Eldrazi Spawn"
+}
+
+# An artifact spell isn't an Eldrazi: the Temple is one mana.
+scenario "Walking Ballista with Urza's Tron and Eldrazi Temple: eight mana make X four" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Eldrazi Temple"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 4
+  run_to turn 1 postcombat_main
+  assert counters "Walking Ballista" +1/+1 4
+  assert tapped "Eldrazi Temple"
+}
+
+scenario "Blood Moon: Scalding Tarn can't be cracked, only tapped for {R}" {
+  battlefield A: "Scalding Tarn"
+  battlefield B: "Blood Moon"
+  hand A: "Lightning Bolt"
+  illegal turn 1 A: activate "Scalding Tarn"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}
+
+# Unearth: exiled at the next end step, face up, where Karn can take it.
+scenario "Cityscape Leveler unearthed, exiled at end of turn, and taken back by Karn next turn" {
+  battlefield A: "Karn, the Great Creator", 8 "Wastes"
+  graveyard A: "Cityscape Leveler"
+  battlefield B: "Murktide Regent"
+  turn 1 A: activate "Cityscape Leveler"
+  turn 1 A: wait
+  turn 1 A: attack "Cityscape Leveler"
+  turn 1 declare_attackers A: trigger "Cityscape Leveler" targeting "Murktide Regent"
+  run_to turn 2 upkeep
+  assert life B 12
+  assert graveyard B contains "Murktide Regent"
+  assert battlefield B contains "Powerstone"
+  assert exile A contains "Cityscape Leveler"
+  turn 3 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 3 postcombat_main
+  assert hand A contains "Cityscape Leveler"
+}
+
+# "At the beginning of the next turn's upkeep": the extra turn is the next
+# turn.
+scenario "Mishra's Bauble cracked on the controlled turn draws in the extra turn's upkeep" {
+  battlefield A: 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  hand B: "Mishra's Bauble"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: cast "Mishra's Bauble"
+  turn 2 A: wait
+  turn 2 A: activate "Mishra's Bauble" targeting player B
+  run_to turn 2 end
+  assert hand B count 1
+  run_through turn 3 upkeep
+  assert hand B count 2
+}
+
+scenario "Pithing Needle naming Karn, the Great Creator: no loyalty ability, but his static still works" {
+  battlefield A: "Karn, the Great Creator"
+  battlefield B: "Mountain", "Mishra's Bauble"
+  hand B: "Pithing Needle"
+  start turn 2 B
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Karn, the Great Creator"
+  illegal turn 2 postcombat_main B: activate "Mishra's Bauble" targeting player B
+  turn 3 A: check cannot_activate "Karn, the Great Creator"
+  run_to turn 3 postcombat_main
+  assert counters "Karn, the Great Creator" loyalty 5
+}
+
+# Two prowess-like triggers and two Urges on a 1/2.
+scenario "Violent Urge with delirium on a plotted Slickshot Show-Off: double strike in the air" {
+  battlefield A: 2 "Mountain"
+  hand A: "Slickshot Show-Off", 2 "Violent Urge"
+  graveyard A: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  battlefield B: 2 "Eldrazi Spawn"
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 A: attack "Slickshot Show-Off"
+  turn 3 declare_blockers A: cast "Violent Urge" targeting "Slickshot Show-Off"
+  turn 3 declare_blockers A: cast "Violent Urge" targeting "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  # 1 + 2*2 + 1*2 = 7, twice
+  assert life B 6
+}
+
+# Only a nonland card can be chosen.
+scenario "Thought-Knot Seer: Lightning Bolt in response leaves only lands, and nothing is exiled" {
+  battlefield A: 4 "Wastes"
+  hand A: "Thought-Knot Seer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt", "Scalding Tarn"
+  turn 1 A: cast "Thought-Knot Seer"
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to trigger "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Scalding Tarn"
+  assert exile B count 0
+  assert known A "Scalding Tarn"
+}
+
+# "Any number of cards": the caster may leave some (its ruling).
+scenario "Surgical Extraction may leave copies where they are" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: 2 "Lava Dart"
+  library B: 2 "Lava Dart", 3 "Mountain"
+  turn 1 A: cast "Surgical Extraction" targeting any "Lava Dart"
+  turn 1 A: choose "Lava Dart"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B contains 1 "Lava Dart"
+}
+# Ward counters the whole spell, so neither mode happens (CR 702.21a).
+scenario "Eldrazi mirror: Kozilek's Command at Sire of Seven Deaths, the 7 life not paid, draws nothing" {
+  battlefield A: 9 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Sire of Seven Deaths"
+  turn 1 A: cast "Kozilek's Command" mode 4 x 7 targeting player A, "Sire of Seven Deaths"
+  turn 1 A: decline "Sire of Seven Deaths"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+  assert battlefield B contains "Sire of Seven Deaths"
+}
+
+scenario "Eldrazi mirror: Kozilek's Command at Sire of Seven Deaths with the 7 life paid" {
+  battlefield A: 9 "Wastes"
+  hand A: "Kozilek's Command"
+  battlefield B: "Sire of Seven Deaths"
+  turn 1 A: cast "Kozilek's Command" mode 4 x 7 targeting player A, "Sire of Seven Deaths"
+  turn 1 A: accept "Sire of Seven Deaths"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 13
+  assert exile B contains "Sire of Seven Deaths"
+}
+
+# CR 608.2b: its only target has left the graveyard, so nothing is searched.
+scenario "Surgical Extraction on Lava Dart: flashed back in response, the other copies are safe" {
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  battlefield B: "Mountain"
+  graveyard B: "Lava Dart"
+  hand B: "Lava Dart"
+  library B: "Lava Dart", 2 "Plains"
+  turn 1 A: cast "Surgical Extraction" targeting "Lava Dart"
+  turn 1 B: cast "Lava Dart" from graveyard targeting player A in response to "Surgical Extraction"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert hand B contains "Lava Dart"
+  assert library B contains "Lava Dart"
+  assert exile B contains 1 "Lava Dart"
+}
+
+# The Monk loses trample and +1/+1 but stays an attacker (haste is checked
+# only as attackers are declared, CR 508.1a).
+scenario "Abrade on Cori-Steel Cutter after blocks: the Monk loses trample and stays in combat" {
+  battlefield A: 2 "Mountain", "Cori-Steel Cutter"
+  hand A: "Mishra's Bauble", "Lightning Bolt"
+  battlefield B: 2 "Mountain", "Eldrazi Spawn"
+  hand B: "Abrade"
+  turn 1 A: cast "Mishra's Bauble"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: attack "Monk"
+  turn 1 B: block "Monk" with "Eldrazi Spawn"
+  turn 1 declare_blockers B: cast "Abrade" mode 2 targeting "Cori-Steel Cutter"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Monk" 1 1
+  assert graveyard B contains "Abrade"
+  assert battlefield B lacks "Eldrazi Spawn"
+}
+
+scenario "Cori-Steel Cutter can't be equipped in combat" {
+  battlefield A: 2 "Mountain", "Cori-Steel Cutter", "Monastery Swiftspear"
+  illegal turn 1 begin_combat A: activate "Cori-Steel Cutter" targeting "Monastery Swiftspear"
+  run_to turn 1 postcombat_main
+}
+
+# CR 119.4: 2 life can't be paid with 1 life left; the land enters tapped.
+scenario "Steam Vents at 1 life enters tapped" {
+  life A 1
+  hand A: "Steam Vents", "Lightning Bolt"
+  turn 1 A: play "Steam Vents"
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert tapped "Steam Vents"
+}
+
+# The life is a cost; A has lost before the ability could resolve (704.5a).
+scenario "Scalding Tarn cracked at 1 life loses the game" {
+  life A 1
+  battlefield A: "Scalding Tarn"
+  turn 1 A: activate "Scalding Tarn"
+  run_to end
+  assert winner B
+}
+
+# Its ruling: follow the instructions in order for the cards there are.
+scenario "Expressive Iteration with one card in the library: it goes to the hand" {
+  battlefield A: "Steam Vents", "Mountain"
+  hand A: "Expressive Iteration"
+  library A: "Lightning Bolt"
+  turn 1 A: cast "Expressive Iteration"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert library A count 0
+}
+
+# A chooses B's discard (CR 723.5), and casts its own spells too.
+scenario "Emrakul's controlled turn: A chooses what B discards, and casts Kozilek's Command for itself" {
+  battlefield A: 15 "Wastes"
+  hand A: "Emrakul, the Promised End", "Kozilek's Command"
+  hand B: 7 "Murktide Regent", "Dragon's Rage Channeler"
+  library B: 5 "Dragon's Rage Channeler"
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 upkeep A: cast "Kozilek's Command" mode 1 x 0 targeting player A, player A
+  turn 2 A: discard "Murktide Regent"
+  turn 2 A: discard "Murktide Regent"
+  run_to turn 3 upkeep
+  assert graveyard B contains 2 "Murktide Regent"
+  assert hand A count 1
+}
+
+# "Until your next turn": "up to one target", so none may be chosen.
+scenario "Karn, the Great Creator +1 with no artifact to target" {
+  battlefield A: "Karn, the Great Creator"
+  turn 1 A: activate "Karn, the Great Creator"
+  run_to turn 1 postcombat_main
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+# "another colorless creature you control", "each opponent".
+scenario "Glaring Fleshraker mirror: each pings only for its own side's creatures" {
+  battlefield A: "Glaring Fleshraker", 4 "Wastes"
+  battlefield B: "Glaring Fleshraker"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert battlefield B count 1
+}
+
+# +2 makes nine; six damage removes six (CR 120.3c).
+scenario "Unholy Heat with delirium takes Ugin, Eye of the Storms from nine loyalty to three" {
+  battlefield A: "Ugin, Eye of the Storms"
+  battlefield B: "Mountain"
+  hand B: "Unholy Heat"
+  graveyard B: "Mishra's Bauble", "Scalding Tarn", "Preordain", "Lightning Bolt"
+  turn 1 A: activate "Ugin, Eye of the Storms"
+  turn 1 postcombat_main B: cast "Unholy Heat" targeting "Ugin, Eye of the Storms"
+  run_to turn 1 end
+  assert counters "Ugin, Eye of the Storms" loyalty 3
+  assert life A 23
+}
+# CR 702.16b, 601.2c: with no legal target the spell can't be begun.
+scenario "Emrakul, the Promised End as the only creature: Unholy Heat and Dismember aren't offered" {
+  battlefield A: "Emrakul, the Promised End"
+  battlefield B: 3 "Mountain"
+  hand B: "Unholy Heat", "Dismember", "Violent Urge", "Mutagenic Growth"
+  start turn 2 B
+  turn 2 B: check cannot_cast "Unholy Heat"
+  turn 2 B: check cannot_cast "Dismember"
+  turn 2 B: check cannot_cast "Violent Urge"
+  turn 2 B: check cannot_cast "Mutagenic Growth"
+  run_to turn 2 postcombat_main
+}

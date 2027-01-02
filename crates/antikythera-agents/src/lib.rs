@@ -4,6 +4,7 @@
 mod greedy;
 mod mcts;
 pub mod seat;
+mod worth;
 
 pub use greedy::GreedyAgent;
 pub use mcts::MctsAgent;

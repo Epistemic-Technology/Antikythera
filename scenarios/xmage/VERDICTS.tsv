@@ -14,7 +14,8 @@
 #           happens to do; the note says how: `cast "X" => "Forest", "Island"`,
 #           several separated by `;`, each a `pay with` line after that action
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
-MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
+MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	prompt	casting it for its mana cost (Vivien) and casting it for life (Bolas's Citadel) are two options of the priority decision, so nothing asks which permission is used
+HELIOSOneTest.test_Target_1MV_1Energy	rules	the test expects HELIOS One's last ability to be activatable with no energy and only a mana value 1 permanent to target: X would have to be 1 and its {E} can't be paid (CR 601.2c, 601.2h, 602.2b)
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later

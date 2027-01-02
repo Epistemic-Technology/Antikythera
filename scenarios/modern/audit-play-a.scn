@@ -1,0 +1,754 @@
+# Boros Energy, as played in late 2026 (no Phlage): Dalkovan Encampment,
+# Voice of Victory, Ranger-Captain and the sideboard, against Amulet Titan.
+
+scenario "boros: Dalkovan Encampment's Warriors give Guide the energy its own attack trigger spends" {
+  # Guide: "Whenever another creature you control enters, you gain 1 life and get {E}."
+  # CR 603.3b: the controller orders the two attack triggers; Guide's, put on
+  # the stack first, resolves after the Warriors have entered.
+  battlefield A: "Guide of Souls", "Dalkovan Encampment", 3 "Plains"
+  energy A: 1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dalkovan Encampment" ability 2
+  turn 1 A: attack "Guide of Souls"
+  turn 1 declare_attackers A: trigger "Guide of Souls"
+  turn 1 declare_attackers A: trigger "Guide of Souls" targeting "Guide of Souls"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 22
+  assert energy A 0
+  assert is "Guide of Souls" Angel
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "boros: Dalkovan Encampment activated twice makes four Warriors, and no attack makes none" {
+  # Each resolution sets up its own "Whenever you attack this turn".
+  battlefield A: 2 "Dalkovan Encampment", 6 "Plains", "Ocelot Pride"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dalkovan Encampment" ability 2
+  turn 1 A: activate "Dalkovan Encampment" ability 2
+  turn 1 A: attack "Ocelot Pride"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Warrior"
+  assert life B 15
+  assert life A 21
+}
+
+scenario "boros: Arena of Glory gives Ragavan haste; his Treasure casts the exiled card" {
+  # "If any of that mana is spent on a creature spell, it gains haste until end of turn."
+  battlefield A: "Arena of Glory", "Mountain"
+  hand A: "Ragavan, Nimble Pilferer"
+  library B: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Ragavan, Nimble Pilferer"
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield A contains "Ragavan, Nimble Pilferer"
+  assert battlefield A lacks "Treasure"
+  assert graveyard B contains "Shock"
+}
+
+scenario "boros: Ragavan exiling a land can't play it" {
+  # Ruling: "If you exile a land card, you can't play that card."
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B: "Crumbling Vestige", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_cast "Crumbling Vestige"
+  run_to turn 2 upkeep
+  assert exile B contains "Crumbling Vestige"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "boros: with the blessing Ocelot Pride copies Ragavan's Treasure as well as the Cat" {
+  # "for each token you control that entered this turn, create a token that's a copy of it"
+  battlefield A: "Ocelot Pride", "Ragavan, Nimble Pilferer", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ocelot Pride", "Ragavan, Nimble Pilferer"
+  run_to turn 2 upkeep
+  assert life A 21
+  assert life B 17
+  assert battlefield A contains 2 "Treasure"
+  assert battlefield A contains 2 "Cat"
+}
+
+scenario "boros: Ajani's reflexive damage counts creatures as it resolves" {
+  # CR 608.2h: the number is determined once, as the effect is applied.
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty, "Ocelot Pride", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B in response to trigger "Ajani, Nacatl Avenger"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield A contains "Ocelot Pride"
+}
+
+scenario "boros: Ajani himself is not the red permanent his 0 asks for" {
+  # "if you control a red permanent other than Ajani"
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty, "Ocelot Pride"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield A contains 1 "Cat Warrior"
+}
+
+scenario "boros: Ajani dying together with his Cat stays in the graveyard" {
+  # CR 603.10a: he sees the Cat die with him; CR 400.7: the card in the
+  # graveyard is a new object the ability can't exile.
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of the Skies"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of the Skies" x 2
+  turn 2 B: choose "2"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Ajani, Nacatl Pariah"
+  assert battlefield A lacks "Ajani, Nacatl Avenger"
+  assert exile A lacks "Ajani, Nacatl Pariah"
+}
+
+scenario "boros: Ajani flips under Soulless Jailer and Containment Priest" {
+  # Jailer stops cards in graveyards; he returns from exile, and as a
+  # planeswalker he is no creature for the Priest (CR 614.12).
+  battlefield A: "Ajani, Nacatl Pariah", "Cat Warrior", "Goblin Bombardment"
+  battlefield B: "Soulless Jailer", "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Cat Warrior" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ajani, Nacatl Avenger"
+  assert counters "Ajani, Nacatl Avenger" loyalty 3
+}
+
+scenario "boros: Ajani's -4 against Amulet Titan: Dryad kept as both creature and enchantment, lands untouched" {
+  # Rulings: "A permanent with more than one type may be chosen as any of its
+  # types"; "Lands can't be chosen and won't be sacrificed".
+  battlefield A: "Ajani, Nacatl Avenger" with 4 loyalty
+  battlefield B: "Amulet of Vigor", "Primeval Titan", "Arboreal Grazer", "Dryad of the Ilysian Grove", "Spelunking", "Urza's Saga" with 1 lore, "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 3
+  turn 1 B: choose "Dryad of the Ilysian Grove"
+  turn 1 B: choose "Dryad of the Ilysian Grove"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Amulet of Vigor"
+  assert battlefield B contains "Dryad of the Ilysian Grove"
+  assert battlefield B contains "Urza's Saga"
+  assert battlefield B contains "Forest"
+  assert graveyard B contains "Primeval Titan"
+  assert graveyard B contains "Arboreal Grazer"
+  assert graveyard B contains "Spelunking"
+}
+
+scenario "boros: Wrath of the Skies for one takes Urza's Saga and Amulets, not the Titan or Spelunking" {
+  # "each artifact, creature, and enchantment with mana value less than or equal to ..."
+  battlefield A: 3 "Plains"
+  battlefield B: "Urza's Saga" with 1 lore, 2 "Amulet of Vigor", "Primeval Titan", "Spelunking", "Simic Growth Chamber"
+  hand A: "Wrath of the Skies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of the Skies" x 1
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Urza's Saga"
+  assert graveyard B contains 2 "Amulet of Vigor"
+  assert battlefield B contains "Primeval Titan"
+  assert battlefield B contains "Spelunking"
+  assert battlefield B contains "Simic Growth Chamber"
+}
+
+scenario "boros: Orim's Chant kicked in the Titan player's upkeep: no spells, no attack, but channel works" {
+  # Ruling: "The target opponent can still activate abilities, including
+  # abilities of cards in their hands".
+  battlefield A: 2 "Plains", "Goblin Bombardment"
+  battlefield B: "Primeval Titan", 2 "Forest"
+  hand A: "Orim's Chant"
+  hand B: "Arboreal Grazer", "Summoner's Pact", "Boseiju, Who Endures"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Orim's Chant" kicked targeting player B
+  turn 2 B: check cannot_cast "Arboreal Grazer"
+  turn 2 B: check cannot_cast "Summoner's Pact"
+  turn 2 B: activate "Boseiju, Who Endures" targeting "Goblin Bombardment"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Goblin Bombardment"
+  assert life A 20
+  assert untapped "Primeval Titan"
+}
+
+scenario "boros: High Noon's sacrifice in response lets the opponent cast a second spell" {
+  # Each player can't cast more than one spell each turn, while it is there.
+  battlefield A: "High Noon", 5 "Mountain"
+  battlefield B: 3 "Forest"
+  hand B: "Arboreal Grazer", "Explore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arboreal Grazer"
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Explore"
+  turn 2 begin_combat A: activate "High Noon" targeting player B
+  turn 2 postcombat_main B: cast "Explore"
+  run_to turn 2 end
+  assert life B 15
+  assert graveyard B contains "Explore"
+}
+
+scenario "boros: Wear // Tear fused takes Amulet of Vigor and Spelunking" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Amulet of Vigor", "Spelunking"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Amulet of Vigor", "Spelunking"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Amulet of Vigor"
+  assert graveyard B contains "Spelunking"
+}
+
+scenario "boros: Obsidian Charmaw counts Vestige, a tapped Mirrorpool and the Gardens, not a bounce land" {
+  # CR 106.7: what a land could produce ignores whether it can pay its costs now.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Crumbling Vestige", "Mirrorpool" tapped, "The Mycosynth Gardens", "Simic Growth Chamber"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obsidian Charmaw"
+  turn 1 A: trigger "Obsidian Charmaw" targeting "Simic Growth Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Obsidian Charmaw"
+  assert graveyard B contains "Simic Growth Chamber"
+}
+
+scenario "boros: Obsidian Charmaw costs full price against bounce lands and Forests" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Simic Growth Chamber", "Gruul Turf", "Forest", "Boseiju, Who Endures"
+  hand A: "Obsidian Charmaw"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Obsidian Charmaw"
+  run_to turn 1 begin_combat
+}
+
+scenario "boros: Clarion Conqueror stops Treasure and Ajani, not Goblin Bombardment" {
+  # "Activated abilities of artifacts, creatures, and planeswalkers can't be activated."
+  battlefield A: "Clarion Conqueror", "Treasure", "Ajani, Nacatl Avenger" with 3 loyalty, "Goblin Bombardment", "Ocelot Pride"
+  battlefield B: "Aftermath Analyst", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Treasure"
+  turn 1 A: check cannot_activate "Ajani, Nacatl Avenger"
+  turn 1 B: check cannot_activate "Aftermath Analyst"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Ocelot Pride" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+scenario "boros: Galvanic Discharge with three stored energy kills Primeval Titan" {
+  battlefield A: "Mountain"
+  battlefield B: "Primeval Titan"
+  hand A: "Galvanic Discharge"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Galvanic Discharge" targeting "Primeval Titan"
+  turn 1 A: choose "6"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Primeval Titan"
+  assert energy A 0
+}
+
+scenario "boros: Ranger-Captain sacrificed in the upkeep stops Scapeshift but not Primeval Titan" {
+  # "Your opponents can't cast noncreature spells this turn."
+  battlefield A: "Ranger-Captain of Eos"
+  battlefield B: 6 "Forest"
+  hand B: "Scapeshift", "Primeval Titan"
+  library B: "Crumbling Vestige", "Forest", 10 "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Ranger-Captain of Eos"
+  turn 2 B: check cannot_cast "Scapeshift"
+  turn 2 B: cast "Primeval Titan"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Primeval Titan"
+}
+
+scenario "boros: Voice of Victory stops a free Force of Vigor on your turn, not a channelled Boseiju" {
+  # "Your opponents can't cast spells during your turn."
+  battlefield A: "Voice of Victory", "Goblin Bombardment", "Blood Moon"
+  battlefield B: 2 "Forest"
+  hand B: "Force of Vigor", "Arboreal Grazer", "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  turn 1 B: check cannot_cast "Force of Vigor"
+  turn 1 B: activate "Boseiju, Who Endures" targeting "Goblin Bombardment"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin Bombardment"
+  assert battlefield A contains "Blood Moon"
+}
+
+scenario "boros: Blood Moon shuts your own fetch land, and Elegant Parlor enters untapped without a surveil" {
+  # Rulings: a nonbasic land loses "enters tapped" and its enters trigger.
+  battlefield A: "Blood Moon", "Arid Mesa"
+  hand A: "Elegant Parlor"
+  library A: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Arid Mesa"
+  turn 1 A: play "Elegant Parlor"
+  run_to turn 1 begin_combat
+  assert untapped "Elegant Parlor"
+  assert graveyard A count 0
+}
+
+scenario "boros: Thraben Charm counts your creatures as it resolves" {
+  battlefield A: "Ocelot Pride", "Guide of Souls", 2 "Plains"
+  battlefield B: "Dryad of the Ilysian Grove", "Mountain"
+  hand A: "Thraben Charm"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Charm" mode 1 targeting "Dryad of the Ilysian Grove"
+  turn 1 B: cast "Lightning Bolt" targeting "Ocelot Pride" in response to "Thraben Charm"
+  run_to turn 1 begin_combat
+  assert damage "Dryad of the Ilysian Grove" 2
+  assert battlefield B contains "Dryad of the Ilysian Grove"
+}
+
+scenario "boros: under Soulless Jailer, Roku's exiled creature and land can be played, the instant can't" {
+  # Jailer: "Players can't cast noncreature spells from graveyards or exile."
+  battlefield A: 4 "Mountain", "Plains"
+  battlefield B: "Soulless Jailer"
+  hand A: "The Legend of Roku"
+  library A: "Galvanic Discharge", "Ocelot Pride", "Plains", 10 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Roku"
+  turn 3 A: check cannot_cast "Galvanic Discharge"
+  turn 3 A: play "Plains"
+  turn 3 A: cast "Ocelot Pride"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ocelot Pride"
+  assert battlefield A contains 2 "Plains"
+  assert exile A contains "Galvanic Discharge"
+}
+
+scenario "boros: Roku's cards can't be played after the end of your next turn" {
+  # "Until the end of your next turn, you may play those cards."
+  battlefield A: 4 "Mountain"
+  hand A: "The Legend of Roku"
+  library A: "Shock", "Mons's Goblin Raiders", "Plains", 10 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Legend of Roku"
+  turn 3 A: check can_cast "Shock"
+  turn 5 A: check cannot_cast "Shock"
+  turn 5 A: check cannot_cast "Mons's Goblin Raiders"
+  run_to turn 5 begin_combat
+  assert exile A contains "Shock"
+}
+
+# Amulet Titan, as played in late 2026: Scapeshift and Spelunking with
+# Crumbling Vestige and the bounce lands, one-of lands, and the hate.
+
+scenario "titan: Spelunking and two Amulets: the bounce land may still enter tapped, for both untaps" {
+  # Spelunking ruling: with a land's own "enters tapped" you choose the order
+  # of the two effects, so it may enter tapped; each Amulet then triggers.
+  battlefield A: "Spelunking", 2 "Amulet of Vigor", "Forest"
+  hand A: "Simic Growth Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: decline "Spelunking"
+  turn 1 A: trigger "Simic Growth Chamber"
+  turn 1 A: check stack count 3
+  turn 1 A: check tapped "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert untapped "Simic Growth Chamber"
+  assert hand A contains "Forest"
+}
+
+scenario "titan: Spelunking applied last, the bounce land enters untapped and no Amulet triggers" {
+  # Amulet ruling: "If it enters untapped, the ability won't trigger".
+  battlefield A: "Spelunking", 2 "Amulet of Vigor", "Forest"
+  hand A: "Simic Growth Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: accept "Spelunking"
+  turn 1 A: check stack count 1
+  turn 1 A: check untapped "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert untapped "Simic Growth Chamber"
+}
+
+scenario "titan: Scapeshift for four Vestiges with Amulet pays for Primeval Titan" {
+  # Four triggers of one mana each and four untapped Vestiges: eight mana.
+  battlefield A: "Amulet of Vigor", 4 "Forest"
+  hand A: "Scapeshift", "Primeval Titan"
+  library A: 4 "Crumbling Vestige", "Hanweir Battlements", "Gruul Turf", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Crumbling Vestige"
+  turn 1 A: choose "Crumbling Vestige"
+  turn 1 A: choose "Crumbling Vestige"
+  turn 1 A: choose "Crumbling Vestige"
+  turn 1 A: choose green
+  turn 1 A: choose green
+  turn 1 A: choose green
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Hanweir Battlements"
+  turn 1 A: choose "Gruul Turf"
+  turn 1 A: choose "Crumbling Vestige"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Primeval Titan"
+  assert battlefield A contains "Hanweir Battlements"
+  assert battlefield A contains "Gruul Turf"
+  assert battlefield A contains 3 "Crumbling Vestige"
+}
+
+scenario "titan: Mirrorpool needs {C} besides its own, and its Titan token searches" {
+  # {4}{C}, {T}, Sacrifice; CR 107.4c: {C} is paid only with colorless mana.
+  battlefield A: "Mirrorpool", "Primeval Titan", 4 "Forest", "Crumbling Vestige"
+  library A: "Simic Growth Chamber", "Tolaria West", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirrorpool" ability 3 targeting "Primeval Titan"
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: choose "Tolaria West"
+  turn 1 A: choose "Crumbling Vestige"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Primeval Titan"
+  assert battlefield A contains "Tolaria West"
+  assert graveyard A contains "Mirrorpool"
+}
+
+scenario "titan: Mirrorpool with only colored mana can't copy the Titan" {
+  battlefield A: "Mirrorpool", "Primeval Titan", 5 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Mirrorpool" ability 3 targeting "Primeval Titan"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Primeval Titan"
+}
+
+scenario "titan: Vesuva under Spelunking copies a bounce land untapped" {
+  # CR 616.1: of the effects on how it enters, its controller applies
+  # Spelunking's last.
+  battlefield A: "Spelunking", "Simic Growth Chamber" tapped, "Forest"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Simic Growth Chamber"
+  turn 1 A: check untapped any "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Simic Growth Chamber"
+  assert untapped newest A "Simic Growth Chamber"
+  assert hand A contains "Forest"
+}
+
+scenario "titan: Echoing Deeps as Urza's Saga is a Cave with a lore counter, and finds the Amulet" {
+  # Ruling: "enters with" abilities of the copied card work; CR 714.3a.
+  battlefield A: "Amulet of Vigor", "Forest"
+  hand A: "Echoing Deeps"
+  graveyard A: "Urza's Saga"
+  library A: 2 "Forest", "Amulet of Vigor", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Echoing Deeps"
+  turn 1 A: copy "Urza's Saga"
+  turn 1 A: wait
+  turn 1 A: check counters "Urza's Saga" lore 1
+  turn 1 A: check is "Urza's Saga" Cave
+  turn 1 A: check untapped "Urza's Saga"
+  turn 5 A: choose "Amulet of Vigor"
+  run_to turn 5 begin_combat
+  assert battlefield A contains 2 "Amulet of Vigor"
+  assert graveyard A contains "Echoing Deeps"
+  assert graveyard A contains "Urza's Saga"
+}
+
+scenario "titan: Icetill Explorer plays a bounce land from the graveyard as its second land" {
+  # CR 305.2: two land plays; landfall mills for each.
+  battlefield A: "Icetill Explorer"
+  hand A: "Forest", "Island"
+  graveyard A: "Simic Growth Chamber"
+  library A: "Scapeshift", "Explore", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Island"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Simic Growth Chamber"
+  assert graveyard A contains "Scapeshift"
+  assert graveyard A contains "Explore"
+  assert hand A contains "Forest"
+}
+
+scenario "titan: Aftermath Analyst returns nothing under Soulless Jailer" {
+  # Ruling: putting a permanent card onto the battlefield from a graveyard is
+  # an impossible action.
+  battlefield A: "Aftermath Analyst", 4 "Forest"
+  battlefield B: "Soulless Jailer"
+  graveyard A: "Urza's Saga", "Crumbling Vestige"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aftermath Analyst"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Aftermath Analyst"
+  assert graveyard A contains "Urza's Saga"
+  assert graveyard A contains "Crumbling Vestige"
+}
+
+scenario "titan: Green Sun's Zenith under Grafdigger's Cage puts nothing in, and is still shuffled away" {
+  # "Creature cards in graveyards and libraries can't enter the battlefield."
+  battlefield A: 7 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Green Sun's Zenith"
+  library A: "Primeval Titan", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 6
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Primeval Titan"
+  assert library A contains "Primeval Titan"
+  assert library A contains "Green Sun's Zenith"
+}
+
+scenario "titan: a Pact countered by Vexing Bauble asks for no payment" {
+  # Ruling: if Summoner's Pact is countered, the delayed trigger won't happen.
+  battlefield A: "Forest"
+  battlefield B: "Vexing Bauble"
+  hand A: "Summoner's Pact"
+  library A: 3 "Forest", "Primeval Titan", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert graveyard A contains "Summoner's Pact"
+  assert hand A lacks "Primeval Titan"
+}
+
+scenario "titan: a Pact cast in your own upkeep is paid at the one after" {
+  # CR 603.7b with "your next upkeep": not the current one.
+  battlefield A: 4 "Forest"
+  hand A: "Summoner's Pact"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: cast "Summoner's Pact"
+  turn 3 A: check untapped_count "Forest" 4
+  run_to turn 5 draw
+  assert not game_over
+  assert tapped_count "Forest" 4
+}
+
+scenario "titan: Insidious Fungus draws, puts in a bounce land, and the land play is still there" {
+  # Ruling: putting the land in "doesn't count as playing a land".
+  battlefield A: "Insidious Fungus", 2 "Forest", "Amulet of Vigor"
+  hand A: "Island"
+  library A: "Simic Growth Chamber", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Insidious Fungus" mode 3
+  turn 1 A: choose "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert untapped "Simic Growth Chamber"
+  assert battlefield A contains "Island"
+  assert hand A contains "Forest"
+}
+
+scenario "titan: Tolaria West transmutes for Urza's Saga" {
+  # Ruling: cards with no mana cost have mana value 0.
+  battlefield A: 3 "Island"
+  hand A: "Tolaria West"
+  library A: "Forest", "Urza's Saga", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tolaria West"
+  turn 1 A: choose "Urza's Saga"
+  turn 1 A: wait
+  turn 1 A: play "Urza's Saga"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert graveyard A contains "Tolaria West"
+}
+
+scenario "titan: Urza's Saga counts as two types for Shifting Woodland's delirium" {
+  # Enchantment, land, artifact, creature: four card types in three cards.
+  battlefield A: "Shifting Woodland", 4 "Forest"
+  graveyard A: "Urza's Saga", "Amulet of Vigor", "Primeval Titan"
+  library A: "Crumbling Vestige", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shifting Woodland" targeting "Primeval Titan"
+  run_to turn 1 begin_combat
+  assert pt "Primeval Titan" 6 6
+  assert has "Primeval Titan" trample
+}
+
+scenario "titan: three card types are not delirium" {
+  battlefield A: "Shifting Woodland", 4 "Forest"
+  graveyard A: "Crumbling Vestige", "Amulet of Vigor", "Primeval Titan"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Shifting Woodland"
+  run_to turn 1 begin_combat
+}
+
+scenario "titan: Boseiju on Arena of Glory lets its controller find Sacred Foundry" {
+  # "a land card with a basic land type": Mountain Plains.
+  battlefield A: 2 "Forest"
+  battlefield B: "Arena of Glory"
+  hand A: "Boseiju, Who Endures"
+  library B: "Arid Mesa", "Sacred Foundry", 5 "Arid Mesa"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Arena of Glory"
+  turn 1 B: choose "Sacred Foundry"
+  turn 1 B: decline "Sacred Foundry"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Arena of Glory"
+  assert tapped "Sacred Foundry"
+  assert life B 20
+}
+
+scenario "titan: Consign to Memory counters a colorless Amulet, not a green Grazer" {
+  # "Counter target triggered ability or colorless spell."
+  battlefield A: "Forest", "Island"
+  battlefield B: "Island"
+  hand A: "Amulet of Vigor", "Arboreal Grazer"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arboreal Grazer"
+  illegal turn 1 B: cast "Consign to Memory" targeting "Arboreal Grazer" in response to "Arboreal Grazer"
+  turn 1 A: wait
+  turn 1 A: cast "Amulet of Vigor"
+  turn 1 B: cast "Consign to Memory" targeting "Amulet of Vigor" in response to "Amulet of Vigor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Arboreal Grazer"
+  assert graveyard A contains "Amulet of Vigor"
+}
+
+scenario "titan: a hasty Titan off Amulet: Turf pays for Hanweir Battlements" {
+  # Both lands enter tapped and are untapped by the Amulet; {R} from the Turf.
+  battlefield A: "Amulet of Vigor", 6 "Forest"
+  hand A: "Primeval Titan"
+  library A: "Hanweir Battlements", "Gruul Turf", "Mirrorpool", "Crumbling Vestige", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primeval Titan"
+  turn 1 A: choose "Hanweir Battlements"
+  turn 1 A: choose "Gruul Turf"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Hanweir Battlements" targeting "Primeval Titan"
+  turn 1 A: attack "Primeval Titan"
+  turn 1 declare_attackers A: choose "Mirrorpool"
+  turn 1 declare_attackers A: choose "Crumbling Vestige"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Mirrorpool"
+  assert untapped "Mirrorpool"
+}
+
+scenario "titan: Urza's Saga under Blood Moon keeps the abilities its chapters gave" {
+  # CR 305.7: setting a land's type doesn't remove abilities "granted to the
+  # land by other effects"; the Saga, with no chapters left, isn't sacrificed.
+  battlefield A: "Urza's Saga" with 1 lore, 3 "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  start turn 3 A upkeep
+  turn 4 B: cast "Blood Moon"
+  turn 5 A: activate "Urza's Saga"
+  run_to turn 5 begin_combat
+  assert is "Urza's Saga" Mountain
+  assert battlefield A contains "Urza's Saga"
+  assert battlefield A contains "Construct"
+  assert counters "Urza's Saga" lore 2
+}
+
+scenario "titan: Echoing Deeps copying a Vesuva in the graveyard copies a land in turn, and is no Cave" {
+  # CR 707.5: Vesuva's own "enter as a copy" takes effect too. CR 613.2a,
+  # 707.9b: that later copy effect has no "except it's a Cave" and replaces
+  # the values the first one gave.
+  battlefield A: "Simic Growth Chamber" tapped, "Forest"
+  graveyard A: "Vesuva"
+  hand A: "Echoing Deeps"
+  start turn 1 A precombat_main
+  turn 1 A: play "Echoing Deeps"
+  turn 1 A: copy "Vesuva"
+  turn 1 A: copy "Simic Growth Chamber"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Simic Growth Chamber"
+  assert is not newest A "Simic Growth Chamber" Cave
+  assert hand A contains "Forest"
+}
+
+scenario "titan: Mirrorpool copies Scapeshift, and each asks for its own lands" {
+  # The copy resolves first (CR 707.10), sacrificing as it resolves.
+  battlefield A: "Mirrorpool", "Crumbling Vestige", 6 "Forest"
+  hand A: "Scapeshift"
+  library A: "Urza's Saga", "Tolaria West", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scapeshift"
+  turn 1 A: pay with "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Mirrorpool" ability 2 targeting "Scapeshift" in response to "Scapeshift"
+  turn 1 A: choose "Crumbling Vestige"
+  turn 1 A: choose done
+  turn 1 A: choose "Urza's Saga"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Tolaria West"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Urza's Saga"
+  assert battlefield A contains "Tolaria West"
+  assert battlefield A contains 5 "Forest"
+  assert graveyard A contains "Mirrorpool"
+}
+
+scenario "titan: Six gives a destroyed Amulet retrace on your turn only" {
+  # "During your turn, nonland permanent cards in your graveyard have retrace."
+  battlefield A: "Six", "Forest"
+  hand A: "Crumbling Vestige"
+  graveyard A: "Amulet of Vigor", "Scapeshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Amulet of Vigor" from graveyard discarding "Crumbling Vestige"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Amulet of Vigor"
+  assert graveyard A contains "Crumbling Vestige"
+  assert graveyard A contains "Scapeshift"
+}
+
+scenario "titan: Endurance evoked in response to Aftermath Analyst leaves no lands to return" {
+  # The graveyard is counted as Analyst's ability resolves.
+  battlefield A: "Aftermath Analyst", 4 "Forest"
+  graveyard A: "Urza's Saga", "Crumbling Vestige"
+  hand B: "Endurance", "Arboreal Grazer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aftermath Analyst"
+  turn 1 B: cast "Endurance" evoked in response to "Aftermath Analyst"
+  turn 1 B: trigger "Endurance" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Urza's Saga"
+  assert graveyard A count 0
+  assert graveyard B contains "Endurance"
+  assert exile B contains "Arboreal Grazer"
+}
+
+scenario "titan: Surgical Extraction on a resolved Pact doesn't save its caster" {
+  # CR 603.7c: the delayed trigger is independent of the card.
+  battlefield A: "Forest"
+  hand A: "Summoner's Pact"
+  hand B: "Surgical Extraction"
+  library A: "Primeval Titan", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Pact"
+  turn 1 postcombat_main B: cast "Surgical Extraction" paying_life 1 targeting "Summoner's Pact"
+  run_to turn 3 draw
+  assert winner B
+}
+
+scenario "titan: Force of Vigor takes Goblin Bombardment, its sacrifice in response still pings" {
+  # CR 113.7a: an ability on the stack exists independently of its source.
+  battlefield A: "Goblin Bombardment", "Ocelot Pride", "Blood Moon"
+  hand B: "Force of Vigor", "Arboreal Grazer"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Force of Vigor" alternative targeting "Goblin Bombardment", "Blood Moon"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Ocelot Pride" targeting player B in response to "Force of Vigor"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Goblin Bombardment"
+  assert graveyard A contains "Blood Moon"
+}

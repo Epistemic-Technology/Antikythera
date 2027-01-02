@@ -8,7 +8,7 @@ use axum::http::{Request, StatusCode, header};
 use serde_json::Value;
 use tower::ServiceExt;
 
-use crate::{TempDir, games, pool, touch_later};
+use crate::{TempDir, games, pool, three_games, touch_later};
 
 async fn get(app: &Router, uri: &str) -> (StatusCode, String, String) {
     let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
@@ -184,4 +184,96 @@ async fn the_server_follows_the_store_while_it_runs() {
         StatusCode::NOT_FOUND
     );
     assert_eq!(ids(&json(&app, "/api/games").await).len(), 3);
+}
+
+#[tokio::test]
+async fn a_match_is_served_with_its_games() {
+    let (dir, app) = served("match");
+    let rec = three_games();
+    touch_later(&dir.write("m1", rec), 100);
+    let list = json(&app, "/api/games").await;
+    assert_eq!(ids(&list).len(), 4);
+    let row = &list["games"][0];
+    assert_eq!((&row["id"], &row["kind"]), (&"m1".into(), &"match".into()));
+    assert_eq!(row["games"], 3);
+    assert_eq!(ids(&json(&app, "/api/games?kind=match").await), ["m1"]);
+    assert_eq!(ids(&json(&app, "/api/games?kind=game").await).len(), 3);
+    assert_eq!(list["engine"], antikythera_core::ENGINE_VERSION);
+
+    // The match alone: nothing is replayed for it.
+    let about = json(&app, "/api/games/m1/replay").await;
+    assert_eq!(about["meta"]["kind"], "match");
+    assert_eq!(about["match"]["games"].as_array().unwrap().len(), 3);
+    assert!(about.get("replay").is_none());
+
+    // Each game, with the match around it.
+    for n in 1..=3 {
+        let game = json(&app, &format!("/api/games/m1/replay?game={n}")).await;
+        let steps = game["replay"]["steps"].as_array().unwrap().len();
+        assert_eq!(steps, rec.games[n - 1].record.actions.len() + 1);
+        assert_eq!(game["match"], about["match"]);
+        assert_eq!(game["replay"]["check"]["ok"], true);
+    }
+    for n in ["0", "4", "two"] {
+        let (status, _, _) = get(&app, &format!("/api/games/m1/replay?game={n}")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "game {n}");
+    }
+}
+
+#[tokio::test]
+async fn another_versions_game_is_not_passed_off_as_the_recorded_one() {
+    let (dir, app) = served("versions");
+    let mut rec = games()[0].clone();
+    rec.engine_version = "0.0.1".to_string();
+    dir.write("old", &rec);
+    let (status, kind, body) = get(&app, "/api/games/old/replay").await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(kind.starts_with("application/json"), "{kind}");
+    let refused: Value = serde_json::from_str(&body).unwrap();
+    assert!(refused.get("replay").is_none());
+    assert_eq!(refused["check"]["recorded_by"], "0.0.1");
+    assert_eq!(refused["steps"], rec.actions.len() + 1);
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .contains("recorded 0.0.1, current")
+    );
+    // Asked for anyway, it comes marked.
+    let forced = json(&app, "/api/games/old/replay?best_effort=1").await;
+    assert_eq!(forced["replay"]["check"]["ok"], false);
+
+    // With a trace that agrees it is the recorded game.
+    rec.add_trace(&pool());
+    dir.write("old-traced", &rec);
+    let shown = json(&app, "/api/games/old-traced/replay").await;
+    assert_eq!(shown["replay"]["check"]["ok"], true);
+    assert_eq!(
+        shown["replay"]["check"]["mismatches"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+
+    // In a match it is a game's own record that is refused.
+    let mut m = three_games().clone();
+    m.games[1].record.engine_version = "0.0.1".to_string();
+    m.games[1].record.trace = None;
+    dir.write("m-old", &m);
+    json(&app, "/api/games/m-old/replay?game=1").await;
+    let (status, _, body) = get(&app, "/api/games/m-old/replay?game=2").await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let refused: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(refused["match"]["games"].as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn the_list_names_the_files_it_cannot_read() {
+    let (dir, app) = served("unread");
+    std::fs::write(dir.path().join("half.json"), "{\"seed\": 3").unwrap();
+    let list = json(&app, "/api/games").await;
+    assert_eq!(ids(&list).len(), 3);
+    assert_eq!(list["unread"][0]["file"], "half.json");
+    assert_ne!(list["unread"][0]["why"].as_str().unwrap(), "");
 }

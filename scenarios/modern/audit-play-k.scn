@@ -1,0 +1,1867 @@
+# play-k: Mono-Black Necrodominance and Selesnya Bogles (Auras), as played in late 2026.
+
+scenario "necro: five life at the end step is five draws for the opponent's Bowmasters" {
+  # Bowmasters: "whenever an opponent draws a card except the first one they draw in each of
+  # their draw steps": none of these is in a draw step, so each triggers. Amass puts all on one Army.
+  battlefield A: "Necrodominance"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "5"
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 upkeep
+  assert life A 10
+  assert hand A count 5
+  assert pt "Orc Army" 5 5
+}
+
+scenario "necro: paying the last life loses before Sheoldred gains any back" {
+  # CR 704.3, 704.5a: state-based actions are checked before the triggers go on the stack.
+  battlefield A: "Necrodominance", "Sheoldred, the Apocalypse"
+  life A 4
+  start turn 1 A precombat_main
+  turn 1 end A: choose "4"
+  run_to turn 2 upkeep
+  assert winner B
+}
+
+scenario "necro: with Sheoldred each card gives two life back" {
+  battlefield A: "Necrodominance", "Sheoldred, the Apocalypse"
+  life A 4
+  start turn 1 A precombat_main
+  turn 1 end A: choose "3"
+  run_to turn 2 upkeep
+  assert life A 7
+  assert hand A count 3
+}
+
+scenario "necro: no more life can be paid than the player has" {
+  # CR 119.4: "only if their life total is greater than or equal to the amount of the payment"
+  battlefield A: "Necrodominance"
+  life A 4
+  start turn 1 A precombat_main
+  illegal turn 1 end A: choose "5"
+  run_to turn 2 upkeep
+}
+
+scenario "necro: entering in the end step it doesn't trigger that turn" {
+  # CR 513.2: a permanent that enters during the end step doesn't trigger "at the beginning of the end step".
+  battlefield A: "Necrodominance"
+  battlefield B: "Sheltered by Ghosts" on "Slippery Bogle", "Slippery Bogle"
+  start turn 1 B
+  run_to turn 2 upkeep
+  assert life A 20
+  assert hand A count 0
+}
+
+scenario "necro: a discard to hand size with the opponent's Voidwalker: the card's owner picks which exile" {
+  # CR 616.1: two replacement effects on one event; the affected object's owner chooses.
+  battlefield A: "Necrodominance"
+  battlefield B: "Dauthi Voidwalker"
+  hand A: "Rancor", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "0"
+  turn 1 A: discard "Rancor"
+  turn 1 cleanup A: apply "Necrodominance"
+  turn 2 B: activate "Dauthi Voidwalker"
+  illegal turn 2 begin_combat B: cast "Rancor" targeting "Dauthi Voidwalker"
+  run_to turn 2 declare_attackers
+  assert exile A contains "Rancor"
+  assert counters "Rancor" void 0
+}
+
+scenario "necro: a discard to hand size with the Voidwalker's exile chosen gets a void counter" {
+  battlefield A: "Necrodominance"
+  battlefield B: "Dauthi Voidwalker", "Slippery Bogle"
+  hand A: "Rancor", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "0"
+  turn 1 A: discard "Rancor"
+  turn 1 cleanup A: apply "Dauthi Voidwalker"
+  turn 2 B: activate "Dauthi Voidwalker"
+  turn 2 B: cast "Rancor" targeting "Slippery Bogle"
+  run_to turn 2 begin_combat
+  assert attached "Rancor" to "Slippery Bogle"
+  assert battlefield B contains "Rancor"
+  assert pt "Slippery Bogle" 3 1
+}
+
+scenario "necro: Nihil Spellbomb is exiled, so it never draws" {
+  # Necrodominance: "If a card or token would be put into your graveyard from anywhere, exile it instead."
+  battlefield A: "Necrodominance", "Nihil Spellbomb", "Swamp"
+  graveyard B: "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nihil Spellbomb" targeting player B
+  turn 1 end A: choose "0"
+  run_to turn 2 upkeep
+  assert exile B contains "Rancor"
+  assert exile A contains "Nihil Spellbomb"
+  assert hand A count 0
+  assert untapped "Swamp"
+}
+
+scenario "necro: Takenuma mills into exile and returns only what the graveyard held" {
+  # Milled cards exiled by Necrodominance aren't "from your graveyard".
+  battlefield A: "Necrodominance", 4 "Swamp"
+  hand A: "Takenuma, Abandoned Mire"
+  graveyard A: "Orcish Bowmasters"
+  library A: "Sheoldred, the Apocalypse", "Dauthi Voidwalker", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  run_to turn 1 begin_combat
+  assert hand A contains "Orcish Bowmasters"
+  assert hand A count 1
+  assert exile A count 4
+  assert graveyard A count 0
+}
+
+scenario "necro: a skipped draw step has no draw-step triggers, and a Saga still advances" {
+  # CR 500.11, 614.10: nothing in a skipped step happens. CR 714.3c: the lore counter comes in the
+  # precombat main phase, which isn't skipped.
+  battlefield A: "Necrodominance", "Fable of the Mirror-Breaker" with 1 lore
+  hand A: "Swamp"
+  library A: "Forest", "Island"
+  start turn 3 A untap
+  turn 3 A: choose "Swamp"
+  run_to turn 3 begin_combat
+  assert counters "Fable of the Mirror-Breaker" lore 2
+  assert exile A contains "Swamp"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "necro: Force of Vigor on Necrodominance and the Spellbomb exiles both" {
+  # CR 614.1, 614.6: both would be put into the graveyard at once, and the effect exists just before.
+  battlefield A: "Necrodominance", "Nihil Spellbomb", "Swamp"
+  hand B: "Force of Vigor", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Force of Vigor" alternative targeting "Necrodominance", "Nihil Spellbomb"
+  run_to turn 2 upkeep
+  assert exile A contains "Necrodominance"
+  assert exile A contains "Nihil Spellbomb"
+  assert hand A count 0
+  assert life A 20
+  assert exile B contains "Rancor"
+  assert graveyard B contains "Force of Vigor"
+}
+
+scenario "necro: Soul Spike at the end step exiles two of the cards just drawn" {
+  battlefield A: "Necrodominance"
+  life A 6
+  library A: "Soul Spike", "Fatal Push", "Thoughtseize", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "3"
+  turn 1 end A: wait
+  turn 1 end A: cast "Soul Spike" alternative targeting player B
+  run_to turn 2 upkeep
+  assert life A 7
+  assert life B 16
+  assert exile A count 3
+  assert hand A count 0
+}
+
+scenario "necro: March with an X the exiled cards reach kills through two, and gains X" {
+  # X 4, two cards exiled (4 less): {B}.
+  battlefield A: "Swamp"
+  battlefield B: "Light-Paws, Emperor's Voice"
+  hand A: "March of Wretched Sorrow", "Soul Spike", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Wretched Sorrow" x 4 targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: choose "Soul Spike"
+  turn 1 A: choose "Fatal Push"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard B contains "Light-Paws, Emperor's Voice"
+  assert exile A count 2
+}
+
+scenario "necro: March on an umbra'd Light-Paws destroys the umbra and still gains X" {
+  # Umbra: "instead remove all damage from it and destroy this Aura."
+  battlefield A: 5 "Swamp"
+  battlefield B: "Light-Paws, Emperor's Voice", "Hyena Umbra" on "Light-Paws, Emperor's Voice"
+  hand A: "March of Wretched Sorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Wretched Sorrow" x 4 targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert battlefield B contains "Light-Paws, Emperor's Voice"
+  assert graveyard B contains "Hyena Umbra"
+  assert damage "Light-Paws, Emperor's Voice" 0
+}
+
+scenario "necro: Boromir counters a free Soul Spike, and its cards stay exiled" {
+  battlefield A: "Swamp"
+  battlefield B: "Boromir, Warden of the Tower"
+  hand A: "Soul Spike", "Fatal Push", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Spike" alternative targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 20
+  assert graveyard A contains "Soul Spike"
+  assert exile A count 2
+}
+
+scenario "necro: under Trinisphere a free Soul Spike costs three" {
+  # Trinisphere: "each spell that would cost less than three mana to cast costs three mana to cast."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Trinisphere", "Boromir, Warden of the Tower"
+  hand A: "Soul Spike", "Fatal Push", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Spike" alternative targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert life A 24
+  assert tapped_count "Swamp" 3
+}
+
+scenario "necro: under Trinisphere a free Soul Spike with two lands isn't castable" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Trinisphere"
+  hand A: "Soul Spike", "Fatal Push", "Thoughtseize"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Soul Spike" alternative targeting player B
+  run_to turn 1 begin_combat
+}
+
+scenario "necro: March under Trinisphere: X 4 with two exiled costs three, not one" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Trinisphere", "Light-Paws, Emperor's Voice"
+  hand A: "March of Wretched Sorrow", "Soul Spike", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Wretched Sorrow" x 4 targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: choose "Soul Spike"
+  turn 1 A: choose "Fatal Push"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert tapped_count "Swamp" 3
+}
+
+scenario "necro: Castle Locthwain counts the hand after the draw, and Sheoldred's trigger comes later" {
+  battlefield A: "Castle Locthwain", 3 "Swamp", "Sheoldred, the Apocalypse"
+  hand A: 2 "Forest"
+  life A 4
+  start turn 1 A precombat_main
+  turn 1 A: activate "Castle Locthwain"
+  turn 1 A: wait one
+  turn 1 A: check life A 1
+  run_to turn 1 begin_combat
+  assert life A 3
+}
+
+scenario "necro: Castle Locthwain at three life with two cards in hand kills its controller" {
+  battlefield A: "Castle Locthwain", 3 "Swamp", "Sheoldred, the Apocalypse"
+  hand A: 2 "Forest"
+  life A 3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Castle Locthwain"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "necro: a Marsh Flats under Urborg taps last for a black spell" {
+  # Payment as a sensible player's: the Swamp, not the fetch land.
+  battlefield A: "Marsh Flats", "Urborg, Tomb of Yawgmoth", "Swamp"
+  battlefield B: "Light-Paws, Emperor's Voice"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert untapped "Marsh Flats"
+}
+
+scenario "necro: a creature sacrificed to Phyrexian Tower pays for Sheoldred" {
+  battlefield A: 2 "Swamp", "Phyrexian Tower", "Orcish Bowmasters"
+  hand A: "Sheoldred, the Apocalypse"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Orcish Bowmasters"
+  turn 1 A: cast "Sheoldred, the Apocalypse"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sheoldred, the Apocalypse"
+  assert graveyard A contains "Orcish Bowmasters"
+}
+
+scenario "bogles: the umbra saves the creature, and the Coronet it held up falls off" {
+  # Coronet ruling: "If all other Auras attached to the enchanted creature stop enchanting it, Daybreak
+  # Coronet will be attached to an illegal permanent and will be put into its owner's graveyard."
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle"
+  battlefield B: "Sheoldred, the Apocalypse"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  turn 1 B: block "Slippery Bogle" with "Sheoldred, the Apocalypse"
+  run_to turn 1 postcombat_main
+  # 5/5 first strike lifelink: kills Sheoldred first and takes nothing
+  assert life A 25
+  assert graveyard B contains "Sheoldred, the Apocalypse"
+  assert attached "Daybreak Coronet" to "Slippery Bogle"
+}
+
+scenario "bogles: one deathtouch damage destroys the umbra, then the Coronet goes" {
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle"
+  battlefield B: "Sheoldred, the Apocalypse", "Hill Giant", "Glorious Anthem", "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  turn 1 B: block "Slippery Bogle" with "Sheoldred, the Apocalypse"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Hyena Umbra"
+  assert graveyard A contains "Daybreak Coronet"
+  assert pt "Slippery Bogle" 1 1
+  assert damage "Slippery Bogle" 0
+  assert damage "Sheoldred, the Apocalypse" 5
+  assert life A 25
+}
+
+scenario "bogles: Toxic Deluge kills through an umbra" {
+  # Ruling: no effect "if its toughness is 0 or less".
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Spider Umbra" on "Slippery Bogle"
+  battlefield B: 3 "Swamp"
+  hand B: "Toxic Deluge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Toxic Deluge" x 3
+  run_to turn 2 begin_combat
+  assert graveyard A count 3
+  assert life B 17
+}
+
+scenario "bogles: Toxic Deluge one short leaves the umbra'd Bogle, damage later finishing the umbra" {
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle"
+  battlefield B: 3 "Swamp"
+  hand B: "Toxic Deluge"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Toxic Deluge" x 3
+  run_to turn 2 begin_combat
+  # 1 + 1 (umbra) + 2 (two enchantments) = 4; 4 - 3 = 1
+  assert pt "Slippery Bogle" 1 1
+  assert battlefield A contains "Hyena Umbra"
+}
+
+scenario "bogles: Rancor exiled by the Voidwalker doesn't come back to the hand" {
+  # "put into a graveyard from the battlefield" never happens.
+  battlefield A: "Light-Paws, Emperor's Voice", "Rancor" on "Light-Paws, Emperor's Voice"
+  battlefield B: "Dauthi Voidwalker", "Swamp"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 2 begin_combat
+  assert hand A count 0
+  assert exile A contains "Rancor"
+  assert counters "Rancor" void 1
+}
+
+scenario "bogles: Sheltered by Ghosts stolen through the Voidwalker exiles for its new controller" {
+  battlefield A: "Kor Spiritdancer"
+  battlefield B: "Dauthi Voidwalker", "Orcish Bowmasters", "Swamp"
+  hand A: "Sheltered by Ghosts", "Forest", "Forest"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  turn 2 B: wait
+  turn 2 B: activate "Dauthi Voidwalker"
+  turn 2 B: wait
+  turn 2 B: cast "Sheltered by Ghosts" targeting "Orcish Bowmasters"
+  turn 2 B: trigger "Sheltered by Ghosts" targeting "Kor Spiritdancer"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Sheltered by Ghosts"
+  assert exile A contains "Kor Spiritdancer"
+  assert pt "Orcish Bowmasters" 2 1
+}
+
+scenario "bogles: Light-Paws fetching Sheltered by Ghosts exiles something; it wasn't cast so no second search" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Slippery Bogle", 2 "Temple Garden"
+  battlefield B: "Necrodominance"
+  hand A: "Spirit Mantle"
+  library A: "Sheltered by Ghosts", "Rancor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spirit Mantle" targeting "Slippery Bogle"
+  turn 1 A: choose "Sheltered by Ghosts"
+  run_to turn 1 begin_combat
+  assert exile B contains "Necrodominance"
+  assert attached "Sheltered by Ghosts" to "Light-Paws, Emperor's Voice"
+  assert library A count 2
+}
+
+scenario "bogles: Light-Paws finds a Coronet with a two-mana Aura on itself, not with one on the Bogle" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Slippery Bogle", 2 "Temple Garden"
+  hand A: "Spirit Mantle"
+  library A: "Daybreak Coronet", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spirit Mantle" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert attached "Daybreak Coronet" to "Light-Paws, Emperor's Voice"
+  assert pt "Light-Paws, Emperor's Voice" 6 6
+}
+
+scenario "bogles: with no Aura on Light-Paws the Coronet stays in the library" {
+  # Ruling: "If the Aura card you find can't be attached to Light-Paws for any reason, it stays in your library"
+  battlefield A: "Light-Paws, Emperor's Voice", "Slippery Bogle", 2 "Temple Garden"
+  hand A: "Spirit Mantle"
+  library A: "Daybreak Coronet", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spirit Mantle" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert library A count 2
+  assert battlefield A lacks "Daybreak Coronet"
+}
+
+scenario "bogles: an escaped Sentinel's Eyes was cast: Light-Paws searches and Spiritdancer draws" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Kor Spiritdancer", "Plains"
+  graveyard A: "Sentinel's Eyes", "Slippery Bogle", "Windswept Heath"
+  library A: "Island", "Rancor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sentinel's Eyes" from graveyard targeting "Kor Spiritdancer"
+  run_to turn 1 begin_combat
+  assert hand A contains "Island"
+  assert attached "Rancor" to "Light-Paws, Emperor's Voice"
+  assert pt "Kor Spiritdancer" 3 5
+  assert exile A count 2
+}
+
+scenario "bogles: a returned Gryff's Boon wasn't cast: no search, no card" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Kor Spiritdancer", "Horizon Canopy", "Temple Garden", "Razorverge Thicket", "Forest"
+  graveyard A: "Gryff's Boon"
+  library A: "Rancor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gryff's Boon" targeting "Kor Spiritdancer"
+  run_to turn 1 begin_combat
+  assert attached "Gryff's Boon" to "Kor Spiritdancer"
+  assert hand A count 0
+  assert library A count 2
+  assert life A 19
+  assert has "Kor Spiritdancer" flying
+  assert pt "Kor Spiritdancer" 3 4
+}
+
+scenario "bogles: Gryff's Boon can't be returned to the opponent's hexproof Bogle" {
+  battlefield A: "Gladecover Scout", 4 "Plains"
+  battlefield B: "Slippery Bogle"
+  graveyard A: "Gryff's Boon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Gryff's Boon" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+}
+
+scenario "bogles: Rancor with its target gone goes to the graveyard from the stack and stays there" {
+  # Ruling: "It won't enter the battlefield, so it won't be put into a graveyard from the battlefield".
+  battlefield A: "Light-Paws, Emperor's Voice", "Forest"
+  battlefield B: "Swamp"
+  hand A: "Rancor"
+  hand B: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rancor" targeting "Light-Paws, Emperor's Voice"
+  turn 1 B: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice" in response to "Rancor"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Rancor"
+  assert hand A count 0
+}
+
+scenario "bogles: two auras for {G} and {W} off a Temple Garden and a Forest" {
+  # A sensible player taps the Forest for Rancor.
+  battlefield A: "Temple Garden", "Forest", "Slippery Bogle"
+  hand A: "Rancor", "Ethereal Armor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rancor" targeting "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert pt "Slippery Bogle" 5 3
+}
+
+scenario "bogles: Horizon Canopy isn't tapped for life while a Plains is there" {
+  battlefield A: "Horizon Canopy", "Plains", "Slippery Bogle"
+  hand A: "Ethereal Armor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Horizon Canopy"
+}
+
+scenario "bogles: Dryad Arbor is tapped last" {
+  battlefield A: "Dryad Arbor", "Forest", "Slippery Bogle"
+  hand A: "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rancor" targeting "Dryad Arbor"
+  turn 1 A: attack "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "bogles: {W}{W} for a Coronet off a Canopy, a Pathway's white side and a Forest" {
+  battlefield A: "Horizon Canopy", "Boulderloft Pathway", "Forest", "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  hand A: "Daybreak Coronet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daybreak Coronet" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert untapped "Forest"
+  assert pt "Slippery Bogle" 6 4
+}
+
+scenario "bogles: under Harbinger of the Seas the hybrid Bogle is castable and the Auras are not" {
+  # "Nonbasic lands are Islands": {U} pays {G/U}.
+  battlefield A: "Horizon Canopy", "Temple Garden", "Dryad Arbor"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Slippery Bogle", "Rancor"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rancor" targeting "Dryad Arbor"
+  turn 1 A: cast "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert life A 20
+  assert is "Dryad Arbor" Island
+  assert is "Dryad Arbor" creature
+  assert is "Dryad Arbor" Dryad
+  assert is not "Dryad Arbor" Forest
+  assert pt "Dryad Arbor" 1 1
+}
+
+scenario "bogles: under Blood Moon a Heath doesn't fetch and a Thicket enters untapped" {
+  battlefield A: "Windswept Heath", 3 "Plains"
+  battlefield B: "Blood Moon"
+  hand A: "Razorverge Thicket"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Windswept Heath"
+  turn 1 A: play "Razorverge Thicket"
+  run_to turn 1 begin_combat
+  assert untapped "Razorverge Thicket"
+  assert is "Razorverge Thicket" Mountain
+}
+
+scenario "bogles: under Dress Down the Bogle can be Pushed; its Auras still pump it" {
+  # Dress Down later than the Auras: their granted first strike goes too (CR 613.7, layer 6 by timestamp); +1/+1 stays.
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle"
+  battlefield B: 2 "Island", "Swamp"
+  hand B: "Dress Down", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Dress Down"
+  turn 1 B: wait
+  turn 1 B: check has not "Slippery Bogle" first_strike
+  turn 1 B: check pt "Slippery Bogle" 2 2
+  turn 1 B: cast "Fatal Push" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Slippery Bogle"
+}
+
+scenario "bogles: an Aura put on under Dress Down grants its abilities" {
+  # Ruling: "If an effect grants a creature an ability after Dress Down has entered the battlefield, it won't lose that ability."
+  battlefield A: "Kor Spiritdancer", "Plains"
+  battlefield B: "Dress Down"
+  hand A: "Hyena Umbra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hyena Umbra" targeting "Kor Spiritdancer"
+  run_to turn 1 begin_combat
+  assert has "Kor Spiritdancer" first_strike
+  assert pt "Kor Spiritdancer" 1 3
+  assert hand A count 0
+  run_to turn 2 upkeep
+  assert pt "Kor Spiritdancer" 3 5
+}
+
+scenario "bogles: umbra armor works under Dress Down, being the Aura's ability" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Hyena Umbra" on "Light-Paws, Emperor's Voice"
+  battlefield B: "Dress Down", "Swamp"
+  hand B: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Light-Paws, Emperor's Voice"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "bogles: Plague Engineer naming Beast kills a bare Bogle, not one with an umbra" {
+  # 1/1 +1/+1 -1/-1 is 1/1: it lives with an umbra; alone it dies.
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Slippery Bogle", "Gladecover Scout"
+  battlefield B: 3 "Swamp"
+  hand B: "Plague Engineer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Plague Engineer"
+  turn 2 B: choose Beast
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Slippery Bogle"
+  assert graveyard A contains "Slippery Bogle"
+  assert pt "Slippery Bogle" 1 1
+  assert pt "Gladecover Scout" 1 1
+}
+
+scenario "bogles: an Edict takes Dryad Arbor, and the Cartouche's token isn't a choice" {
+  battlefield A: "Slippery Bogle", "Dryad Arbor", "Warrior"
+  battlefield B: 2 "Swamp"
+  hand B: "Sheoldred's Edict"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sheoldred's Edict" mode 1
+  turn 2 A: choose "Dryad Arbor"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Warrior"
+}
+
+scenario "bogles: a Heath cracked with the Edict on the stack finds Dryad Arbor to sacrifice" {
+  battlefield A: "Slippery Bogle", "Windswept Heath"
+  battlefield B: 2 "Swamp"
+  hand B: "Sheoldred's Edict"
+  library A: "Forest", "Dryad Arbor", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sheoldred's Edict" mode 1
+  turn 2 A: activate "Windswept Heath" in response to "Sheoldred's Edict"
+  turn 2 A: choose "Dryad Arbor"
+  turn 2 A: choose "Dryad Arbor"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Dryad Arbor"
+  assert life A 19
+}
+
+scenario "bogles: Force of Despair on a turn a Bogle got an Aura spares the older Bogle" {
+  battlefield A: "Slippery Bogle", 2 "Temple Garden"
+  hand A: "Gladecover Scout", "Hyena Umbra"
+  hand B: "Force of Despair", "Soul Spike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gladecover Scout"
+  turn 1 A: wait
+  turn 1 A: cast "Hyena Umbra" targeting "Gladecover Scout"
+  turn 1 begin_combat B: cast "Force of Despair" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Slippery Bogle"
+  assert battlefield A contains "Gladecover Scout"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "bogles: with a Leyline, Bowmasters can hit only its own side or a creature without hexproof" {
+  battlefield A: "Leyline of Sanctity", "Slippery Bogle"
+  battlefield B: 2 "Swamp"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  illegal turn 2 B: trigger "Orcish Bowmasters" targeting player A
+  turn 2 B: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 2 begin_combat
+  assert life B 19
+  assert battlefield B contains "Orc Army"
+}
+
+scenario "bogles: with a Leyline, Liliana's +1 still makes its controller discard, her -2 can't be aimed" {
+  battlefield A: "Leyline of Sanctity", "Slippery Bogle"
+  battlefield B: "Liliana of the Veil"
+  hand A: "Rancor"
+  hand B: "Swamp"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Liliana of the Veil" ability 2 targeting player A
+  turn 2 B: activate "Liliana of the Veil" ability 1
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Rancor"
+  assert graveyard B contains "Swamp"
+}
+
+scenario "bogles: Bowmasters punishes a Canopy draw in upkeep but not the draw step's first" {
+  battlefield A: "Horizon Canopy", "Forest"
+  battlefield B: "Orcish Bowmasters"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Horizon Canopy" ability 2
+  turn 3 upkeep B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert hand A count 2
+  assert pt "Orc Army" 1 1
+}
+
+scenario "bogles: a Canopy draw in the draw step is the second there and is punished" {
+  battlefield A: "Horizon Canopy", "Forest"
+  battlefield B: "Orcish Bowmasters"
+  start turn 3 A upkeep
+  turn 3 draw A: activate "Horizon Canopy" ability 2
+  turn 3 draw B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert hand A count 2
+}
+
+scenario "bogles: ward from Sheltered by Ghosts counters the Bowmasters trigger whole" {
+  # Countered, so no amass either (CR 701.6a: a countered ability does nothing).
+  battlefield A: "Light-Paws, Emperor's Voice", "Sheltered by Ghosts" on "Light-Paws, Emperor's Voice"
+  battlefield B: 2 "Swamp"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  turn 2 B: trigger "Orcish Bowmasters" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 2 begin_combat
+  assert damage "Light-Paws, Emperor's Voice" 0
+  assert battlefield B lacks "Orc Army"
+}
+
+scenario "bogles: ward paid for a Push, and the umbra takes the hit" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Sheltered by Ghosts" on "Light-Paws, Emperor's Voice", "Hyena Umbra" on "Light-Paws, Emperor's Voice"
+  battlefield B: 3 "Swamp"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice"
+  turn 2 B: accept "Light-Paws, Emperor's Voice"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Light-Paws, Emperor's Voice"
+  assert graveyard A contains "Hyena Umbra"
+  assert tapped_count "Swamp" 3
+}
+
+scenario "bogles: Coronet and Sheltered are two lifelinks, one gain" {
+  # CR 702.15f: multiple instances of lifelink are redundant.
+  battlefield A: "Slippery Bogle", "Sheltered by Ghosts" on "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 25
+  assert untapped "Slippery Bogle"
+}
+
+scenario "bogles: Spirit Mantle can't be blocked by creatures, and doesn't shed the Auras" {
+  battlefield A: "Slippery Bogle", "Spirit Mantle" on "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle"
+  battlefield B: "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  illegal turn 1 B: block "Slippery Bogle" with "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains "Ethereal Armor"
+}
+
+scenario "bogles: Deafening Silence: one Aura a turn but any number of Bogles" {
+  battlefield A: 4 "Temple Garden", "Deafening Silence"
+  hand A: "Slippery Bogle", "Gladecover Scout", "Rancor", "Hyena Umbra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: cast "Rancor" targeting "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: cast "Gladecover Scout"
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: cast "Hyena Umbra" targeting "Slippery Bogle"
+  run_to turn 1 end
+  assert battlefield A contains "Gladecover Scout"
+}
+
+scenario "necro: Thoughtseize shows the whole hand to its caster, not the next card drawn" {
+  # CR 701.20a: revealing shows the card to all players; a later draw is hidden.
+  battlefield A: "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Rancor", "Slippery Bogle", "Forest"
+  library B: "Ethereal Armor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 precombat_main A: discard "Rancor"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Rancor"
+  assert known A "Slippery Bogle"
+  assert known A "Forest"
+  assert unknown A "Ethereal Armor"
+  assert life A 18
+}
+
+scenario "necro: the cards drawn to Necrodominance are hidden, the discards to five are not" {
+  battlefield A: "Necrodominance"
+  library A: "Swamp", "Fatal Push", "Forest", "Soul Spike", "Thoughtseize", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "6"
+  turn 1 A: discard "Island"
+  run_to turn 2 upkeep
+  assert hand A count 5
+  assert exile A contains "Island"
+  assert known B "Island"
+  assert unknown B "Soul Spike"
+  assert unknown B "Plains"
+}
+
+scenario "necro: Necrodominance destroyed with its trigger on the stack still draws, and the hand limit is seven again" {
+  # CR 113.7a: the ability exists independently of its source. CR 402.2.
+  battlefield A: "Necrodominance"
+  hand A: 2 "Swamp"
+  hand B: "Force of Vigor", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Force of Vigor" alternative targeting "Necrodominance", none
+  turn 1 end A: choose "6"
+  turn 1 A: discard "Swamp"
+  run_to turn 2 upkeep
+  assert life A 14
+  assert hand A count 7
+  assert exile A contains "Necrodominance"
+  assert graveyard A contains "Swamp"
+}
+
+scenario "necro: X for March is as large as the exiled black cards allow" {
+  # {X}{B}, {2} less each: three cards and one Swamp reach X 6, not 7.
+  battlefield A: "Swamp"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "March of Wretched Sorrow", "Soul Spike", "Fatal Push", "Thoughtseize"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "March of Wretched Sorrow" x 7 targeting "Sheoldred, the Apocalypse"
+  run_to turn 1 begin_combat
+}
+
+scenario "necro: March for 6 off one Swamp and three cards gets through Boromir" {
+  # Mana was spent ({B}), so Boromir doesn't trigger.
+  battlefield A: "Swamp"
+  battlefield B: "Boromir, Warden of the Tower"
+  hand A: "March of Wretched Sorrow", "Soul Spike", "Fatal Push", "Thoughtseize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Wretched Sorrow" x 6 targeting "Boromir, Warden of the Tower"
+  turn 1 A: choose "Soul Spike"
+  turn 1 A: choose "Fatal Push"
+  turn 1 A: choose "Thoughtseize"
+  run_to turn 1 begin_combat
+  assert life A 26
+  assert graveyard B contains "Boromir, Warden of the Tower"
+}
+
+scenario "necro: March can't be aimed at the Bogle" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Slippery Bogle", "Light-Paws, Emperor's Voice"
+  hand A: "March of Wretched Sorrow"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "March of Wretched Sorrow" x 1 targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+}
+
+scenario "necro: Takenuma costs one less with Sheoldred, and can return Karn" {
+  battlefield A: 3 "Swamp", "Sheoldred, the Apocalypse"
+  hand A: "Takenuma, Abandoned Mire"
+  library A: "Karn, the Great Creator", "Swamp", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  run_to turn 1 begin_combat
+  assert hand A contains "Karn, the Great Creator"
+  assert graveyard A count 3
+}
+
+scenario "necro: Castle Locthwain enters untapped beside Urborg, a Swamp" {
+  battlefield A: "Urborg, Tomb of Yawgmoth"
+  hand A: "Castle Locthwain"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Castle Locthwain"
+  run_to turn 1 begin_combat
+  assert untapped "Castle Locthwain"
+}
+
+scenario "necro: under Damping Sphere Phyrexian Tower's {B}{B} is one {C}" {
+  # "If a land is tapped for two or more mana, it produces {C} instead of any other type and amount."
+  battlefield A: "Phyrexian Tower", "Orc Army" with 1 +1/+1, "Damping Sphere", "Swamp"
+  hand A: "Dauthi Voidwalker", "Orcish Bowmasters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Orc Army"
+  turn 1 A: check cannot_cast "Dauthi Voidwalker"
+  turn 1 A: cast "Orcish Bowmasters"
+  turn 1 A: trigger "Orcish Bowmasters" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Orcish Bowmasters"
+}
+
+scenario "necro: a card played free off the Voidwalker is countered by Boromir" {
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  battlefield B: "Boromir, Warden of the Tower"
+  hand A: "Thoughtseize"
+  hand B: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Light-Paws, Emperor's Voice"
+  assert graveyard B contains "Light-Paws, Emperor's Voice"
+}
+
+scenario "necro: a card played free off the Voidwalker costs three under Trinisphere" {
+  battlefield A: "Dauthi Voidwalker", 4 "Swamp", "Trinisphere"
+  hand A: "Thoughtseize"
+  hand B: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert tapped_count "Swamp" 3
+}
+
+scenario "necro: a Daybreak Coronet off the Voidwalker still needs an enchanted creature" {
+  battlefield A: "Dauthi Voidwalker", "Orcish Bowmasters", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Daybreak Coronet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Daybreak Coronet"
+  run_to turn 1 begin_combat
+}
+
+scenario "necro: paying all twenty life for Toxic Deluge is legal, and loses" {
+  # CR 119.4 and 704.5a.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Slippery Bogle"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 20
+  run_to turn 1 begin_combat
+  assert winner B
+  assert battlefield B contains "Slippery Bogle"
+}
+
+scenario "rakdos: evoked Grief sacrificed to Phyrexian Tower in response to the evoke trigger" {
+  # Ruling: "You can cast spells after that ability resolves but before you have to sacrifice the creature."
+  battlefield A: "Phyrexian Tower"
+  hand A: "Grief", "Soul Spike", "Dauthi Voidwalker"
+  hand B: "Rancor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" evoked discarding "Soul Spike"
+  turn 1 A: trigger "Grief" targeting player B
+  turn 1 A: wait one
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Grief"
+  turn 1 A: wait
+  turn 1 A: cast "Dauthi Voidwalker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grief"
+}
+
+scenario "rakdos: with Necrodominance an evoked Grief under Undying Malice is exiled and stays" {
+  # It never dies, so "When this creature dies, return it" never triggers.
+  battlefield A: "Necrodominance", "Swamp"
+  hand A: "Grief", "Soul Spike", "Undying Malice"
+  hand B: "Rancor", "Slippery Bogle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" evoked discarding "Soul Spike"
+  turn 1 A: cast "Undying Malice" targeting "Grief" in response to trigger "Grief"
+  turn 1 precombat_main A: discard "Rancor"
+  run_to turn 1 begin_combat
+  assert exile A contains "Grief"
+  assert battlefield A lacks "Grief"
+  assert hand B count 1
+}
+
+scenario "rakdos: evoked Grief against a Leyline of Sanctity: no target, still sacrificed" {
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Grief", "Soul Spike"
+  hand B: "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grief" evoked
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grief"
+  assert hand B count 1
+  assert exile A contains "Soul Spike"
+}
+
+scenario "rakdos: Fable's chapter two under Necrodominance exiles the discards and draws as many" {
+  battlefield A: "Necrodominance", "Fable of the Mirror-Breaker" with 1 lore
+  hand A: "Mountain", "Swamp", "Forest"
+  library A: "Island", "Plains", "Plains"
+  start turn 1 A
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert exile A count 2
+  assert graveyard A count 0
+  assert hand A count 3
+  assert hand A contains "Island"
+}
+
+scenario "rakdos: Fable exiled by Sheltered by Ghosts returns with one lore counter and a new Goblin" {
+  # CR 400.7: a new object. CR 714.3a: a lore counter as it enters.
+  battlefield A: "Fable of the Mirror-Breaker" with 2 lore, 2 "Swamp"
+  battlefield B: "Light-Paws, Emperor's Voice", 2 "Temple Garden"
+  hand A: "Sheoldred's Edict"
+  hand B: "Sheltered by Ghosts"
+  library B: "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 2 begin_combat A: check exile A contains "Fable of the Mirror-Breaker"
+  turn 2 begin_combat A: cast "Sheoldred's Edict" mode 1
+  run_to turn 2 postcombat_main
+  assert counters "Fable of the Mirror-Breaker" lore 1
+  assert battlefield A contains 1 "Goblin Shaman"
+}
+
+scenario "bogles: Sheltered by Ghosts leaves: the Bowmasters it held return and trigger for their owner" {
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Temple Garden"
+  battlefield B: "Orcish Bowmasters", "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 begin_combat B: check life A 20
+  turn 2 B: play "Swamp"
+  turn 2 B: cast "Sheoldred's Edict" mode 1
+  turn 2 B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Light-Paws, Emperor's Voice"
+  assert battlefield B contains "Orcish Bowmasters"
+  assert battlefield B contains "Orc Army"
+  assert life A 19
+}
+
+scenario "bogles: an exiled Orc Army doesn't return" {
+  # CR 111.7: a token that has left the battlefield can't come back.
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Temple Garden"
+  battlefield B: "Orc Army" with 3 +1/+1, 2 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sheltered by Ghosts"
+  assert battlefield B lacks "Orc Army"
+  assert exile B count 0
+}
+
+scenario "bogles: Engineered Explosives for one: the umbra'd Bogle lives, every one-mana Aura goes, Rancor returns" {
+  # Umbra ruling: destroyed together, the umbra saves the creature.
+  battlefield A: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Rancor" on "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Spirit Mantle" on "Slippery Bogle"
+  battlefield B: "Engineered Explosives" with 1 charge, 2 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A count 2
+  assert hand A contains "Rancor"
+  assert attached "Spirit Mantle" to "Slippery Bogle"
+}
+
+scenario "bogles: Pithing Needle on Gryff's Boon stops it in the graveyard" {
+  # "Activated abilities of sources with the chosen name can't be activated unless they're mana abilities."
+  battlefield A: "Slippery Bogle", 4 "Plains"
+  graveyard A: "Gryff's Boon"
+  battlefield B: "Swamp"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Gryff's Boon"
+  illegal turn 3 A: activate "Gryff's Boon" targeting "Slippery Bogle"
+  run_to turn 3 begin_combat
+}
+
+scenario "bogles: Pithing Needle on Horizon Canopy leaves its mana" {
+  battlefield A: "Slippery Bogle", "Horizon Canopy", "Forest"
+  hand A: "Hyena Umbra"
+  battlefield B: "Swamp"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Horizon Canopy"
+  turn 3 A: check cannot_activate "Horizon Canopy" ability 2
+  turn 3 A: cast "Hyena Umbra" targeting "Slippery Bogle"
+  run_to turn 3 begin_combat
+  assert attached "Hyena Umbra" to "Slippery Bogle"
+  assert life A 19
+}
+
+scenario "bogles: a Coronet off a Canopy at one life may be cast, and its controller loses" {
+  # CR 119.4: one life can be paid with a life total of 1.
+  battlefield A: "Slippery Bogle", "Rancor" on "Slippery Bogle", "Horizon Canopy", "Plains"
+  hand A: "Daybreak Coronet"
+  life A 1
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daybreak Coronet" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "bogles: Damping Sphere makes the second Aura cost {1}{W}, the third {2}{G}" {
+  battlefield A: "Slippery Bogle", 5 "Temple Garden", "Plains"
+  battlefield B: "Damping Sphere"
+  hand A: "Ethereal Armor", "Hyena Umbra", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: cast "Hyena Umbra" targeting "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: cast "Rancor" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert tapped_count "Temple Garden" 5
+  assert tapped "Plains"
+  assert pt "Slippery Bogle" 7 5
+}
+
+scenario "bogles: a second Light-Paws: the legend rule keeps the one with the Auras" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Rancor" on "Light-Paws, Emperor's Voice", "Daybreak Coronet" on "Light-Paws, Emperor's Voice", 2 "Plains"
+  hand A: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light-Paws, Emperor's Voice"
+  turn 1 A: keep oldest "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert pt "Light-Paws, Emperor's Voice" 7 5
+  assert graveyard A count 1
+}
+
+scenario "bogles: Light-Paws finds the Cartouche: the token comes, and an opponent's Plague Engineer on Warriors kills it" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Slippery Bogle", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Spider Umbra"
+  hand B: "Plague Engineer"
+  library A: "Cartouche of Solidarity", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spider Umbra" targeting "Slippery Bogle"
+  turn 1 begin_combat A: check battlefield A contains "Warrior"
+  turn 2 B: cast "Plague Engineer"
+  turn 2 B: choose Warrior
+  run_to turn 2 begin_combat
+  assert attached "Cartouche of Solidarity" to "Light-Paws, Emperor's Voice"
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "bogles: Surgical Extraction on a Rancor takes the ones in hand, library and graveyard, not the one in play" {
+  battlefield A: "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  graveyard A: "Rancor"
+  hand A: "Rancor", "Forest"
+  library A: "Plains", "Rancor", "Plains"
+  battlefield B: "Swamp"
+  hand B: "Surgical Extraction"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Surgical Extraction" targeting any "Rancor"
+  run_to turn 2 begin_combat
+  assert exile A contains 3 "Rancor"
+  assert battlefield A contains "Rancor"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "necro: Karn animating Engineered Explosives kills it" {
+  # Ruling: "If a permanent has {X} in its mana cost, X is considered to be 0."
+  battlefield A: "Karn, the Great Creator", "Engineered Explosives" with 2 charge
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Engineered Explosives"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Engineered Explosives"
+}
+
+scenario "bogles: Karn from the sideboard gets Trinisphere, shown to the opponent" {
+  battlefield A: "Karn, the Great Creator"
+  sideboard A: "Trinisphere", "Force of Despair"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Trinisphere"
+  assert known B "Trinisphere"
+}
+
+scenario "bogles: Blood Moon on Urborg: no Swamps, and Marsh Flats is only a Mountain" {
+  # CR 613.8: Blood Moon makes Urborg lose its ability, so Urborg's effect depends on it.
+  battlefield A: "Urborg, Tomb of Yawgmoth", "Marsh Flats", "Plains"
+  battlefield B: "Blood Moon"
+  run_to turn 1 precombat_main
+  assert is not "Plains" Swamp
+  assert is not "Marsh Flats" Swamp
+  assert is "Urborg, Tomb of Yawgmoth" Mountain
+}
+
+scenario "bogles: Force of Vigor for free exiling a hybrid Bogle, a green card" {
+  # CR 202.2: {G/U} makes the card green and blue.
+  battlefield B: "Necrodominance", "Trinket Mage"
+  hand A: "Force of Vigor", "Slippery Bogle"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Force of Vigor" alternative targeting "Necrodominance", none
+  run_to turn 2 begin_combat
+  assert exile A contains "Slippery Bogle"
+  assert exile B contains "Necrodominance"
+}
+
+scenario "bogles: under Trinisphere a free Force of Vigor still needs three mana" {
+  battlefield A: "Plains"
+  battlefield B: "Necrodominance", "Trinisphere"
+  hand A: "Force of Vigor", "Slippery Bogle"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Force of Vigor" alternative targeting "Necrodominance", "Trinisphere"
+  run_to turn 2 begin_combat
+}
+
+scenario "bogles: Force of Vigor for free exiling Dryad Arbor, green by its color indicator" {
+  # CR 204.1, 105.2: a color indicator makes the card green in every zone.
+  battlefield B: "Necrodominance", "Nihil Spellbomb"
+  hand A: "Force of Vigor", "Dryad Arbor"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Force of Vigor" alternative targeting "Necrodominance", "Nihil Spellbomb"
+  run_to turn 2 begin_combat
+  assert exile A contains "Dryad Arbor"
+  assert exile B count 2
+}
+
+scenario "bogles: under Dress Down Dryad Arbor makes no mana" {
+  # "Creatures lose all abilities", the land type's mana ability too.
+  battlefield A: "Dryad Arbor", "Slippery Bogle"
+  battlefield B: "Dress Down"
+  hand A: "Rancor"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rancor" targeting "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert is "Dryad Arbor" Forest
+}
+
+scenario "bogles: Dress Down before the Aura enters stops Light-Paws and Spiritdancer" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Kor Spiritdancer", "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Hyena Umbra"
+  hand B: "Dress Down"
+  library A: "Rancor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hyena Umbra" targeting "Kor Spiritdancer"
+  turn 1 B: cast "Dress Down" in response to "Hyena Umbra"
+  run_to turn 1 begin_combat
+  # Spiritdancer saw the cast before Dress Down; Light-Paws had no ability when the Aura entered.
+  assert hand A contains "Rancor"
+  assert battlefield A lacks "Rancor"
+  assert library A count 1
+}
+
+scenario "bogles: a Spiritdancer damaged for five dies as Force of Vigor takes an Aura" {
+  # CR 704.5g: damage at least its toughness, judged again once the Aura is gone.
+  battlefield A: "Kor Spiritdancer", "Ethereal Armor" on "Kor Spiritdancer", "Gryff's Boon" on "Kor Spiritdancer"
+  battlefield B: 6 "Swamp"
+  hand B: "March of Wretched Sorrow", "Force of Vigor", "Rancor"
+  start turn 1 A precombat_main
+  # 0/2 +4/+4 (two Auras) +2/+2 (Armor, two enchantments) +1/+0: 7/8
+  turn 1 A: check pt "Kor Spiritdancer" 7 8
+  turn 1 B: cast "March of Wretched Sorrow" x 5 targeting "Kor Spiritdancer"
+  turn 1 B: wait
+  turn 1 B: cast "Force of Vigor" alternative targeting "Gryff's Boon", none
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kor Spiritdancer"
+}
+
+scenario "bogles: Thoughtseize can't take Dryad Arbor or a Pathway" {
+  # "a nonland card"; a modal double-faced card in the hand is its front face only (CR 712.8a).
+  battlefield B: "Swamp"
+  hand A: "Dryad Arbor", "Branchloft Pathway"
+  hand B: "Thoughtseize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Thoughtseize" targeting player A
+  run_to turn 2 begin_combat
+  assert hand A count 2
+  assert life B 18
+}
+
+scenario "bogles: Inquisition takes nothing above mana value three" {
+  battlefield B: "Swamp"
+  hand A: "Force of Vigor", "Leyline of Sanctity"
+  hand B: "Inquisition of Kozilek"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Inquisition of Kozilek" targeting player A
+  run_to turn 2 begin_combat
+  assert hand A count 2
+  assert known B "Leyline of Sanctity"
+}
+
+scenario "bogles: with a Leyline, Surgical still takes every copy of a card in the graveyard" {
+  # The target is a card, not the player.
+  battlefield A: "Leyline of Sanctity"
+  graveyard A: "Rancor"
+  hand A: "Rancor", "Spirit Mantle"
+  hand B: "Surgical Extraction"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Surgical Extraction" targeting any "Rancor"
+  run_to turn 2 begin_combat
+  assert exile A contains 2 "Rancor"
+  assert life B 18
+}
+
+scenario "bogles: with a Leyline, Nihil Spellbomb can't exile the graveyard" {
+  battlefield A: "Leyline of Sanctity"
+  graveyard A: "Gryff's Boon"
+  battlefield B: "Nihil Spellbomb"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Nihil Spellbomb" targeting player A
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Gryff's Boon"
+}
+
+scenario "bogles: Force of Despair on a Dryad Arbor fetched this turn" {
+  # The Arbor entered this turn; the older Bogle stays. The Aura on the Arbor goes with it.
+  battlefield A: "Slippery Bogle", "Windswept Heath", "Plains"
+  library A: "Dryad Arbor", "Plains"
+  hand A: "Gryff's Boon"
+  hand B: "Force of Despair", "Soul Spike"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: cast "Gryff's Boon" targeting "Dryad Arbor"
+  turn 1 begin_combat B: cast "Force of Despair" alternative
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert graveyard A contains "Gryff's Boon"
+  assert battlefield A contains "Slippery Bogle"
+}
+
+scenario "bogles: a destroyed umbra goes to exile with the Voidwalker in play, the creature stays" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Hyena Umbra" on "Light-Paws, Emperor's Voice"
+  battlefield B: "Dauthi Voidwalker", "Swamp"
+  hand B: "Fatal Push"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatal Push" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Light-Paws, Emperor's Voice"
+  assert exile A contains "Hyena Umbra"
+  assert counters "Hyena Umbra" void 1
+}
+
+scenario "bogles: ward {2} paid with two Canopies as the Path resolves" {
+  battlefield A: 2 "Horizon Canopy", "Plains"
+  battlefield B: "Light-Paws, Emperor's Voice", "Sheltered by Ghosts" on "Light-Paws, Emperor's Voice"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: accept "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert exile B contains "Light-Paws, Emperor's Voice"
+  assert life A 18
+}
+
+scenario "bogles: one's own ward doesn't charge for one's own Aura" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Sheltered by Ghosts" on "Light-Paws, Emperor's Voice", "Plains"
+  hand A: "Hyena Umbra"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hyena Umbra" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert attached "Hyena Umbra" to "Light-Paws, Emperor's Voice"
+}
+
+scenario "bogles: first strike and Rancor's trample over two blockers" {
+  # 1/1 +2/+0 and Armor for two enchantments +2/+2: 5/3 first strike, trample.
+  battlefield A: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  battlefield B: "Orcish Bowmasters", "Orc Army" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  turn 1 B: block "Slippery Bogle" with "Orcish Bowmasters"
+  turn 1 B: block "Slippery Bogle" with "Orc Army"
+  turn 1 first_strike_damage A: assign "Slippery Bogle" to "Orcish Bowmasters" 1, "Orc Army" 2, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Orcish Bowmasters"
+  assert battlefield B lacks "Orc Army"
+  assert damage "Slippery Bogle" 0
+}
+
+scenario "bogles: Light-Paws and Sheltered by Ghosts trigger together: either order" {
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "Sheltered by Ghosts"
+  library A: "Spirit Mantle", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Sheoldred, the Apocalypse"
+  run_to turn 1 begin_combat
+  assert exile B contains "Sheoldred, the Apocalypse"
+  assert attached "Spirit Mantle" to "Light-Paws, Emperor's Voice"
+}
+
+scenario "bogles: Light-Paws' search may take nothing though an Aura is there" {
+  # CR 701.23b: a player isn't required to find a card with a stated quality.
+  battlefield A: "Light-Paws, Emperor's Voice", "Plains"
+  hand A: "Hyena Umbra"
+  library A: "Rancor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hyena Umbra" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: accept "Light-Paws, Emperor's Voice"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert library A count 2
+}
+
+scenario "bogles: Sheltered by Ghosts on a planeswalker: Karn comes back with five" {
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains"
+  battlefield B: "Karn, the Great Creator" with 2 loyalty, 2 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  hand B: "Sheoldred's Edict"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 1
+  run_to turn 1 postcombat_main
+  assert counters "Karn, the Great Creator" loyalty 5
+}
+
+scenario "necro: the Edict's planeswalker mode takes Karn past a Bogle" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Karn, the Great Creator", "Slippery Bogle"
+  hand A: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheoldred's Edict" mode 3
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Karn, the Great Creator"
+  assert battlefield B contains "Slippery Bogle"
+}
+
+scenario "necro: a Flats cracked turns Push on for Sheoldred" {
+  battlefield A: "Marsh Flats", "Swamp"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "Fatal Push"
+  library A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marsh Flats"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Push" targeting "Sheoldred, the Apocalypse"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Sheoldred, the Apocalypse"
+}
+
+scenario "necro: Karn stops the opponent's Spellbomb and Explosives, not one's own" {
+  battlefield A: "Karn, the Great Creator", "Nihil Spellbomb"
+  battlefield B: "Nihil Spellbomb", "Engineered Explosives" with 1 charge, 4 "Plains"
+  graveyard B: "Rancor"
+  start turn 1 A precombat_main
+  illegal turn 1 B: activate "Nihil Spellbomb" targeting player A
+  turn 1 B: check cannot_activate "Engineered Explosives"
+  turn 1 A: activate "Nihil Spellbomb" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Rancor"
+}
+
+scenario "necro: two Sheoldreds across the table and a draw each: Necrodominance under fire" {
+  # A: pays 3 for 3 cards, gains 6, loses 6 to the opponent's.
+  battlefield A: "Necrodominance", "Sheoldred, the Apocalypse"
+  battlefield B: "Sheoldred, the Apocalypse"
+  life A 10
+  start turn 1 A precombat_main
+  turn 1 end A: choose "3"
+  run_to turn 2 upkeep
+  assert life A 7
+  assert life B 20
+}
+
+scenario "necro: Liliana's -6 with a Bogle in one pile and its Aura in the other" {
+  # Ruling: "you could put a creature into one pile and an Aura enchanting that creature into the other pile."
+  # B keeps the Aura's pile: the Aura then has nothing to enchant (CR 704.5m).
+  battlefield A: "Liliana of the Veil" with 6 loyalty
+  battlefield B: "Slippery Bogle", "Hyena Umbra" on "Slippery Bogle", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose "Slippery Bogle"
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Slippery Bogle"
+  assert graveyard B contains "Hyena Umbra"
+  assert battlefield B contains "Forest"
+  assert graveyard A contains "Liliana of the Veil"
+}
+
+scenario "necro: a second Necrodominance: the legend rule puts one into exile" {
+  # CR 704.5j puts it into the graveyard; "would be put into your graveyard from anywhere, exile it instead".
+  battlefield A: "Necrodominance", 3 "Swamp"
+  hand A: "Necrodominance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necrodominance"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Necrodominance"
+  assert exile A contains 1 "Necrodominance"
+  assert graveyard A count 0
+}
+
+scenario "necro: Karn fetches back the Spellbomb Necrodominance exiled" {
+  # Karn: "or choose a face-up artifact card you own in exile".
+  battlefield A: "Necrodominance", "Karn, the Great Creator", "Nihil Spellbomb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nihil Spellbomb" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Nihil Spellbomb"
+  assert exile A count 0
+  assert counters "Karn, the Great Creator" loyalty 3
+}
+
+scenario "necro: a Toxic Deluge off the Voidwalker still has its X paid in life" {
+  # Ruling: "If you cast Toxic Deluge without paying its mana cost, you'll still choose a value for X and pay X life."
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "Thoughtseize"
+  hand B: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Toxic Deluge" x 5
+  run_to turn 1 begin_combat
+  assert life A 13
+  assert graveyard B contains "Sheoldred, the Apocalypse"
+  assert graveyard B contains "Toxic Deluge"
+}
+
+scenario "necro: a March off the Voidwalker has X 0" {
+  # Ruling: "you must choose 0 as the value of X when casting it without paying its mana cost."
+  battlefield A: "Dauthi Voidwalker", 6 "Swamp"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Thoughtseize"
+  hand B: "March of Wretched Sorrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  illegal turn 1 A: cast "March of Wretched Sorrow" x 1 targeting "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+}
+
+scenario "necro: Takenuma's card and a returned Rancor are known in the hand" {
+  # They were seen in a public zone (CR 400.2).
+  battlefield A: 4 "Swamp", "Slippery Bogle", "Rancor" on "Slippery Bogle"
+  hand A: "Takenuma, Abandoned Mire"
+  graveyard A: "Orcish Bowmasters"
+  hand B: "Force of Vigor", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Force of Vigor" alternative targeting "Rancor", none
+  run_to turn 1 postcombat_main
+  assert known B "Orcish Bowmasters"
+  assert known B "Rancor"
+}
+
+scenario "rakdos: Reflection of Kiki-Jiki copies Grief for another card, and the token is sacrificed" {
+  battlefield A: "Reflection of Kiki-Jiki", "Grief", "Mountain"
+  hand B: "Rancor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflection of Kiki-Jiki" targeting "Grief"
+  turn 1 A: wait one
+  run_to turn 2 upkeep
+  assert graveyard B contains "Rancor"
+  assert battlefield A contains 1 "Grief"
+}
+
+scenario "rakdos: Reflection's Voidwalker token can be sacrificed for its own ability" {
+  battlefield A: "Reflection of Kiki-Jiki", "Dauthi Voidwalker", 2 "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Reflection of Kiki-Jiki" targeting "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: activate "Dauthi Voidwalker"
+  turn 1 A: wait
+  turn 1 A: cast "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Light-Paws, Emperor's Voice"
+  assert battlefield A contains 1 "Dauthi Voidwalker"
+}
+
+scenario "bogles: Rancor on a Karn-animated Spellbomb falls off as the effect ends, and returns" {
+  # CR 704.5m: an Aura attached to an illegal permanent goes to the graveyard. Karn: "Until your next turn".
+  battlefield A: "Karn, the Great Creator", "Damping Sphere", 2 "Forest"
+  hand A: "Rancor"
+  library A: "Plains", "Plains"
+  library B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Damping Sphere"
+  turn 1 A: wait
+  turn 1 A: cast "Rancor" targeting "Damping Sphere"
+  turn 1 begin_combat A: check pt "Damping Sphere" 4 2
+  run_to turn 3 precombat_main
+  assert hand A contains "Rancor"
+  assert is not "Damping Sphere" creature
+}
+
+scenario "bogles mirror: an Ethereal Armor exiled by Sheltered comes back onto a creature its owner picks" {
+  # CR 303.4f: an Aura entering not as a spell: its controller chooses what it enchants; no targeting, so the
+  # opponent's hexproof creature will do as well.
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains"
+  battlefield B: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", 2 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Ethereal Armor"
+  turn 1 begin_combat B: check pt "Slippery Bogle" 1 1
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 1
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Ethereal Armor"
+  assert attached "Ethereal Armor" to "Slippery Bogle"
+  assert pt "Slippery Bogle" 2 2
+}
+
+scenario "bogles mirror: the returning Armor may go on the other player's hexproof creature" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Gladecover Scout", 2 "Plains"
+  battlefield B: "Slippery Bogle", "Ethereal Armor" on "Slippery Bogle", 3 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Ethereal Armor"
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 1
+  turn 1 begin_combat A: choose "Light-Paws, Emperor's Voice"
+  turn 1 begin_combat B: choose "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert attached "Ethereal Armor" to "Gladecover Scout"
+  assert battlefield B contains "Ethereal Armor"
+}
+
+scenario "bogles mirror: a Coronet exiled by Sheltered stays in exile with no enchanted creature to return to" {
+  # CR 303.4g: if it can't legally enchant anything, it remains in its current zone.
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains"
+  battlefield B: "Slippery Bogle", "Rancor" on "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle", 2 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict"
+  hand A: "Force of Vigor", "Slippery Bogle"
+  start turn 2 B precombat_main
+  turn 3 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 3 A: trigger "Sheltered by Ghosts" targeting "Daybreak Coronet"
+  turn 4 A: cast "Force of Vigor" alternative targeting "Rancor", none
+  turn 4 begin_combat B: cast "Sheoldred's Edict" mode 1
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Light-Paws, Emperor's Voice"
+  assert exile B contains "Daybreak Coronet"
+  assert hand B contains "Rancor"
+}
+
+scenario "bogles mirror: a Coronet exiled by Sheltered returns to a creature with an Aura" {
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains"
+  battlefield B: "Slippery Bogle", "Gladecover Scout", "Rancor" on "Slippery Bogle", "Daybreak Coronet" on "Slippery Bogle", 2 "Swamp"
+  hand A: "Sheltered by Ghosts"
+  library A: "Plains"
+  hand B: "Sheoldred's Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: trigger "Sheltered by Ghosts" targeting "Daybreak Coronet"
+  turn 1 begin_combat B: cast "Sheoldred's Edict" mode 1
+  run_to turn 1 postcombat_main
+  assert attached "Daybreak Coronet" to "Slippery Bogle"
+  assert pt "Slippery Bogle" 6 4
+}
+
+scenario "bogles mirror: Sheltered by Ghosts exiled by another returns with its own trigger" {
+  # The first Sheltered's exile ends as it leaves: Karn is back at once, and it exiles anew on its return.
+  battlefield A: "Light-Paws, Emperor's Voice", 2 "Plains", "Karn, the Great Creator"
+  battlefield B: "Kor Spiritdancer", 2 "Plains"
+  hand A: "Sheltered by Ghosts"
+  hand B: "Sheltered by Ghosts"
+  library A: "Plains", "Plains"
+  library B: "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sheltered by Ghosts" targeting "Kor Spiritdancer"
+  turn 2 B: trigger "Sheltered by Ghosts" targeting "Karn, the Great Creator"
+  turn 3 A: cast "Sheltered by Ghosts" targeting "Light-Paws, Emperor's Voice"
+  turn 3 A: trigger "Sheltered by Ghosts" targeting B "Sheltered by Ghosts"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Karn, the Great Creator"
+  assert counters "Karn, the Great Creator" loyalty 5
+  assert exile B contains "Sheltered by Ghosts"
+}
+
+scenario "bogles: {1}{W} off a Canopy, a Plains and a Forest costs no life" {
+  battlefield A: "Horizon Canopy", "Forest", "Plains"
+  hand A: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light-Paws, Emperor's Voice"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Horizon Canopy"
+}
+
+scenario "necro: Surgical's Phyrexian mana is paid with a Swamp, or with life when asked" {
+  battlefield A: "Swamp"
+  graveyard B: "Rancor"
+  hand A: 2 "Surgical Extraction"
+  graveyard B: "Gryff's Boon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Rancor"
+  turn 1 A: wait
+  turn 1 A: check untapped "Swamp"
+  turn 1 A: cast "Surgical Extraction" targeting "Gryff's Boon"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert tapped "Swamp"
+}
+
+scenario "necro: Engineered Explosives for two off Swamps and Boseiju gets two colors" {
+  # Sunburst (CR 702.44a): a counter for each color of mana spent. Two are available, so a sensible player spends both.
+  battlefield A: "Swamp", "Swamp", "Boseiju, Who Endures"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "necro: Engineered Explosives for two off Swamps and an Overgrown Tomb gets two colors" {
+  battlefield A: "Overgrown Tomb", "Swamp", "Swamp"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "necro: the opponent's Bowmasters triggers resolve before one's own Sheoldred's: dead at one life" {
+  # CR 603.3b: the active player's triggers go on the stack first, so the other player's resolve first.
+  battlefield A: "Necrodominance", "Sheoldred, the Apocalypse"
+  battlefield B: "Orcish Bowmasters"
+  life A 5
+  start turn 1 A precombat_main
+  turn 1 end A: choose "4"
+  turn 1 end B: trigger "Orcish Bowmasters" targeting player A
+  run_to turn 2 upkeep
+  assert winner B
+}
+
+scenario "necro: Boromir counters a Surgical paid with life, not one paid with {B}" {
+  battlefield A: "Swamp"
+  battlefield B: "Boromir, Warden of the Tower"
+  graveyard B: "Rancor", "Gryff's Boon"
+  hand A: 2 "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Rancor"
+  turn 1 A: wait
+  turn 1 A: cast "Surgical Extraction" targeting "Gryff's Boon"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Rancor"
+  assert exile B contains "Gryff's Boon"
+}
+
+scenario "necro: Voidwalker sacrificed on the opponent's turn: a creature card can't be cast then" {
+  # Ruling: "still subject to normal timing restrictions".
+  battlefield A: "Dauthi Voidwalker", "Swamp"
+  hand A: "Thoughtseize"
+  hand B: "Light-Paws, Emperor's Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtseize" targeting player B
+  turn 2 upkeep A: activate "Dauthi Voidwalker"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: check cannot_cast "Light-Paws, Emperor's Voice"
+  run_to turn 2 begin_combat
+  assert exile B contains "Light-Paws, Emperor's Voice"
+}
+
+scenario "necro: a land off the Voidwalker is the turn's land" {
+  battlefield A: "Dauthi Voidwalker"
+  battlefield B: "Windswept Heath"
+  library B: "Forest", "Plains"
+  hand A: "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Windswept Heath"
+  turn 3 A: activate "Dauthi Voidwalker"
+  turn 3 A: wait
+  turn 3 A: play "Windswept Heath"
+  turn 3 postcombat_main A: check cannot_play "Swamp"
+  run_to turn 3 end
+  assert battlefield A contains "Windswept Heath"
+}
+
+scenario "necro: Necrodominance's hand of five, Blood Moon: Tower and Castle are Mountains" {
+  battlefield A: "Phyrexian Tower", "Castle Locthwain", "Swamp", "Orcish Bowmasters"
+  battlefield B: "Blood Moon"
+  hand A: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Castle Locthwain"
+  illegal turn 1 A: activate "Phyrexian Tower" sacrificing "Orcish Bowmasters"
+  turn 1 A: cast "Fatal Push" targeting "Orcish Bowmasters"
+  run_to turn 1 begin_combat
+  assert tapped "Swamp"
+  assert is "Phyrexian Tower" Mountain
+}
+
+scenario "necro: Plague Engineer shrinks a Bogle under Spirit Mantle: protection doesn't stop it" {
+  # CR 702.16b-e: protection stops damage, enchanting, blocking and targeting only.
+  battlefield B: "Gladecover Scout", "Spirit Mantle" on "Gladecover Scout"
+  hand A: "Plague Engineer"
+  battlefield A: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plague Engineer"
+  turn 1 A: choose Elf
+  run_to turn 1 begin_combat
+  assert pt "Gladecover Scout" 1 1
+}
+
+scenario "bogles: Trinisphere makes each Aura cost three" {
+  battlefield A: "Slippery Bogle", "Trinisphere", 3 "Temple Garden", 2 "Plains"
+  hand A: "Ethereal Armor", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Slippery Bogle"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Rancor"
+  run_to turn 1 begin_combat
+  assert attached "Ethereal Armor" to "Slippery Bogle"
+}
+
+scenario "bogles: Deafening Silence lets Light-Paws put a second Aura in" {
+  battlefield A: "Light-Paws, Emperor's Voice", "Deafening Silence", 2 "Plains"
+  hand A: "Hyena Umbra", "Gryff's Boon"
+  library A: "Rancor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hyena Umbra" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Gryff's Boon"
+  run_to turn 1 begin_combat
+  assert attached "Rancor" to "Light-Paws, Emperor's Voice"
+}
+
+scenario "bogles: Surgical can name Dryad Arbor, a nonbasic land, and not a Forest" {
+  battlefield B: 2 "Swamp"
+  graveyard A: "Dryad Arbor", "Forest"
+  hand B: "Surgical Extraction"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Surgical Extraction" targeting "Forest"
+  turn 2 begin_combat B: cast "Surgical Extraction" targeting "Dryad Arbor"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Dryad Arbor"
+  assert graveyard A contains "Forest"
+}
+
+scenario "bogles: Path on Sheoldred: its controller finds a basic Swamp, tapped, not the Tomb" {
+  battlefield A: "Plains"
+  battlefield B: "Sheoldred, the Apocalypse"
+  hand A: "Path to Exile"
+  library B: "Overgrown Tomb", "Swamp", "Plague Engineer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Sheoldred, the Apocalypse"
+  run_to turn 1 begin_combat
+  assert tapped "Swamp"
+  assert library B count 2
+}
+
+scenario "bogles: Rancor on an opponent's creature returns to its owner's hand" {
+  battlefield A: "Forest"
+  battlefield B: "Orcish Bowmasters", "Swamp"
+  hand A: "Rancor"
+  hand B: "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rancor" targeting "Orcish Bowmasters"
+  turn 1 begin_combat B: cast "Fatal Push" targeting "Orcish Bowmasters"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rancor"
+  assert hand B count 0
+}
+
+scenario "bogles: Path on the Bowmasters' target in response: the ability does nothing, no Army" {
+  # CR 608.2b: an illegal target as it resolves; the whole ability, amass too, doesn't resolve.
+  battlefield A: "Kor Spiritdancer", 2 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: "Path to Exile"
+  hand B: "Orcish Bowmasters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Orcish Bowmasters"
+  turn 2 B: trigger "Orcish Bowmasters" targeting "Kor Spiritdancer"
+  turn 2 A: cast "Path to Exile" targeting "Kor Spiritdancer" in response to trigger "Orcish Bowmasters"
+  run_to turn 2 begin_combat
+  assert battlefield B lacks "Orc Army"
+}
+
+scenario "bogles: Engineered Explosives for two off a Plains and a Canopy, paid by hand, gets two colors" {
+  battlefield A: "Plains", "Horizon Canopy"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 2
+  turn 1 A: pay with "Horizon Canopy" for green, pool green
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert counters "Engineered Explosives" charge 2
+}

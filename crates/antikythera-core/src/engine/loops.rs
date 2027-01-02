@@ -13,6 +13,12 @@
 //! - When the same position comes back again and again with no player having
 //!   chosen anything, the game is a draw (CR 104.4b, 732.4).
 //!
+//! Only a player with priority may propose a shortcut (CR 732.2a), and what
+//! is repeated is whole actions: a cycle begins and ends at a decision with
+//! priority. What is chosen in the middle of an action (the cards exiled for
+//! one escape cost, the mana of one payment) is repeated along with the
+//! action, but is never a cycle of its own.
+//!
 //! The loop's questions are asked between two decisions of the game: the
 //! next one is set aside (`Offer::held`) and put back afterwards.
 
@@ -102,7 +108,8 @@ struct Noted {
     before: u32,
     after: u32,
     text: String,
-    /// The position before a real choice.
+    /// The position before a decision with priority, where alone a cycle
+    /// may begin.
     position: Option<Box<Position>>,
     /// What was on top of the stack.
     top: Option<CardRef>,
@@ -487,6 +494,7 @@ impl Noted {
     fn of(s: &GameState, d: &Decision, choice: usize) -> Noted {
         let c = &d.options[choice];
         let chosen = d.options.len() > 1 && *c != Choice::Pass;
+        let priority = d.kind == DecisionKind::PriorityAction;
         let me = shape(c, s);
         let (mut before, mut after) = (0, 0);
         if chosen {
@@ -499,7 +507,7 @@ impl Noted {
         Noted {
             player: d.player,
             kind: std::mem::discriminant(&d.kind),
-            priority: d.kind == DecisionKind::PriorityAction,
+            priority,
             unknown: matches!(
                 d.kind,
                 DecisionKind::Scry { .. } | DecisionKind::Surveil { .. }
@@ -514,7 +522,7 @@ impl Noted {
             } else {
                 String::new()
             },
-            position: chosen.then(|| Box::new(Position::of(s))),
+            position: priority.then(|| Box::new(Position::of(s))),
             top: s.stack.last().map(|id| s.objects[*id].def),
         }
     }
@@ -673,7 +681,10 @@ impl Engine {
     }
 
     /// After a step, while decisions are being noted: a loop just closed is
-    /// a draw or asked about.
+    /// a draw or asked about. Only at a decision with priority: in the
+    /// middle of an action nobody may propose a shortcut (CR 732.2a), and
+    /// the position shown is that before the action, or stands still while
+    /// one cost is chosen for.
     #[inline(never)]
     pub(super) fn look_for_loop(&mut self) {
         let StepResult::Decision(d) = &self.current else {
@@ -686,10 +697,11 @@ impl Engine {
             self.loops.log = None;
             return;
         }
-        // CR 104.4b, 732.4. A question in the middle of an action shows the
-        // position before it, which was counted already.
-        if self.snapshot.is_none()
-            && self.state.resolutions_this_turn >= ARM_RESOLUTIONS
+        if d.kind != DecisionKind::PriorityAction {
+            return;
+        }
+        // CR 104.4b, 732.4.
+        if self.state.resolutions_this_turn >= ARM_RESOLUTIONS
             && log.steps.last().is_some_and(|s| !s.chosen)
         {
             let now = exact(&self.state, d);
@@ -702,9 +714,6 @@ impl Engine {
                 }
                 return;
             }
-        }
-        if d.options.len() < 2 {
-            return;
         }
         let Some((signature, cycle, from)) = Self::closed_cycle(&self.state, d, &log.steps) else {
             return;
@@ -749,20 +758,30 @@ impl Engine {
     }
 
     /// The shortest cycle that the last decisions went round twice and that
-    /// `d` would begin again, if it is a loop its player can be asked about:
-    /// its signature (the same wherever in the cycle it is noticed), its
-    /// choices, and where its last time round begins in `steps`.
+    /// `d`, a decision with priority, would begin again, if it is a loop its
+    /// player can be asked about: its signature (the same wherever in the
+    /// cycle it is noticed), its choices, and where its last time round
+    /// begins in `steps`.
     fn closed_cycle(
         s: &GameState,
         d: &Decision,
         steps: &[Noted],
     ) -> Option<(u64, Vec<Repeated>, usize)> {
         let total = steps.len();
-        let kind = std::mem::discriminant(&d.kind);
         let mut now = None;
-        for len in 1..=(total / 2).min(MAX_CYCLE) {
+        // A cycle has something in it that its player chose.
+        let last = steps
+            .iter()
+            .rev()
+            .position(|x| x.chosen && x.player == d.player)?;
+        for len in last + 1..=(total / 2).min(MAX_CYCLE) {
             let (one, two) = (&steps[total - 2 * len..total - len], &steps[total - len..]);
-            if !two[0].chosen || two[0].player != d.player || two[0].kind != kind {
+            if !two[0].priority || two[0].player != d.player {
+                continue;
+            }
+            // It begins with an action, or with the pass that lets a
+            // trigger resolve if triggers alone keep it going.
+            if !two[0].chosen && two.iter().any(|x| x.chosen && x.priority) {
                 continue;
             }
             let Some(cycle) = two

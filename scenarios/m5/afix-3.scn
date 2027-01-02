@@ -342,3 +342,39 @@ scenario "The Holodeck: not an instant Adventure; Wish's permission casts it and
   assert hand B contains "Blood Moon"
   assert battlefield A contains "Memnite"
 }
+
+# Fires of Invention: "You may cast spells with mana value less than or equal
+# to the number of lands you control without paying their mana costs." It names
+# no zone.
+scenario "Wish with Fires of Invention: a sideboard card cast free" {
+  battlefield A: "Fires of Invention", 5 "Mountain"
+  sideboard A: "Serra Angel"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish" free
+  turn 1 postcombat_main A: cast "Serra Angel" free
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Wish with Fires of Invention: its Adventure cast free" {
+  battlefield A: "Fires of Invention", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  sideboard A: "Brazen Borrower"
+  hand A: "Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish" free
+  turn 1 postcombat_main A: cast "Petty Theft" free targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+}
+
+scenario "The Holodeck with Fires of Invention: a free cast uses its once" {
+  battlefield A: "The Holodeck", "Fires of Invention", 2 "Mountain"
+  sideboard A: "Grizzly Bears", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" free
+  illegal turn 1 postcombat_main A: cast "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

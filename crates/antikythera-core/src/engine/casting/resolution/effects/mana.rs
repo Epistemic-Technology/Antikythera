@@ -427,19 +427,18 @@ impl GameState {
             made.push(Mana::Colorless);
         }
         self.player_mut(p).mana_pool = before.min_each(&after);
-        // Spendable on anything payment offers it for.
+        // Spendable on anything: a restriction that bars no spell, and so
+        // no cost of anything else.
         let any = Box::new(crate::card::ManaRestriction {
-            spells: Some(crate::card::ObjFilter::default()),
+            spells: None,
             abilities: true,
             ability_source: None,
             foretell: true,
             disturb: false,
-            wording: crate::card::SpendWording::CastFirst,
+            wording: crate::card::SpendWording::CantCast,
             plural: crate::card::SpendPlural::One,
             bare: false,
-            ways: crate::card::SpendWays(
-                crate::card::SpendWays::UNLOCK | crate::card::SpendWays::FACE_UP,
-            ),
+            ways: crate::card::SpendWays(0),
             x_spells: None,
         });
         let def = self

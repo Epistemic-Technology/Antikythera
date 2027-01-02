@@ -9,7 +9,10 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "aky-review", about = "Game record store and playback server")]
+#[command(
+    name = "aky-review",
+    about = "Store and playback server for game and match records"
+)]
 struct Cli {
     /// The store directory (records and index.sqlite).
     #[arg(long, default_value = "data/games")]
@@ -24,10 +27,10 @@ enum Command {
     Import { dir: PathBuf },
     /// Serve the playback page and open it in a browser.
     ///
-    /// With no target, lists the games in the store. A target is a record
-    /// file (opened directly; its directory's other records are listed
-    /// beside it), a directory of records, or the id of a game in the
-    /// store.
+    /// With no target, lists the games and matches in the store. A target
+    /// is a record file (opened directly; its directory's other records are
+    /// listed beside it), a directory of records, or the id of a record in
+    /// the store.
     Show {
         target: Option<String>,
         #[arg(long, default_value = "127.0.0.1")]
@@ -70,7 +73,7 @@ fn resolve(
         return Ok((Store::open_in_memory(dir)?, Some(id.to_string())));
     }
     let store = Store::open(default_store)?;
-    store.import(default_store)?;
+    store.refresh()?;
     if store.get(target)?.is_none() {
         bail!(
             "{target} is not a record file, a directory, or a game in {}",
@@ -78,6 +81,16 @@ fn resolve(
         );
     }
     Ok((store, Some(target.to_string())))
+}
+
+/// Index what was written to the store directory since it was last open,
+/// and say how many records there are.
+fn count(store: &Store) -> Result<usize> {
+    store.refresh()?;
+    for u in store.unread() {
+        tracing::warn!("{} is not a record this build reads: {}", u.file, u.why);
+    }
+    Ok(store.list("", usize::MAX)?.len())
 }
 
 /// Open `url` in the user's browser, if this machine has one to open.
@@ -130,7 +143,7 @@ async fn main() -> Result<()> {
             no_open,
         } => {
             let (store, game) = resolve(&cli.store, target.as_deref())?;
-            let n = store.import(store.dir())?;
+            let n = count(&store)?;
             let listener = match tokio::net::TcpListener::bind((host.as_str(), port)).await {
                 Ok(l) => l,
                 Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
@@ -143,7 +156,7 @@ async fn main() -> Result<()> {
                 url.push_str("#g=");
                 url.push_str(&id);
             }
-            println!("{n} games in {}", store.dir().display());
+            println!("{n} records in {}", store.dir().display());
             println!("Serving the viewer at {url}");
             println!("Press Ctrl+C to quit.");
             if !no_open {
@@ -153,8 +166,7 @@ async fn main() -> Result<()> {
         }
         Command::Serve { addr } => {
             let store = Store::open(&cli.store)?;
-            // Records dropped into the store directory are indexed on start.
-            let n = store.import(store.dir())?;
+            let n = count(&store)?;
             tracing::info!("{n} records in {}", cli.store.display());
             let listener = tokio::net::TcpListener::bind(&addr).await?;
             tracing::info!("review UI at http://{addr}/");

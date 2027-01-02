@@ -1,0 +1,1715 @@
+# play-l: Temur Cascade (Crashing Footfalls) and Dimir Mill, as played in late 2026.
+
+scenario "footfalls: Surgical Extraction in response to the cascade trigger leaves nothing to find" {
+  # Surgical Extraction: "Search its owner's graveyard, hand, and library for any number of cards with the same name ... exile them."
+  # CR 702.85a: cascade then exiles the whole library and puts it back.
+  battlefield A: "Forest", "Mountain", "Forest"
+  battlefield B: "Swamp"
+  hand A: "Violent Outburst"
+  hand B: "Surgical Extraction"
+  graveyard A: "Crashing Footfalls"
+  library A: "Crashing Footfalls", "Island", "Crashing Footfalls", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: cast "Surgical Extraction" targeting "Crashing Footfalls" in response to trigger "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert exile A contains 3 "Crashing Footfalls"
+  assert exile A count 3
+  assert library A count 2
+}
+
+scenario "footfalls: Surgical Extraction doesn't reach a suspended copy" {
+  # It searches graveyard, hand and library, not exile.
+  battlefield A: "Forest"
+  battlefield B: "Swamp"
+  hand A: "Crashing Footfalls"
+  hand B: "Surgical Extraction"
+  graveyard A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  turn 2 B: cast "Surgical Extraction" targeting A "Crashing Footfalls"
+  run_to turn 9 draw
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "mill: Surgical Extraction on your own card searches your library, and Archive Trap is free for the opponent" {
+  # Archive Trap: "If an opponent searched their library this turn"; Surgical's controller is the one who searches.
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  hand B: "Archive Trap"
+  graveyard A: "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 27
+}
+
+scenario "mill: the player whose library Surgical Extraction searched didn't search it" {
+  # B's library is searched by A: for A, no opponent "searched their library".
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction", "Archive Trap"
+  graveyard B: "Ragavan, Nimble Pilferer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Ragavan, Nimble Pilferer"
+  illegal turn 1 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 end
+  assert library B count 40
+}
+
+scenario "mill: forestcycling Generous Ent is a search, so Archive Trap is free" {
+  battlefield A: "Mountain"
+  hand A: "Generous Ent"
+  hand B: "Archive Trap"
+  library A: 20 "Mountain", "Stomping Ground", 19 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Generous Ent"
+  turn 1 A: choose "Stomping Ground"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert hand A contains "Stomping Ground"
+  assert library A count 26
+}
+
+scenario "mill: declining Path to Exile's search is no search, so Archive Trap isn't free" {
+  # Path to Exile: "Its controller may search their library for a basic land card".
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Path to Exile", "Archive Trap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  turn 1 B: decline "Path to Exile"
+  illegal turn 1 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert library B count 40
+}
+
+scenario "mill: two Archive Traps, both free in the turn of one fetch" {
+  battlefield A: "Misty Rainforest"
+  hand B: 2 "Archive Trap"
+  library A: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 13
+  assert graveyard A count 27
+}
+
+scenario "mill: a fetch under Ashiok, Dream Render is no search, so Archive Trap isn't free" {
+  # Ashiok: "Spells and abilities your opponents control can't cause their controller to search their library."
+  battlefield A: "Misty Rainforest"
+  battlefield B: "Ashiok, Dream Render"
+  hand B: "Archive Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  illegal turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 40
+}
+
+scenario "mill: your Field of Ruin under your Ashiok still makes the opponent search" {
+  # Ashiok stops only spells and abilities the opponents control; Field of Ruin is controlled by Ashiok's controller.
+  battlefield A: "Field of Ruin", "Island", "Island", "Ashiok, Dream Render"
+  battlefield B: "Steam Vents"
+  hand A: "Archive Trap"
+  library B: 40 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Field of Ruin" targeting "Steam Vents"
+  turn 1 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 end
+  assert battlefield B contains "Mountain"
+  assert library B count 26
+}
+
+scenario "mill: the opponent's Field of Ruin gives Ruin Crab a landfall on their turn" {
+  battlefield A: "Ruin Crab", "Watery Grave"
+  battlefield B: "Field of Ruin", "Island", "Island"
+  library A: 10 "Island"
+  library B: 20 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Field of Ruin" targeting "Watery Grave"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Island"
+  assert graveyard B count 4
+  assert library B count 16
+}
+
+scenario "mill: Veil of Summer makes Archive Trap's target illegal but not Ruin Crab's mill" {
+  # Veil: "You and permanents you control gain hexproof from blue and from black until end of turn."
+  battlefield A: "Ruin Crab"
+  battlefield B: "Forest", "Misty Rainforest"
+  hand A: "Archive Trap", "Island"
+  hand B: "Veil of Summer"
+  library B: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Misty Rainforest"
+  turn 1 begin_combat A: cast "Archive Trap" alternative targeting player B
+  turn 1 begin_combat B: cast "Veil of Summer" in response to "Archive Trap"
+  turn 1 postcombat_main A: play "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Archive Trap"
+  assert graveyard B count 5
+}
+
+scenario "mill: Emrakul milled, all thirteen cards are in the graveyard before the shuffle" {
+  # CR 603.3: the trigger waits for Archive Trap to finish; the graveyard, old cards too, goes back.
+  battlefield A: 5 "Island"
+  hand A: "Archive Trap"
+  graveyard B: "Hill Giant"
+  library B: "Forest", "Emrakul, the Aeons Torn", 18 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archive Trap" targeting player B
+  turn 1 B: wait one
+  turn 1 B: check graveyard B count 14
+  run_to turn 1 begin_combat
+  assert graveyard B count 0
+  assert library B count 21
+}
+
+scenario "mill: Crypt Incursion in response to Emrakul's shuffle trigger keeps Emrakul out" {
+  # The exiled Emrakul isn't in the graveyard as the trigger resolves; the rest is shuffled in.
+  battlefield A: 8 "Swamp", 5 "Island"
+  hand A: "Archive Trap", "Crypt Incursion"
+  library B: "Emrakul, the Aeons Torn", "Hill Giant", 18 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archive Trap" targeting player B
+  turn 1 A: cast "Crypt Incursion" targeting player B in response to trigger "Emrakul, the Aeons Torn"
+  run_to turn 1 begin_combat
+  assert life A 26
+  assert exile B contains "Emrakul, the Aeons Torn"
+  assert exile B contains "Hill Giant"
+  assert library B count 18
+}
+
+scenario "mill: Endurance at the draw's brink: cast in the upkeep with an empty library, its owner draws and lives" {
+  battlefield B: 3 "Forest"
+  hand B: "Endurance"
+  graveyard B: "Hill Giant", "Shock"
+  library B:
+  start turn 1 A precombat_main
+  turn 2 upkeep B: cast "Endurance"
+  turn 2 upkeep B: trigger "Endurance" targeting player B
+  run_to turn 2 precombat_main
+  assert not game_over
+  assert graveyard B count 0
+  assert library B count 1
+  assert hand B count 1
+}
+
+scenario "mill: Endurance evoked in response shrinks the count Drown in the Loch's target needs" {
+  # Endurance (mana value 3) cast with three cards in its controller's graveyard; evoked beside it, the graveyard empties.
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Tarmogoyf"
+  hand A: "Drown in the Loch"
+  hand B: "Endurance", "Crashing Footfalls"
+  graveyard B: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Tarmogoyf"
+  turn 1 B: cast "Endurance" evoked in response to "Drown in the Loch"
+  turn 1 B: trigger "Endurance" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Tarmogoyf"
+  assert exile B contains "Crashing Footfalls"
+  assert graveyard A contains "Drown in the Loch"
+  assert battlefield B lacks "Endurance"
+}
+
+scenario "footfalls: Drown in the Loch stops a Rhino and a cascaded Crashing Footfalls with an empty graveyard" {
+  # Mana value 0 is less than or equal to 0.
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Island", "Swamp", "Watery Grave", "Watery Grave"
+  hand A: "Shardless Agent"
+  hand B: 2 "Drown in the Loch"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Drown in the Loch" mode 1 targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "footfalls: Engineered Explosives on zero destroys the Rhinos and not Shardless Agent" {
+  battlefield A: 2 "Rhino", "Shardless Agent"
+  battlefield B: "Engineered Explosives", 2 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Engineered Explosives"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "footfalls: Lavinia counters a cascaded Crashing Footfalls" {
+  # "Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "footfalls: with Thalia's tax paid, Lavinia doesn't counter the cascaded spell" {
+  # Ruling: "if that spell also has additional costs that require mana, paying that mana will stop Lavinia's last ability from triggering."
+  battlefield A: "Forest", "Island", "Mountain", "Mountain"
+  battlefield B: "Lavinia, Azorius Renegade", "Thalia, Guardian of Thraben"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "footfalls: Thalia's tax on the cascaded spell can't be paid, so it goes to the bottom" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A count 21
+  assert exile A count 0
+}
+
+scenario "footfalls: a Petty Theft countered by Force of Negation leaves no adventurer to cast" {
+  # CR 715.3d: only "if it would be exiled ... as it resolves" puts it on an adventure.
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Brazen Borrower"
+  hand B: "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Hill Giant"
+  turn 1 B: cast "Force of Negation" alternative targeting "Petty Theft"
+  illegal turn 1 postcombat_main A: cast "Brazen Borrower"
+  run_to turn 1 end
+  assert exile A contains "Brazen Borrower"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "footfalls: a Petty Theft whose target is gone goes to the graveyard" {
+  # CR 608.2b: it doesn't resolve, so it isn't exiled.
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Brazen Borrower"
+  hand B: "Shard Volley", "Dead // Gone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Hill Giant"
+  turn 1 B: cast "Shard Volley" sacrificing "Mountain" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Brazen Borrower"
+  assert exile A count 0
+}
+
+scenario "footfalls: Brazen Borrower is cast from its adventure with flash on the opponent's turn and blocks" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Storm Crow"
+  hand A: "Brazen Borrower"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Petty Theft" targeting "Hill Giant"
+  turn 2 begin_combat A: cast "Brazen Borrower"
+  turn 2 B: attack "Storm Crow"
+  turn 2 A: block "Storm Crow" with "Brazen Borrower"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard B contains "Storm Crow"
+  assert graveyard A contains "Brazen Borrower"
+}
+
+scenario "footfalls: Subtlety may target Bonecrusher Giant but not Stomp" {
+  # Subtlety: "choose up to one target creature spell or planeswalker spell"; CR 715.3b: cast as an Adventure it has only those characteristics.
+  battlefield A: 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Subtlety", "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Subtlety" evoked in response to "Stomp"
+  illegal turn 1 B: trigger "Subtlety" targeting "Stomp"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "footfalls: Subtlety puts Bonecrusher Giant cast from its adventure on the bottom of the library" {
+  # Bonecrusher Giant triggers on becoming the target of a spell only; Subtlety's is an ability.
+  battlefield A: 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Subtlety", "Brazen Borrower"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bonecrusher Giant"
+  turn 1 B: cast "Subtlety" evoked in response to "Bonecrusher Giant"
+  turn 1 B: trigger "Subtlety" targeting "Bonecrusher Giant"
+  turn 1 A: decline "Bonecrusher Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert library A contains "Bonecrusher Giant"
+  assert life B 20
+}
+
+scenario "footfalls: under Dress Down an evoked Subtlety isn't sacrificed" {
+  # CR 702.74a: evoke's sacrifice is a triggered ability of the permanent; Dress Down: "Creatures lose all abilities."
+  battlefield B: "Dress Down"
+  battlefield A: "Forest"
+  hand B: "Subtlety", "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Subtlety" evoked
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Subtlety"
+  assert has not "Subtlety" flying
+}
+
+scenario "footfalls: Dress Down doesn't stop Shardless Agent's cascade, and takes the Rhinos' trample" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Dress Down"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert has not any A "Rhino" trample
+}
+
+scenario "mill: under Dress Down Hedron Crab doesn't mill, and a milled Emrakul still shuffles" {
+  # Dress Down affects creatures on the battlefield only.
+  battlefield A: "Hedron Crab", "Dress Down", 5 "Island"
+  hand A: "Island", "Archive Trap"
+  library B: "Emrakul, the Aeons Torn", 19 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: check library B count 20
+  turn 1 A: cast "Archive Trap" targeting player B
+  turn 1 postcombat_main A: check graveyard B count 0
+  run_to turn 1 end
+  assert library B count 20
+}
+
+scenario "footfalls: Mystical Dispute costs its full {2}{U} against Fire" {
+  # CR 709.3b: on the stack only the half cast has characteristics; Fire is red.
+  battlefield A: 2 "Steam Vents", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Fire // Ice"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting player B dividing 2
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Fire"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "footfalls: Mystical Dispute for {U} against Ice" {
+  battlefield A: 2 "Steam Vents"
+  battlefield B: "Island"
+  hand A: "Fire // Ice"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting "Island"
+  turn 1 B: cast "Mystical Dispute" targeting "Ice"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Fire // Ice"
+  assert hand A count 0
+}
+
+scenario "footfalls: Crashing Footfalls is a green card: it pays for Force of Vigor and Endurance's evoke" {
+  # Its color indicator makes it green (CR 204, 202.2e).
+  battlefield A: "Ensnaring Bridge", "Chalice of the Void"
+  hand B: "Force of Vigor", "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Force of Vigor" alternative targeting "Ensnaring Bridge", "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ensnaring Bridge"
+  assert graveyard A contains "Chalice of the Void"
+  assert exile B contains "Crashing Footfalls"
+}
+
+scenario "footfalls: Fire // Ice in the hand is both colors: it pays for Force of Negation" {
+  battlefield A: "Island"
+  hand A: "Visions of Beyond"
+  hand B: "Force of Negation", "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  turn 1 B: cast "Force of Negation" alternative targeting "Visions of Beyond"
+  run_to turn 1 begin_combat
+  assert exile A contains "Visions of Beyond"
+  assert exile B contains "Fire // Ice"
+  assert hand A count 0
+}
+
+scenario "footfalls: Force of Negation can't counter Shardless Agent, and isn't free on your own turn" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent", "Force of Negation", "Subtlety"
+  hand B: "Force of Negation", "Subtlety"
+  library A: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 B: cast "Force of Negation" alternative targeting "Shardless Agent"
+  illegal turn 1 postcombat_main A: cast "Force of Negation" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Shardless Agent"
+}
+
+scenario "footfalls: exiled by Ragavan, Crashing Footfalls can't be cast" {
+  # It has no mana cost (CR 118.6); "you may cast that card" gives no other cost.
+  battlefield A: "Ragavan, Nimble Pilferer", 5 "Forest"
+  library B: "Crashing Footfalls", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  illegal turn 1 postcombat_main A: cast "Crashing Footfalls"
+  run_to turn 1 end
+  assert exile B contains "Crashing Footfalls"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "footfalls: Snapcaster Mage's flashback can't cast Crashing Footfalls" {
+  # Ruling: "that cost cannot be paid and the card cannot be cast this way."
+  battlefield A: 2 "Island", 5 "Forest"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Crashing Footfalls"
+  illegal turn 1 postcombat_main A: cast "Crashing Footfalls" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "footfalls: suspending needs the timing of a sorcery" {
+  # CR 702.62a: "if you could begin to cast this card by putting it onto the stack from your hand".
+  battlefield A: 2 "Forest"
+  hand A: "Crashing Footfalls"
+  start turn 2 B precombat_main
+  illegal turn 2 A: suspend "Crashing Footfalls"
+  illegal turn 3 begin_combat A: suspend "Crashing Footfalls"
+  turn 3 postcombat_main A: suspend "Crashing Footfalls"
+  run_to turn 3 end
+  assert counters "Crashing Footfalls" time 4
+}
+
+scenario "footfalls: Tishana's Tidebinder on the last suspend trigger leaves Crashing Footfalls in exile" {
+  # Ruling: "If the second triggered ability is countered, the card can't be cast. It remains exiled with no time counters on it".
+  battlefield A: "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Crashing Footfalls"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  turn 9 upkeep B: wait one
+  turn 9 upkeep B: cast "Tishana's Tidebinder"
+  turn 9 upkeep B: trigger "Tishana's Tidebinder" targeting "Crashing Footfalls"
+  run_to turn 11 draw
+  assert battlefield A lacks "Rhino"
+  assert exile A contains "Crashing Footfalls"
+  assert counters "Crashing Footfalls" time 0
+}
+
+scenario "mill: Tishana's Tidebinder on a landfall trigger takes Hedron Crab's abilities" {
+  battlefield A: "Hedron Crab"
+  battlefield B: 3 "Island"
+  hand A: "Watery Grave", "Island"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Hedron Crab"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Hedron Crab"
+  turn 3 A: play "Watery Grave"
+  run_to turn 3 begin_combat
+  assert no_abilities "Hedron Crab"
+  assert graveyard B count 0
+}
+
+scenario "mill: Tishana's Tidebinder on Shelldock Isle's hideaway: nothing is exiled, the Isle keeps its abilities" {
+  # A land's ability: only "an artifact, creature, or planeswalker" loses its abilities.
+  battlefield B: 3 "Island"
+  hand A: "Shelldock Isle"
+  hand B: "Tishana's Tidebinder"
+  library A: 15 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 B: cast "Tishana's Tidebinder" in response to trigger "Shelldock Isle"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Shelldock Isle"
+  turn 3 A: tap "Shelldock Isle" for blue
+  run_to turn 3 begin_combat
+  assert exile A count 0
+  assert library A count 14
+  assert tapped "Shelldock Isle"
+}
+
+scenario "mill: Shelldock Isle casts either face of an adventurer, and it then goes on an adventure" {
+  # CR 715.3: whenever a player may cast the card they choose which way.
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shelldock Isle"
+  library A: "Brazen Borrower", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Brazen Borrower"
+  turn 3 A: activate "Shelldock Isle"
+  answer A: "Petty Theft"
+  target A: "Hill Giant"
+  run_to turn 3 begin_combat
+  assert hand B contains "Hill Giant"
+  assert exile A contains "Brazen Borrower"
+  assert face_up "Brazen Borrower"
+}
+
+scenario "mill: Shelldock Isle casts one half of Fire // Ice" {
+  battlefield A: "Island"
+  hand A: "Shelldock Isle"
+  library A: "Fire // Ice", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  answer A: "Fire // Ice"
+  turn 3 A: activate "Shelldock Isle"
+  answer A: "Fire"
+  target A: player B
+  target A: none
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "mill: Drannith Magistrate stops the cast from Shelldock Isle but not a land" {
+  battlefield A: "Island"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Shelldock Isle"
+  library A: "Fractured Sanity", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Fractured Sanity"
+  turn 3 A: activate "Shelldock Isle"
+  run_to turn 3 begin_combat
+  assert graveyard B count 0
+  assert exile A contains "Fractured Sanity"
+  assert face_down "Fractured Sanity"
+}
+
+scenario "mill: the opponent's Teferi, Time Raveler stops the cast from Shelldock Isle" {
+  # Teferi: "Each opponent can cast spells only any time they could cast a sorcery": not during an ability's resolution.
+  battlefield A: "Island"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Shelldock Isle"
+  library A: "Fractured Sanity", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Fractured Sanity"
+  turn 3 A: activate "Shelldock Isle"
+  run_to turn 3 begin_combat
+  assert graveyard B count 0
+  assert exile A contains "Fractured Sanity"
+}
+
+scenario "footfalls: Quantum Riddler makes Ice draw two with one card or none in hand" {
+  # "As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead."
+  battlefield A: 2 "Steam Vents", "Quantum Riddler"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "footfalls: Flame of Anor's two draws beside Quantum Riddler are three" {
+  battlefield A: 3 "Steam Vents", "Quantum Riddler"
+  hand A: "Flame of Anor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame of Anor" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "mill: Visions of Beyond beside Quantum Riddler: three become four" {
+  battlefield A: "Island", "Quantum Riddler"
+  hand A: "Visions of Beyond"
+  graveyard B: 20 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  run_to turn 1 begin_combat
+  assert hand A count 4
+}
+
+scenario "footfalls: a card cascaded past is not in exile when the Rhinos' spell resolves" {
+  battlefield A: "Forest", "Mountain", "Forest"
+  hand A: "Violent Outburst"
+  library A: "Brazen Borrower", "Island", "Dead // Gone", "Crashing Footfalls", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 B: check exile A count 0
+  run_to turn 1 begin_combat
+  assert library A count 4
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "mill: a Gemstone Caverns with its luck counter pays blue for Fractured Sanity" {
+  battlefield A: 2 "Island", "Gemstone Caverns" with 1 luck
+  hand A: "Fractured Sanity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fractured Sanity"
+  run_to turn 1 begin_combat
+  assert graveyard B count 14
+}
+
+scenario "mill: a Gemstone Caverns without a luck counter makes only colorless" {
+  battlefield A: 2 "Island", "Gemstone Caverns"
+  hand A: "Fractured Sanity"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fractured Sanity"
+  run_to turn 1 begin_combat
+}
+
+scenario "footfalls: a lucky Gemstone Caverns pays Crashing Footfalls' suspend cost" {
+  battlefield A: "Gemstone Caverns" with 1 luck
+  hand A: "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert counters "Crashing Footfalls" time 4
+}
+
+scenario "footfalls: Mystical Dispute's {3} is paid with Gemstone Caverns" {
+  # A mana ability may be activated while paying during resolution (CR 605.3a).
+  battlefield A: "Gemstone Caverns" with 1 luck, 2 "Mountain", "Forest", 2 "Breeding Pool"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Mystical Dispute"
+  library A: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  turn 1 B: cast "Mystical Dispute" targeting "Shardless Agent"
+  turn 1 A: accept "Mystical Dispute"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert tapped "Gemstone Caverns"
+}
+
+scenario "footfalls: Gemstone Caverns begins on the battlefield for the player who isn't starting, for a card" {
+  hand B: "Gemstone Caverns", "Crashing Footfalls"
+  opening hand
+  turn 1 B: accept "Gemstone Caverns"
+  run_to turn 1 upkeep
+  assert battlefield B contains "Gemstone Caverns"
+  assert counters "Gemstone Caverns" luck 1
+  assert exile B contains "Crashing Footfalls"
+}
+
+scenario "footfalls: the starting player can't begin with Gemstone Caverns" {
+  hand A: "Gemstone Caverns", "Crashing Footfalls"
+  opening hand
+  run_to turn 1 upkeep
+  assert hand A count 2
+}
+
+scenario "footfalls: Bloodbraid Elf cascades into Violent Outburst, which cascades into the Rhinos it pumps" {
+  # The Elf is still on the stack as Violent Outburst resolves.
+  battlefield A: 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: "Violent Outburst", "Crashing Footfalls", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert pt all "Rhino" 5 4
+  assert pt "Bloodbraid Elf" 3 2
+}
+
+scenario "footfalls: Electrodominance for 0 casts Crashing Footfalls from the hand on the opponent's turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Electrodominance", "Crashing Footfalls"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Electrodominance" x 0 targeting player B
+  answer A: "Crashing Footfalls"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "mill: Chalice of the Void on 0 doesn't counter an Archive Trap cast for {0}" {
+  # Ruling: "Casting a Trap by paying its alternative cost doesn't change its mana cost or mana value."
+  battlefield A: "Chalice of the Void", "Misty Rainforest"
+  hand B: "Archive Trap"
+  library A: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert graveyard A count 14
+}
+
+scenario "mill: Lavinia counters a free Archive Trap and a Surgical Extraction paid with life" {
+  battlefield A: "Lavinia, Azorius Renegade", "Misty Rainforest"
+  battlefield B: 5 "Island"
+  hand B: "Archive Trap", "Surgical Extraction"
+  graveyard A: "Shock"
+  library A: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  turn 1 end B: cast "Surgical Extraction" paying_life 1 targeting "Shock"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert graveyard B contains "Archive Trap"
+  assert graveyard B contains "Surgical Extraction"
+  assert graveyard A count 2
+}
+
+scenario "mill: Lavinia's opponent with four lands can't cast Archive Trap even for {0}" {
+  battlefield A: "Lavinia, Azorius Renegade", "Misty Rainforest"
+  battlefield B: 4 "Island"
+  hand B: "Archive Trap"
+  library A: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  illegal turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+}
+
+scenario "mill: Narset lets Visions of Beyond draw one card of the three" {
+  # Narset, Parter of Veils: "Each opponent can't draw more than one card each turn."
+  battlefield A: "Island"
+  battlefield B: "Narset, Parter of Veils"
+  graveyard B: 20 "Forest"
+  hand A: "Visions of Beyond"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "footfalls: Blood Moon: Shelldock Isle enters untapped without hideaway and taps for red" {
+  # CR 305.7: it loses its abilities, "enters tapped" and hideaway too (CR 614.12).
+  battlefield B: "Blood Moon"
+  hand A: "Shelldock Isle", "Dead // Gone"
+  battlefield A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: cast "Dead" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A count 0
+  assert damage "Hill Giant" 2
+}
+
+scenario "footfalls: Boil destroys Watery Grave and Undercity Sewers, but not under Blood Moon" {
+  battlefield A: 4 "Mountain", "Blood Moon"
+  battlefield B: "Watery Grave", "Undercity Sewers", "Island"
+  hand A: "Boil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boil"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Island"
+  assert battlefield B contains "Watery Grave"
+  assert battlefield B contains "Undercity Sewers"
+}
+
+scenario "footfalls: Boil without the Moon takes every land with the Island type" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Watery Grave", "Undercity Sewers", "Island", "Shelldock Isle"
+  hand A: "Boil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boil"
+  run_to turn 1 begin_combat
+  assert graveyard B count 3
+  assert battlefield B contains "Shelldock Isle"
+}
+
+scenario "mill: Field of Ruin's target gone, nobody searches" {
+  # Ruling: "If the target land is an illegal target ... the ability doesn't resolve. No players search".
+  battlefield A: "Field of Ruin", 2 "Swamp"
+  battlefield B: 4 "Mountain", "Steam Vents"
+  hand A: "Archive Trap"
+  hand B: "Boil"
+  library B: 40 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Field of Ruin" targeting "Steam Vents"
+  turn 1 B: cast "Boil"
+  illegal turn 1 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Steam Vents"
+  assert library B count 40
+}
+
+scenario "mill: Field of Ruin on an indestructible land: both players still search" {
+  battlefield A: "Field of Ruin", 2 "Swamp", "Hedron Crab"
+  battlefield B: "Darksteel Citadel"
+  library A: 5 "Island"
+  library B: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Field of Ruin" targeting "Darksteel Citadel"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Island"
+  assert library B count 6
+}
+
+scenario "footfalls: Bonecrusher Giant as a spell doesn't trigger on being targeted" {
+  # CR 113.6: its ability functions only on the battlefield.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island", "Swamp"
+  graveyard A: 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Drown in the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bonecrusher Giant"
+  turn 1 B: cast "Drown in the Loch" mode 1 targeting "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bonecrusher Giant"
+  assert life B 20
+}
+
+scenario "footfalls: Fire with one target gone deals only the other's share" {
+  # CR 608.2b, 601.2d: the division was made as it was cast.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Swamp", "Hedron Crab", "Ruin Crab"
+  graveyard B: 2 "Forest"
+  hand A: "Fire // Ice"
+  hand B: "Drown in the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting "Hedron Crab", "Ruin Crab" dividing 1, 1
+  turn 1 B: cast "Drown in the Loch" mode 2 targeting "Hedron Crab"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hedron Crab"
+  assert damage "Ruin Crab" 1
+}
+
+scenario "footfalls: Gone returns your own creature from the opponent's control to your hand" {
+  # "Return target creature you don't control to its owner's hand."
+  battlefield A: 3 "Mountain", "Shardless Agent"
+  battlefield B: "Control Magic" on "Shardless Agent"
+  hand A: "Dead // Gone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gone" targeting "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shardless Agent"
+  assert graveyard B contains "Control Magic"
+}
+
+scenario "mill: Sheoldred's Edict takes a Rhino token only in its token mode" {
+  battlefield A: 2 "Rhino", "Shardless Agent"
+  battlefield B: 4 "Swamp"
+  hand B: 2 "Sheoldred's Edict"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sheoldred's Edict" mode 2
+  turn 2 B: wait
+  turn 2 B: cast "Sheoldred's Edict" mode 1
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Rhino"
+  assert graveyard A contains "Shardless Agent"
+}
+
+scenario "mill: Ensnaring Bridge lets the Crabs attack and stops the Rhinos with two cards in hand" {
+  battlefield A: 2 "Rhino"
+  battlefield B: "Ensnaring Bridge", "Hedron Crab"
+  hand B: 2 "Archive Trap"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hedron Crab"
+  illegal turn 3 A: attack "Rhino"
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "mill: Quantum Riddler's extra card with one card in the library loses the game" {
+  battlefield A: 2 "Steam Vents", "Quantum Riddler"
+  hand A: "Fire // Ice"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "mill: the fetch land finds nothing in a library milled away in response" {
+  battlefield A: 5 "Island"
+  battlefield B: "Misty Rainforest"
+  hand A: "Archive Trap"
+  library B: 13 "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Misty Rainforest"
+  turn 1 A: cast "Archive Trap" targeting player B in response to "Misty Rainforest"
+  run_to turn 1 end
+  assert battlefield B lacks "Forest"
+  assert graveyard B count 14
+  assert life B 19
+  assert not game_over
+}
+
+scenario "mill: Takenuma mills three and may return a Crab it milled" {
+  battlefield A: 4 "Swamp"
+  hand A: "Takenuma, Abandoned Mire"
+  library A: "Hedron Crab", "Ruin Crab", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  turn 1 A: choose "Ruin Crab"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ruin Crab"
+  assert graveyard A count 3
+}
+
+scenario "mill: Shelldock Isle's Petty Theft leaves Brazen Borrower castable from exile" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shelldock Isle"
+  library A: "Brazen Borrower", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Brazen Borrower"
+  turn 3 A: activate "Shelldock Isle"
+  answer A: "Petty Theft"
+  target A: "Hill Giant"
+  turn 3 postcombat_main A: cast "Brazen Borrower" from exile
+  run_to turn 3 end
+  assert battlefield A contains "Brazen Borrower"
+  assert tapped_count "Island" 4
+}
+
+scenario "footfalls: Ragavan's controller casts Petty Theft from the opponent's library, then the Borrower on a later turn" {
+  # CR 715.3d: "For as long as that card remains exiled, that player may cast it" - the one who cast the Adventure.
+  battlefield A: "Ragavan, Nimble Pilferer", 5 "Island"
+  battlefield B: "Hill Giant"
+  library B: "Brazen Borrower", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Petty Theft" targeting "Hill Giant"
+  turn 3 A: cast "Brazen Borrower" from exile
+  run_to turn 3 begin_combat
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Brazen Borrower"
+}
+
+scenario "footfalls: Ragavan's controller may evoke the Subtlety he exiled" {
+  # CR 118.9: an alternative cost may be paid whenever the spell is cast; the permission doesn't say otherwise.
+  battlefield A: "Ragavan, Nimble Pilferer"
+  hand A: "Visions of Beyond"
+  library B: "Subtlety", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Subtlety" evoked
+  run_to turn 1 end
+  assert exile A contains "Visions of Beyond"
+  assert graveyard B contains "Subtlety"
+}
+
+scenario "mill: Ragavan's controller may cast the exiled Archive Trap for {0} after a fetch" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  battlefield B: "Misty Rainforest"
+  library B: "Archive Trap", 30 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 end_combat B: activate "Misty Rainforest"
+  turn 1 postcombat_main A: cast "Archive Trap" alternative targeting player B
+  run_to turn 1 end
+  assert library B count 16
+}
+
+scenario "footfalls: Ragavan's controller may cast Ice from the exiled Fire // Ice" {
+  battlefield A: "Ragavan, Nimble Pilferer", "Island", "Forest"
+  library B: "Fire // Ice", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Ice" targeting "Forest"
+  run_to turn 1 end
+  assert hand A count 1
+  assert graveyard B contains "Fire // Ice"
+}
+
+scenario "mill: Jace, the Perfected Mind cast free from Shelldock Isle has all five loyalty" {
+  # Compleated looks at life paid for the symbol; none was.
+  battlefield A: "Island"
+  hand A: "Shelldock Isle"
+  library A: "Jace, the Perfected Mind", 14 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Jace, the Perfected Mind"
+  turn 3 A: activate "Shelldock Isle"
+  run_to turn 3 begin_combat
+  assert counters "Jace, the Perfected Mind" loyalty 5
+  assert life A 20
+}
+
+scenario "mill: Archive Trap in response makes Shelldock Isle's count true as it resolves" {
+  battlefield A: 6 "Island"
+  hand A: "Shelldock Isle", "Archive Trap"
+  library A: "Hill Giant", 40 "Island"
+  library B: 30 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Hill Giant"
+  turn 3 A: activate "Shelldock Isle"
+  turn 3 A: cast "Archive Trap" targeting player B in response to "Shelldock Isle"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert library B count 16
+}
+
+scenario "mill: Archive Trap in response makes Visions of Beyond draw three" {
+  battlefield A: 6 "Island"
+  graveyard B: 7 "Forest"
+  hand A: "Visions of Beyond", "Archive Trap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  turn 1 A: cast "Archive Trap" targeting player B in response to "Visions of Beyond"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "footfalls: with one Island Mystical Dispute may counter Shardless Agent but not the Crashing Footfalls above it" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Shardless Agent"
+  hand B: "Mystical Dispute"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Crashing Footfalls" in response to "Crashing Footfalls"
+  turn 1 B: cast "Mystical Dispute" targeting "Shardless Agent" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shardless Agent"
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "mill: Consign to Memory counters a milled Emrakul's shuffle trigger" {
+  # "Counter target triggered ability or colorless spell."
+  battlefield A: 6 "Island"
+  hand A: "Archive Trap", "Consign to Memory"
+  library B: "Emrakul, the Aeons Torn", 19 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archive Trap" targeting player B
+  turn 1 A: cast "Consign to Memory" targeting "Emrakul, the Aeons Torn" in response to trigger "Emrakul, the Aeons Torn"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Emrakul, the Aeons Torn"
+  assert graveyard B count 13
+}
+
+scenario "footfalls: Vexing Bauble counters the cascaded Crashing Footfalls" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Vexing Bauble"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert graveyard A contains "Crashing Footfalls"
+}
+
+scenario "footfalls: Trinisphere makes the cascaded spell cost {3}" {
+  # Trinisphere ruling: it applies last, to spells cast without paying their mana cost too.
+  battlefield A: "Forest", "Island", 4 "Mountain"
+  battlefield B: "Trinisphere"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "footfalls: Damping Sphere taxes the cascaded spell by {1}" {
+  # "Each spell a player casts costs {1} more to cast for each other spell that player has cast this turn."
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Damping Sphere"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A count 21
+}
+
+scenario "footfalls: Deafening Silence allows Crashing Footfalls after Shardless Agent" {
+  # "Each player can't cast more than one noncreature spell each turn."
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Deafening Silence"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "footfalls: Deafening Silence stops Crashing Footfalls after Violent Outburst" {
+  battlefield A: "Forest", "Forest", "Mountain"
+  battlefield B: "Deafening Silence"
+  hand A: "Violent Outburst"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rhino"
+  assert library A count 21
+}
+
+scenario "footfalls: Roiling Vortex deals 5 for a cascaded spell" {
+  # "Whenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player."
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: "Roiling Vortex"
+  hand A: "Shardless Agent"
+  library A: "Crashing Footfalls", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Rhino"
+  assert life A 15
+}
+
+scenario "footfalls: Meddling Mage naming Fire leaves Ice castable" {
+  # CR 201.4, 709.3b: the spell Ice has only the name Ice.
+  battlefield A: 2 "Steam Vents"
+  battlefield B: "Plains", "Island"
+  hand A: "Fire // Ice"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Fire"
+  illegal turn 3 A: cast "Fire" targeting player B
+  turn 3 A: cast "Ice" targeting "Meddling Mage"
+  run_to turn 3 begin_combat
+  assert tapped "Meddling Mage"
+}
+
+scenario "footfalls: Surgical Extraction's shuffle hides what Subtlety put on top" {
+  # Subtlety ruling: "All players will know this information." A shuffle ends it (CR 701.24a).
+  battlefield A: 3 "Mountain", "Island"
+  battlefield B: "Swamp"
+  hand A: "Bonecrusher Giant"
+  hand B: "Subtlety", "Brazen Borrower", "Surgical Extraction"
+  graveyard A: "Shock"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bonecrusher Giant"
+  turn 1 B: cast "Subtlety" evoked in response to "Bonecrusher Giant"
+  turn 1 B: trigger "Subtlety" targeting "Bonecrusher Giant"
+  turn 1 A: accept "Bonecrusher Giant"
+  turn 1 postcombat_main B: check known B "Bonecrusher Giant"
+  turn 1 postcombat_main B: cast "Surgical Extraction" targeting "Shock"
+  run_to turn 1 end
+  assert unknown A "Bonecrusher Giant"
+}
+
+scenario "footfalls: Bloodbraid Elf's cascade casts one half of Wear // Tear, never both" {
+  # Ruling: "If cascade allows you to cast a split card, you may cast either half but not both halves"; fuse works from the hand only (CR 702.102a).
+  battlefield A: 2 "Forest", 2 "Mountain"
+  battlefield B: "Ensnaring Bridge", "Blood Moon"
+  hand A: "Bloodbraid Elf"
+  library A: "Wear // Tear", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: "Wear"
+  target A: "Ensnaring Bridge"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Ensnaring Bridge"
+  assert battlefield B contains "Blood Moon"
+}
+
+scenario "footfalls: Wear // Tear fused from the hand counts as one spell of mana value 3" {
+  # CR 702.102c, 709.4d. Chalice of the Void on 3 counters it; on 2 it doesn't.
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Chalice of the Void" with 2 charge, "Blood Moon"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Chalice of the Void", "Blood Moon"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Blood Moon"
+  assert graveyard B contains "Chalice of the Void"
+}
+
+scenario "footfalls: Petty Theft countered under Rest in Peace is exiled but not on an adventure" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant", "Rest in Peace", "Island", "Island"
+  hand A: "Brazen Borrower"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Petty Theft"
+  illegal turn 1 postcombat_main A: cast "Brazen Borrower"
+  run_to turn 1 end
+  assert exile A contains "Brazen Borrower"
+}
+
+scenario "footfalls: Leonin Arbiter unpaid, the fetch is no search and Archive Trap isn't free" {
+  # "Players can't search libraries."
+  battlefield A: "Misty Rainforest"
+  battlefield B: "Leonin Arbiter"
+  hand B: "Archive Trap"
+  library A: 20 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Misty Rainforest"
+  illegal turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 20
+}
+
+scenario "mill: Mystical Dispute under Thalia costs {1}{U} against a blue spell" {
+  # CR 601.2f: increases, then reductions.
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island", "Thalia, Guardian of Thraben"
+  hand A: "Visions of Beyond"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Visions of Beyond"
+  turn 1 B: cast "Mystical Dispute" targeting "Visions of Beyond"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert tapped_count "Island" 4
+}
+
+scenario "mill: Surgical Extraction under Thalia: life for the black, a land for the tax" {
+  battlefield A: "Island"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Surgical Extraction"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Shock"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert tapped "Island"
+  assert exile B contains "Shock"
+}
+
+scenario "mill: at one life Surgical Extraction can't be paid with life" {
+  life A 1
+  battlefield A: "Island"
+  hand A: "Surgical Extraction"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Surgical Extraction" targeting "Shock"
+  run_to turn 1 begin_combat
+}
+
+scenario "mill: Surgical Extraction may leave the card it targets and take nothing" {
+  # Ruling: "you can choose to leave some or all of the cards ... including that card, in the zone they're in."
+  battlefield A: "Swamp"
+  hand A: "Surgical Extraction"
+  graveyard B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting any "Shock"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert graveyard B contains 1 "Shock"
+  assert exile B contains 1 "Shock"
+}
+
+scenario "mill: Endurance in response to Surgical Extraction: no legal target, no search" {
+  battlefield A: "Swamp"
+  battlefield B: 3 "Forest"
+  hand A: "Surgical Extraction"
+  hand B: "Endurance"
+  graveyard B: "Shock"
+  library B: 5 "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Shock"
+  turn 1 B: cast "Endurance"
+  turn 1 B: trigger "Endurance" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B count 0
+  assert library B contains 2 "Shock"
+}
+
+scenario "mill: Dryad Militant exiles the instants and sorceries Glimpse the Unthinkable mills" {
+  # "If an instant or sorcery card would be put into a graveyard from anywhere, exile it instead."
+  battlefield A: "Watery Grave", "Island", "Dryad Militant"
+  hand A: "Glimpse the Unthinkable"
+  library B: 3 "Crashing Footfalls", 2 "Fire // Ice", 5 "Brazen Borrower", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Unthinkable" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B count 5
+  assert graveyard B contains 5 "Brazen Borrower"
+  assert exile A contains "Glimpse the Unthinkable"
+}
+
+scenario "mill: an adventurer card milled is a creature card for Crypt Incursion, not an instant" {
+  # CR 715.4: in every zone but the stack it has only its normal characteristics.
+  battlefield A: 3 "Swamp"
+  hand A: "Crypt Incursion"
+  graveyard B: "Brazen Borrower", "Bonecrusher Giant", "Shardless Agent", "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crypt Incursion" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 29
+  assert graveyard B count 1
+}
+
+scenario "footfalls: Inquisition of Kozilek may take Crashing Footfalls and Bonecrusher Giant but not Fire // Ice" {
+  # CR 709.4b: 4 in the hand.
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Fire // Ice", "Crashing Footfalls", "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  illegal turn 1 precombat_main A: discard "Fire // Ice"
+  run_to turn 1 begin_combat
+  assert hand B contains "Fire // Ice"
+  assert hand B count 2
+}
+
+scenario "footfalls: Spell Snare counters Fire, whose mana value on the stack is 2" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Fire // Ice"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting player B dividing 2
+  turn 1 B: cast "Spell Snare" targeting "Fire"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "footfalls: Flame of Anor beside Tishana's Tidebinder destroys an artifact and draws two" {
+  # Tidebinder is a Wizard.
+  battlefield A: 3 "Steam Vents", "Tishana's Tidebinder"
+  battlefield B: "Ensnaring Bridge"
+  hand A: "Flame of Anor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame of Anor" mode 4 targeting player A, "Ensnaring Bridge"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert graveyard B contains "Ensnaring Bridge"
+}
+
+scenario "footfalls: As Foretold casts Crashing Footfalls from the hand, once each turn and as a sorcery" {
+  # As Foretold: "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less".
+  battlefield A: "As Foretold" with 1 time
+  hand A: 2 "Crashing Footfalls"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crashing Footfalls" alternative
+  illegal turn 1 postcombat_main A: cast "Crashing Footfalls" alternative
+  illegal turn 2 A: cast "Crashing Footfalls" alternative
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Rhino"
+}
+
+scenario "mill: both players' Crabs trigger off one Field of Ruin; the active player's trigger resolves last" {
+  # CR 603.3b.
+  battlefield A: "Field of Ruin", 2 "Swamp", "Ruin Crab"
+  battlefield B: "Watery Grave", "Ruin Crab"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Field of Ruin" targeting "Watery Grave"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: check graveyard A count 4
+  turn 1 B: check graveyard B count 1
+  run_to turn 1 begin_combat
+  assert graveyard B count 4
+}
+
+scenario "mill: each player draws from an empty library at once: a draw" {
+  # CR 704.5b, 104.4a.
+  battlefield A: "Temple Bell"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Temple Bell"
+  run_to turn 1 begin_combat
+  assert draw
+}
+
+scenario "mill: Tasha's Hideous Laughter: Crashing Footfalls counts nothing" {
+  battlefield A: 3 "Island"
+  hand A: "Tasha's Hideous Laughter"
+  library B: 4 "Crashing Footfalls", 4 "Quantum Riddler", "Island", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tasha's Hideous Laughter"
+  run_to turn 1 begin_combat
+  assert exile B count 8
+  assert library B count 6
+}
+
+scenario "footfalls: the land Generous Ent's forestcycling finds is known to the opponent" {
+  # CR 702.29e: "reveal it, put it into your hand".
+  battlefield A: "Mountain"
+  hand A: "Generous Ent"
+  library A: 20 "Mountain", "Stomping Ground", 19 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Generous Ent"
+  turn 1 A: choose "Stomping Ground"
+  run_to turn 1 end
+  assert known B "Stomping Ground"
+}
+
+scenario "footfalls: a creature Petty Theft returns is known to both players" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Hill Giant"
+  run_to turn 1 end
+  assert known A "Hill Giant"
+}
+
+scenario "mill: the Crab Takenuma returns is known to the opponent" {
+  battlefield A: 4 "Swamp"
+  hand A: "Takenuma, Abandoned Mire"
+  library A: "Hedron Crab", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Takenuma, Abandoned Mire"
+  run_to turn 1 end
+  assert hand A contains "Hedron Crab"
+  assert known B "Hedron Crab"
+}
+
+scenario "mill: the cards a milled Emrakul shuffles back are no longer known by place" {
+  battlefield A: 5 "Island"
+  hand A: "Archive Trap"
+  graveyard B: "Hill Giant"
+  library B: "Emrakul, the Aeons Torn", 18 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archive Trap" targeting player B
+  run_to turn 1 end
+  assert library B count 20
+  assert unknown A "Hill Giant"
+  assert unknown A "Emrakul, the Aeons Torn"
+}
+
+scenario "footfalls: two Quantum Riddlers make Ice draw three" {
+  # CR 616.1f: the second still applies to the modified event; the hand is still empty.
+  battlefield A: 2 "Steam Vents", 2 "Quantum Riddler"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting any "Steam Vents"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "footfalls: Quantum Riddler warped with an empty hand draws two, leaves at the end step and may be cast later" {
+  # CR 702.185a.
+  battlefield A: 5 "Steam Vents"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 begin_combat A: check hand A count 2
+  turn 3 A: cast "Quantum Riddler" from exile
+  run_to turn 2 upkeep
+  assert exile A contains "Quantum Riddler"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Quantum Riddler"
+}
+
+scenario "footfalls: Quantum Riddler under Dress Down draws nothing extra" {
+  battlefield A: 2 "Steam Vents", "Quantum Riddler"
+  battlefield B: "Dress Down"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting "Quantum Riddler"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "mill: Ravenous Trap is free after Ruin Crab milled three" {
+  # "If an opponent had three or more cards put into their graveyard from anywhere this turn, you may pay {0}".
+  battlefield A: "Ruin Crab"
+  hand A: "Island", "Ravenous Trap"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ravenous Trap" alternative targeting player B
+  turn 1 A: play "Island"
+  turn 1 postcombat_main A: cast "Ravenous Trap" alternative targeting player B
+  run_to turn 1 end
+  assert graveyard B count 0
+  assert exile B count 3
+}
+
+scenario "footfalls: Sanctum Prelate on 0 stops a cascaded Crashing Footfalls" {
+  # "Noncreature spells with mana value equal to the chosen number can't be cast."
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Shardless Agent"
+  hand B: "Sanctum Prelate"
+  library A: "Island", "Crashing Footfalls", 20 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sanctum Prelate"
+  turn 2 B: choose "0"
+  turn 3 A: cast "Shardless Agent"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Shardless Agent"
+  assert battlefield A lacks "Rhino"
+  assert library A count 21
+}
+
+scenario "mill: Syr Konrad sees each creature card milled and each one Crypt Incursion exiles" {
+  # "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield,
+  # or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent."
+  battlefield A: "Syr Konrad, the Grim", "Watery Grave", "Island", 3 "Swamp"
+  hand A: "Glimpse the Unthinkable", "Crypt Incursion"
+  graveyard A: 2 "Hedron Crab"
+  library B: 4 "Brazen Borrower", 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Unthinkable" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: cast "Crypt Incursion" targeting player A
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert life A 26
+}
+
+scenario "footfalls: Ice taps an attacker in the beginning of combat" {
+  battlefield A: 2 "Steam Vents"
+  battlefield B: "Hill Giant"
+  hand A: "Fire // Ice"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Ice" targeting "Hill Giant"
+  turn 2 B: wait
+  run_to turn 2 end
+  assert tapped "Hill Giant"
+  assert life A 20
+}
+
+scenario "footfalls: Violent Outburst after blocks adds a point of trample from each Rhino" {
+  battlefield A: 2 "Rhino", 2 "Forest", "Mountain"
+  battlefield B: "Ruin Crab"
+  hand A: "Violent Outburst"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhino", "Rhino"
+  turn 1 B: block "Rhino" with "Ruin Crab"
+  turn 1 declare_blockers A: cast "Violent Outburst"
+  turn 1 A: assign "Rhino" to "Ruin Crab" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "footfalls: Force of Negation exiles the Crashing Footfalls cast from suspend" {
+  # It is the suspender's upkeep, so the opponent's Force is free.
+  battlefield A: "Forest"
+  hand A: "Crashing Footfalls"
+  hand B: "Force of Negation", "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  turn 9 upkeep B: wait one
+  turn 9 upkeep B: wait one
+  turn 9 upkeep B: cast "Force of Negation" alternative targeting "Crashing Footfalls"
+  run_to turn 9 draw
+  assert battlefield A lacks "Rhino"
+  assert exile A contains "Crashing Footfalls"
+}
+
+scenario "mill: Drown in the Loch is paid with Island for blue and Watery Grave for black" {
+  battlefield A: "Watery Grave", "Island"
+  battlefield B: "Hedron Crab"
+  graveyard B: "Shock"
+  hand A: "Drown in the Loch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drown in the Loch" mode 2 targeting "Hedron Crab"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hedron Crab"
+}
+
+scenario "mill: Ruin Crab and Hedron Crab together off a fetch land: twelve cards" {
+  battlefield A: "Ruin Crab", "Hedron Crab"
+  hand A: "Polluted Delta"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Polluted Delta"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Polluted Delta"
+  turn 1 A: trigger "Hedron Crab" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B count 12
+}
+
+scenario "footfalls: under the opponent's Teferi, Brazen Borrower waits for your main phase" {
+  # Teferi, Time Raveler: "Each opponent can cast spells only any time they could cast a sorcery."
+  battlefield A: 5 "Island"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Brazen Borrower"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Brazen Borrower"
+  illegal turn 2 end A: cast "Petty Theft" targeting "Teferi, Time Raveler"
+  turn 3 A: cast "Petty Theft" targeting "Teferi, Time Raveler"
+  turn 4 A: cast "Brazen Borrower" from exile
+  run_to turn 4 begin_combat
+  assert hand B contains "Teferi, Time Raveler"
+  assert battlefield A contains "Brazen Borrower"
+}
+
+scenario "mill: Mindbreak Trap is free after the cascade's third spell" {
+  # "If an opponent cast three or more spells this turn": Bloodbraid Elf, Violent Outburst, Crashing Footfalls.
+  battlefield A: 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  hand B: "Mindbreak Trap"
+  library A: "Violent Outburst", "Crashing Footfalls", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 B: cast "Mindbreak Trap" alternative targeting "Crashing Footfalls", "Violent Outburst", "Bloodbraid Elf" in response to "Crashing Footfalls"
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+  assert exile A count 3
+}
+
+scenario "footfalls: a second Violent Outburst in response finds the other Crashing Footfalls" {
+  battlefield A: 4 "Forest", 2 "Mountain"
+  hand A: 2 "Violent Outburst"
+  library A: "Crashing Footfalls", "Island", "Crashing Footfalls", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: cast "Violent Outburst" in response to trigger "Violent Outburst"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Rhino"
+}
+
+scenario "footfalls: Stomp on your own Bonecrusher Giant deals you its 2" {
+  battlefield A: 2 "Mountain", "Bonecrusher Giant"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert damage "Bonecrusher Giant" 2
+}
+
+scenario "footfalls: Fire's two targets may not be one creature twice" {
+  # CR 601.2c.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Ruin Crab"
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fire" targeting "Ruin Crab", "Ruin Crab" dividing 1, 1
+  run_to turn 1 begin_combat
+}
+
+scenario "footfalls: Otawara's channel works under Blood Moon" {
+  battlefield A: 4 "Island"
+  battlefield B: "Blood Moon"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Blood Moon"
+  run_to turn 1 begin_combat
+  assert hand B contains "Blood Moon"
+}
+
+scenario "mill: Shelldock Isle returned and replayed doesn't remember its first card" {
+  # CR 400.7: a new object; its "the exiled card" is the one it exiled itself.
+  battlefield A: 3 "Island", "Exploration"
+  hand A: "Shelldock Isle", "Boomerang"
+  library A: "Hill Giant", 3 "Island", "Serra Angel", 15 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Shelldock Isle"
+  turn 1 A: wait
+  turn 1 A: play "Shelldock Isle"
+  turn 1 A: choose "Serra Angel"
+  turn 3 A: activate "Shelldock Isle"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}

@@ -1,0 +1,1662 @@
+# Tishana's Tidebinder ruling: counters a triggered ability; "that permanent loses all abilities". Ward is the
+# targeted Merfolk's own ability (CR 702.21a), so it is that Merfolk, not Svyelun, that loses its abilities.
+scenario "Tishana's Tidebinder on a ward trigger Svyelun gave: the warded Merfolk loses ward, Svyelun keeps hers" {
+  battlefield A: "Svyelun of Sea and Sky", "Silvergill Adept", "Tide Shaper"
+  battlefield B: 2 "Mountain", 3 "Island"
+  hand B: 2 "Lightning Bolt", "Tishana's Tidebinder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Silvergill Adept"
+  turn 2 B: cast "Tishana's Tidebinder"
+  turn 2 B: pay with "Island", "Island", "Island"
+  turn 2 B: trigger "Tishana's Tidebinder" targeting "Silvergill Adept"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Silvergill Adept"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Tide Shaper"
+  run_to turn 2 end
+  assert battlefield A contains "Tide Shaper"
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert battlefield B contains "Tishana's Tidebinder"
+}
+
+# CR 613.6, 613.8: Lord of Atlantis's effect begins in layer 6 (islandwalk); once Tidebinder's "loses all abilities"
+# (layer 6, and the Lord's effect depends on it) applies, neither the islandwalk nor the +1/+1 is there.
+scenario "Tishana's Tidebinder on the ward trigger of Lord of Atlantis: no pump and no islandwalk from him" {
+  battlefield A: "Svyelun of Sea and Sky", "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: 2 "Plains", "Mountain", 3 "Island"
+  hand B: "Boros Charm", "Tishana's Tidebinder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Boros Charm" mode 3 targeting "Lord of Atlantis"
+  turn 2 B: cast "Tishana's Tidebinder"
+  turn 2 B: trigger "Tishana's Tidebinder" targeting "Lord of Atlantis"
+  run_to turn 2 postcombat_main
+  assert pt "Silvergill Adept" 2 1
+  assert pt "Svyelun of Sea and Sky" 3 4
+  assert has not "Silvergill Adept" islandwalk
+  assert has "Lord of Atlantis" double_strike
+}
+
+# Harbinger of the Seas ruling: "If Harbinger of the Seas loses its abilities, it continues to turn nonbasic lands
+# into Islands."
+scenario "Tishana's Tidebinder on Harbinger of the Seas' ward trigger: nonbasic lands stay Islands" {
+  battlefield A: "Svyelun of Sea and Sky", "Harbinger of the Seas", "Mutavault"
+  battlefield B: "Sacred Foundry" tapped, "Plains", 2 "Mountain", 3 "Island"
+  hand B: "Boros Charm", "Lightning Bolt", "Tishana's Tidebinder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Boros Charm" mode 3 targeting "Harbinger of the Seas"
+  turn 2 B: cast "Tishana's Tidebinder"
+  turn 2 B: pay with "Island", "Island", "Island"
+  turn 2 B: trigger "Tishana's Tidebinder" targeting "Harbinger of the Seas"
+  run_to turn 2 postcombat_main
+  assert is "Sacred Foundry" island
+  assert is not "Sacred Foundry" mountain
+  assert is "Mutavault" island
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Harbinger of the Seas"
+  run_to turn 2 end
+  assert graveyard A contains "Harbinger of the Seas"
+  assert is "Sacred Foundry" mountain
+  assert is not "Mutavault" island
+}
+
+# CR 611.2c / 613: animated, Mutavault is a creature as the second activation is countered, so "that permanent
+# loses all abilities". What the first activation did (2/2, all creature types, layers 4 and 7b) stays this turn.
+scenario "Tishana's Tidebinder on an animated Mutavault's second activation: still a 2/2, but no abilities while she stays" {
+  battlefield A: "Mutavault", 3 "Island"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Mutavault"
+  turn 1 B: wait one
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert pt "Mutavault" 2 2
+  assert is "Mutavault" merfolk
+  assert no_abilities "Mutavault"
+  illegal turn 3 A: tap "Mutavault"
+  run_to turn 3 postcombat_main
+  assert is not "Mutavault" creature
+}
+
+# The ability's source is checked as the trigger resolves (ruling): a land that is no creature keeps its abilities.
+scenario "Tishana's Tidebinder on Mutavault's first activation: it isn't a creature, so it keeps its abilities" {
+  battlefield A: "Mutavault", 3 "Island"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Mutavault"
+  turn 1 postcombat_main A: activate "Mutavault"
+  run_through turn 1 postcombat_main
+  assert is "Mutavault" creature
+}
+
+# The mirror: the second Tidebinder's trigger counters the first's. The first loses flash and all else while the
+# second is there, and nothing of hers happens.
+scenario "Tishana's Tidebinder on Tishana's Tidebinder: the Vial's ability goes on and resolves" {
+  battlefield A: "Aether Vial" with 2 charge, 3 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Lord of Atlantis", "Tishana's Tidebinder"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Aether Vial"
+  turn 1 A: wait one
+  turn 1 A: cast "Tishana's Tidebinder"
+  turn 1 A: trigger "Tishana's Tidebinder" targeting B "Tishana's Tidebinder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lord of Atlantis"
+  assert has not B "Tishana's Tidebinder" flash
+  assert has A "Tishana's Tidebinder" islandwalk
+  # ruling: an ability gained after the effect began is kept
+  assert has B "Tishana's Tidebinder" islandwalk
+  run_to turn 3 precombat_main
+  assert counters "Aether Vial" charge 3
+}
+
+# Vial's activation countered: an artifact, so it loses its upkeep trigger too until Tidebinder leaves.
+scenario "Tishana's Tidebinder on Aether Vial: no counter at the next upkeep, and back to work once she is bolted" {
+  battlefield A: "Aether Vial" with 2 charge, "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Lord of Atlantis", "Lightning Bolt"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Aether Vial"
+  run_to turn 3 precombat_main
+  assert counters "Aether Vial" charge 2
+  turn 3 A: cast "Lightning Bolt" targeting "Tishana's Tidebinder"
+  turn 3 A: wait
+  turn 3 A: activate "Aether Vial"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Lord of Atlantis"
+}
+
+# Svyelun's attack trigger countered: she loses indestructible and the ward she gives; the attack goes on.
+scenario "Tishana's Tidebinder on Svyelun's attack trigger: no card, no ward for the others, and she can be destroyed" {
+  battlefield A: "Svyelun of Sea and Sky", "Silvergill Adept", "Tide Shaper"
+  battlefield B: 3 "Island", 4 "Swamp"
+  hand B: "Tishana's Tidebinder", 2 "Infernal Grasp"
+  hand A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Svyelun of Sea and Sky"
+  turn 1 declare_attackers B: cast "Tishana's Tidebinder"
+  turn 1 declare_attackers B: trigger "Tishana's Tidebinder" targeting "Svyelun of Sea and Sky"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 1
+  turn 1 postcombat_main B: cast "Infernal Grasp" targeting "Silvergill Adept"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Infernal Grasp" targeting "Svyelun of Sea and Sky"
+  run_to turn 1 end
+  assert graveyard A contains "Svyelun of Sea and Sky"
+  assert graveyard A contains "Silvergill Adept"
+}
+
+# CR 704.3: state-based actions are performed simultaneously, then checked again. With 4 damage on each, Svyelun
+# (4/5 from the Lord, indestructible) outlives the first check; with the others gone she is 3/4 with 4 damage.
+scenario "Svyelun: 4 damage to everything takes the other Merfolk first, then her" {
+  battlefield A: "Svyelun of Sea and Sky", "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: 4 "Mountain"
+  hand B: "Storm's Wrath"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Storm's Wrath"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Svyelun of Sea and Sky"
+  assert graveyard A count 3
+}
+scenario "Svyelun: 3 damage to everything takes only the other Merfolk" {
+  battlefield A: "Svyelun of Sea and Sky", "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: 3 "Mountain"
+  hand B: "Anger of the Gods"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Anger of the Gods"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Svyelun of Sea and Sky"
+  assert exile A count 2
+}
+# "destroy all creatures": she is indestructible as they are all destroyed (CR 702.12b), two other Merfolk there.
+scenario "Svyelun survives Wrath of God beside two other Merfolk" {
+  battlefield A: "Svyelun of Sea and Sky", "Lord of Atlantis", "Silvergill Adept"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Svyelun of Sea and Sky"
+  assert graveyard A count 2
+}
+# CR 701.8b, 704.5g: sacrificing Merfolk to Hexcatcher turns indestructible off and lethal damage on.
+scenario "Svyelun: with 4 damage on her, Hexcatcher sacrificing itself to counter a Bolt costs her too" {
+  battlefield A: "Svyelun of Sea and Sky", "Vodalian Hexcatcher", "Silvergill Adept"
+  battlefield B: 4 "Mountain"
+  hand B: "Flame Javelin", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Flame Javelin" targeting "Svyelun of Sea and Sky"
+  turn 2 B: wait
+  turn 2 B: check pt "Svyelun of Sea and Sky" 4 5
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: wait one
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Vodalian Hexcatcher" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert life A 20
+  assert graveyard A contains "Svyelun of Sea and Sky"
+  assert battlefield A contains "Silvergill Adept"
+}
+
+# CR 701.26b, 122.1d: "if a permanent with a stun counter would become untapped, instead remove a stun counter".
+scenario "Minamo on a stunned Svyelun takes the stun counter and leaves her tapped; the next one untaps her" {
+  battlefield A: "Svyelun of Sea and Sky", "Minamo, School at Water's Edge", 3 "Island"
+  battlefield B: 2 "Island"
+  hand B: "Floodpits Drowner"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Floodpits Drowner"
+  turn 2 end A: activate "Minamo, School at Water's Edge" targeting "Svyelun of Sea and Sky"
+  run_through turn 2 end
+  assert tapped "Svyelun of Sea and Sky"
+  assert counters "Svyelun of Sea and Sky" stun 0
+  run_to turn 3 precombat_main
+  assert untapped "Svyelun of Sea and Sky"
+}
+
+# Oboro's own mana pays for its own return (CR 605.3a), and it can be played again.
+scenario "Oboro, Palace in the Clouds: tapped for blue, that mana returns it, and it is replayed untapped" {
+  hand A: "Tide Shaper"
+  battlefield A: "Oboro, Palace in the Clouds"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Oboro, Palace in the Clouds"
+  turn 1 A: activate "Oboro, Palace in the Clouds"
+  turn 1 A: wait
+  turn 1 A: play "Oboro, Palace in the Clouds"
+  turn 1 A: cast "Tide Shaper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tide Shaper"
+  assert tapped "Oboro, Palace in the Clouds"
+}
+
+# Otawara: "costs {1} less to activate for each legendary creature you control". Svyelun makes it {2}{U}.
+scenario "Otawara, Soaring City: with Svyelun three lands pay for the channel; Minamo is no creature" {
+  battlefield A: "Svyelun of Sea and Sky", 2 "Island", "Minamo, School at Water's Edge"
+  battlefield B: "Roiling Vortex"
+  hand A: "Otawara, Soaring City"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Otawara, Soaring City" targeting "Roiling Vortex"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Roiling Vortex"
+  assert graveyard A contains "Otawara, Soaring City"
+  assert tapped_count "Island" 2
+}
+scenario "Otawara, Soaring City: without a legendary creature three lands aren't enough" {
+  battlefield A: 2 "Island", "Minamo, School at Water's Edge"
+  battlefield B: "Roiling Vortex"
+  hand A: "Otawara, Soaring City"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Otawara, Soaring City" targeting "Roiling Vortex"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Otawara, Soaring City"
+}
+# Ruling (Harbinger of the Seas): a land whose ability makes it enter tapped loses it before it can apply.
+scenario "Harbinger of the Seas: the fourth land Inspiring Vantage enters untapped, and is an Island that makes only blue" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Inspiring Vantage", "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: play "Inspiring Vantage"
+  turn 1 A: check cannot_cast "Lightning Helix"
+  run_to turn 1 postcombat_main
+  assert untapped "Inspiring Vantage"
+  assert is "Inspiring Vantage" island
+}
+
+# CR 614.12: no type was chosen as Cavern entered under Harbinger; once she is gone the second ability has no type.
+scenario "Cavern of Souls entered under Harbinger of the Seas: after she leaves it has no chosen type, only {C}" {
+  battlefield A: "Harbinger of the Seas", "Island"
+  battlefield B: "Mountain"
+  hand A: "Cavern of Souls", "Lord of Atlantis"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 B: cast "Lightning Bolt" targeting "Harbinger of the Seas"
+  turn 1 postcombat_main A: check cannot_cast "Lord of Atlantis"
+  run_to turn 1 end
+  assert graveyard A contains "Harbinger of the Seas"
+  assert is not "Cavern of Souls" island
+}
+
+# The chosen type is kept through Harbinger's stay (the same object, CR 400.7): with her gone the Lord can't be countered.
+scenario "Cavern of Souls chosen before Harbinger of the Seas came: once she leaves, its mana protects Merfolk again" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain", 2 "Island"
+  hand A: "Cavern of Souls", "Harbinger of the Seas", "Lord of Atlantis"
+  hand B: "Lightning Bolt", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Merfolk
+  turn 1 A: cast "Harbinger of the Seas"
+  turn 1 end B: cast "Lightning Bolt" targeting "Harbinger of the Seas"
+  turn 3 A: cast "Lord of Atlantis"
+  turn 3 A: pay with "Cavern of Souls" for blue, "Island"
+  turn 3 B: cast "Counterspell" targeting "Lord of Atlantis"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Lord of Atlantis"
+  assert graveyard B contains "Counterspell"
+}
+
+# Two effects each make the land an Island; with one Shaper gone the other's still applies (CR 611.2b).
+scenario "Tide Shaper: two on one land, and with the first dead the land is still an Island" {
+  battlefield A: 4 "Island"
+  battlefield B: "Sacred Foundry", "Mountain"
+  hand A: 2 "Tide Shaper"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tide Shaper" kicked
+  turn 1 A: trigger "Tide Shaper" targeting "Sacred Foundry"
+  turn 1 A: wait
+  turn 1 A: cast "Tide Shaper" kicked
+  turn 1 A: trigger "Tide Shaper" targeting "Sacred Foundry"
+  turn 1 end B: cast "Lightning Bolt" targeting oldest "Tide Shaper"
+  run_to turn 2 precombat_main
+  assert is "Sacred Foundry" island
+  assert is not "Sacred Foundry" plains
+  assert pt "Tide Shaper" 2 2
+}
+
+# CR 611.2b: "for as long as this creature remains on the battlefield" doesn't care who controls it.
+scenario "Tide Shaper stolen: the land stays an Island, and it is the new controller's opponent that counts" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain", "Mountain", 3 "Plains"
+  hand A: "Tide Shaper"
+  hand B: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tide Shaper" kicked
+  turn 1 A: trigger "Tide Shaper" targeting oldest "Mountain"
+  turn 2 B: cast "Threaten" targeting "Tide Shaper"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Tide Shaper"
+  assert is oldest "Mountain" island
+  assert pt "Tide Shaper" 2 2
+}
+
+# CR 702.14c: the land need only have the land type Island: a nonbasic made one by Harbinger will do; Blood Moon newer undoes it.
+scenario "islandwalk over Harbinger's Islands ends as a newer Blood Moon makes them Mountains" {
+  battlefield A: "Harbinger of the Seas", "Lord of Atlantis", 3 "Mountain"
+  battlefield B: "Inspiring Vantage", "Goblin Guide"
+  hand A: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: attack "Harbinger of the Seas"
+  turn 1 B: block "Harbinger of the Seas" with "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Goblin Guide"
+}
+scenario "islandwalk over Harbinger's Islands: the same attack without Blood Moon can't be blocked" {
+  battlefield A: "Harbinger of the Seas", "Lord of Atlantis"
+  battlefield B: "Inspiring Vantage", "Goblin Guide"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Harbinger of the Seas"
+  illegal turn 1 B: block "Harbinger of the Seas" with "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 205.1b: Spreading Seas sets the land's subtypes only; the animation's creature types (layer 4) remain, and abilities go (305.7).
+scenario "Spreading Seas on an animated Mutavault: a 2/2 Island creature with every creature type until end of turn, then just an Island" {
+  battlefield A: "Mutavault", "Mountain", "Lord of Atlantis"
+  battlefield B: 2 "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Mutavault"
+  turn 2 B: cast "Spreading Seas" targeting "Mutavault"
+  run_to turn 2 postcombat_main
+  assert is "Mutavault" island
+  assert is "Mutavault" merfolk
+  assert pt "Mutavault" 3 3
+  assert hand B count 1
+  run_to turn 3 precombat_main
+  assert is not "Mutavault" creature
+  illegal turn 3 A: activate "Mutavault" ability 2
+  run_to turn 3 postcombat_main
+}
+
+# CR 602.5a: {T} abilities of a creature that came this turn can't be activated.
+scenario "Floodpits Drowner can't use its shuffle the turn it arrives, and can on its controller's next turn" {
+  battlefield A: 4 "Island"
+  battlefield B: "Goblin Guide" with 2 stun
+  hand A: "Floodpits Drowner"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Floodpits Drowner"
+  turn 1 postcombat_main A: check cannot_activate "Floodpits Drowner"
+  turn 3 A: activate "Floodpits Drowner" targeting "Goblin Guide"
+  run_to turn 3 postcombat_main
+  assert battlefield B lacks "Goblin Guide"
+  assert battlefield A lacks "Floodpits Drowner"
+  assert graveyard B count 0
+}
+
+# The stolen Drowner goes to its owner's library (text: "into their owners' libraries").
+scenario "Floodpits Drowner: a stunned token ceases to exist, and the Drowner goes to its library" {
+  battlefield A: "Floodpits Drowner", 2 "Island"
+  battlefield B: "Goblin" with 1 stun
+  library A: "Island", "Island"
+  library B: "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Floodpits Drowner" targeting "Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Goblin"
+  assert library A count 3
+  assert library B count 2
+}
+
+# CR 702.34, 701.6a: Force of Negation exiles the flashed-back or plain spell; Roiling Vortex sees no mana spent; Eidolon MV 3.
+scenario "Force of Negation pitched under Roiling Vortex and Eidolon of the Great Revel costs 7 life, whatever it counters" {
+  battlefield A: "Roiling Vortex", "Eidolon of the Great Revel", "Mountain"
+  hand A: "Lava Spike"
+  hand B: "Force of Negation", "Tide Shaper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: cast "Force of Negation" alternative targeting "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert life A 18
+  assert exile A contains "Lava Spike"
+  assert exile B contains "Tide Shaper"
+}
+
+# "If it's not your turn": on your own turn only the mana cost.
+scenario "Force of Negation: no free cast on your own turn" {
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Force of Negation", "Tide Shaper"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  illegal turn 2 B: cast "Force of Negation" alternative targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+# Ruling (Subtlety): "This will work on spells that say they can't be countered."
+scenario "Subtlety evoked on a Merfolk cast with Cavern of Souls: uncounterable, yet on the library's bottom" {
+  battlefield A: "Island"
+  hand A: "Cavern of Souls", "Lord of Atlantis"
+  hand B: "Subtlety", "Consign to Memory"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Merfolk
+  turn 1 A: cast "Lord of Atlantis"
+  turn 1 B: cast "Subtlety" evoked
+  turn 1 B: trigger "Subtlety" targeting "Lord of Atlantis"
+  turn 1 A: decline "Lord of Atlantis"
+  run_to turn 2 upkeep
+  assert library A count 3
+  assert battlefield A lacks "Lord of Atlantis"
+  assert graveyard B contains "Subtlety"
+  run_to turn 3 precombat_main
+  assert hand A lacks "Lord of Atlantis"
+}
+
+# Harbinger on the stack: fetch in response; afterwards an uncracked one is an Island.
+scenario "Harbinger of the Seas: Arid Mesa can be cracked in response, and Path to Exile's search still finds a basic" {
+  battlefield A: 3 "Island"
+  battlefield B: "Arid Mesa", "Plains"
+  hand A: "Harbinger of the Seas"
+  hand B: "Path to Exile"
+  library B: "Mountain", "Mountain"
+  library A: "Sacred Foundry", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harbinger of the Seas"
+  turn 1 B: activate "Arid Mesa"
+  turn 1 end B: cast "Path to Exile" targeting "Harbinger of the Seas"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Mountain"
+  assert life B 19
+  assert battlefield A contains 4 "Island"
+  assert tapped_count "Island" 4
+  assert exile A contains "Harbinger of the Seas"
+}
+
+scenario "Aether Vial under Grafdigger's Cage: from the hand, so the creature enters" {
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Silvergill Adept"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Silvergill Adept"
+  assert hand A count 1
+}
+
+# Silvergill Mentor's behold isn't asked of a creature put in; the token comes all the same.
+scenario "Aether Vial with Silvergill Mentor under Eidolon of the Great Revel: nothing is cast, and the token comes" {
+  battlefield A: "Aether Vial" with 2 charge, "Lord of Atlantis"
+  battlefield B: "Eidolon of the Great Revel", "Roiling Vortex"
+  hand A: "Silvergill Mentor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert pt "Merfolk" 2 2
+  assert is "Merfolk" white
+  assert is "Merfolk" blue
+}
+
+# Owner, not controller.
+scenario "Hurkyl's Recall returns the Vials its target owns, one of them stolen" {
+  battlefield A: 2 "Island", "Aether Vial"
+  battlefield B: 2 "Aether Vial", 4 "Island"
+  hand A: "Hurkyl's Recall"
+  hand B: "Steal Artifact"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Steal Artifact" targeting A "Aether Vial"
+  turn 3 A: cast "Hurkyl's Recall" targeting player B
+  run_to turn 3 postcombat_main
+  assert hand B contains 2 "Aether Vial"
+  assert battlefield B contains 1 "Aether Vial"
+}
+
+# CR 118.9, Mystical Dispute: {2} less if it targets a blue spell.
+scenario "Mystical Dispute: {U} against Lord of Atlantis, {2}{U} against Lightning Bolt" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Lord of Atlantis", "Lightning Bolt"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 B: cast "Mystical Dispute" targeting "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Lord of Atlantis"
+  turn 1 postcombat_main B: cast "Mystical Dispute" targeting "Lord of Atlantis"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Lord of Atlantis"
+}
+
+# Mutavault in the mirror: Lord of Atlantis is for every Merfolk.
+scenario "Mutavault attacks with islandwalk from the opponent's own Lord of Atlantis" {
+  battlefield A: "Mutavault", "Island"
+  battlefield B: "Lord of Atlantis", "Silvergill Adept", "Island"
+  start turn 1 A begin_combat
+  turn 1 begin_combat A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  illegal turn 1 B: block "Mutavault" with "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+# CR 702.102c: a fused split spell has the combined characteristics: Wear // Tear is mana value 2+1 = 3.
+scenario "Eidolon of the Great Revel: fused Wear // Tear has mana value 3" {
+  battlefield A: 3 "Sacred Foundry", "Eidolon of the Great Revel"
+  battlefield B: "Aether Vial", "Roiling Vortex"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Aether Vial", "Roiling Vortex"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard B count 2
+}
+# CR 709.3b: cast as one half, only that half's characteristics: Bust is 6, Boom is 2.
+scenario "Eidolon of the Great Revel: Boom is mana value 2, Bust 6" {
+  battlefield A: 8 "Mountain", "Eidolon of the Great Revel"
+  battlefield B: 2 "Island"
+  hand A: 2 "Boom // Bust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boom" targeting oldest A "Mountain", oldest B "Island"
+  turn 1 A: wait
+  turn 1 A: check life A 18
+  turn 1 A: cast "Bust"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield A count 1
+  assert battlefield B count 0
+}
+# CR 715.3b: Petty Theft alone counts, 2; the Borrower later 3.
+scenario "Eidolon of the Great Revel: Petty Theft is 2 and Brazen Borrower from exile 3: 2 damage each time" {
+  battlefield A: 5 "Island"
+  battlefield B: "Eidolon of the Great Revel", "Goblin Guide"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Goblin Guide"
+  turn 1 A: wait
+  turn 1 A: cast "Brazen Borrower" from exile
+  run_to turn 1 postcombat_main
+  assert life A 16
+}
+# Dismember is mana value 3 however it was paid (ruling: mana spent doesn't matter); 4 life and 2 from the Eidolon.
+scenario "Eidolon of the Great Revel: Dismember for {1} and 4 life takes 2 more, and kills the Eidolon afterwards" {
+  battlefield A: "Island"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Eidolon of the Great Revel"
+  run_to turn 1 postcombat_main
+  assert life A 14
+  assert graveyard B contains "Eidolon of the Great Revel"
+}
+# CR 603.3b: the triggers go above the spell, so the caster at 2 life dies with the Bolt on the stack.
+scenario "Eidolon of the Great Revel: at 2 life the lethal Bolt never resolves" {
+  battlefield A: "Mountain", "Eidolon of the Great Revel"
+  life A 2
+  life B 3
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to end
+  assert winner B
+  assert life B 3
+}
+# Consign (mana value 1) against Eidolon's trigger triggers Eidolon itself.
+scenario "Consign to Memory on Eidolon of the Great Revel's trigger saves nothing: Consign's own trigger deals 2" {
+  battlefield A: 3 "Island"
+  battlefield B: "Eidolon of the Great Revel"
+  hand A: "Lord of Atlantis", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lord of Atlantis"
+  turn 1 A: cast "Consign to Memory" targeting "Eidolon of the Great Revel"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield A contains "Lord of Atlantis"
+}
+# Suspend ruling: "If the second triggered ability is countered, the card can't be cast. It remains exiled".
+scenario "Tishana's Tidebinder on Rift Bolt's last trigger: it stays in exile for good" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Rift Bolt"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep B: wait one
+  turn 3 upkeep B: cast "Tishana's Tidebinder"
+  turn 3 upkeep B: trigger "Tishana's Tidebinder" targeting "Rift Bolt"
+  run_to turn 5 precombat_main
+  assert life B 20
+  assert exile A contains "Rift Bolt"
+}
+# CR 702.62a: cast without paying its mana cost: no mana spent (Roiling Vortex 5), mana value 3 (Eidolon 2), prowess once.
+scenario "Rift Bolt off suspend under Roiling Vortex and Eidolon: 1, 5 and 2 damage to its caster, and prowess" {
+  battlefield A: "Mountain", "Monastery Swiftspear", "Eidolon of the Great Revel", "Roiling Vortex"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 draw
+  assert life A 12
+  assert life B 16
+  assert pt "Monastery Swiftspear" 2 3
+}
+scenario "Rift Bolt suspended can be left uncast: no Vortex damage, and it stays exiled" {
+  battlefield A: "Mountain", "Roiling Vortex"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: decline "Rift Bolt"
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert exile A contains "Rift Bolt"
+  illegal turn 3 A: cast "Rift Bolt" from exile targeting player B
+  run_to turn 3 postcombat_main
+}
+# Path your own creature: the basic found enters under your control: landfall for Searing Blaze (ruling: checked on resolution).
+scenario "Path to Exile on your own Goblin Guide, in response to your Searing Blaze, is landfall: 3 and 3" {
+  battlefield A: 2 "Mountain", "Plains", "Goblin Guide"
+  battlefield B: "Lord of Atlantis"
+  hand A: "Path to Exile", "Searing Blaze"
+  library A: "Sacred Foundry", "Mountain", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Searing Blaze" targeting player B, "Lord of Atlantis"
+  turn 2 A: cast "Path to Exile" targeting "Goblin Guide"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Lord of Atlantis"
+  assert battlefield A count 4
+}
+# CR 702.21a: one ward trigger for the one warded target; unpaid, the whole Blaze is countered.
+scenario "Searing Blaze at a Merfolk warded by Svyelun: unpaid, the player takes nothing either" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Svyelun of Sea and Sky", "Silvergill Adept"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Blaze" targeting player B, "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B contains "Silvergill Adept"
+}
+# Ruling (Skullcrack): if the player is an illegal target it doesn't resolve "and none of its effects will happen".
+scenario "Skullcrack fizzled by Surge of Salvation: life can still be gained" {
+  battlefield A: 2 "Mountain", "Sacred Foundry", "Plains"
+  battlefield B: "Sacred Foundry", "Mountain", "Plains"
+  hand A: "Skullcrack"
+  hand B: "Surge of Salvation", "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 B: cast "Surge of Salvation"
+  turn 1 end B: cast "Lightning Helix" targeting player A
+  run_to turn 2 upkeep
+  assert life B 23
+  assert life A 17
+}
+# Damage can't be prevented: Surge of Salvation's prevention does nothing (ruling), its hexproof does.
+scenario "Skullcrack beats Surge of Salvation's prevention: the red attacker kills the blocker" {
+  battlefield A: 2 "Mountain", "Goblin Guide"
+  battlefield B: "Plains", "Silvergill Adept"
+  hand A: "Skullcrack"
+  hand B: "Surge of Salvation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 begin_combat B: cast "Surge of Salvation"
+  turn 1 A: attack "Goblin Guide"
+  turn 1 B: block "Goblin Guide" with "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Silvergill Adept"
+  assert life B 17
+}
+# CR 119.8 / Skullcrack: the gain in Lightning Helix is lost, the damage dealt; a lifelinker too.
+scenario "Skullcrack in response to Lightning Helix, which still deals its 3" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Sacred Foundry", "Plains"
+  hand A: "Skullcrack"
+  hand B: "Lightning Helix"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Helix" targeting player A
+  turn 2 A: cast "Skullcrack" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 17
+}
+# Deflecting Palm: "the next time": a double striker's first-strike damage only.
+scenario "Deflecting Palm on a double-striking Goblin Guide prevents the first hit only" {
+  battlefield A: "Goblin Guide", "Mountain", "Plains"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Boros Charm"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: cast "Boros Charm" mode 3 targeting "Goblin Guide"
+  turn 1 A: attack "Goblin Guide"
+  turn 1 declare_blockers B: cast "Deflecting Palm"
+  turn 1 declare_blockers B: choose "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 18
+}
+# Palm on Searing Blaze: only the damage to you is prevented; the creature takes its 3.
+scenario "Deflecting Palm on Searing Blaze: 3 back, and the creature still dies" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain", "Plains", "Eidolon of the Great Revel"
+  hand A: "Searing Blaze", "Mountain"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Eidolon of the Great Revel"
+  turn 1 B: wait one
+  turn 1 B: cast "Deflecting Palm"
+  turn 1 B: choose "Searing Blaze"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert life B 18
+  assert graveyard B contains "Eidolon of the Great Revel"
+}
+# Palm with Lightning Helix: "3 damage and you gain 3": the gain isn't tied to the damage.
+scenario "Deflecting Palm on Lightning Helix: its caster gains 3 and takes 3" {
+  battlefield A: "Mountain", "Plains"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Lightning Helix"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 B: cast "Deflecting Palm"
+  turn 1 B: choose "Lightning Helix"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+# Palm answers a Mutavault pumped by lords: as much as it would have dealt.
+scenario "Deflecting Palm on a Mutavault with two lords: 4 to its controller" {
+  battlefield A: "Mutavault", "Island", "Lord of Atlantis", "Master of the Pearl Trident"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Deflecting Palm"
+  start turn 1 A begin_combat
+  turn 1 begin_combat A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  turn 1 declare_blockers B: cast "Deflecting Palm"
+  turn 1 declare_blockers B: choose "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 20
+}
+# CR 702.137a: an opponent lost life this turn: paying life for a fetch land or Canyon counts.
+scenario "Skewer the Critics: the opponent's own fetch land turns on spectacle" {
+  battlefield A: "Mountain"
+  battlefield B: "Arid Mesa"
+  hand A: "Skewer the Critics"
+  library B: "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Skewer the Critics"
+  turn 1 postcombat_main A: cast "Skewer the Critics" alternative targeting player B
+  turn 1 begin_combat B: activate "Arid Mesa"
+  run_to turn 1 end
+  assert life B 16
+}
+# Smash: "destroy target artifact. ... 3 damage to that artifact's controller": an indestructible one stays and the 3 is dealt.
+scenario "Smash to Smithereens on Darksteel Citadel: not destroyed, 3 damage all the same" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smash to Smithereens" targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+  assert life B 17
+}
+scenario "Smash to Smithereens: the artifact sacrificed in response, no damage" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smash to Smithereens" targeting "Tormod's Crypt"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Smash to Smithereens"
+}
+# Chalice X=0 costs no mana: Roiling Vortex; Vortex's own controller's too.
+scenario "Roiling Vortex: Chalice of the Void for X = 0 had no mana spent" {
+  battlefield A: "Roiling Vortex"
+  hand B: "Chalice of the Void"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chalice of the Void" x 0
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert battlefield B contains "Chalice of the Void"
+}
+# CR 119.4: a player can pay life only with enough; at 1 life paying 1 is allowed and loses the game.
+scenario "Sunbaked Canyon at 1 life: paying it for a Bolt loses first" {
+  battlefield A: "Sunbaked Canyon"
+  life A 1
+  life B 3
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to end
+  assert winner B
+}
+# Two Guides: each attack trigger reveals the card on top as it resolves.
+scenario "Goblin Guide twice: the land goes to hand and the second reveals the next card" {
+  battlefield A: 2 "Goblin Guide"
+  library B: "Island", "Cavern of Souls", "Lord of Atlantis", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Guide", "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Island"
+  assert hand B contains "Cavern of Souls"
+  assert life B 16
+  assert unknown A "Lord of Atlantis"
+}
+# Searing Blood's trigger on an animated land that dies: "the creature's controller".
+scenario "Searing Blood on an animated Mutavault with a lord, finished by a Bolt: 3 to its controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mutavault", "Island", "Lord of Atlantis"
+  hand A: "Searing Blood", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mutavault"
+  turn 2 begin_combat A: cast "Searing Blood" targeting "Mutavault"
+  turn 2 begin_combat A: wait
+  turn 2 begin_combat A: cast "Lightning Bolt" targeting "Mutavault"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Mutavault"
+  assert life B 17
+}
+# Hexcatcher's tax, paid by Burn.
+scenario "Vodalian Hexcatcher and Boros Charm: with one land left Burn pays once, and the second Merfolk makes it stick" {
+  battlefield A: "Mountain", "Plains", "Mountain"
+  battlefield B: "Vodalian Hexcatcher", "Silvergill Adept", "Mutavault"
+  hand A: "Boros Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boros Charm" mode 1 targeting player B
+  turn 1 B: activate "Vodalian Hexcatcher" sacrificing "Silvergill Adept" targeting "Boros Charm"
+  turn 1 B: wait one
+  turn 1 B: activate "Vodalian Hexcatcher" sacrificing "Vodalian Hexcatcher" targeting "Boros Charm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped_count "Mountain" 2
+}
+# Boros Charm's indestructible and 0 toughness (CR 704.5f).
+scenario "Boros Charm: indestructible doesn't save a lordless Merfolk from Dismember" {
+  battlefield A: 1 "Island"
+  battlefield B: "Mountain", "Plains", "Goblin Guide"
+  hand A: "Dismember"
+  hand B: "Boros Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Goblin Guide"
+  turn 1 B: cast "Boros Charm" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Goblin Guide"
+  assert life A 16
+}
+# Phlage cast, not escaped: the sacrifice trigger countered. A creature's ability, so Phlage "loses all abilities".
+scenario "Tishana's Tidebinder on Phlage's sacrifice trigger: it stays as a 6/6 without abilities, its other trigger still resolves" {
+  battlefield A: 2 "Sacred Foundry", "Plains"
+  battlefield B: 3 "Island"
+  hand A: "Phlage, Titan of Fire's Fury"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phlage, Titan of Fire's Fury"
+  target A: player B
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Phlage, Titan of Fire's Fury"
+  turn 3 A: attack "Phlage, Titan of Fire's Fury"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 17
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Phlage, Titan of Fire's Fury"
+  assert life B 11
+  assert life A 23
+}
+# Under Roiling Vortex's {R} the energy still comes (only the gain is impossible, CR 119.7, 101.3); Ocelot Pride makes no Cat.
+scenario "Roiling Vortex activated: Guide of Souls still gives energy, and Ocelot Pride sees no life gained" {
+  battlefield A: "Guide of Souls", "Ocelot Pride", "Plains"
+  battlefield B: "Roiling Vortex", "Mountain"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Savannah Lions"
+  turn 1 precombat_main B: activate "Roiling Vortex"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert energy A 1
+  assert battlefield A lacks "Cat"
+}
+# CR 715.3d: only a resolving Adventure is exiled "on an adventure".
+scenario "Force of Negation on Petty Theft exiles the card without it being on an adventure" {
+  battlefield A: 6 "Island", "Mountain"
+  battlefield B: "Silvergill Adept"
+  hand A: "Brazen Borrower"
+  hand B: "Force of Negation", "Tide Shaper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Silvergill Adept"
+  turn 1 B: cast "Force of Negation" alternative targeting "Petty Theft"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Brazen Borrower"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Brazen Borrower"
+  assert battlefield B contains "Silvergill Adept"
+}
+# Free in every way: no mana spent (Roiling Vortex ruling); plotted, pitched, sacrificed for, paid with life.
+scenario "Roiling Vortex: Flare of Denial for a sacrificed Tide Shaper costs 5" {
+  battlefield A: "Roiling Vortex", "Mountain"
+  battlefield B: "Tide Shaper"
+  hand A: "Lava Spike"
+  hand B: "Flare of Denial"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: cast "Flare of Denial" alternative sacrificing "Tide Shaper" targeting "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Lava Spike"
+}
+scenario "Roiling Vortex: a plotted Slickshot Show-Off cast on a later turn costs its caster 5" {
+  battlefield A: "Roiling Vortex", 2 "Mountain"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert life A 14
+  assert battlefield A contains "Slickshot Show-Off"
+}
+scenario "Roiling Vortex: a Surgical Extraction paid with 2 life costs 5, one paid with {B} nothing" {
+  battlefield B: "Roiling Vortex"
+  battlefield A: "Swamp"
+  graveyard B: "Lava Spike", "Rift Bolt"
+  hand A: 2 "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" paying_life 1 targeting "Lava Spike"
+  turn 1 A: wait
+  turn 1 A: check life A 13
+  turn 1 A: cast "Surgical Extraction" paying_life 0 targeting "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 13
+}
+# The fetch resolves under Harbinger vialed in in response: Foundry enters as an Island, no "as enters" choice, untapped.
+scenario "Aether Vial: Harbinger of the Seas in response to Arid Mesa makes the Sacred Foundry an untapped Island" {
+  battlefield A: "Aether Vial" with 3 charge
+  battlefield B: "Arid Mesa"
+  hand A: "Harbinger of the Seas"
+  hand B: "Lightning Bolt"
+  library B: "Sacred Foundry", "Inspiring Vantage"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Arid Mesa"
+  turn 2 A: activate "Aether Vial"
+  run_to turn 2 postcombat_main
+  assert untapped "Sacred Foundry"
+  assert life B 19
+  assert is "Sacred Foundry" island
+  assert is not "Sacred Foundry" plains
+}
+# Searches look at the card in the library, where Harbinger does nothing: Foundry is still a Mountain card (CR 305.6, 701.23).
+scenario "Boseiju's search under Harbinger of the Seas: a Steam Vents card still has the basic land types" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Harbinger of the Seas", "Aether Vial", "Island"
+  library B: "Steam Vents", "Inspiring Vantage"
+  hand A: "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Boseiju, Who Endures" targeting "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Aether Vial"
+  assert battlefield B contains "Steam Vents"
+  assert untapped "Steam Vents"
+  assert life B 20
+}
+# CR 205.1a, 613.8: Urborg is a nonbasic land, so Harbinger takes its ability before it applies, whichever is newer.
+scenario "Harbinger of the Seas and Urborg, Tomb of Yawgmoth: nothing is a Swamp" {
+  battlefield A: "Harbinger of the Seas"
+  battlefield B: "Mountain"
+  hand B: "Urborg, Tomb of Yawgmoth"
+  start turn 2 B precombat_main
+  turn 2 B: play "Urborg, Tomb of Yawgmoth"
+  run_to turn 2 postcombat_main
+  assert is not "Mountain" swamp
+  assert is "Urborg, Tomb of Yawgmoth" island
+  assert is not "Urborg, Tomb of Yawgmoth" swamp
+}
+# CR 707.2: copies of a lord: Phantasmal Image keeps Merfolk, adds Illusion; both pump, and it dies to a target.
+scenario "Phantasmal Image as Lord of Atlantis pumps the original and is pumped; Minamo can't save it from being a target" {
+  battlefield A: "Lord of Atlantis", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Phantasmal Image"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Lord of Atlantis"
+  run_to turn 1 begin_combat
+  assert pt all "Lord of Atlantis" 3 3
+  turn 1 end B: cast "Lightning Bolt" targeting newest "Lord of Atlantis"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Lord of Atlantis"
+  assert pt "Lord of Atlantis" 2 2
+  assert graveyard A contains "Phantasmal Image"
+}
+# Ruling (Tidebinder / kicker): a copy of Tide Shaper enters unkicked, but its +1/+1 counts opposing Islands.
+scenario "Phantasmal Image as Tishana's Tidebinder: its own trigger counters a fetch land" {
+  battlefield A: 2 "Island", "Tishana's Tidebinder", "Aether Vial" with 2 charge
+  battlefield B: "Arid Mesa", "Aether Vial" with 1 charge
+  hand A: "Phantasmal Image"
+  library B: "Mountain", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Arid Mesa"
+  turn 2 A: activate "Aether Vial"
+  turn 2 A: copy "Tishana's Tidebinder"
+  turn 2 A: trigger "Tishana's Tidebinder" targeting "Arid Mesa"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Mountain"
+  assert life B 19
+  assert battlefield A contains 2 "Tishana's Tidebinder"
+}
+# Screaming Nemesis: "can't gain life for the rest of the game": the Helix caster gains nothing turns later.
+scenario "Screaming Nemesis bolted: its 3 to the face, and no Lightning Helix gain next turn either" {
+  battlefield A: "Screaming Nemesis", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Mountain", 2 "Sacred Foundry"
+  hand B: "Lightning Bolt", "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Screaming Nemesis"
+  turn 1 A: trigger "Screaming Nemesis" targeting player B
+  turn 2 B: cast "Lightning Helix" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 17
+}
+# Harbinger of the Tides for its flash cost with Cavern mana: still uncounterable, MV 2 for Eidolon.
+scenario "Harbinger of the Tides flashed in with Cavern of Souls mana: uncounterable, and mana value 2 to the Eidolon" {
+  battlefield A: 3 "Island"
+  battlefield B: "Eidolon of the Great Revel", 2 "Island"
+  hand A: "Cavern of Souls", "Harbinger of the Tides"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Merfolk
+  turn 2 B: attack "Eidolon of the Great Revel"
+  turn 3 end A: cast "Harbinger of the Tides"
+  turn 3 end B: wait one
+  turn 3 end B: cast "Counterspell" targeting "Harbinger of the Tides"
+  turn 3 end A: trigger "Harbinger of the Tides" targeting "Eidolon of the Great Revel"
+  run_to turn 4 upkeep
+  assert hand B contains "Eidolon of the Great Revel"
+  assert life A 16
+  assert life B 18
+}
+# Automatic payment: Cavern of Souls must be the blue, Mutavault the generic; and only casting creature spells of the type.
+scenario "Silvergill Adept for {3} more with two Mutavaults, Cavern of Souls, an Island and a Vantage's worth of colorless" {
+  battlefield A: 3 "Mutavault", "Island"
+  hand A: "Cavern of Souls", "Silvergill Adept"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Merfolk
+  turn 1 A: cast "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Silvergill Adept"
+  assert tapped_count "Mutavault" 3
+  assert hand A count 1
+}
+scenario "Silvergill Adept alone in hand with four lands can't be cast; the last card can't reveal itself" {
+  battlefield A: 4 "Island"
+  hand A: "Silvergill Adept", "Consign to Memory"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+# Automatic payment shouldn't pay life where a Mountain would do; Canyon is used if needed.
+scenario "Lightning Bolt with a Mountain and a Sunbaked Canyon taps the Mountain" {
+  battlefield A: "Sunbaked Canyon", "Mountain"
+  hand A: 2 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 14
+}
+# Three lands and two spells: Charm then Bolt needs the Mountain or Vantage kept right.
+scenario "Boros Charm and Lightning Bolt off Mountain, Inspiring Vantage and Sunbaked Canyon" {
+  battlefield A: "Inspiring Vantage", "Mountain", "Sunbaked Canyon"
+  hand A: "Boros Charm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Boros Charm" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+# Losing all abilities before the cast: prowess does not trigger.
+scenario "Merfolk Trickster vialed in on Monastery Swiftspear: no prowess for the Bolt that follows, and it can't attack" {
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: "Monastery Swiftspear", "Mountain"
+  hand A: "Merfolk Trickster"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Aether Vial"
+  turn 2 A: trigger "Merfolk Trickster" targeting "Monastery Swiftspear"
+  illegal turn 2 B: attack "Monastery Swiftspear"
+  run_to turn 2 postcombat_main
+  assert pt "Monastery Swiftspear" 2 3
+  assert life A 17
+  assert tapped "Monastery Swiftspear"
+}
+# Surge of Salvation: "Prevent all damage that black and/or red sources would deal to creatures you control": a red
+# creature sacrificed for its own ability is still the red source (CR 608.2h, 609.7: last known information).
+scenario "Surge of Salvation: Mogg Fanatic sacrificed for its ability is still a red source" {
+  battlefield A: "Mogg Fanatic"
+  battlefield B: "Plains", "Silvergill Adept"
+  hand B: "Surge of Salvation", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting "Silvergill Adept"
+  turn 1 B: cast "Surge of Salvation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mogg Fanatic"
+  assert battlefield B contains "Silvergill Adept"
+}
+# The creature comes under your control after Surge resolved: no hexproof, so it can be targeted, but no damage (ruling).
+scenario "Surge of Salvation: Mogg Fanatic's damage to a creature vialed in later is prevented" {
+  battlefield A: "Mogg Fanatic"
+  battlefield B: "Plains", "Aether Vial" with 2 charge
+  hand B: "Surge of Salvation", "Silvergill Adept"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Surge of Salvation"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: activate "Aether Vial"
+  turn 1 postcombat_main A: activate "Mogg Fanatic" targeting "Silvergill Adept"
+  run_to turn 1 end
+  assert graveyard A contains "Mogg Fanatic"
+  assert battlefield B contains "Silvergill Adept"
+  assert damage "Silvergill Adept" 0
+}
+scenario "Surge of Salvation: an evoked Fury already sacrificed is still a red source" {
+  battlefield B: "Plains", "Aether Vial" with 2 charge
+  hand A: "Fury", "Lava Spike"
+  hand B: "Surge of Salvation", "Silvergill Adept"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Surge of Salvation"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: activate "Aether Vial"
+  turn 1 postcombat_main A: cast "Fury" evoked
+  turn 1 postcombat_main A: trigger "Fury" targeting "Silvergill Adept" dividing 4
+  run_to turn 1 end
+  assert graveyard A contains "Fury"
+  assert battlefield B contains "Silvergill Adept"
+}
+# Chandra, a red planeswalker.
+scenario "Surge of Salvation: a red creature card's combat damage and a red planeswalker's ability" {
+  battlefield A: "Chandra, Torch of Defiance" with 4 loyalty
+  battlefield B: "Plains", "Aether Vial" with 2 charge
+  hand B: "Surge of Salvation", "Silvergill Adept"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Surge of Salvation"
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: activate "Aether Vial"
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 3 targeting "Silvergill Adept"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Silvergill Adept"
+}
+# Price of Freedom: "target artifact or land an opponent controls"; "Its controller may search" even if it isn't destroyed.
+scenario "Price of Freedom can't take your own artifact" {
+  battlefield A: 2 "Mountain", "Aether Vial"
+  battlefield B: "Mutavault"
+  hand A: "Price of Freedom"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Price of Freedom" targeting "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aether Vial"
+}
+scenario "Price of Freedom on Darksteel Citadel: not destroyed, a basic for its controller and a card for the caster" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Price of Freedom"
+  library B: "Mutavault", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Price of Freedom" targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Island"
+  assert tapped "Island"
+  assert hand A count 1
+}
+# CR 115.7a: the new target must be legal: Boros Charm's 4 may go back to its caster; Searing Blaze has two targets.
+scenario "Redirect Lightning for 5 life turns Boros Charm on its caster, and can't target Searing Blaze" {
+  battlefield A: 2 "Sacred Foundry", 2 "Mountain"
+  battlefield B: "Mountain", "Goblin Guide"
+  hand A: "Boros Charm", "Searing Blaze"
+  hand B: "Redirect Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Blaze" targeting player B, "Goblin Guide"
+  illegal turn 1 B: cast "Redirect Lightning" targeting "Searing Blaze"
+  turn 1 begin_combat A: cast "Boros Charm" mode 1 targeting player B
+  turn 1 begin_combat B: cast "Redirect Lightning" targeting "Boros Charm"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 14
+}
+# CR 702.61: split second: no Vial, no Hexcatcher, no Mutavault; triggers and mana abilities still work.
+scenario "Siege Smash on Aether Vial: nothing can be activated in response" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Aether Vial" with 2 charge, "Vodalian Hexcatcher", "Mutavault", "Island"
+  hand A: "Siege Smash"
+  hand B: "Lord of Atlantis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Siege Smash" mode 1 targeting "Aether Vial"
+  turn 1 B: check cannot_activate "Aether Vial"
+  turn 1 B: check cannot_activate "Vodalian Hexcatcher"
+  turn 1 B: check cannot_activate "Mutavault" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Aether Vial"
+}
+scenario "Siege Smash into Chalice of the Void on 2: the trigger counters it" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Siege Smash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Siege Smash" mode 1 targeting "Chalice of the Void"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Chalice of the Void"
+  assert graveyard A contains "Siege Smash"
+}
+# Spell mastery looks at the graveyard as the counter would happen.
+scenario "Exquisite Firecraft with spell mastery: Force of Negation doesn't counter it, and doesn't exile it" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Lightning Bolt", "Lava Spike"
+  hand A: "Exquisite Firecraft"
+  hand B: "Force of Negation", "Tide Shaper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exquisite Firecraft" targeting player B
+  turn 1 B: cast "Force of Negation" alternative targeting "Exquisite Firecraft"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Exquisite Firecraft"
+}
+# Harsh Mentor: an artifact, creature or land on the battlefield; not mana abilities, not channel from the hand.
+scenario "Harsh Mentor: Vial, Mutavault and Arid Mesa cost 2 each; a mana ability and Otawara's channel nothing" {
+  battlefield A: "Harsh Mentor"
+  battlefield B: "Aether Vial", "Mutavault", 5 "Island", "Arid Mesa"
+  hand B: "Otawara, Soaring City"
+  library B: "Mountain", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Aether Vial"
+  turn 2 B: wait
+  turn 2 B: activate "Mutavault"
+  turn 2 B: wait
+  turn 2 B: activate "Arid Mesa"
+  turn 2 B: wait
+  turn 2 B: check life B 13
+  turn 2 B: activate "Otawara, Soaring City" targeting "Harsh Mentor"
+  run_to turn 2 postcombat_main
+  assert life B 13
+  assert hand A contains "Harsh Mentor"
+}
+# CR 603.3b: the active player's suspend trigger goes on the stack first, so the opponent's Vortex resolves first.
+scenario "Roiling Vortex at 1 life: the opponent's upkeep ping kills before the suspended Rift Bolt is cast" {
+  battlefield A: "Mountain"
+  battlefield B: "Roiling Vortex"
+  life A 1
+  life B 3
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  run_to end
+  assert winner B
+  assert life B 2
+}
+# "Each opponent" isn't a target.
+scenario "Boltwave under Leyline of Sanctity still deals 3, and turns on Skewer's spectacle at a creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Leyline of Sanctity", "Lord of Atlantis"
+  hand A: "Boltwave", "Skewer the Critics"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boltwave"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Skewer the Critics" alternative targeting player B
+  turn 1 postcombat_main A: cast "Skewer the Critics" alternative targeting "Lord of Atlantis"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Lord of Atlantis"
+}
+# Cavern's colored mana can't pay Hexcatcher's {1}; its {C} can.
+scenario "Vodalian Hexcatcher's {1} paid with Cavern of Souls' colorless mana" {
+  battlefield A: "Vodalian Hexcatcher", "Silvergill Adept"
+  battlefield B: "Island"
+  hand B: "Cavern of Souls", "Aether Vial"
+  start turn 2 B precombat_main
+  turn 2 B: play "Cavern of Souls"
+  turn 2 B: cast "Aether Vial"
+  turn 2 B: pay with "Island"
+  turn 2 A: activate "Vodalian Hexcatcher" sacrificing "Silvergill Adept" targeting "Aether Vial"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Aether Vial"
+  assert tapped "Cavern of Souls"
+}
+# Mindspring Merfolk: exhaust only once, {T}: needs to have been there; counters on animated Mutavault too, and they stay on the land.
+scenario "Mindspring Merfolk: X cards, a counter on each Merfolk, the animated Mutavault too, and never again" {
+  battlefield A: "Mindspring Merfolk", "Mutavault", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Mindspring Merfolk" x 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Mutavault" +1/+1 1
+  assert pt "Mutavault" 3 3
+  turn 3 A: check cannot_activate "Mindspring Merfolk"
+  run_to turn 3 postcombat_main
+  assert counters "Mutavault" +1/+1 1
+}
+# Redirecting an ability: Tidebinder... a Drowner trigger moves to another creature its controller's opponent controls.
+scenario "Redirect Lightning on Floodpits Drowner's trigger: only the opponent's creatures are legal new targets" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain", "Goblin Guide", "Monastery Swiftspear"
+  hand A: "Floodpits Drowner"
+  hand B: "Redirect Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Floodpits Drowner"
+  turn 1 A: trigger "Floodpits Drowner" targeting "Goblin Guide"
+  turn 1 B: wait one
+  turn 1 B: cast "Redirect Lightning" other_cost targeting "Floodpits Drowner"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Monastery Swiftspear"
+  assert untapped "Goblin Guide"
+}
+# CR 601.2c: the creature must be one the targeted player controls, so a player without one can't be chosen.
+scenario "Searing Blaze: a player who controls no creature can't be its player target" {
+  battlefield A: 2 "Mountain", "Eidolon of Rhetoric"
+  battlefield B: "Mountain"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, "Eidolon of Rhetoric"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Searing Blaze"
+}
+# The Hammer's equip ability is an artifact's: countered, the Hammer loses all abilities, equip too.
+scenario "Tishana's Tidebinder on Colossus Hammer's equip: no +10/+10, and it can't equip again while she stays" {
+  battlefield A: "Ornithopter", 16 "Plains", "Colossus Hammer"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Ornithopter"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Colossus Hammer"
+  turn 1 postcombat_main A: check cannot_activate "Colossus Hammer"
+  run_to turn 1 end
+  assert pt "Ornithopter" 0 2
+  assert no_abilities "Colossus Hammer"
+}
+# CR 400.7, 611.2b: Otawara returns Tidebinder, and the Vial is itself again at once.
+scenario "Otawara returns Tishana's Tidebinder: Aether Vial works again, its counters still there" {
+  battlefield A: "Aether Vial" with 2 charge, 4 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Lord of Atlantis", "Otawara, Soaring City"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Aether Vial"
+  turn 3 A: check cannot_activate "Aether Vial"
+  turn 3 A: activate "Otawara, Soaring City" targeting "Tishana's Tidebinder"
+  turn 3 A: wait
+  turn 3 A: activate "Aether Vial"
+  run_to turn 3 begin_combat
+  assert hand B contains "Tishana's Tidebinder"
+  assert battlefield A contains "Lord of Atlantis"
+}
+# Ability of a card in hand: Harbinger of the Seas and Blood Moon reach only lands on the battlefield.
+scenario "Otawara's channel works under Harbinger of the Seas and Blood Moon" {
+  battlefield A: 4 "Island"
+  battlefield B: "Harbinger of the Seas", "Blood Moon"
+  hand A: "Otawara, Soaring City"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Otawara, Soaring City" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Blood Moon"
+}
+# CR 608.2b: Path's only target gone, no exile and no search.
+scenario "Path to Exile on a Merfolk sacrificed to Vodalian Hexcatcher: no land for its controller" {
+  battlefield A: "Plains"
+  battlefield B: "Vodalian Hexcatcher", "Silvergill Adept"
+  hand A: "Path to Exile"
+  hand B: "Island"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Silvergill Adept"
+  turn 1 B: activate "Vodalian Hexcatcher" sacrificing "Silvergill Adept" targeting "Path to Exile"
+  run_to turn 1 postcombat_main
+  assert library B count 2
+  assert graveyard A contains "Path to Exile"
+  assert graveyard B contains "Silvergill Adept"
+}
+# Svyelun's ward reaches an animated Mutavault; once paid, Path exiles the land.
+scenario "Path to Exile on an animated Mutavault under Svyelun: ward {1} is paid, the land is exiled, a basic comes" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Svyelun of Sea and Sky", "Mutavault", "Island"
+  hand A: "Path to Exile"
+  library B: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mutavault"
+  turn 2 begin_combat A: cast "Path to Exile" targeting "Mutavault"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Mutavault"
+  assert tapped_count "Plains" 2
+  assert battlefield B contains 2 "Island"
+}
+# CR 704.5j; the new Svyelun gives ward and is indestructible with two others.
+scenario "a second Svyelun: one is put into the graveyard, and it isn't destruction" {
+  battlefield A: "Svyelun of Sea and Sky", "Lord of Atlantis", "Silvergill Adept", 3 "Island"
+  hand A: "Svyelun of Sea and Sky"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Svyelun of Sea and Sky"
+  turn 1 A: keep newest "Svyelun of Sea and Sky"
+  illegal turn 1 A: attack "Svyelun of Sea and Sky"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Svyelun of Sea and Sky"
+  assert graveyard A contains "Svyelun of Sea and Sky"
+}
+# CR 611.2b: with Shaper gone Mutavault has its abilities again the same turn.
+scenario "Tide Shaper on the opponent's Mutavault, bolted in the main phase: Mutavault can animate that turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mutavault", 3 "Mountain"
+  hand A: "Tide Shaper"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tide Shaper" kicked
+  turn 1 A: trigger "Tide Shaper" targeting "Mutavault"
+  turn 2 B: check cannot_activate "Mutavault"
+  turn 2 B: cast "Lightning Bolt" targeting "Tide Shaper"
+  turn 2 B: wait
+  turn 2 B: activate "Mutavault"
+  run_to turn 2 postcombat_main
+  assert is "Mutavault" creature
+  assert is not "Mutavault" island
+}
+# Palm is mana value 2: Eidolon's trigger for Palm resolves before it, so that damage is not the one prevented.
+scenario "Deflecting Palm cast under the attacking Eidolon of the Great Revel: 2 from the trigger, the combat damage goes back" {
+  battlefield A: "Eidolon of the Great Revel"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Eidolon of the Great Revel"
+  turn 1 declare_attackers B: cast "Deflecting Palm"
+  turn 1 declare_attackers B: choose "Eidolon of the Great Revel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 18
+}
+# CR 608.2b with two targets: Wear's is gone, Tear's still dies.
+scenario "fused Wear // Tear with the Crypt sacrificed in response still destroys Roiling Vortex" {
+  battlefield A: 3 "Sacred Foundry"
+  battlefield B: "Tormod's Crypt", "Roiling Vortex"
+  hand A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Tormod's Crypt", "Roiling Vortex"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Roiling Vortex"
+  assert graveyard A count 1
+}
+# Harbinger: a Canyon is an Island: no life paid, no card.
+scenario "Sunbaked Canyon under Harbinger of the Seas: {U} for free, and it can't be cashed in" {
+  battlefield A: "Sunbaked Canyon", "Mountain"
+  battlefield B: "Harbinger of the Seas"
+  hand A: "Consign to Memory", "Goblin Guide"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Sunbaked Canyon" ability 2
+  turn 1 A: tap "Sunbaked Canyon" for blue
+  turn 1 A: cast "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+# Grafdigger's Cage and suspend: cast from exile.
+scenario "Rift Bolt off suspend and a Mountain by Arid Mesa under Grafdigger's Cage" {
+  battlefield A: "Arid Mesa", "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Rift Bolt"
+  library A: "Mountain", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: activate "Arid Mesa"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 17
+  assert battlefield A count 2
+}
+# Two sources of the same name: Palm stops the chosen one only.
+scenario "Deflecting Palm with two Goblin Guides attacking: one is stopped" {
+  battlefield A: 2 "Goblin Guide"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Deflecting Palm"
+  library B: "Lava Spike", "Lava Spike"
+  start turn 1 A begin_combat
+  turn 1 A: attack "Goblin Guide", "Goblin Guide"
+  turn 1 declare_blockers B: cast "Deflecting Palm"
+  turn 1 declare_blockers B: choose "Goblin Guide"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 18
+}
+scenario "Tishana's Tidebinder on Chalice of the Void's trigger: the Tide Shaper resolves, and Chalice is quiet while she stays" {
+  battlefield A: "Chalice of the Void" with 1 charge
+  battlefield B: 5 "Island"
+  hand B: "Tishana's Tidebinder", 2 "Tide Shaper"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tide Shaper"
+  turn 2 B: cast "Tishana's Tidebinder"
+  turn 2 B: trigger "Tishana's Tidebinder" targeting "Chalice of the Void"
+  turn 2 B: wait
+  turn 2 B: cast "Tide Shaper"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 2 "Tide Shaper"
+  assert no_abilities "Chalice of the Void"
+}
+scenario "Tishana's Tidebinder sacrificed to Hexcatcher in response to her own trigger: the ability is countered, the Vial keeps its abilities" {
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: 3 "Island", "Vodalian Hexcatcher", "Mountain"
+  hand A: "Lord of Atlantis"
+  hand B: "Tishana's Tidebinder", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: cast "Tishana's Tidebinder"
+  turn 1 B: pay with "Island", "Island", "Island"
+  turn 1 B: trigger "Tishana's Tidebinder" targeting "Aether Vial"
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 B: activate "Vodalian Hexcatcher" sacrificing "Tishana's Tidebinder" targeting "Shock"
+  run_to turn 3 precombat_main
+  assert hand A contains "Lord of Atlantis"
+  assert graveyard B contains "Tishana's Tidebinder"
+  assert counters "Aether Vial" charge 3
+}
+# "Deflecting Palm deals that much damage to that source's controller", you included (ruling: any source may be chosen).
+scenario "Deflecting Palm on your own Eidolon of the Great Revel: the 2 is prevented, and Palm deals you 2" {
+  battlefield B: "Eidolon of the Great Revel", 2 "Mountain", "Plains"
+  hand B: "Deflecting Palm", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Deflecting Palm"
+  turn 2 B: choose "Eidolon of the Great Revel"
+  turn 2 B: wait
+  turn 2 B: check life B 18
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 17
+}
+scenario "Deflecting Palm in the upkeep on Roiling Vortex: its ping goes back" {
+  battlefield A: "Roiling Vortex"
+  battlefield B: "Mountain", "Plains"
+  hand B: "Deflecting Palm"
+  start turn 2 B upkeep
+  turn 2 upkeep B: cast "Deflecting Palm"
+  turn 2 upkeep B: choose "Roiling Vortex"
+  run_to turn 2 draw
+  assert life B 20
+  assert life A 19
+}
+# CR 702.16e is prevention, so Skullcrack turns it off: the red Guide's damage reaches Kor Firewalker.
+scenario "Skullcrack: Goblin Guide kills the Kor Firewalker that blocks it" {
+  battlefield A: "Goblin Guide", 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: attack "Goblin Guide"
+  turn 1 B: block "Goblin Guide" with "Kor Firewalker"
+  turn 1 B: accept "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kor Firewalker"
+  assert graveyard A contains "Goblin Guide"
+  # its trigger for the cast gained 1 before Skullcrack resolved
+  assert life B 18
+}
+scenario "Searing Blaze can't be cast at a player whose only creature is Kor Firewalker" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Searing Blaze"
+}
+# The One Ring's protection from everything prevents damage; after Stomp it can't be prevented. Boltwave doesn't target.
+scenario "Boltwave against The One Ring's protection: nothing, but after Stomp all 3" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 4 "Island", "Silvergill Adept"
+  hand A: "Bonecrusher Giant", 2 "Boltwave"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 3 A: cast "Boltwave"
+  turn 3 A: wait
+  turn 3 A: check life B 20
+  turn 3 A: cast "Stomp" targeting "Silvergill Adept"
+  turn 3 A: wait
+  turn 3 A: cast "Boltwave"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+scenario "Floodpits Drowner vialed in after attackers: the Guide still deals damage, then stays tapped a turn" {
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: "Goblin Guide"
+  hand A: "Floodpits Drowner"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers A: activate "Aether Vial"
+  turn 2 B: attack "Goblin Guide"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped "Goblin Guide"
+  assert counters "Goblin Guide" stun 1
+  run_to turn 4 precombat_main
+  assert tapped "Goblin Guide"
+  assert counters "Goblin Guide" stun 0
+}

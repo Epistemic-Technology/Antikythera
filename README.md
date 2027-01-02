@@ -264,10 +264,12 @@ aky-mcp --http 127.0.0.1:8765 # http://127.0.0.1:8765/mcp
 
 **Reviewing games.** `aky-review show` serves a playback page for
 recorded games (the board, each decision and its options, a model's
-reasoning where recorded):
+reasoning where recorded) and matches (the score, the sideboarding
+between games, and each game):
 
 ```
 aky sim --games 10 --agent1 greedy --record-dir data/games
+aky sim --best-of 3 --games 5 --agent1 greedy --record-dir data/games
 aky-review show
 ```
 

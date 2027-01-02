@@ -99,6 +99,17 @@ def test_agents_and_batch():
     assert sum(stats["wins"]) + stats["draws"] + stats["unfinished"] == 20
 
 
+def test_a_batch_writes_records(tmp_path):
+    out = tmp_path / "records"
+    me.simulate_batch("mono-red", "mono-green", games=2, seed=5, record_dir=out)
+    files = sorted(p.name for p in out.iterdir())
+    assert files == ["py-5.json", "py-6.json"]
+    text = (out / "py-5.json").read_text()
+    assert me.Engine.from_record_json(text, False).is_over()
+    labels = dict(json.loads(text)["meta"])
+    assert labels["deck_a"] == "mono-red" and labels["agent_b"] == "random"
+
+
 def test_card_table():
     n = me.card_count()
     assert n > 4000

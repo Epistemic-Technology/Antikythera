@@ -1,16 +1,21 @@
-//! Game review (design §9.4): a directory of `GameRecord` files with a
-//! SQLite index over their metadata, and step snapshots produced by
-//! re-simulating a record, which is deterministic, so nothing but the
-//! record is stored.
+//! Game review (design §9.4): a directory of game and match records with a
+//! SQLite index over their metadata ([`Store`]), and step snapshots
+//! produced by re-simulating a game's record, which is deterministic, so
+//! nothing but the record is stored ([`play_back`]).
 
 #![allow(clippy::doc_markdown)] // SQLite, axum
 
+pub mod matches;
 pub mod server;
+mod store;
+
+pub use store::{GameMeta, Record, Store, Unread};
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
+use antikythera_core::ENGINE_VERSION;
 use antikythera_core::card::{CardDef, CardPool, CardRef, Supertype, SupertypeSet, TypeSet};
 use antikythera_core::decision::StepResult;
 use antikythera_core::engine::Engine;
@@ -19,278 +24,14 @@ use antikythera_core::mana::ManaPool;
 use antikythera_core::record::{DecisionNote, GameRecord};
 use antikythera_core::state::{GameResult, GameState, ObjKind, Target, Zone};
 use antikythera_core::view::ObjectView;
-use anyhow::{Context, Result};
-use rusqlite::{Connection, params};
-use serde::{Deserialize, Serialize};
-
-/// One row of the index.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct GameMeta {
-    pub id: String,
-    pub path: String,
-    pub deck_a: String,
-    pub deck_b: String,
-    pub agent_a: String,
-    pub agent_b: String,
-    pub source: String,
-    /// `P1`, `P2`, `draw`, or `unfinished`.
-    pub result: String,
-    pub turns: u32,
-    pub actions: usize,
-    pub seed: u64,
-    /// Unix seconds when the record file was last written.
-    pub imported: u64,
-    pub tags: String,
-}
-
-/// The store: records on disk, metadata in `index.sqlite` beside them.
-pub struct Store {
-    dir: PathBuf,
-    db: Mutex<Connection>,
-}
-
-fn meta_of(rec: &GameRecord, key: &str) -> String {
-    rec.meta
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
-        .unwrap_or_default()
-}
+use anyhow::{Context, Result, bail};
+use serde::Serialize;
 
 fn result_text(r: Option<GameResult>) -> String {
     match r {
         Some(GameResult::Win { winner }) => format!("P{}", winner.0 + 1),
         Some(GameResult::Draw) => "draw".to_string(),
         None => "unfinished".to_string(),
-    }
-}
-
-/// When a file was last written, in Unix seconds.
-fn written(path: &Path) -> u64 {
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0, |d| d.as_secs())
-}
-
-fn record_files(dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .with_context(|| format!("reading {}", dir.display()))?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .collect();
-    files.sort();
-    Ok(files)
-}
-
-fn stem(path: &Path) -> String {
-    path.file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("game")
-        .to_string()
-}
-
-/// Who played each seat. `aky sim` names both agents; an `antikythera-mcp` record
-/// names the caller's seat and the built-in opponent.
-fn agents(rec: &GameRecord) -> (String, String) {
-    let (a, b) = (meta_of(rec, "agent_a"), meta_of(rec, "agent_b"));
-    if !a.is_empty() || !b.is_empty() {
-        return (a, b);
-    }
-    let caller = "mcp client".to_string();
-    match meta_of(rec, "seat").as_str() {
-        "0" => (caller, meta_of(rec, "opponent")),
-        "1" => (meta_of(rec, "opponent"), caller),
-        _ => (a, b),
-    }
-}
-
-impl Store {
-    /// Open (creating) the store in `dir`.
-    pub fn open(dir: impl Into<PathBuf>) -> Result<Store> {
-        let dir = dir.into();
-        std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
-        let db = Connection::open(dir.join("index.sqlite"))?;
-        Store::with_index(dir, db)
-    }
-
-    /// The records in `dir` with the index held in memory, so that looking
-    /// at a directory leaves nothing behind in it.
-    pub fn open_in_memory(dir: impl Into<PathBuf>) -> Result<Store> {
-        Store::with_index(dir.into(), Connection::open_in_memory()?)
-    }
-
-    fn with_index(dir: PathBuf, db: Connection) -> Result<Store> {
-        db.execute_batch(
-            "CREATE TABLE IF NOT EXISTS games (
-                id TEXT PRIMARY KEY,
-                path TEXT NOT NULL,
-                deck_a TEXT, deck_b TEXT, agent_a TEXT, agent_b TEXT, source TEXT,
-                result TEXT, turns INTEGER, actions INTEGER, seed INTEGER,
-                imported INTEGER, tags TEXT
-            );",
-        )?;
-        Ok(Store {
-            dir,
-            db: Mutex::new(db),
-        })
-    }
-
-    pub fn dir(&self) -> &Path {
-        &self.dir
-    }
-
-    /// Index one record file (the id is the file stem).
-    pub fn index_file(&self, path: &Path) -> Result<GameMeta> {
-        let text =
-            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        let rec: GameRecord =
-            serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
-        let (agent_a, agent_b) = agents(&rec);
-        let meta = GameMeta {
-            id: stem(path),
-            path: path.to_string_lossy().into_owned(),
-            deck_a: meta_of(&rec, "deck_a"),
-            deck_b: meta_of(&rec, "deck_b"),
-            agent_a,
-            agent_b,
-            source: meta_of(&rec, "source"),
-            result: result_text(rec.result),
-            turns: rec.turns,
-            actions: rec.actions.len(),
-            seed: rec.seed,
-            imported: written(path),
-            tags: meta_of(&rec, "tags"),
-        };
-        self.db.lock().expect("index").execute(
-            "INSERT OR REPLACE INTO games
-             (id, path, deck_a, deck_b, agent_a, agent_b, source, result, turns, actions, seed, imported, tags)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
-            params![
-                meta.id,
-                meta.path,
-                meta.deck_a,
-                meta.deck_b,
-                meta.agent_a,
-                meta.agent_b,
-                meta.source,
-                meta.result,
-                meta.turns,
-                i64::try_from(meta.actions).unwrap_or(i64::MAX),
-                i64::try_from(meta.seed).unwrap_or(i64::MAX),
-                i64::try_from(meta.imported).unwrap_or(i64::MAX),
-                meta.tags
-            ],
-        )?;
-        Ok(meta)
-    }
-
-    /// Index every `*.json` under `dir` (not recursive). Returns how many.
-    pub fn import(&self, dir: &Path) -> Result<usize> {
-        let mut n = 0;
-        for p in record_files(dir)? {
-            match self.index_file(&p) {
-                Ok(_) => n += 1,
-                Err(e) => tracing::warn!("skipping {}: {e:#}", p.display()),
-            }
-        }
-        Ok(n)
-    }
-
-    /// Bring the index up to date with the store directory: index record
-    /// files that are new or rewritten, and drop rows whose file is gone.
-    /// Returns the ids whose records changed, so a server that is running
-    /// while games are played shows them without a restart.
-    pub fn refresh(&self) -> Result<Vec<String>> {
-        let known: HashMap<String, GameMeta> = self
-            .list("", usize::MAX)?
-            .into_iter()
-            .map(|m| (m.id.clone(), m))
-            .collect();
-        let mut changed = Vec::new();
-        for p in record_files(&self.dir)? {
-            let id = stem(&p);
-            if known.get(&id).is_some_and(|m| m.imported == written(&p)) {
-                continue;
-            }
-            match self.index_file(&p) {
-                Ok(_) => changed.push(id),
-                Err(e) => tracing::debug!("skipping {}: {e:#}", p.display()),
-            }
-        }
-        for m in known.values().filter(|m| !Path::new(&m.path).exists()) {
-            self.db
-                .lock()
-                .expect("index")
-                .execute("DELETE FROM games WHERE id = ?1", params![m.id])?;
-            changed.push(m.id.clone());
-        }
-        Ok(changed)
-    }
-
-    /// Add a record to the store under `id` and index it.
-    pub fn add(&self, id: &str, rec: &GameRecord) -> Result<GameMeta> {
-        let path = self.dir.join(format!("{id}.json"));
-        std::fs::write(&path, serde_json::to_string(rec)?)?;
-        self.index_file(&path)
-    }
-
-    /// Games matching a substring filter on any text column, newest first.
-    pub fn list(&self, filter: &str, limit: usize) -> Result<Vec<GameMeta>> {
-        let db = self.db.lock().expect("index");
-        // The filter is text to find, so its `%` and `_` match themselves.
-        let mut like = String::from("%");
-        for c in filter.chars() {
-            if matches!(c, '%' | '_' | '\\') {
-                like.push('\\');
-            }
-            like.push(c);
-        }
-        like.push('%');
-        let mut stmt = db.prepare(
-            "SELECT id, path, deck_a, deck_b, agent_a, agent_b, source, result, turns, actions, seed, imported, tags
-             FROM games
-             WHERE ?1 = '' OR id LIKE ?2 ESCAPE '\\' OR deck_a LIKE ?2 ESCAPE '\\'
-                OR deck_b LIKE ?2 ESCAPE '\\' OR agent_a LIKE ?2 ESCAPE '\\'
-                OR agent_b LIKE ?2 ESCAPE '\\' OR source LIKE ?2 ESCAPE '\\'
-                OR result LIKE ?2 ESCAPE '\\' OR tags LIKE ?2 ESCAPE '\\'
-             ORDER BY imported DESC, id DESC LIMIT ?3",
-        )?;
-        let rows = stmt.query_map(
-            params![filter, like, i64::try_from(limit).unwrap_or(i64::MAX)],
-            |r| {
-                Ok(GameMeta {
-                    id: r.get(0)?,
-                    path: r.get(1)?,
-                    deck_a: r.get(2)?,
-                    deck_b: r.get(3)?,
-                    agent_a: r.get(4)?,
-                    agent_b: r.get(5)?,
-                    source: r.get(6)?,
-                    result: r.get(7)?,
-                    turns: r.get(8)?,
-                    actions: r
-                        .get::<_, i64>(9)
-                        .map(|n| usize::try_from(n).unwrap_or(0))?,
-                    seed: r.get::<_, i64>(10).map(|n| u64::try_from(n).unwrap_or(0))?,
-                    imported: r.get::<_, i64>(11).map(|n| u64::try_from(n).unwrap_or(0))?,
-                    tags: r.get(12)?,
-                })
-            },
-        )?;
-        Ok(rows.filter_map(Result::ok).collect())
-    }
-
-    pub fn get(&self, id: &str) -> Result<Option<(GameMeta, GameRecord)>> {
-        let found = self.list("", usize::MAX)?.into_iter().find(|m| m.id == id);
-        let Some(meta) = found else {
-            return Ok(None);
-        };
-        let text = std::fs::read_to_string(&meta.path)?;
-        let rec: GameRecord = serde_json::from_str(&text)?;
-        Ok(Some((meta, rec)))
     }
 }
 
@@ -393,12 +134,33 @@ pub struct SnapshotDecision {
     pub note: Option<DecisionNote>,
 }
 
-/// A record played back: one snapshot per step, and every card they name.
-/// `kind` says what the steps are, so the page can pick a view for them;
-/// a game is the only kind so far.
+/// Whether a replay is the recorded game, and how far.
+#[derive(Clone, Debug, Serialize)]
+pub struct Check {
+    /// The steps are the recorded game's: the same build made the record
+    /// or its trace agrees at every decision, and the replay ends as
+    /// recorded.
+    pub ok: bool,
+    /// The engine version that made the record, and the one replaying it.
+    pub recorded_by: String,
+    pub engine: String,
+    /// What else says another build made the record, `aky replay`'s words.
+    pub mismatches: Vec<String>,
+    /// Whether the record has a trace to compare each decision with.
+    pub traced: bool,
+    /// How the replay is not the recorded game, where that is known.
+    pub problem: Option<String>,
+    /// The last step shown, if the record goes on after it.
+    pub stops_at: Option<usize>,
+}
+
+/// A game's record played back: one snapshot per step, and every card
+/// they name. `kind` says what the steps are, so the page can pick a view
+/// for them; a game is the only kind so far.
 #[derive(Clone, Debug, Serialize)]
 pub struct Replay {
     pub kind: &'static str,
+    pub check: Check,
     pub cards: BTreeMap<u32, CardInfo>,
     pub steps: Vec<Snapshot>,
 }
@@ -678,46 +440,168 @@ fn card_table(pool: &CardPool, steps: &[Snapshot]) -> BTreeMap<u32, CardInfo> {
     cards
 }
 
-/// Re-simulate a record into one snapshot per recorded action plus the
-/// final state.
-pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord) -> Result<Replay> {
+/// The engine at a record's first decision. A puzzle of the benchmark
+/// starts from a scenario's position, which its record carries as a label.
+fn start(pool: &Arc<CardPool>, rec: &GameRecord) -> Result<Engine> {
+    if let Some(text) = puzzle_position(rec) {
+        let scenarios = antikythera_scenario::parse(text)
+            .map_err(|e| anyhow::anyhow!("the puzzle's position can't be read: {e}"))?;
+        let first = scenarios
+            .first()
+            .context("the puzzle's position is missing")?;
+        return antikythera_scenario::start_engine(pool, first)
+            .map_err(|e| anyhow::anyhow!("the puzzle's position can't be set up: {e:?}"));
+    }
+    if rec.decks.iter().all(Vec::is_empty) {
+        bail!("the record has no decks and no starting position (an old puzzle record)");
+    }
     let config = rec
         .config(pool, true)
         .context("the record names a card not in the corpus")?;
     let mut engine = Engine::new(pool.clone(), &config);
-    let notes: HashMap<usize, &DecisionNote> = rec.notes.iter().map(|n| (n.action, n)).collect();
-    let mut steps = Vec::with_capacity(rec.actions.len() + 1);
-    let mut cursor = 0usize;
-    for (i, a) in rec.actions.iter().enumerate() {
-        steps.push(snapshot(
-            &engine,
-            i,
-            Some(*a),
-            notes.get(&i).copied(),
-            &mut cursor,
-        ));
-        engine
-            .step(*a)
-            .with_context(|| format!("action {i} rejected on replay"))?;
+    for p in 0..2u8 {
+        if rec.by_hand & (1 << p) != 0 {
+            engine.set_pay_by_hand(PlayerId(p), true);
+        }
     }
-    steps.push(snapshot(
-        &engine,
-        rec.actions.len(),
-        None,
-        None,
-        &mut cursor,
-    ));
+    Ok(engine)
+}
+
+fn puzzle_position(rec: &GameRecord) -> Option<&str> {
+    let (_, text) = rec.meta.iter().find(|(k, _)| k == "position")?;
+    Some(text)
+}
+
+/// What the record's own check says (`GameRecord::replay_verified`): the
+/// problem in words, and the number of steps before it. `None` where that
+/// check does not apply: a puzzle, or a replay that panics, which the
+/// playback itself finds.
+fn verify(pool: &Arc<CardPool>, rec: &GameRecord) -> Option<(Option<String>, usize)> {
+    if puzzle_position(rec).is_some() {
+        return None;
+    }
+    let checked = catch_unwind(AssertUnwindSafe(|| rec.replay_verified(pool.clone(), true)));
+    let v = checked.ok()?.ok()?;
+    if v.reproduced() {
+        return Some((None, rec.actions.len()));
+    }
+    let mut problem = String::new();
+    if v.applied < v.actions {
+        problem = format!("action {} rejected on replay\n", v.applied);
+    }
+    if let Some(d) = &v.divergence {
+        problem.push_str(&d.to_string());
+    } else if v.applied == v.actions {
+        problem.push_str("the replay ends differently:");
+        for m in &v.end {
+            problem.push_str("\n  ");
+            problem.push_str(&m.to_string());
+        }
+    }
+    let steps = v.divergence.map_or(v.applied, |d| d.index);
+    Some((Some(problem), steps.min(v.applied)))
+}
+
+/// Re-simulate a game's record into one snapshot per recorded action plus
+/// the final state, and check that it is the recorded game. Where it stops
+/// being that game the steps end: the last snapshot is then the state
+/// there, with the decision this build asks. The caller decides what to do
+/// with a replay whose [`Check`] is not `ok`.
+pub fn play_back(pool: &Arc<CardPool>, rec: &GameRecord) -> Result<Replay> {
+    let mut engine = start(pool, rec)?;
+    let verified = verify(pool, rec);
+    let traced = verified.is_some() && rec.trace.is_some();
+    let (mut problem, shown) = verified.unwrap_or((None, rec.actions.len()));
+    let notes: HashMap<usize, &DecisionNote> = rec.notes.iter().map(|n| (n.action, n)).collect();
+    let mut steps = Vec::with_capacity(shown + 1);
+    let mut cursor = 0usize;
+    let mut done = 0;
+    for (i, a) in rec.actions.iter().enumerate().take(shown) {
+        let note = notes.get(&i).copied();
+        steps.push(snapshot(&engine, i, Some(*a), note, &mut cursor));
+        // The record of a game that panicked ends with the action that did.
+        match catch_unwind(AssertUnwindSafe(|| engine.step(*a).map(|_| ()))) {
+            Ok(Ok(())) => done = i + 1,
+            Ok(Err(e)) => {
+                problem = Some(format!("action {i} rejected on replay: {e}"));
+                break;
+            }
+            Err(_) => {
+                problem = Some(format!("the engine fails (a panic) at action {i}"));
+                break;
+            }
+        }
+    }
+    if done == shown {
+        steps.push(snapshot(&engine, shown, None, None, &mut cursor));
+        let state = engine.state();
+        if problem.is_none() && (state.result != rec.result || state.turn_number != rec.turns) {
+            problem = Some(format!(
+                "the replay ends differently: recorded {} on turn {}, now {} on turn {}",
+                result_text(rec.result),
+                rec.turns,
+                result_text(state.result),
+                state.turn_number
+            ));
+        }
+    }
+    let mismatches: Vec<String> = rec
+        .compatibility(pool)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
     Ok(Replay {
         kind: "game",
+        check: Check {
+            ok: problem.is_none() && (mismatches.is_empty() || traced),
+            recorded_by: rec.engine_version.clone(),
+            engine: ENGINE_VERSION.to_string(),
+            mismatches,
+            traced,
+            problem,
+            stops_at: (done < rec.actions.len()).then(|| steps.len() - 1),
+        },
         cards: card_table(pool, &steps),
         steps,
     })
 }
 
-/// Replays cached per game id.
+/// [`play_back`], with a replay that is not the recorded game as an error.
+pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord) -> Result<Replay> {
+    let played = play_back(pool, rec)?;
+    if !played.check.ok {
+        bail!("{}", played.check.why());
+    }
+    Ok(played)
+}
+
+impl Check {
+    /// Why the replay is not to be taken for the recorded game.
+    pub fn why(&self) -> String {
+        let mut lines = Vec::new();
+        if !self.mismatches.is_empty() {
+            lines.push("another build made the record:".to_string());
+            lines.extend(self.mismatches.iter().map(|m| format!("  {m}")));
+            if self.problem.is_none() && !self.traced {
+                lines.push("nothing in it tells whether this is the same game".to_string());
+            }
+        }
+        lines.extend(self.problem.clone());
+        lines.join("\n")
+    }
+}
+
+/// How many replays a server keeps.
+const CACHED: usize = 16;
+
+type Kept = ((String, usize), Arc<Replay>);
+
+/// The replays last asked for, each by a record's id and, for a match, the
+/// game's number.
 #[derive(Default)]
 pub struct ReplayCache {
-    inner: Mutex<HashMap<String, Arc<Replay>>>,
+    /// The last used is last.
+    inner: Mutex<Vec<Kept>>,
 }
 
 impl ReplayCache {
@@ -726,20 +610,39 @@ impl ReplayCache {
         id: &str,
         build: impl FnOnce() -> Result<Replay>,
     ) -> Result<Arc<Replay>> {
-        if let Some(v) = self.inner.lock().expect("cache").get(id) {
-            return Ok(v.clone());
+        self.game_or_build(id, 0, build)
+    }
+
+    /// Game `game` of the match `id`; 0 for a record that is one game.
+    pub fn game_or_build(
+        &self,
+        id: &str,
+        game: usize,
+        build: impl FnOnce() -> Result<Replay>,
+    ) -> Result<Arc<Replay>> {
+        let find = |kept: &mut Vec<Kept>| {
+            let at = kept.iter().position(|(k, _)| k.0 == id && k.1 == game)?;
+            let entry = kept.remove(at);
+            let found = entry.1.clone();
+            kept.push(entry);
+            Some(found)
+        };
+        if let Some(v) = find(&mut self.inner.lock().expect("cache")) {
+            return Ok(v);
         }
         let v = Arc::new(build()?);
-        self.inner
-            .lock()
-            .expect("cache")
-            .insert(id.to_string(), v.clone());
+        let mut kept = self.inner.lock().expect("cache");
+        kept.retain(|(k, _)| k.0 != id || k.1 != game);
+        if kept.len() >= CACHED {
+            kept.remove(0);
+        }
+        kept.push(((id.to_string(), game), v.clone()));
         Ok(v)
     }
 
-    /// Forget a game whose record file changed.
+    /// Forget a record whose file changed.
     pub fn forget(&self, id: &str) {
-        self.inner.lock().expect("cache").remove(id);
+        self.inner.lock().expect("cache").retain(|(k, _)| k.0 != id);
     }
 }
 
@@ -779,6 +682,9 @@ mod tests {
         assert_eq!(store.list("mono-red", 10).unwrap().len(), 1);
         assert_eq!(store.list("nothing", 10).unwrap().len(), 0);
         let (_, again) = store.get("g1").unwrap().unwrap();
+        let Record::Game(again) = again else {
+            panic!("a game's record")
+        };
         assert_eq!(again.actions, rec.actions);
         let played = replay(&pool, &rec).unwrap();
         let snaps = &played.steps;

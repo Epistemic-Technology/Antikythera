@@ -1,0 +1,1462 @@
+# play-r: Infect (Glistener Elf, Blighted Agent, Inkmoth Nexus) and Ad Nauseam, as played in late 2026.
+
+# --- Infect: Glistener Elf, Blighted Agent, Inkmoth Nexus and pump spells ---
+
+scenario "infect: Scale Up then Might of Old Krosa, or Might first, is 10/8 and ten poison either way" {
+  # Scale Up ruling: "Effects that modify the affected creatures' power or toughness ... will apply no matter when they started to take effect." (CR 613.4b-c)
+  battlefield A: "Blighted Agent", 2 "Forest"
+  hand A: "Scale Up", "Might of Old Krosa"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Might of Old Krosa" targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: check pt "Blighted Agent" 5 5
+  turn 3 A: cast "Scale Up" targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: check pt "Blighted Agent" 10 8
+  turn 3 A: attack "Blighted Agent"
+  run_to end
+  assert winner A
+}
+
+scenario "infect: Scale Up on an animated Inkmoth Nexus is a 6/4 flying infect Wurm land that keeps its abilities" {
+  # Scale Up: "becomes a green Wurm with base power and toughness 6/4"; ruling: "don't lose any abilities".
+  battlefield A: "Inkmoth Nexus", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Scale Up"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Scale Up" targeting "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: check pt "Inkmoth Nexus" 6 4
+  turn 3 A: check is "Inkmoth Nexus" green
+  turn 3 A: check is "Inkmoth Nexus" wurm
+  turn 3 A: check is not "Inkmoth Nexus" blinkmoth
+  turn 3 A: check is "Inkmoth Nexus" land
+  turn 3 A: check is "Inkmoth Nexus" artifact
+  turn 3 A: check has "Inkmoth Nexus" flying
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 6
+  assert life B 20
+  run_to turn 4 upkeep
+  assert is not "Inkmoth Nexus" creature
+  assert is not "Inkmoth Nexus" green
+}
+
+scenario "infect: Inkmoth Nexus animated again after Scale Up is 1/1 again, still green" {
+  # CR 613.4b, 613.7: two effects set base power and toughness; the later timestamp wins. CR 205.1b: the new creature types replace Wurm; no color is named.
+  battlefield A: "Inkmoth Nexus", 3 "Forest"
+  hand A: "Scale Up"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Scale Up" targeting "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: check pt "Inkmoth Nexus" 1 1
+  turn 3 A: check is "Inkmoth Nexus" green
+  turn 3 A: check is "Inkmoth Nexus" blinkmoth
+  turn 3 A: check is not "Inkmoth Nexus" wurm
+  run_to turn 3 begin_combat
+}
+
+scenario "infect: Inkmoth Nexus pays for its own animation last: the Forest is tapped and it can attack" {
+  # The {1} can be paid by either land; automatic payment should leave the attacker untapped.
+  battlefield A: "Inkmoth Nexus", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: check untapped "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+}
+
+scenario "infect: one Inkmoth Nexus animates another and only itself is left tapped" {
+  battlefield A: 2 "Inkmoth Nexus"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+}
+
+scenario "infect: an animated Inkmoth Nexus stays untapped when other lands can pay for Blighted Agent" {
+  # The spell costs {1}{U}: Breeding Pool for blue and the {1} from Forest, not from the creature about to attack.
+  battlefield A: "Inkmoth Nexus", 2 "Forest", "Breeding Pool"
+  hand A: "Blighted Agent"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+  assert battlefield A contains "Blighted Agent"
+}
+
+scenario "infect: an Inkmoth Nexus played this turn and animated can't be tapped for mana or attack" {
+  # Ruling: "If Inkmoth Nexus entered this turn ... If it becomes a creature that turn, it can't attack or be tapped for mana."
+  battlefield A: "Forest"
+  hand A: "Inkmoth Nexus", "Spellskite"
+  start turn 3 A precombat_main
+  turn 3 A: play "Inkmoth Nexus"
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  illegal turn 3 A: tap "Inkmoth Nexus"
+  illegal turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+}
+
+scenario "infect: double strike: the blocker has -1/-1 counters before it deals its damage" {
+  # CR 702.90c, 702.4b. A 2/1 double strike Elf puts two counters on a 3/3 in the first step; it then deals 1 to the 2/2 Veiled Elf.
+  battlefield A: "Glistener Elf", "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Violent Urge", "Snakeskin Veil"
+  graveyard A: "Ornithopter", "Forest", "Divination"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Snakeskin Veil" targeting "Glistener Elf"
+  turn 3 A: attack "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Hill Giant"
+  turn 3 declare_blockers A: cast "Violent Urge" targeting "Glistener Elf"
+  run_to turn 3 postcombat_main
+  # Elf is 3/2: three counters kill the 3/3 in the first step.
+  assert battlefield A contains "Glistener Elf"
+  assert graveyard B contains "Hill Giant"
+  assert poison B 0
+}
+
+scenario "infect: double strike against a 6/4 blocker leaves it smaller in the second step" {
+  # Elf 2/1 double strike (delirium), blocker Craw Wurm 6/4: first step two counters, 4/2; second step two more, dead, while it deals 4 to the Elf.
+  battlefield A: "Glistener Elf", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Violent Urge"
+  graveyard A: "Ornithopter", "Forest", "Divination", "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Craw Wurm"
+  turn 3 declare_blockers A: cast "Violent Urge" targeting "Glistener Elf"
+  run_to turn 3 combat_damage
+  run_to turn 3 end_combat
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Glistener Elf"
+}
+
+scenario "infect: double strike unblocked with a pump between the two damage steps" {
+  # First step 2 poison; Mutagenic Growth at the first-strike step's priority; then 4: six poison.
+  battlefield A: "Blighted Agent", "Mountain"
+  hand A: "Violent Urge", "Mutagenic Growth"
+  graveyard A: "Ornithopter", "Forest", "Divination", "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Blighted Agent"
+  turn 3 declare_blockers A: cast "Violent Urge" targeting "Blighted Agent"
+  turn 3 first_strike_damage A: cast "Mutagenic Growth" paying_life 1 targeting "Blighted Agent"
+  run_to turn 3 postcombat_main
+  assert poison B 6
+  assert life A 18
+}
+
+scenario "infect, lifelink and trample: Shadowspear gives counters, poison and life for all the damage" {
+  # CR 120.3b,d,f and 702.19b: a 6/6 Elf blocked by a 2/2: two counters' worth is lethal, four poison; six life gained; no life lost.
+  battlefield A: "Glistener Elf", "Shadowspear" on "Glistener Elf", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Might of Old Krosa"
+  life A 10
+  start turn 3 A precombat_main
+  turn 3 A: cast "Might of Old Krosa" targeting "Glistener Elf"
+  turn 3 A: attack "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Grizzly Bears"
+  turn 3 A: assign "Glistener Elf" to "Grizzly Bears" 2, player B 4
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert poison B 4
+  assert life B 20
+  assert life A 16
+}
+
+scenario "infect and trample: damage already marked counts toward lethal" {
+  # CR 702.19b: lethal damage takes into account damage already marked on the creature. Craw Wurm (toughness 4) with 3 marked needs 1.
+  battlefield A: "Glistener Elf", "Shadowspear" on "Glistener Elf", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 3 A: attack "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Craw Wurm"
+  turn 3 A: assign "Glistener Elf" to "Craw Wurm" 1, player B 1
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert poison B 1
+}
+
+scenario "infect: a planeswalker attacked loses loyalty and its controller gets no poison" {
+  # CR 120.3c: damage to a planeswalker removes loyalty counters, whatever the source's infect.
+  battlefield A: "Glistener Elf", "Blighted Agent", "Forest"
+  battlefield B: "Liliana of the Veil"
+  hand A: "Mutagenic Growth"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf" at "Liliana of the Veil"
+  turn 3 A: attack "Blighted Agent" at player B
+  turn 3 declare_blockers A: cast "Mutagenic Growth" targeting "Glistener Elf"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Liliana of the Veil"
+  assert poison B 1
+}
+
+scenario "infect: Kaito on his own turn gets a -1/-1 counter and keeps his loyalty" {
+  # Ruling: "While he's a creature, damage dealt to him won't cause loyalty counters to be removed." CR 120.3d: -1/-1 counters.
+  battlefield A: "Kaito, Bane of Nightmares"
+  battlefield B: "Blighted Agent"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Kaito, Bane of Nightmares"
+  turn 3 B: block "Kaito, Bane of Nightmares" with "Blighted Agent"
+  run_to turn 3 postcombat_main
+  assert counters "Kaito, Bane of Nightmares" loyalty 4
+  assert counters "Kaito, Bane of Nightmares" -1/-1 1
+  assert pt "Kaito, Bane of Nightmares" 2 3
+  assert graveyard B contains "Blighted Agent"
+}
+
+scenario "infect: The One Ring's protection from everything stops poison" {
+  # CR 702.16e: damage is prevented, so no poison counters (CR 120.3b results from damage dealt).
+  battlefield A: "Blighted Agent"
+  battlefield B: 4 "Island"
+  hand B: "The One Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The One Ring"
+  turn 3 A: attack "Blighted Agent"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+  assert life B 20
+}
+
+scenario "infect: blocked, then given protection from the blocker's color: still blocked, deals counters, takes none" {
+  # CR 509.1h: a blocked creature stays blocked; CR 702.16e prevents the blocker's damage only.
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Apostle's Blessing"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Apostle's Blessing" paying_life 1 targeting "Glistener Elf"
+  turn 3 declare_blockers A: choose "2"
+  turn 3 declare_blockers A: choose green
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Glistener Elf"
+  assert pt B "Grizzly Bears" 1 1
+  assert poison B 0
+  assert life A 18
+}
+
+scenario "infect: protection from green makes your own pump illegal too" {
+  # CR 702.16b: can't be targeted by green spells, whoever controls them.
+  battlefield A: "Glistener Elf", 2 "Forest"
+  hand A: "Apostle's Blessing", "Groundswell"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Apostle's Blessing" paying_life 1 targeting "Glistener Elf"
+  turn 3 A: choose "2"
+  turn 3 A: choose green
+  turn 3 A: wait
+  illegal turn 3 A: cast "Groundswell" targeting "Glistener Elf"
+  run_to turn 3 postcombat_main
+}
+
+scenario "infect: Might in the beginning of combat is only +2/+2" {
+  # "If you cast this spell during your main phase": beginning of combat isn't (CR 505.1). Exalted adds one: 1+2+1 = 4 poison.
+  battlefield A: "Blighted Agent", "Noble Hierarch", "Forest"
+  hand A: "Might of Old Krosa"
+  start turn 3 A precombat_main
+  turn 3 begin_combat A: cast "Might of Old Krosa" targeting "Blighted Agent"
+  turn 3 A: attack "Blighted Agent"
+  run_to turn 3 postcombat_main
+  assert poison B 4
+}
+
+scenario "infect: two Hierarchs and Inkmoth Nexus alone: three poison; the Forest pays" {
+  # CR 702.83a-b: each exalted ability triggers.
+  battlefield A: "Inkmoth Nexus", "Forest", 2 "Noble Hierarch"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 3
+}
+
+scenario "infect: Lightning Bolt on Inkmoth Nexus, a Might cast in combat isn't enough" {
+  battlefield A: "Inkmoth Nexus", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Might of Old Krosa"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Lightning Bolt" targeting "Inkmoth Nexus"
+  turn 3 declare_attackers A: cast "Might of Old Krosa" targeting "Inkmoth Nexus" in response to "Lightning Bolt"
+  run_to turn 3 end_combat
+  # 3/3 with three damage dies: Might in combat is only +2/+2.
+  assert graveyard A contains "Inkmoth Nexus"
+  assert poison B 0
+}
+
+scenario "infect: Bolt after Might has resolved doesn't kill Inkmoth Nexus, nor does the cleanup step" {
+  # CR 514.2: damage wears off and "until end of turn" effects end simultaneously.
+  battlefield A: "Inkmoth Nexus", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Might of Old Krosa"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Might of Old Krosa" targeting "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Lightning Bolt" targeting "Inkmoth Nexus"
+  run_to turn 4 upkeep
+  assert poison B 5
+  assert battlefield A contains "Inkmoth Nexus"
+}
+
+scenario "infect: an Aura on an animated Inkmoth Nexus is put into the graveyard once it is only a land" {
+  # CR 704.5m: an Aura attached to an illegal permanent. Pacifism enchants a creature. The state is checked in the cleanup step (CR 514.3a).
+  battlefield A: "Inkmoth Nexus", "Forest"
+  battlefield B: 2 "Plains"
+  hand B: "Pacifism"
+  start turn 2 B precombat_main
+  turn 2 B: wait
+  turn 2 A: activate "Inkmoth Nexus"
+  turn 2 postcombat_main B: cast "Pacifism" targeting "Inkmoth Nexus"
+  turn 2 postcombat_main B: wait
+  run_to turn 2 end
+  assert battlefield B contains "Pacifism"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Pacifism"
+  assert battlefield A contains "Inkmoth Nexus"
+}
+
+scenario "infect: a counter from Snakeskin Veil stays on the land, and Inkmoth Nexus is 2/2 next time" {
+  battlefield A: "Inkmoth Nexus", 2 "Forest"
+  battlefield B: "Swamp"
+  hand A: "Snakeskin Veil"
+  hand B: "Fatal Push"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Fatal Push" targeting "Inkmoth Nexus"
+  turn 3 declare_attackers A: cast "Snakeskin Veil" targeting "Inkmoth Nexus" in response to "Fatal Push"
+  turn 5 A: activate "Inkmoth Nexus"
+  turn 5 A: attack "Inkmoth Nexus"
+  run_to turn 4 upkeep
+  assert poison B 2
+  assert counters "Inkmoth Nexus" +1/+1 1
+  run_to turn 5 postcombat_main
+  assert poison B 4
+}
+
+scenario "infect: Echoing Truth can't target an animated Inkmoth Nexus" {
+  # "target nonland permanent": "It's still a land."
+  battlefield A: "Inkmoth Nexus", "Forest", "Glistener Elf"
+  battlefield B: 2 "Island"
+  hand B: "Echoing Truth"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  illegal turn 3 begin_combat B: cast "Echoing Truth" targeting "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+}
+
+scenario "infect: Force of Vigor, free in the opponent's turn, destroys an animated Inkmoth Nexus" {
+  # It is an artifact while animated. "If it's not your turn, you may exile a green card from your hand rather than pay".
+  battlefield A: "Inkmoth Nexus", "Forest"
+  hand B: "Force of Vigor", "Groundswell"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Force of Vigor" alternative targeting "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Inkmoth Nexus"
+  assert exile B contains "Groundswell"
+  assert poison B 0
+}
+
+scenario "infect: Blood Moon doesn't stop an Inkmoth Nexus animated before it came" {
+  # CR 305.7: it loses the abilities of its rules text and is a Mountain; what the resolved effect gave it (layers 4, 6, 7b) stays. CR 611.2c.
+  battlefield A: "Inkmoth Nexus", "Forest"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand B: "Blood Moon"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 begin_combat B: cast "Blood Moon"
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+  assert is "Inkmoth Nexus" mountain
+  assert has "Inkmoth Nexus" flying
+  turn 5 precombat_main A: check cannot_activate "Inkmoth Nexus"
+  run_to turn 5 begin_combat
+  assert is not "Inkmoth Nexus" creature
+}
+
+scenario "infect: Dress Down after the animation: Inkmoth Nexus is a plain 1/1 and deals ordinary damage" {
+  # CR 613.7: in layer 6 the later effect wins; Dress Down is later than the animation and removes flying and infect.
+  battlefield A: "Inkmoth Nexus", "Forest"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Dress Down"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+  assert life B 19
+  assert has not "Inkmoth Nexus" flying
+}
+
+scenario "infect: Dress Down before the animation: Inkmoth Nexus has flying and infect" {
+  # CR 613.7a: the animation has the later timestamp.
+  battlefield A: "Inkmoth Nexus", "Forest"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Dress Down"
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+  assert life B 20
+}
+
+scenario "infect: Solitude exiles a pumped Inkmoth Nexus: its controller gains the pumped power" {
+  # "That creature's controller gains life equal to its power": last known information (CR 608.2h): 1 + 4 = 5.
+  battlefield A: "Inkmoth Nexus", 2 "Forest"
+  hand A: "Might of Old Krosa"
+  hand B: "Solitude", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Might of Old Krosa" targeting "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "Solitude" evoked
+  turn 3 declare_attackers B: trigger "Solitude" targeting "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Inkmoth Nexus"
+  assert life A 25
+  assert poison B 0
+}
+
+scenario "infect: Vines of Vastwood in response to Solitude's trigger: it does nothing" {
+  # CR 608.2b: the only target is illegal.
+  battlefield A: "Glistener Elf", 2 "Forest"
+  hand A: "Vines of Vastwood"
+  hand B: "Solitude", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: cast "Solitude" evoked
+  turn 3 declare_attackers B: trigger "Solitude" targeting "Glistener Elf"
+  turn 3 declare_attackers A: cast "Vines of Vastwood" kicked targeting "Glistener Elf" in response to trigger "Solitude"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Glistener Elf"
+  assert life A 20
+  assert poison B 5
+}
+
+scenario "infect: Pendelhaven in response to Orcish Bowmasters' ping saves Glistener Elf" {
+  battlefield A: "Glistener Elf", "Pendelhaven"
+  battlefield B: 2 "Swamp"
+  hand B: "Orcish Bowmasters"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: cast "Orcish Bowmasters"
+  turn 3 declare_attackers B: trigger "Orcish Bowmasters" targeting "Glistener Elf"
+  turn 3 declare_attackers A: activate "Pendelhaven" targeting "Glistener Elf" in response to trigger "Orcish Bowmasters"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Glistener Elf"
+  assert poison B 2
+}
+
+scenario "infect: removal in response to a pump: the pump has no target and does nothing" {
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: "Swamp"
+  hand A: "Groundswell"
+  hand B: "Fatal Push"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers A: cast "Groundswell" targeting "Glistener Elf"
+  turn 3 declare_attackers B: cast "Fatal Push" targeting "Glistener Elf" in response to "Groundswell"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Glistener Elf"
+  assert graveyard A contains "Groundswell"
+  assert poison B 0
+}
+
+scenario "infect: Spellskite takes the opponent's Might of Old Krosa, with the main-phase bonus" {
+  # Might targets any creature. Cast in A's main phase: +4/+4 on Spellskite.
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: "Spellskite"
+  hand A: "Might of Old Krosa"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Might of Old Krosa" targeting "Glistener Elf"
+  turn 3 B: activate "Spellskite" paying_life 1 targeting "Might of Old Krosa" in response to "Might of Old Krosa"
+  run_to turn 3 begin_combat
+  assert pt "Glistener Elf" 1 1
+  assert pt "Spellskite" 4 8
+  assert life B 18
+}
+
+scenario "infect: Spellskite can't take Blossoming Defense or Scale Up, nor Pendelhaven's ability" {
+  # CR 115.7a: "target creature you control" / "target 1/1 creature"; the target is unchanged.
+  battlefield A: "Blighted Agent", "Forest", "Pendelhaven"
+  battlefield B: "Spellskite"
+  hand A: "Scale Up"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Pendelhaven" targeting "Blighted Agent"
+  turn 3 B: activate "Spellskite" paying_life 1 targeting "Pendelhaven" in response to trigger "Pendelhaven"
+  turn 3 A: wait
+  turn 3 A: check pt "Blighted Agent" 2 3
+  turn 3 A: cast "Scale Up" targeting "Blighted Agent"
+  turn 3 B: activate "Spellskite" paying_life 1 targeting "Scale Up" in response to "Scale Up"
+  run_to turn 3 begin_combat
+  assert pt "Blighted Agent" 7 6
+  assert pt "Spellskite" 0 4
+  assert life B 16
+}
+
+scenario "infect: Spellskite takes Distortion Strike; it still rebounds" {
+  battlefield A: "Glistener Elf", "Island"
+  battlefield B: "Spellskite", "Island"
+  hand A: "Distortion Strike"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Distortion Strike" targeting "Glistener Elf"
+  turn 3 B: activate "Spellskite" targeting "Distortion Strike" in response to "Distortion Strike"
+  turn 5 upkeep A: cast "Distortion Strike" targeting "Glistener Elf"
+  run_to turn 3 begin_combat
+  assert pt "Spellskite" 1 4
+  assert pt "Glistener Elf" 1 1
+  assert exile A contains "Distortion Strike"
+  turn 5 A: attack "Glistener Elf"
+  run_to turn 5 postcombat_main
+  assert poison B 2
+  assert graveyard A contains "Distortion Strike"
+}
+
+scenario "infect: Venerated Rotpriest: Spellskite drawing off a Bolt makes your creature a target" {
+  # "Whenever a creature you control becomes the target of a spell": CR 115.7 a changed target becomes the target. A casts nothing; B's Bolt first targets the Elf, then Spellskite: two poison.
+  battlefield A: "Venerated Rotpriest", "Glistener Elf", "Spellskite"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Glistener Elf"
+  turn 2 A: activate "Spellskite" paying_life 1 targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 begin_combat
+  assert damage "Spellskite" 3
+  assert poison B 2
+}
+
+scenario "infect: Become Immense: the fetch lands and pumps cast before it are exiled, one Forest pays" {
+  # Six graveyard cards: {5} by delve, {G} from the Forest. The Scale Up just resolved is among them. 6+6 = 12 poison.
+  battlefield A: "Blighted Agent", 2 "Forest"
+  hand A: "Scale Up", "Become Immense", "Mutagenic Growth"
+  graveyard A: "Wooded Foothills", "Windswept Heath", "Misty Rainforest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Scale Up" targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: cast "Mutagenic Growth" paying_life 1 targeting "Blighted Agent"
+  turn 3 A: attack "Blighted Agent"
+  turn 3 declare_blockers A: cast "Become Immense" targeting "Blighted Agent"
+  run_to end
+  assert winner A
+  assert life A 18
+  assert graveyard A count 1
+  assert exile A count 5
+}
+
+scenario "infect: Dryad Arbor and Hierarch pay for a kicked Vines; the attacker isn't tapped" {
+  # The attacking Inkmoth is tapped anyway; the green comes from Hierarch and Arbor after attackers.
+  battlefield A: "Blighted Agent", "Noble Hierarch", "Dryad Arbor"
+  hand A: "Vines of Vastwood"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Blighted Agent"
+  turn 3 declare_blockers A: cast "Vines of Vastwood" kicked targeting "Blighted Agent"
+  run_to turn 3 postcombat_main
+  assert poison B 6
+}
+
+scenario "infect: Mutagenic Growth at 3 life: the second one can't be paid with life" {
+  # CR 119.4: a player can pay life only if their life total is at least that much.
+  battlefield A: "Blighted Agent"
+  hand A: 2 "Mutagenic Growth"
+  life A 3
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mutagenic Growth" targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Mutagenic Growth"
+  run_to turn 3 begin_combat
+  assert life A 1
+}
+
+scenario "infect: with a Forest and life to spare either may pay for Mutagenic Growth" {
+  battlefield A: "Blighted Agent", "Forest"
+  hand A: 2 "Mutagenic Growth"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mutagenic Growth" paying_life 1 targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: check untapped "Forest"
+  turn 3 A: cast "Mutagenic Growth" targeting "Blighted Agent"
+  run_to turn 3 begin_combat
+  assert life A 18
+  assert tapped "Forest"
+  assert pt "Blighted Agent" 5 5
+}
+
+scenario "infect: Phyrexian Crusader blocked by a 3/3 strikes first: the 3/3 deals 1" {
+  # Ruling: "the damage dealt by Phyrexian Crusader results in -1/-1 counters that will affect how much damage the other creature assigns".
+  battlefield A: "Phyrexian Crusader"
+  battlefield B: "Trained Armodon"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Phyrexian Crusader"
+  turn 3 B: block "Phyrexian Crusader" with "Trained Armodon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Phyrexian Crusader"
+  assert damage "Phyrexian Crusader" 1
+  assert pt "Trained Armodon" 1 1
+}
+
+scenario "infect: Viridian Corrupter must destroy your own animated Inkmoth Nexus if it is the only artifact" {
+  # Ruling: "You must target an artifact you control if there are no other artifacts on the battlefield."
+  battlefield A: "Inkmoth Nexus", 4 "Forest"
+  hand A: "Viridian Corrupter"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Viridian Corrupter"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Inkmoth Nexus"
+}
+
+scenario "infect: Solemnity stops the poison and the -1/-1 counters" {
+  # "Players can't get counters. Counters can't be put on ... creatures." Infect damage then has no result (CR 120.3b,d); deathtouch-free, the blocker lives.
+  battlefield A: "Blighted Agent", "Glistener Elf"
+  battlefield B: "Solemnity", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Blighted Agent", "Glistener Elf"
+  turn 3 B: block "Glistener Elf" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert poison B 0
+  assert life B 20
+  assert pt "Grizzly Bears" 2 2
+  assert damage "Grizzly Bears" 0
+  assert graveyard A contains "Glistener Elf"
+}
+
+scenario "infect: Veil of Summer stops Fatal Push and a blue counterspell on the same turn" {
+  # "You and permanents you control gain hexproof from blue and from black"; "Spells you control can't be countered this turn."; draw as an opponent cast a black spell.
+  battlefield A: "Glistener Elf", 2 "Forest"
+  battlefield B: "Swamp", 2 "Island"
+  hand A: "Veil of Summer", "Groundswell"
+  hand B: "Fatal Push", "Counterspell"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: cast "Fatal Push" targeting "Glistener Elf"
+  turn 3 declare_attackers A: cast "Veil of Summer" in response to "Fatal Push"
+  turn 3 declare_blockers A: cast "Groundswell" targeting "Glistener Elf"
+  turn 3 declare_blockers B: cast "Counterspell" targeting "Groundswell" in response to "Groundswell"
+  run_to turn 3 postcombat_main
+  assert poison B 3
+  assert hand A count 1
+  assert graveyard B contains "Fatal Push"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "infect: ten poison under Angel's Grace: the loss comes in the cleanup step" {
+  # Angel's Grace: "You can't lose the game this turn"; CR 514.2, 704.5c, 704.3: "this turn" effects end in the cleanup step and then state-based actions are checked.
+  battlefield A: "Blighted Agent", "Forest"
+  battlefield B: "Plains"
+  poison B: 6
+  hand A: "Mutagenic Growth", "Groundswell"
+  hand B: "Angel's Grace"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Blighted Agent"
+  turn 3 declare_blockers A: cast "Mutagenic Growth" paying_life 1 targeting "Blighted Agent"
+  turn 3 declare_blockers A: wait
+  turn 3 declare_blockers A: cast "Groundswell" targeting "Blighted Agent"
+  turn 3 declare_blockers B: cast "Angel's Grace" in response to "Groundswell"
+  run_to turn 3 end
+  assert poison B 11
+  assert life B 20
+  assert not game_over
+  run_to end
+  assert winner A
+  assert turn 3
+}
+
+scenario "angel's grace: paid with City of Brass at 1 life, the City's trigger kills first" {
+  # CR 603.3: the trigger goes on the stack above Angel's Grace the next time a player would get priority; one damage at 1 life loses (CR 704.5a).
+  battlefield A: "City of Brass"
+  life A 1
+  hand A: "Angel's Grace"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Angel's Grace"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+
+scenario "phyrexian unlife doesn't pay for a Pact: the game is lost in the upkeep" {
+  # Ruling: "You can still lose the game for other reasons".
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+
+scenario "phyrexian unlife and angel's grace at -2 life: a Bolt is three poison, life unchanged" {
+  # Angel's Grace's ruling about less than 1 life concerns life loss; here Unlife makes the damage poison (CR 120.3b).
+  battlefield A: "Phyrexian Unlife", "Plains"
+  battlefield B: 2 "Mountain"
+  life A 1
+  hand A: "Angel's Grace"
+  hand B: 2 "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 begin_combat A: cast "Angel's Grace"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A -2
+  assert poison A 3
+}
+
+scenario "pact of negation: not castable in response under the opponent's Teferi, Time Raveler" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Teferi, Time Raveler", 2 "Island"
+  hand A: "Ad Nauseam", "Pact of Negation"
+  hand B: "Counterspell"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 B: cast "Counterspell" targeting "Ad Nauseam" in response to "Ad Nauseam"
+  illegal turn 3 A: cast "Pact of Negation" targeting "Counterspell" in response to "Counterspell"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Ad Nauseam"
+}
+
+scenario "infect: Shadowspear strips Blossoming Defense's hexproof" {
+  # "{1}: Permanents your opponents control lose hexproof and indestructible until end of turn."
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: "Shadowspear", "Plains", "Swamp"
+  hand A: "Blossoming Defense"
+  hand B: "Fatal Push"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blossoming Defense" targeting "Glistener Elf"
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: activate "Shadowspear"
+  turn 3 declare_attackers B: wait
+  turn 3 declare_attackers B: cast "Fatal Push" targeting "Glistener Elf"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Glistener Elf"
+}
+
+scenario "infect: Shadowspear does nothing against Vines of Vastwood" {
+  # Ruling: "This is not the same as hexproof."
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: "Shadowspear", "Plains", "Swamp"
+  hand A: "Vines of Vastwood"
+  hand B: "Fatal Push"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Vines of Vastwood" targeting "Glistener Elf"
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: activate "Shadowspear"
+  turn 3 declare_attackers B: wait
+  illegal turn 3 declare_attackers B: cast "Fatal Push" targeting "Glistener Elf"
+  run_to turn 3 postcombat_main
+  assert poison B 1
+}
+
+scenario "infect: Void Mirror counters a Mutagenic Growth paid with life, not one paid with green" {
+  # "Whenever a player casts a spell, if no colored mana was spent to cast it, counter that spell."
+  battlefield A: "Blighted Agent", "Forest"
+  battlefield B: "Void Mirror"
+  hand A: 2 "Mutagenic Growth"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mutagenic Growth" paying_life 1 targeting "Blighted Agent"
+  turn 3 A: wait
+  turn 3 A: check pt "Blighted Agent" 1 1
+  turn 3 A: cast "Mutagenic Growth" targeting "Blighted Agent"
+  run_to turn 3 begin_combat
+  assert pt "Blighted Agent" 3 3
+  assert life A 18
+}
+
+scenario "infect: March of Otherworldly Light for X = 0 exiles an animated Inkmoth Nexus" {
+  # A land has mana value 0 (CR 202.3a); the Nexus is an artifact and a creature.
+  battlefield A: "Inkmoth Nexus", "Forest"
+  battlefield B: "Plains"
+  hand B: "March of Otherworldly Light"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 3 declare_attackers B: cast "March of Otherworldly Light" x 0 targeting "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Inkmoth Nexus"
+}
+
+scenario "infect: Distortion Strike rebounds in the upkeep onto an Inkmoth Nexus animated in response" {
+  # CR 702.88a: the card is cast as the trigger resolves, so its target is chosen then.
+  battlefield A: "Inkmoth Nexus", "Island", "Forest"
+  hand A: "Distortion Strike"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus" ability 2
+  turn 3 A: pay with "Forest"
+  turn 3 A: wait
+  turn 3 A: cast "Distortion Strike" targeting "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  turn 5 upkeep A: activate "Inkmoth Nexus" ability 2 in response to trigger "Distortion Strike"
+  turn 5 upkeep A: pay with "Forest"
+  turn 5 upkeep A: cast "Distortion Strike" targeting "Inkmoth Nexus"
+  turn 5 A: attack "Inkmoth Nexus"
+  run_to turn 5 postcombat_main
+  assert poison B 4
+}
+
+scenario "infect: Inkmoth Nexus animated to block a flier leaves a -1/-1 counter on it" {
+  battlefield A: "Serra Angel"
+  battlefield B: "Inkmoth Nexus", "Forest"
+  start turn 3 A precombat_main
+  turn 3 declare_attackers B: activate "Inkmoth Nexus" ability 2
+  turn 3 A: attack "Serra Angel"
+  turn 3 B: block "Serra Angel" with "Inkmoth Nexus"
+  run_to turn 4 upkeep
+  assert graveyard B contains "Inkmoth Nexus"
+  assert pt "Serra Angel" 3 3
+  assert life B 20
+}
+
+scenario "infect: Veil of Summer stops Orcish Bowmasters' ping on Glistener Elf" {
+  # "hexproof from blue and from black": the trigger is an ability of a black source, and with its only target illegal it doesn't amass either (CR 608.2b).
+  # Veil's own draw triggers the Bowmasters again; with A and the Elf hexproof, B must aim at their own side: one Army with one counter.
+  battlefield A: "Glistener Elf", "Forest"
+  battlefield B: 2 "Swamp"
+  hand A: "Veil of Summer"
+  hand B: "Orcish Bowmasters"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Glistener Elf"
+  turn 3 declare_attackers B: cast "Orcish Bowmasters"
+  turn 3 declare_attackers B: trigger "Orcish Bowmasters" targeting "Glistener Elf"
+  turn 3 declare_attackers B: trigger "Orcish Bowmasters" targeting player B
+  turn 3 declare_attackers A: cast "Veil of Summer" in response to trigger "Orcish Bowmasters"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Glistener Elf"
+  assert hand A count 1
+  assert poison B 1
+  assert pt "Orc Army" 1 1
+  assert life B 19
+}
+
+scenario "infect: Blighted Agent from a Forest and Noble Hierarch: the blue is the Hierarch's" {
+  battlefield A: "Noble Hierarch", "Forest"
+  hand A: "Blighted Agent"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Blighted Agent"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Blighted Agent"
+}
+
+scenario "infect: Inkmoth Nexus with Hierarch: the Forest pays so the Hierarch keeps blue for Distortion Strike" {
+  # Automatic payment: the land with one color first.
+  battlefield A: "Inkmoth Nexus", "Noble Hierarch", "Forest"
+  hand A: "Distortion Strike"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Inkmoth Nexus"
+  turn 3 A: wait
+  turn 3 A: cast "Distortion Strike" targeting "Inkmoth Nexus"
+  turn 3 A: attack "Inkmoth Nexus"
+  run_to turn 3 postcombat_main
+  assert poison B 3
+}
+
+scenario "infect: Pendelhaven is kept back when a Forest can pay for the pump" {
+  battlefield A: "Blighted Agent", "Pendelhaven", "Forest"
+  hand A: "Snakeskin Veil"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Snakeskin Veil" targeting "Blighted Agent"
+  run_to turn 3 begin_combat
+  assert untapped "Pendelhaven"
+}
+scenario "pact of negation: a Gemstone Mine and Lotus Bloom are kept when the Pact can be paid by lands" {
+  battlefield A: 5 "Island", "Lotus Bloom", "Gemstone Mine" with 3 mining
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: accept "Pact of Negation"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Lotus Bloom"
+  assert counters "Gemstone Mine" mining 3
+}
+
+# --- Ad Nauseam: Angel's Grace or Phyrexian Unlife, the whole library, Thassa's Oracle or Lightning Storm ---
+
+scenario "ad nauseam: the whole line: Lotus Bloom and Prism pay, Grace, the library in hand, Oracle wins" {
+  # Angel's Grace {W}; Ad Nauseam {3}{B}{B} from Bloom (BBB) and two lands; Oracle {U}{U} from the Prism. Library 0, devotion 2.
+  battlefield A: "Lotus Bloom", "Pentad Prism" with 2 charge, "City of Brass", 2 "Swamp"
+  hand A: "Angel's Grace", "Ad Nauseam", "Borne Upon a Wind"
+  library A: "Thassa's Oracle", "Ad Nauseam", "Lotus Bloom", "Phyrexian Unlife", "Ad Nauseam", "Ad Nauseam", "Ad Nauseam"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Angel's Grace"
+  turn 3 A: wait
+  turn 3 A: activate "Lotus Bloom"
+  turn 3 A: choose black
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: wait
+  turn 3 A: check life A -6
+  turn 3 A: check library A count 0
+  turn 3 A: activate "Pentad Prism"
+  turn 3 A: choose blue
+  turn 3 A: activate "Pentad Prism"
+  turn 3 A: choose blue
+  turn 3 A: cast "Thassa's Oracle"
+  run_to end
+  assert winner A
+  assert turn 3
+}
+
+scenario "ad nauseam: the cards revealed are known to the opponent" {
+  # CR 701.16a: reveal shows the card to all players; it then goes to the hand.
+  battlefield A: 5 "Swamp"
+  hand A: "Ad Nauseam"
+  library A: "Lightning Storm", "Shock", "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: decline "Ad Nauseam"
+  run_to turn 3 begin_combat
+  assert known B "Lightning Storm"
+  assert known B "Shock"
+  assert unknown B "Opt"
+  assert life A 16
+}
+
+scenario "ad nauseam: Phyrexian Unlife destroyed in response: stopping at 0 or less loses" {
+  # Phyrexian Unlife ruling: you lose if it leaves while at 0 or less life; here it is gone before.
+  battlefield A: 5 "Swamp", "Phyrexian Unlife"
+  battlefield B: 2 "Plains"
+  life A 4
+  hand A: "Ad Nauseam"
+  hand B: "Disenchant"
+  library A: "Lightning Storm", "Hill Giant", "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 B: cast "Disenchant" targeting "Phyrexian Unlife" in response to "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: decline "Ad Nauseam"
+  run_to end
+  assert winner B
+  assert life A -3
+}
+
+scenario "phyrexian unlife: Teferi returns it while the player is at -3: the game is lost at once" {
+  # Ruling: "If you're at 0 or less life and Phyrexian Unlife leaves the battlefield, you'll lose the game".
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: "Teferi, Time Raveler"
+  life A 1
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 B: check life A -2
+  turn 2 B: activate "Teferi, Time Raveler" ability 2 targeting "Phyrexian Unlife"
+  run_to end
+  assert winner B
+  assert turn 2
+}
+
+scenario "phyrexian unlife: from 3 life, five damage is life lost; the next Bolt is three poison" {
+  # Ruling: "if you're at 3 life and are dealt 5 damage, you'll end up at -2 life. The next time you're dealt damage, it will be dealt as though its source had infect."
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: "Serra Angel", "Goblin Guide", "Mountain"
+  life A 3
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel", "Goblin Guide"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A -3
+  assert poison A 3
+}
+
+scenario "phyrexian unlife: at -2 a lifelinker gives poison to you and life to its controller" {
+  # CR 120.3b and 120.3f: infect and lifelink both apply to the damage.
+  battlefield A: "Phyrexian Unlife", "Mountain"
+  battlefield B: "Vampire Nighthawk", "Mountain"
+  life A 1
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: attack "Vampire Nighthawk"
+  run_to turn 2 end
+  assert life A -2
+  assert poison A 2
+  assert life B 22
+}
+
+scenario "phyrexian unlife: at 0 or less a toxic creature gives its damage and its toxic in poison" {
+  # CR 702.164c: toxic counters are in addition to the damage's other results.
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: "Venerated Rotpriest", "Mountain"
+  life A 1
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: attack "Venerated Rotpriest"
+  run_to turn 2 end
+  assert life A -2
+  assert poison A 2
+}
+
+scenario "phyrexian unlife: first strike damage takes life to 0, the regular damage of the same combat is poison" {
+  # Two damage steps (CR 510.4): the second is dealt at 0 life.
+  battlefield A: "Phyrexian Unlife"
+  battlefield B: "White Knight", "Grizzly Bears"
+  life A 2
+  start turn 2 B precombat_main
+  turn 2 B: attack "White Knight", "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 0
+  assert poison A 2
+}
+
+scenario "phyrexian unlife: City of Brass at 0 life gives a poison counter for each tap" {
+  battlefield A: "Phyrexian Unlife", "City of Brass"
+  life A 1
+  hand A: "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: tap "City of Brass" for blue
+  turn 3 A: wait
+  turn 5 A: tap "City of Brass" for blue
+  run_to turn 3 begin_combat
+  assert life A 0
+  assert poison A 0
+  run_to turn 5 begin_combat
+  assert life A 0
+  assert poison A 1
+}
+
+scenario "phyrexian unlife and angel's grace: at 3 life, ten damage leaves 1; the next hit too" {
+  # "damage that would reduce your life total to less than 1 reduces it to 1 instead"; life stays above 0, so Unlife does nothing.
+  battlefield A: "Phyrexian Unlife", "Plains"
+  battlefield B: "Serra Angel", "Craw Wurm", "Mountain"
+  life A 3
+  hand A: "Angel's Grace"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel", "Craw Wurm"
+  turn 2 declare_blockers A: cast "Angel's Grace"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 1
+  assert poison A 0
+}
+
+scenario "angel's grace: infect damage is poison as usual and the life total isn't touched" {
+  battlefield A: "Plains"
+  battlefield B: "Blighted Agent", "Grizzly Bears"
+  life A 2
+  hand A: "Angel's Grace"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Blighted Agent", "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Angel's Grace"
+  run_to turn 2 end
+  assert life A 1
+  assert poison A 1
+}
+
+scenario "angel's grace: Spellskite and Inkmoth Nexus can't be activated, a land can be tapped" {
+  # CR 702.61a: no spells and no abilities that aren't mana abilities while it is on the stack.
+  battlefield A: "Plains"
+  battlefield B: "Spellskite", "Inkmoth Nexus", "Forest"
+  hand A: "Angel's Grace"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Angel's Grace"
+  illegal turn 3 B: activate "Inkmoth Nexus" ability 2 in response to "Angel's Grace"
+  illegal turn 3 B: activate "Spellskite" paying_life 1 targeting "Angel's Grace" in response to "Angel's Grace"
+  run_to turn 3 begin_combat
+  assert life B 20
+}
+
+scenario "pact of negation: Angel's Grace in response to the upkeep trigger: no mana, no loss, then or later" {
+  # "If you don't, you lose the game" happens as the trigger resolves; "You can't lose the game this turn" (CR 101.2).
+  battlefield A: "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation", "Angel's Grace"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: cast "Angel's Grace" in response to trigger "Pact of Negation"
+  run_to turn 6 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert not game_over
+}
+
+scenario "pact of negation: a Gemstone Mine on its last counter pays and is sacrificed" {
+  battlefield A: "Gemstone Mine" with 1 mining, 4 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: accept "Pact of Negation"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert graveyard A contains "Gemstone Mine"
+}
+
+scenario "pact of negation: backs up Ad Nauseam against Counterspell" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Ad Nauseam", "Pact of Negation"
+  hand B: "Counterspell"
+  library A: "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 B: cast "Counterspell" targeting "Ad Nauseam" in response to "Ad Nauseam"
+  turn 3 A: cast "Pact of Negation" targeting "Counterspell" in response to "Counterspell"
+  turn 3 A: accept "Ad Nauseam"
+  run_to turn 3 begin_combat
+  assert hand A count 2
+  assert life A 20
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "pact of negation: on a spell Veil of Summer protects: not countered, and the Pact is still owed" {
+  # Ruling: "the delayed triggered ability will still trigger at the beginning of your next upkeep".
+  battlefield A: 2 "Forest"
+  hand A: "Veil of Summer", "Glistener Elf"
+  hand B: "Pact of Negation"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Veil of Summer"
+  turn 3 A: wait
+  turn 3 A: cast "Glistener Elf"
+  turn 3 B: cast "Pact of Negation" targeting "Glistener Elf" in response to "Glistener Elf"
+  run_to end
+  assert battlefield A contains "Glistener Elf"
+  assert winner A
+  assert turn 4
+}
+
+scenario "lightning storm: nine lands after Ad Nauseam is lethal from 20" {
+  # X = 3 + 2 for each land: nine lands make 21.
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", 9 "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Storm" targeting player B
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: activate "Lightning Storm"
+  run_to end
+  assert winner A
+  assert turn 3
+}
+
+scenario "lightning storm: the opponent turns it on its caster, who turns it back" {
+  # "Any player may activate this ability": B's resolves last choice first; A answers after B's has resolved. 3 + 2 + 2 + 2 = 9 to B.
+  battlefield A: 3 "Mountain"
+  hand A: "Lightning Storm", "Island", "Swamp"
+  hand B: "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Storm" targeting player B
+  turn 3 A: activate "Lightning Storm" discarding "Island"
+  turn 3 A: wait one
+  turn 3 B: activate A "Lightning Storm" in response to "Lightning Storm"
+  turn 3 B: choose "player A"
+  turn 3 A: activate "Lightning Storm" discarding "Swamp"
+  turn 3 A: choose "player B"
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert life B 11
+}
+
+scenario "lightning storm: Spellskite draws it, the caster's next land sends it back to the player" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Spellskite"
+  hand A: "Lightning Storm", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Storm" targeting player B
+  turn 3 B: activate "Spellskite" paying_life 1 targeting "Lightning Storm" in response to "Lightning Storm"
+  turn 3 A: wait one
+  turn 3 A: activate "Lightning Storm"
+  turn 3 A: choose "player B"
+  run_to turn 3 begin_combat
+  # 20 - 2 (Spellskite) - 5
+  assert life B 13
+  assert battlefield B contains "Spellskite"
+}
+
+scenario "lightning storm: Leyline of Sanctity: the opponent isn't a target, and can't be made one" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Lightning Storm", "Island"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Lightning Storm" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 20
+}
+
+scenario "oracle: the opponent's Angel's Grace stops the win; the empty library kills next turn" {
+  # "your opponents can't win the game this turn"; then CR 704.5b in the next draw step.
+  battlefield A: 2 "Island"
+  battlefield B: "Plains"
+  hand A: "Thassa's Oracle"
+  hand B: "Angel's Grace"
+  library A:
+  start turn 3 A precombat_main
+  turn 3 A: cast "Thassa's Oracle"
+  turn 3 B: cast "Angel's Grace" in response to trigger "Thassa's Oracle"
+  run_to turn 4 upkeep
+  assert not game_over
+  run_to end
+  assert winner B
+  assert turn 5
+}
+
+scenario "oracle: at negative life under Angel's Grace, with Spoils of the Vault emptying the library" {
+  # Spoils ruling: naming a card not in the library exiles it all, 1 life each. Angel's Grace ruling: life loss isn't stopped.
+  battlefield A: "Plains", "Swamp", 2 "Island"
+  life A 2
+  hand A: "Angel's Grace", "Spoils of the Vault", "Thassa's Oracle"
+  library A: "Opt", "Shock", "Forest", "Swamp", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Angel's Grace"
+  turn 3 A: wait
+  turn 3 A: cast "Spoils of the Vault"
+  turn 3 A: choose "Lightning Storm"
+  turn 3 A: wait
+  turn 3 A: check life A -3
+  turn 3 A: check library A count 0
+  turn 3 A: check exile A count 5
+  turn 3 A: cast "Thassa's Oracle"
+  run_to end
+  assert winner A
+  assert turn 3
+}
+
+scenario "borne upon a wind: Oracle in the opponent's end step" {
+  # "You may cast spells this turn as though they had flash." The draw takes the last card.
+  battlefield A: 4 "Island"
+  hand A: "Borne Upon a Wind", "Thassa's Oracle"
+  library A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Borne Upon a Wind"
+  turn 2 end A: wait
+  turn 2 end A: cast "Thassa's Oracle"
+  run_to end
+  assert winner A
+  assert turn 2
+}
+
+scenario "borne upon a wind: Lotus Bloom can be suspended in the opponent's turn" {
+  # CR 702.62a: "If you could begin to cast this card by putting it onto the stack from your hand, you may pay ... and exile it"; ruling: "any effects that modify when you could cast it (such as flash)".
+  battlefield A: 2 "Island"
+  hand A: "Borne Upon a Wind", "Lotus Bloom"
+  start turn 2 B precombat_main
+  illegal turn 2 upkeep A: suspend "Lotus Bloom"
+  turn 2 end A: cast "Borne Upon a Wind"
+  turn 2 end A: wait
+  turn 2 end A: suspend "Lotus Bloom"
+  run_to turn 3 draw
+  assert exile A contains "Lotus Bloom"
+}
+
+scenario "silence: no suspending, and a Bloom coming off suspend can't be cast" {
+  # Silence ruling: "A player who can't cast a spell can't suspend a card."
+  battlefield B: "Plains"
+  hand A: "Lotus Bloom"
+  hand B: "Silence"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Silence"
+  illegal turn 3 A: suspend "Lotus Bloom"
+  run_to turn 3 begin_combat
+  assert hand A contains "Lotus Bloom"
+}
+
+scenario "silence: cast in the upkeep with the last counter's trigger waiting: Lotus Bloom stays in exile" {
+  battlefield B: "Plains"
+  hand A: "Lotus Bloom"
+  hand B: "Silence"
+  turn 1 A: suspend "Lotus Bloom"
+  turn 7 upkeep B: cast "Silence" in response to trigger "Lotus Bloom"
+  run_to turn 7 begin_combat
+  assert exile A contains "Lotus Bloom"
+  assert battlefield A lacks "Lotus Bloom"
+}
+
+scenario "profane tutor: suspended for two, found in the third turn's upkeep, and usable that upkeep" {
+  battlefield A: 2 "Swamp"
+  hand A: "Profane Tutor"
+  turn 1 A: suspend "Profane Tutor"
+  library A: "Island", "Island", "Island", "Island", "Angel's Grace", "Island"
+  turn 5 upkeep A: choose "Angel's Grace"
+  run_to turn 5 draw
+  assert hand A contains "Angel's Grace"
+  assert graveyard A contains "Profane Tutor"
+}
+
+scenario "pentad prism: Gemstone Mine and an Island pay two colors unasked" {
+  # Sunburst counts the colors spent (CR 702.44a); paying two colors is always better.
+  battlefield A: "Gemstone Mine" with 3 mining, "Island"
+  hand A: "Pentad Prism"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pentad Prism"
+  run_to turn 3 begin_combat
+  assert counters "Pentad Prism" charge 2
+}
+
+scenario "pentad prism: Temple of Deceit and Darkslick Shores pay two colors unasked" {
+  battlefield A: "Temple of Deceit", "Darkslick Shores"
+  hand A: "Pentad Prism"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pentad Prism"
+  run_to turn 3 begin_combat
+  assert counters "Pentad Prism" charge 2
+}
+
+scenario "pentad prism: City of Brass and Seachrome Coast pay two colors unasked" {
+  battlefield A: "City of Brass", "Seachrome Coast"
+  hand A: "Pentad Prism"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Pentad Prism"
+  run_to turn 3 begin_combat
+  assert counters "Pentad Prism" charge 2
+}
+
+scenario "pentad prism: a second Prism paid by the first and a land" {
+  battlefield A: "Island", "Pentad Prism" with 1 charge
+  hand A: "Pentad Prism"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Pentad Prism"
+  turn 3 A: choose white
+  turn 3 A: cast "Pentad Prism"
+  run_to turn 3 begin_combat
+  assert counters newest "Pentad Prism" charge 2
+}
+
+scenario "gemstone mine: a Serum Visions is paid by the Island, not by a mining counter" {
+  battlefield A: "Gemstone Mine" with 3 mining, "Island"
+  hand A: "Serum Visions"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Serum Visions"
+  run_to turn 3 begin_combat
+  assert counters "Gemstone Mine" mining 3
+  assert tapped "Island"
+}
+
+scenario "angel's grace: City of Brass isn't tapped when a Plains can pay" {
+  battlefield A: "City of Brass", "Plains"
+  hand A: "Angel's Grace"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Angel's Grace"
+  run_to turn 3 begin_combat
+  assert untapped "City of Brass"
+  assert life A 20
+}
+
+scenario "serum visions draws first, then scries the next two in any order" {
+  battlefield A: 2 "Island"
+  hand A: "Serum Visions", "Opt"
+  library A: "Forest", "Shock", "Plains", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Serum Visions"
+  turn 3 A: scry none top "Plains", "Shock"
+  run_to turn 3 begin_combat
+  assert hand A contains "Forest"
+  run_to turn 5 precombat_main
+  assert hand A contains "Plains"
+  assert hand A lacks "Shock"
+}
+
+scenario "sleight of hand under an opponent's Orcish Bowmasters: not a draw, no ping" {
+  battlefield A: "Island"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Sleight of Hand"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Sleight of Hand"
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "ad nauseam under an opponent's Orcish Bowmasters: the cards aren't drawn, no pings" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Orcish Bowmasters"
+  hand A: "Ad Nauseam"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: decline "Ad Nauseam"
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert hand A count 3
+}
+
+scenario "laboratory maniac: after Ad Nauseam took the library, Serum Visions' draw wins" {
+  battlefield A: 5 "Swamp", "Island", "Laboratory Maniac"
+  hand A: "Ad Nauseam", "Serum Visions"
+  library A: "Forest", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Ad Nauseam"
+  turn 3 A: accept "Ad Nauseam"
+  turn 3 A: wait
+  turn 3 A: cast "Serum Visions"
+  run_to end
+  assert winner A
+  assert turn 3
+}
+
+scenario "solemnity: Gemstone Mine enters without counters and stays, Pentad Prism enters empty" {
+  # "Counters can't be put on artifacts, creatures, enchantments, or lands." Gemstone Mine ruling: not sacrificed unless by its own ability.
+  battlefield A: 2 "Island"
+  battlefield B: "Solemnity"
+  hand A: "Gemstone Mine", "Pentad Prism"
+  start turn 3 A precombat_main
+  turn 3 A: play "Gemstone Mine"
+  illegal turn 3 A: tap "Gemstone Mine"
+  turn 3 A: cast "Pentad Prism"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Gemstone Mine"
+  assert counters "Pentad Prism" charge 0
+}
+
+scenario "solemnity: Lotus Bloom still suspends: cards in exile can have counters" {
+  battlefield B: "Solemnity"
+  hand A: "Lotus Bloom"
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Lotus Bloom"
+}
