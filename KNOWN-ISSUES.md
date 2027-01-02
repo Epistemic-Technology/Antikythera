@@ -362,12 +362,6 @@ touch the most played cards come first.
   so doubling a large power again and again ends there, and so does the
   damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
   80,000). `scenarios/m5/power-over-the-cap.scn`.
-- **The Necrobloom's dredge grant survives losing its abilities.** "Land
-  cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
-  from each of the player's permanents' definitions as a draw is replaced
-  (`GameState::dredge`), not a static ability the layers apply: under
-  Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
-  should remove it).
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
 - **A card off the battlefield gets its characteristic-defining power and

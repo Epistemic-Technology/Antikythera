@@ -4580,7 +4580,10 @@ impl GameState {
         // the greatest such N among `p`'s permanents.
         let land = self
             .permanents_of(p)
-            .map(|id| self.pool.get(self.objects[id].def).land_dredge)
+            .map(|id| (id, self.pool.get(self.objects[id].def).land_dredge))
+            // CR 613.1f: not one that has lost its abilities (Dress Down).
+            .filter(|(id, n)| *n > 0 && !self.printed_abilities_lost(*id))
+            .map(|(_, n)| n)
             .max()
             .unwrap_or(0);
         let dredge_of = |s: &Self, id: ObjId| {

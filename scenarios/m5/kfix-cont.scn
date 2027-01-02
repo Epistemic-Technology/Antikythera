@@ -1,0 +1,43 @@
+scenario "land dredge: The Necrobloom gives lands in the graveyard dredge 2" {
+  battlefield A: "The Necrobloom", 3 "Island"
+  graveyard A: "Forest"
+  hand A: "Divination"
+  library A: 6 "Opt"
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Forest"
+}
+
+# CR 613.1f: with no abilities The Necrobloom gives nothing. (Golgari Thug
+# has dredge 4 of its own, so the draw still asks.)
+scenario "land dredge: not from a Necrobloom under Humility" {
+  battlefield A: "The Necrobloom", 3 "Island"
+  battlefield B: "Humility"
+  graveyard A: "Forest", "Golgari Thug"
+  hand A: "Divination"
+  library A: 6 "Opt"
+  turn 1 A: cast "Divination"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A lacks "Forest"
+}
+
+# Once Humility is gone the lands have dredge again.
+scenario "land dredge: Dress Down takes it, and it is back once that leaves" {
+  battlefield A: "The Necrobloom", 5 "Island"
+  graveyard A: "Forest", "Golgari Thug"
+  hand A: "Divination", "Dress Down"
+  library A: 9 "Opt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dress Down"
+  turn 3 A: cast "Divination"
+  illegal turn 3 A: choose "Forest"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Forest"
+  turn 5 upkeep A: choose "Forest"
+  run_to turn 5 precombat_main
+  assert hand A contains "Forest"
+}
