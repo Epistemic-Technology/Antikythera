@@ -41,3 +41,32 @@ scenario "land dredge: Dress Down takes it, and it is back once that leaves" {
   run_to turn 5 precombat_main
   assert hand A contains "Forest"
 }
+
+# CR 604.3: a characteristic-defining ability works in every zone, and only
+# it: Humility changes creatures on the battlefield.
+scenario "off the battlefield: Tarmogoyf in a graveyard keeps its power under Humility" {
+  battlefield A: "Humility", "Smile at Death"
+  graveyard A: "Tarmogoyf", "Forest", "Shock", "Grizzly Bears"
+  start turn 3 A upkeep
+  illegal turn 3 upkeep A: trigger "Smile at Death" targeting "Tarmogoyf"
+  turn 3 upkeep A: trigger "Smile at Death" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Tarmogoyf"
+}
+
+# Sutured Ghoul's ruling: "If any of the creature cards you exile has a
+# characteristic-defining ability that defines its power and/or toughness,
+# that ability will apply." Two Ghouls, each counting its own cards.
+scenario "off the battlefield: Sutured Ghoul counts an exiled Dungrove Elder by the Forests" {
+  battlefield A: 7 "Swamp", 2 "Forest"
+  graveyard A: "Dungrove Elder", "Grizzly Bears"
+  hand A: "Sutured Ghoul", "Forest"
+  turn 1 A: cast "Sutured Ghoul"
+  target A: "Dungrove Elder"
+  target A: "Grizzly Bears"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert power "Sutured Ghoul" 5
+  assert toughness "Sutured Ghoul" 5
+}

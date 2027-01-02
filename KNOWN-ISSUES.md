@@ -364,15 +364,6 @@ touch the most played cards come first.
   80,000). `scenarios/m5/power-over-the-cap.scn`.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
-- **A card off the battlefield gets its characteristic-defining power and
-  toughness as if entering.** `layers::off_battlefield_pt` runs a layer
-  pass to layer 7a with the card judged as it would enter (CR 604.3 has the
-  ability work in every zone, and only it), so a battlefield effect that
-  would apply to the card on the battlefield applies to it first: under
-  Humility a Tarmogoyf in a graveyard or library has lost the ability and
-  has its printed power. Inside a layer pass such a card has its printed
-  values, so Sutured Ghoul counts Tymaret, Chosen from Death's toughness as 0
-  instead of its owner's devotion to black (its ruling has the ability apply).
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
   two creatures; the rules don't say which. The engine uses the last one
