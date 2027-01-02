@@ -361,36 +361,20 @@ touch the most played cards come first.
 - **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
   so doubling a large power again and again ends there, and so does the
   damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
-  80,000). `scenarios/m5/power-over-the-cap.scn`.
-- **"Until end of combat" made outside combat lasts to the end of the turn's
-  next combat.**
+  80,000). `scenarios/m5/power-over-the-cap.scn`. `Characteristics` is 80
+  bytes with no room left (`hot_structs_stay_small`), so 32-bit values make
+  it 88, and it is copied on every rules query.
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
   two creatures; the rules don't say which. The engine uses the last one
   returned (7, Bruna, for Brisela), which XMage's `MeldTest.testMeld3` accepts.
   Not settled which is right: a sum or a choice are the other readings.
-- **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
-  owner.** "Creature cards you own ... have flash" is the cost changer's spell
-  grant: it covers spells its controller casts and owns, not a card its owner
-  casts while another player controls Teferi.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Assimilate acts on one card at a time.** Borg Cube, Death Is
-  Irrelevant.
-- **"Card types among spells you've cast this turn" reads the cast cards'
-  printed types.** April O'Neil, Hacktivist: it should read the spells as they
-  were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **A blocking rule written `static <group>: has ability { can't block ... }`
-  stops applying to a creature that loses all abilities.** "Cowards can't
-  block Warriors" is a rule the source makes, not an ability of each Coward
-  (CR 509.1b, 613.1f). Boldwyr Intimidator, Kargan Intimidator, Canopy Cover.
-  About 40 files have the form with `can't block` or `can't be blocked`; it is
-  right only where the Oracle text does grant an ability, and they aren't
-  checked.
 
 ### Copying
 
