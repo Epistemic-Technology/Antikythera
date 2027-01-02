@@ -275,5 +275,5 @@ async fn the_list_names_the_files_it_cannot_read() {
     let list = json(&app, "/api/games").await;
     assert_eq!(ids(&list).len(), 3);
     assert_eq!(list["unread"][0]["file"], "half.json");
-    assert!(!list["unread"][0]["why"].as_str().unwrap().is_empty());
+    assert_ne!(list["unread"][0]["why"].as_str().unwrap(), "");
 }

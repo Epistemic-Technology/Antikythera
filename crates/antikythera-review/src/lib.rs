@@ -494,7 +494,8 @@ fn verify(pool: &Arc<CardPool>, rec: &GameRecord) -> Option<(Option<String>, usi
     } else if v.applied == v.actions {
         problem.push_str("the replay ends differently:");
         for m in &v.end {
-            problem.push_str(&format!("\n  {m}"));
+            problem.push_str("\n  ");
+            problem.push_str(&m.to_string());
         }
     }
     let steps = v.divergence.map_or(v.applied, |d| d.index);
@@ -593,12 +594,14 @@ impl Check {
 /// How many replays a server keeps.
 const CACHED: usize = 16;
 
+type Kept = ((String, usize), Arc<Replay>);
+
 /// The replays last asked for, each by a record's id and, for a match, the
 /// game's number.
 #[derive(Default)]
 pub struct ReplayCache {
     /// The last used is last.
-    inner: Mutex<Vec<((String, usize), Arc<Replay>)>>,
+    inner: Mutex<Vec<Kept>>,
 }
 
 impl ReplayCache {
@@ -617,7 +620,7 @@ impl ReplayCache {
         game: usize,
         build: impl FnOnce() -> Result<Replay>,
     ) -> Result<Arc<Replay>> {
-        let find = |kept: &mut Vec<((String, usize), Arc<Replay>)>| {
+        let find = |kept: &mut Vec<Kept>| {
             let at = kept.iter().position(|(k, _)| k.0 == id && k.1 == game)?;
             let entry = kept.remove(at);
             let found = entry.1.clone();

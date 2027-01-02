@@ -318,7 +318,7 @@ impl PyAgent {
 /// `record_dir`, each game's record is written there for `aky-review`.
 #[pyfunction]
 #[pyo3(signature = (deck_a, deck_b, games = 100, seed = 0, agent_a = "random", agent_b = "random", record_dir = None))]
-#[allow(clippy::too_many_arguments)] // Python's keyword arguments
+#[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)] // Python's keyword arguments
 fn simulate_batch<'py>(
     py: Python<'py>,
     deck_a: &Bound<'py, PyAny>,
