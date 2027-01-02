@@ -269,10 +269,6 @@ touch the most played cards come first.
   two that a card separates with "then" or a full stop, which should be two
   events. Other kinds joined with "and" are still one event each. Life lost at
   once is one loss for "whenever you lose life".
-- **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
-  a spell or ability counters a spell" trigger names whatever is on top of the
-  stack, which need not be the object that countered. Baral, Chief of
-  Compliance and Lullmage Mentor carry this trigger.
 - **"Whenever you cast a spell using mana produced by this" sees only the
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or

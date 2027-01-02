@@ -4978,16 +4978,12 @@ impl GameState {
             }
             // CR 701.5: countered by the resolving spell or ability.
             (TriggerSpec::CountersSpell { whose }, Event::Countered { spell, .. }) => {
-                if self.this_way.is_none()
-                    || self
-                        .objects
-                        .get(*spell)
-                        .is_none_or(|o| o.kind == crate::state::ObjKind::Ability)
+                let by = self.this_way.as_ref()?.resolving?;
+                if self
+                    .objects
+                    .get(*spell)
+                    .is_none_or(|o| o.kind == crate::state::ObjKind::Ability)
                 {
-                    return None;
-                }
-                let by = *self.stack.last()?;
-                if by == *spell {
                     return None;
                 }
                 let p = self.objects.get(by)?.controller;

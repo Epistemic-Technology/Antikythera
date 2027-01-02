@@ -15873,7 +15873,7 @@ pub enum TriggerSpec {
     },
     /// "Whenever a spell or ability you control counters a spell" (CR
     /// 701.5): a spell (not an ability) is countered by the resolving
-    /// spell or ability, the top of the stack, whose controller matches
+    /// spell or ability (`ThisWayLog::resolving`), whose controller matches
     /// `whose`. The countered spell is the triggering object, the
     /// counterer's controller the triggering player.
     CountersSpell { whose: Who },

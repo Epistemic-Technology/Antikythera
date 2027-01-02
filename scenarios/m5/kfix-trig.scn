@@ -140,3 +140,19 @@ scenario "Kraven the Hunter: of creatures dying together only the greatest count
   assert hand A count 1
   assert counters "Kraven the Hunter" +1/+1 1
 }
+
+# CR 701.6a: what counters the spell is the resolving spell, and Baral
+# watches those of his controller only.
+scenario "Baral, Chief of Compliance: an opponent's counterspell doesn't trigger him" {
+  battlefield A: "Baral, Chief of Compliance", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Forest"
+  hand B: "Counterspell"
+  library A: 10 "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 1
+  assert graveyard A count 1
+}
