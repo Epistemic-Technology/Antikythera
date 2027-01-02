@@ -280,6 +280,8 @@ impl GameState {
                     .get(id)
                     .is_some_and(|o| o.zone == Zone::Graveyard)
             {
+                let now = self.tick();
+                self.grave_grant_times.push((id, now));
                 if embalm {
                     self.granted_embalm.push(id);
                 } else if harmonize {
@@ -319,6 +321,9 @@ impl GameState {
                 )
             })
             .collect();
+        let now = self.tick();
+        self.grave_grant_times
+            .extend(cards.iter().map(|id| (*id, now)));
         if matches!(effect, Effect::GrantFlashbackAll(_)) {
             self.granted_flashback.extend(cards);
         } else if matches!(effect, Effect::GrantGraveyardPlay(_)) {

@@ -612,7 +612,7 @@ impl GameState {
                 // beside it (CR 601.2b).
                 let cast = if o.zone == Zone::Graveyard
                     && !self.grave_way_open(pe.card, def)
-                    && !self.granted_graveyard_cast.contains(&pe.card)
+                    && !self.given_graveyard_cast(pe.card)
                 {
                     Choice::CastPermitted(pe.card)
                 } else {
@@ -772,7 +772,7 @@ impl GameState {
             && sorcery_timing
             && self.may_play_another_land(p)
         {
-            for id in &self.granted_graveyard_play {
+            for id in self.still_given(&self.granted_graveyard_play) {
                 if self
                     .objects
                     .get(*id)
@@ -924,7 +924,7 @@ impl GameState {
         }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
-        for id in &self.granted_flashback {
+        for id in self.still_given(&self.granted_flashback) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -967,7 +967,7 @@ impl GameState {
         // "Creature cards in your graveyard gain \"You may cast this card
         // from your graveyard\" until end of turn.": for its costs, with its
         // usual timing (CR 601.3).
-        for id in &self.granted_graveyard_cast {
+        for id in self.still_given(&self.granted_graveyard_cast) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -1051,7 +1051,7 @@ impl GameState {
         }
         // CR 702.180a: a card given harmonize, its harmonize cost its mana
         // cost.
-        for id in &self.granted_harmonize {
+        for id in self.still_given(&self.granted_harmonize) {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
@@ -1072,7 +1072,7 @@ impl GameState {
         if !self.granted_embalm.is_empty() {
             let a = self.pool.embalm_grant();
             if let AbilityDef::Activated(ab) = self.pool.ability(a) {
-                for id in &self.granted_embalm {
+                for id in self.still_given(&self.granted_embalm) {
                     if self
                         .objects
                         .get(*id)

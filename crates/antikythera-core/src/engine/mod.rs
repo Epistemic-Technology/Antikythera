@@ -936,6 +936,7 @@ impl GameState {
             granted_graveyard_play: Vec::new(),
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
+            grave_grant_times: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
             cast_this_game: Vec::new(),
             cycled_this_game: Vec::new(),
@@ -6374,6 +6375,7 @@ impl GameState {
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         self.granted_embalm.clear();
+        self.grave_grant_times.clear();
         self.end_delayed_triggers(p, turn);
         self.end_turn_permissions();
         // "Until end of turn, whenever a player taps an Island for mana"

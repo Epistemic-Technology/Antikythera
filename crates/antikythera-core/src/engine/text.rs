@@ -93,15 +93,52 @@ impl GameState {
     /// 613.1f). Unlike a text change it is itself an ability a later
     /// effect of its layer can take away.
     fn graveyards_bare(&self) -> bool {
-        self.battlefield.iter().any(|id| {
-            self.pool
-                .get(self.objects[*id].def)
-                .ability_ids
+        self.bares_graveyards_since().is_some()
+    }
+
+    /// The timestamp of the newest permanent whose ability makes cards in
+    /// graveyards lose theirs.
+    fn bares_graveyards_since(&self) -> Option<Timestamp> {
+        self.battlefield
+            .iter()
+            .filter(|id| {
+                self.pool
+                    .get(self.objects[**id].def)
+                    .ability_ids
+                    .iter()
+                    .any(|a| self.bares_graveyards(*a))
+                    && self
+                        .characteristics(**id)
+                        .is_some_and(|c| c.abilities.iter().any(|a| self.bares_graveyards(*a)))
+            })
+            .map(|id| self.objects[*id].timestamp)
+            .max()
+    }
+
+    /// `bares_graveyards_since`, looked for only in a game with a text
+    /// change (`text_active`): an ability an effect with an older timestamp
+    /// gives a graveyard card is lost (CR 613.1f, 613.7), a newer one's
+    /// stays.
+    #[inline]
+    pub(in crate::engine) fn graveyards_bared_at(&self) -> Option<Timestamp> {
+        if self.text_active {
+            self.bares_graveyards_since()
+        } else {
+            None
+        }
+    }
+
+    /// Whether the graveyard card `id` has lost the ability an effect gave
+    /// it until end of turn (`grave_grant_times`; flashback by Snapcaster
+    /// Mage, then Yixlid Jailer enters). A card given several counts by the
+    /// last.
+    #[inline]
+    pub(in crate::engine) fn given_ability_lost(&self, id: ObjId) -> bool {
+        self.graveyards_bared_at().is_some_and(|t| {
+            self.grave_grant_times
                 .iter()
-                .any(|a| self.bares_graveyards(*a))
-                && self
-                    .characteristics(*id)
-                    .is_some_and(|c| c.abilities.iter().any(|a| self.bares_graveyards(*a)))
+                .rfind(|(c, _)| *c == id)
+                .is_some_and(|(_, given)| *given < t)
         })
     }
 

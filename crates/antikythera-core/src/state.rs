@@ -3282,6 +3282,10 @@ pub struct GameState {
     /// mana cost (CR 702.128a; `CardPool::embalm_grant`), while they stay
     /// there.
     pub granted_embalm: Vec<ObjId>,
+    /// When each graveyard card was given one of those abilities, this turn:
+    /// "Cards in graveyards lose all abilities." takes away what an older
+    /// effect gave (CR 613.7; `given_ability_lost`).
+    pub grave_grant_times: Vec<(ObjId, Timestamp)>,
     /// The spells cast this turn, by caster ("if you've cast a noncreature
     /// spell this turn"); inline, so copying the state rarely allocates.
     /// Read through `casts_this_turn`, which adds `cast_as`.

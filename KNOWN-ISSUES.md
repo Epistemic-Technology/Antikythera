@@ -483,15 +483,12 @@ touch the most played cards come first.
   permanent leaves the battlefield.** A state true for a moment inside one
   resolution for any other reason is missed (CR 603.8): a life total, or the
   cards in a graveyard (Immortal Coil), passing through it and back.
-- **What a changed text and Yixlid Jailer don't reach.** A text change
-  rewrites the object's definition (`CardPool::with_text`): abilities a copy
-  effect's exceptions add ("except it has ...", CR 707.9a) keep their words,
-  and Swirl the Mists also changes cards in hands, graveyards and exile, so
-  that a spell's targets are offered by the words it will have. Yixlid Jailer
-  takes a graveyard card's own abilities; ones an effect granted it before
-  the Jailer entered (Snapcaster Mage's flashback) stay, where the later
-  timestamp should remove them (CR 613.7).
-  `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
+- **What a changed text doesn't reach.** A text change rewrites the object's
+  definition (`CardPool::with_text`): abilities a copy effect's exceptions
+  add ("except it has ...", CR 707.9a) keep their words, and Swirl the Mists
+  also changes cards in hands, graveyards and exile, so that a spell's
+  targets are offered by the words it will have.
+  `scenarios/m5/text-changing.scn`.
 - **A text change doesn't reach procedures that name a color or land type in
   the engine.** Quicksilver Fountain's follow a change of its land type
   (`Procedure::with_land`); others still hold the word in code, among them

@@ -405,8 +405,7 @@ impl GameState {
         let discarded = self.mayhem_discarded.contains(&id);
         let own =
             def.flashback.is_some() || def.escape.is_some() || (def.mayhem.is_some() && discarded);
-        let until_eot =
-            self.granted_flashback.contains(&id) || self.granted_graveyard_cast.contains(&id);
+        let until_eot = self.given_flashback(id) || self.given_graveyard_cast(id);
         let granted = self.pool.card_grants
             && self.static_in_play(StaticKinds::CARD_GRANT)
             && (self.granted_flashback(id).is_some()
@@ -484,8 +483,19 @@ impl GameState {
         // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
         // the X of a spell cast this way).
         let def = o.map(|o| self.pool.get(face.unwrap_or(o.def)));
+        // "Cards in graveyards lose all abilities." newer than what gives
+        // one: the card has lost it (CR 613.7a). A permission to cast the
+        // card is no ability of it.
+        let bared = o
+            .filter(|o| o.zone == Zone::Graveyard)
+            .and_then(|_| self.graveyards_bared_at());
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
+                if bared.is_some_and(|t| {
+                    !matches!(g.grant, GrantedWay::Cast(_)) && self.objects[*src].timestamp < t
+                }) {
+                    return false;
+                }
                 let (Some(o), Some(zone), Some(c), Some(def)) = (o, zone, chars.as_ref(), def)
                 else {
                     return false;
@@ -528,12 +538,32 @@ impl GameState {
         face: crate::card::CardRef,
     ) -> bool {
         self.card_grants_live()
-            && !self.granted_graveyard_cast.contains(&card)
+            && !self.given_graveyard_cast(card)
             && self
                 .grants_with_source_as(card, Some(face))
                 .any(|(_, _, g)| matches!(g, GrantedWay::Flashback(_)))
             && !(self.grave_way_open(card, self.pool.get(self.objects[card].def))
                 && self.grave_permission_as(p, card, Some(face)).is_some())
+    }
+
+    /// The cards of `given`, graveyard cards given an ability until end of
+    /// turn, that still have it (`given_ability_lost`).
+    pub(in crate::engine) fn still_given<'a>(
+        &'a self,
+        given: &'a [ObjId],
+    ) -> impl Iterator<Item = &'a ObjId> {
+        given.iter().filter(|id| !self.given_ability_lost(**id))
+    }
+
+    /// Whether `id` was given flashback until end of turn and still has it.
+    pub(in crate::engine) fn given_flashback(&self, id: ObjId) -> bool {
+        self.granted_flashback.contains(&id) && !self.given_ability_lost(id)
+    }
+
+    /// Whether `id` was given "You may cast this card from your graveyard"
+    /// until end of turn and still has it.
+    pub(in crate::engine) fn given_graveyard_cast(&self, id: ObjId) -> bool {
+        self.granted_graveyard_cast.contains(&id) && !self.given_ability_lost(id)
     }
 
     /// Whether the card or spell `id` has flashback: printed, given to it
@@ -543,7 +573,7 @@ impl GameState {
         self.objects
             .get(id)
             .is_some_and(|o| self.pool.get(o.def).has_flashback())
-            || self.granted_flashback.contains(&id)
+            || self.given_flashback(id)
             || (self.card_grants_live() && self.granted_flashback(id).is_some())
     }
 
@@ -832,7 +862,7 @@ impl GameState {
         if o.zone != Zone::Graveyard || o.owner != p {
             return None;
         }
-        if self.granted_graveyard_cast.contains(&card) {
+        if self.given_graveyard_cast(card) {
             return Some(GraveRider::default());
         }
         let printed = self.printed_grave_rider(p, card);
@@ -1488,7 +1518,7 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         // The plain cast is taken before any of these (`whole_way_of`).
-        if self.granted_graveyard_cast.contains(&id) {
+        if self.given_graveyard_cast(id) {
             return;
         }
         let (alt, flashback) = if def.flashback.is_none()

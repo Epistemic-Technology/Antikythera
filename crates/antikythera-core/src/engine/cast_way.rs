@@ -403,10 +403,7 @@ impl GameState {
         // "You may cast this card from your graveyard" given until end of
         // turn: for its mana cost, and not exiled (a grant of flashback
         // too would exile it, so the plain cast is taken).
-        if o.zone == Zone::Graveyard
-            && gdef.flashback.is_none()
-            && self.granted_graveyard_cast.contains(&id)
-        {
+        if o.zone == Zone::Graveyard && gdef.flashback.is_none() && self.given_graveyard_cast(id) {
             return CastWay::new(id, AltCast::None);
         }
         // CR 601.3: a permission to cast it from the graveyard ("You may
@@ -423,7 +420,7 @@ impl GameState {
         // Flashback a permanent gives it (CR 113.6b): for its granted cost.
         let live = o.zone == Zone::Graveyard && self.card_grants_live();
         let escape = gdef.flashback.is_none()
-            && !self.granted_flashback.contains(&id)
+            && !self.given_flashback(id)
             && !(live && self.granted_flashback(id).is_some());
         // Jump-start or retrace a permanent gives it (CR 702.133a,
         // 702.81a): for its mana cost and a card discarded.
@@ -626,7 +623,7 @@ impl GameState {
                     self.grave_permission_as(player, way.card, way.face)
                         .cloned()
                 } else if matches!(choice, Choice::Cast(_) | Choice::CastFace { .. })
-                    && !self.granted_graveyard_cast.contains(&way.card)
+                    && !self.given_graveyard_cast(way.card)
                     && self
                         .retraced_beside(way.card, way.face.map_or(card_def, |f| self.pool.get(f)))
                 {
