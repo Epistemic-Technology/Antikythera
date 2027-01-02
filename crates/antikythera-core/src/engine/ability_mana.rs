@@ -338,7 +338,7 @@ impl GameState {
                     && (a.remove, a.put) == (None, None)
                     && a.ability != BOOSTED_TAP
                     && amount(&a.out) > 0
-                    && a.out.iter().all(|r| r.kinds.count_ones() == 1)
+                    && a.out.iter().all(|r| r.kinds.is_power_of_two())
             })
             .map(|a| (a.id, a.ability))
             .collect()
