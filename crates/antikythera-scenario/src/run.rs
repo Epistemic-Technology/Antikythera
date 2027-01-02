@@ -3154,8 +3154,8 @@ impl Runner {
     }
 
     /// Several of the player's triggers wait to go on the stack: the first
-    /// unfired scripted `trigger` naming one of their sources goes next;
-    /// otherwise the engine's first option.
+    /// unfired scripted `trigger` naming the card one of them is from, or its
+    /// source, goes next; otherwise the engine's first option.
     fn order_triggers(&mut self, d: &Decision, pos: Position) -> ChoiceId {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
         for &i in &idxs {
@@ -3169,14 +3169,25 @@ impl Runner {
             else {
                 unreachable!()
             };
-            let found = d.options.iter().position(|c| match c {
-                Choice::Trigger(t) => self
-                    .state()
-                    .pending_triggers
-                    .get(*t)
-                    .is_some_and(|p| self.state().name_of_or_lki(p.ability.source) == source),
-                _ => false,
-            });
+            // The card whose ability it is, before the name its source has
+            // now: Superior Spider-Man's own "When you do, exile that card"
+            // and the enters trigger of the card he copied have one source,
+            // named for the copied card.
+            let st = self.state();
+            let named = |by_card: bool| {
+                d.options.iter().position(|c| match c {
+                    Choice::Trigger(t) => st.pending_triggers.get(*t).is_some_and(|p| {
+                        let name = if by_card {
+                            st.pool.get(p.ability.def).name.as_str()
+                        } else {
+                            st.name_of_or_lki(p.ability.source)
+                        };
+                        name == source
+                    }),
+                    _ => false,
+                })
+            };
+            let found = named(true).or_else(|| named(false));
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
@@ -3206,16 +3217,22 @@ impl Runner {
     ) -> Res<ChoiceId> {
         if self.pending_targets.is_none() {
             let st = self.state();
-            let source = st.objects[ability]
-                .ability
-                .map(|a| st.name_of_or_lki(a.source).to_string())
-                .unwrap_or_default();
-            let idxs = self.matching(
-                d.player,
-                pos,
-                true,
-                |a| matches!(a, Action::Trigger { source: s, .. } if *s == source),
-            );
+            let sa = st.objects[ability].ability;
+            let lines = |name: &str| {
+                self.matching(
+                    d.player,
+                    pos,
+                    true,
+                    |a| matches!(a, Action::Trigger { source: s, .. } if s == name),
+                )
+            };
+            // As `order_triggers`: the card it is from, then its source.
+            let mut source = sa.map_or(String::new(), |a| st.pool.get(a.def).name.clone());
+            let mut idxs = lines(&source);
+            if idxs.is_empty() {
+                source = sa.map_or(String::new(), |a| st.name_of_or_lki(a.source).to_string());
+                idxs = lines(&source);
+            }
             if let Some(&i) = idxs.first() {
                 self.fired[i] = true;
                 let Action::Trigger {
