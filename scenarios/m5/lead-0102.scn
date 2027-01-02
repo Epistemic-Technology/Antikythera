@@ -1,0 +1,11 @@
+# Found by the Standard play audit play-x (2027-01-02): the draw was counted
+# before the characteristics cache was dropped, so a "drawn two or more cards
+# this turn" static differed from a fresh layer pass under --verify-cache.
+scenario "the second card drawn turns on Foggy Swamp Hunters beside Petrified Hamlet" {
+  start turn 3 A
+  battlefield A: "Foggy Swamp Hunters", 2 "Island", "Petrified Hamlet"
+  hand A: "Opt"
+  turn 3 A: cast "Opt"
+  run_to turn 3 end
+  assert has "Foggy Swamp Hunters" menace
+}

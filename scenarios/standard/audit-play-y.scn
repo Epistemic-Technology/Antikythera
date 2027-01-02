@@ -1,0 +1,2045 @@
+# Standard, 2027-01-01 lists from decklistdata.com: 4C Control and Jund Sacrifice
+# CR 602.1/605: {T} and "tap an untapped permanent you control" are two costs; the Pollinator taps itself for the first, so it needs another permanent.
+scenario "play-y: Gene Pollinator alone makes no mana" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator"
+  hand A: "Torch the Tower"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: check cannot_cast "Torch the Tower"
+  run_to turn 1 end
+}
+
+# One land and the Pollinator are one mana, not two: the land tapped for the Pollinator can't tap for its own.
+scenario "play-y: Gene Pollinator and one land are one mana" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Swamp"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: check cannot_cast "Umbral Collar Zealot"
+  run_to turn 1 end
+}
+
+# The enchantment pays the Pollinator's second cost.
+scenario "play-y: Gene Pollinator taps an enchantment for mana" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Swamp", "Obsessive Pursuit"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: activate "Gene Pollinator" sacrificing "Obsessive Pursuit"
+  turn 1 A: choose black
+  turn 1 A: cast "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert battlefield A contains "Umbral Collar Zealot"
+  assert tapped "Gene Pollinator"
+  assert tapped "Swamp"
+  assert tapped "Obsessive Pursuit"
+}
+
+# Two Pollinators: each needs its own {T}; the one tapped for the other can't make mana. One mana.
+scenario "play-y: two Gene Pollinators alone are one mana" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Gene Pollinator"
+  hand A: "Umbral Collar Zealot", "Greedy Freebooter"
+  turn 1 A: check cannot_cast "Umbral Collar Zealot"
+  turn 1 A: activate "Gene Pollinator" sacrificing "Gene Pollinator"
+  turn 1 A: choose black
+  turn 1 A: check cannot_activate "Gene Pollinator"
+  turn 1 A: cast "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A contains "Greedy Freebooter"
+}
+
+# Ruling: a creature you haven't controlled continuously can be tapped for it, the Pollinator itself must have been.
+scenario "play-y: Gene Pollinator taps a creature that came this turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Swamp"
+  hand A: "Greedy Freebooter", "Torch the Tower"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Greedy Freebooter"
+  turn 1 A: wait
+  turn 1 A: activate "Gene Pollinator" sacrificing "Greedy Freebooter"
+  turn 1 A: choose red
+  turn 1 A: cast "Torch the Tower" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped "Greedy Freebooter"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "play-y: a Gene Pollinator cast this turn makes no mana" {
+  start turn 1 A precombat_main
+  battlefield A: "Forest", "Obsessive Pursuit"
+  hand A: "Gene Pollinator", "Torch the Tower"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Gene Pollinator"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Torch the Tower"
+  run_to turn 1 end
+}
+
+# CR 601.2g before 601.2h: the Treasure is tapped for the Pollinator's mana, then sacrificed for the bargain.
+scenario "play-y: Torch the Tower bargained with the Treasure the Gene Pollinator tapped" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Treasure"
+  battlefield B: "Hill Giant"
+  hand A: "Torch the Tower"
+  turn 1 A: activate "Gene Pollinator" sacrificing "Treasure"
+  turn 1 A: choose red
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Treasure" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Gene Pollinator"
+}
+
+# The same, sacrificing the Pollinator that made the mana.
+scenario "play-y: Torch the Tower bargained with the Gene Pollinator that paid for it" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Treasure"
+  battlefield B: "Hill Giant"
+  hand A: "Torch the Tower"
+  turn 1 A: activate "Gene Pollinator" sacrificing "Treasure"
+  turn 1 A: choose red
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Gene Pollinator" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Treasure"
+  assert graveyard A contains "Gene Pollinator"
+}
+
+scenario "play-y: Deadly Precision paid and sacrificed for by one Pollinator and one Treasure" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Treasure"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Precision"
+  turn 1 A: activate "Gene Pollinator" sacrificing "Treasure"
+  turn 1 A: choose black
+  turn 1 A: cast "Deadly Precision" other_cost sacrificing "Treasure" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Gene Pollinator"
+  assert battlefield A lacks "Treasure"
+}
+
+# A lone Treasure can't be both the mana and the sacrifice (its mana ability sacrifices it).
+scenario "play-y: Deadly Precision off a lone Treasure can't be cast" {
+  start turn 1 A precombat_main
+  battlefield A: "Treasure"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Precision"
+  turn 1 A: check cannot_cast "Deadly Precision"
+  run_to turn 1 end
+}
+
+scenario "play-y: Deadly Precision off two Treasures" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Treasure", "The Sackville-Bagginses"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Precision"
+  turn 1 A: cast "Deadly Precision" other_cost sacrificing "Treasure" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "The Sackville-Bagginses"
+  # two tokens sacrificed
+  assert life B 18
+}
+
+scenario "play-y: Deadly Precision for five mana sacrifices nothing" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp", "Treasure"
+  battlefield B: "Hill Giant"
+  hand A: "Deadly Precision"
+  turn 1 A: cast "Deadly Precision" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Treasure"
+  assert tapped_count "Swamp" 5
+}
+
+scenario "play-y: Magda, Sackville-Bagginses, Biotech Specialist: three Treasures are nine damage and a dragon" {
+  start turn 1 A precombat_main
+  battlefield A: "Magda, the Hoardmaster", "The Sackville-Bagginses", "Biotech Specialist", 3 "Treasure" tapped
+  turn 1 A: activate "Magda, the Hoardmaster"
+  turn 1 A: wait
+  turn 1 A: check life B 11
+  # the triggers target the opponent: a crime, once a turn (the Treasure enters tapped)
+  turn 1 A: check battlefield A contains 1 "Treasure"
+  run_to turn 1 end
+  assert battlefield A contains "Scorpion Dragon"
+  assert tapped "Treasure"
+}
+
+scenario "play-y: Magda's Treasures ability is sorcery speed" {
+  start turn 1 A precombat_main
+  battlefield A: "Magda, the Hoardmaster", 3 "Treasure"
+  turn 2 B: wait
+  illegal turn 2 upkeep A: activate "Magda, the Hoardmaster"
+  illegal turn 1 end A: activate "Magda, the Hoardmaster"
+  run_to turn 2 end
+}
+
+# Crime: targeting an opponent's permanent; once each turn, also on the opponent's turn.
+scenario "play-y: Magda makes one Treasure a turn for crimes" {
+  start turn 1 A precombat_main
+  battlefield A: "Magda, the Hoardmaster", 4 "Mountain"
+  battlefield B: 3 "Hill Giant"
+  hand A: 3 "Torch the Tower"
+  turn 1 A: cast "Torch the Tower" targeting oldest "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Treasure"
+  turn 1 A: cast "Torch the Tower" targeting oldest "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Treasure"
+  turn 2 upkeep A: cast "Torch the Tower" targeting newest "Hill Giant"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Treasure"
+  assert exile B contains 1 "Hill Giant"
+}
+
+# Sackville: may sacrifice; the Clue draws a card, makes a Treasure, and being a token drains 1.
+scenario "play-y: The Sackville-Bagginses enter and sacrifice a Clue" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "Clue"
+  hand A: "The Sackville-Bagginses"
+  turn 1 A: cast "The Sackville-Bagginses"
+  run_to turn 1 end
+  assert battlefield A lacks "Clue"
+  assert battlefield A contains "Treasure"
+  assert hand A count 1
+  assert life B 19
+}
+
+# "another creature or artifact": not themselves, nor a land or enchantment
+scenario "play-y: The Sackville-Bagginses alone sacrifice nothing" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "Obsessive Pursuit"
+  hand A: "The Sackville-Bagginses"
+  turn 1 A: cast "The Sackville-Bagginses"
+  run_to turn 1 end
+  assert hand A count 0
+  assert battlefield A contains "The Sackville-Bagginses"
+  assert battlefield A contains "Obsessive Pursuit"
+  assert battlefield A lacks "Treasure"
+}
+
+# A second pair: legend rule isn't a sacrifice; the new one's trigger still works.
+scenario "play-y: a second Sackville-Bagginses sacrifices nothing to the legend rule" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "The Sackville-Bagginses"
+  hand A: "The Sackville-Bagginses"
+  turn 1 A: cast "The Sackville-Bagginses"
+  turn 1 A: decline "The Sackville-Bagginses"
+  run_to turn 1 end
+  assert battlefield A contains 1 "The Sackville-Bagginses"
+  assert graveyard A contains 1 "The Sackville-Bagginses"
+  assert life B 20
+  assert hand A count 0
+}
+
+# Treasure spent for mana: a token and an artifact sacrificed; the triggers go on above the spell being cast (CR 603.3b).
+scenario "play-y: Treasure spent for mana triggers Sackville-Bagginses and Biotech Specialist over the spell" {
+  start turn 1 A precombat_main
+  battlefield A: "The Sackville-Bagginses", "Biotech Specialist", "Treasure"
+  hand A: "Greedy Freebooter"
+  turn 1 A: cast "Greedy Freebooter"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check life B 17
+  turn 1 A: check battlefield A lacks "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A contains "Greedy Freebooter"
+}
+
+# Freebooter dies to the Zealot: scry then Treasure; Treasure to the Zealot drains.
+scenario "play-y: Umbral Collar Zealot, Greedy Freebooter and the Treasure" {
+  start turn 1 A precombat_main
+  battlefield A: "Umbral Collar Zealot", "Greedy Freebooter", "The Sackville-Bagginses"
+  library A: "Forest", "Swamp", "Mountain"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  turn 1 A: scry "Forest"
+  turn 1 A: surveil "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  run_to turn 1 end
+  assert life B 19
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "play-y: Umbral Collar Zealot can't sacrifice itself or an enchantment" {
+  start turn 1 A precombat_main
+  battlefield A: "Umbral Collar Zealot", "Obsessive Pursuit"
+  illegal turn 1 A: activate "Umbral Collar Zealot"
+  run_to turn 1 end
+}
+
+scenario "play-y: Great Hall's colored mana isn't for creatures" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex"
+  hand A: "Greedy Freebooter"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 1
+  turn 1 A: choose black
+  turn 1 A: check life A 19
+  turn 1 A: check cannot_cast "Greedy Freebooter"
+  run_to turn 1 end
+}
+
+# Obsessive Pursuit: ETB and upkeep; X counts every permanent sacrificed this turn, X >= 3 lifelink
+scenario "play-y: Obsessive Pursuit counts three Treasures, lifelink" {
+  start turn 1 A precombat_main
+  battlefield A: "Obsessive Pursuit", "Umbral Collar Zealot", "Greedy Freebooter", 2 "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  turn 1 A: attack "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert counters "Umbral Collar Zealot" +1/+1 3
+  assert life B 14
+  assert life A 26
+}
+
+# X is counted as the ability resolves (CR 608.2h): sacrifices in response count
+scenario "play-y: Obsessive Pursuit counts sacrifices made in response" {
+  start turn 1 A precombat_main
+  battlefield A: "Obsessive Pursuit", "Umbral Collar Zealot", 3 "Treasure"
+  turn 1 A: attack "Umbral Collar Zealot"
+  turn 1 declare_attackers A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 declare_attackers A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 declare_attackers A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  run_to turn 1 end
+  assert life B 14
+  assert life A 26
+}
+
+# An opponent's sacrifice doesn't count, two of one's own: no lifelink
+scenario "play-y: Obsessive Pursuit counts only its controller's sacrifices" {
+  start turn 1 A precombat_main
+  battlefield A: "Obsessive Pursuit", "Umbral Collar Zealot", 2 "Treasure"
+  battlefield B: "Umbral Collar Zealot", 2 "Treasure"
+  turn 1 B: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: attack "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert counters A "Umbral Collar Zealot" +1/+1 2
+  assert life A 20
+  assert life B 15
+}
+
+scenario "play-y: Obsessive Pursuit enters and at upkeep: a life and a Clue each" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Obsessive Pursuit"
+  turn 1 A: cast "Obsessive Pursuit"
+  run_to turn 3 draw
+  assert life A 18
+  assert battlefield A contains 2 "Clue"
+}
+
+# Lively Dirge: both modes; the found card may be returned. Total mana value 4: 2 + 2.
+scenario "play-y: Lively Dirge, both modes, returns the card it found with another" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "Biotech Specialist"
+  library A: "Forest", "The Sackville-Bagginses", "Forest"
+  turn 1 A: cast "Lively Dirge" mode 3
+  turn 1 A: choose "The Sackville-Bagginses"
+  turn 1 A: choose "Biotech Specialist"
+  turn 1 A: choose "The Sackville-Bagginses"
+  turn 1 A: trigger "The Sackville-Bagginses"
+  turn 1 A: choose "Lander"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert battlefield A contains "Biotech Specialist"
+  assert battlefield A contains "The Sackville-Bagginses"
+}
+
+# Total mana value of 4 or less: Smaug (4) alone; not with a one-drop
+scenario "play-y: Lively Dirge returns Smaug alone" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "Greedy Freebooter", "Smaug the Magnificent"
+  turn 1 A: cast "Lively Dirge" mode 2
+  turn 1 A: choose "Smaug the Magnificent"
+  turn 1 A: wait
+  turn 1 A: attack "Smaug the Magnificent"
+  run_to turn 1 end
+  assert battlefield A contains "Smaug the Magnificent"
+  assert graveyard A contains "Greedy Freebooter"
+  assert life B 16
+}
+
+scenario "play-y: Lively Dirge can't be cast for three mana to reanimate, nor for two" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "Greedy Freebooter"
+  illegal turn 1 A: cast "Lively Dirge" mode 2
+  run_to turn 1 end
+}
+
+scenario "play-y: Lively Dirge can't be cast for two" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Lively Dirge"
+  turn 1 A: check cannot_cast "Lively Dirge"
+  run_to turn 1 end
+}
+
+# Misty Mountains: the fourth Treasure (tapped ones count) sacrifices it at chapter I.
+scenario "play-y: The Misty Mountains Cold with three Treasures is a Dragon at once" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain", 3 "Treasure" tapped, "The Sackville-Bagginses"
+  hand A: "The Misty Mountains Cold"
+  turn 1 A: cast "The Misty Mountains Cold"
+  run_to turn 1 end
+  assert battlefield A contains "Dragon"
+  assert battlefield A contains 4 "Treasure"
+  assert graveyard A contains "The Misty Mountains Cold"
+  # the Saga isn't a token
+  assert life B 20
+}
+
+# "If you do": the Saga gone in response, no Dragon.
+scenario "play-y: The Misty Mountains Cold gone in response makes no Dragon" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain", 3 "Treasure" tapped, "Swamp", "Forest"
+  hand A: "The Misty Mountains Cold", "Witherbloom Charm"
+  turn 1 A: cast "The Misty Mountains Cold"
+  turn 1 A: wait one
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: choose "The Misty Mountains Cold"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A lacks "Dragon"
+  assert hand A count 2
+}
+
+scenario "play-y: The Misty Mountains Cold by itself: the fourth chapter's Treasure makes the Dragon" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain"
+  hand A: "The Misty Mountains Cold"
+  turn 1 A: cast "The Misty Mountains Cold"
+  run_to turn 7 begin_combat
+  assert battlefield A contains "Dragon"
+  assert battlefield A contains 4 "Treasure"
+  assert graveyard A contains "The Misty Mountains Cold"
+}
+
+# Smaug: damage equal to Treasures you control as it resolves
+scenario "play-y: Smaug attacks with three Treasures, one sacrificed in response" {
+  start turn 1 A precombat_main
+  battlefield A: "Smaug the Magnificent", 3 "Treasure", "Umbral Collar Zealot"
+  turn 1 A: attack "Smaug the Magnificent"
+  turn 1 A: trigger "Smaug the Magnificent" targeting player B
+  turn 1 declare_attackers A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "play-y: Tablet of Discovery's {R}{R} and a land pay for Sear and Twinned Vision" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery"
+  hand A: "Sear"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Sear" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+# Milled land: played this turn from the graveyard, as the turn's land.
+scenario "play-y: Tablet of Discovery mills a land, played from the graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain"
+  hand A: "Tablet of Discovery", "Island"
+  library A: "Steam Vents", "Island", "Island"
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: play "Steam Vents"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Steam Vents"
+}
+
+# The permission ends with the turn.
+scenario "play-y: Tablet of Discovery's card can't be played next turn" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain"
+  hand A: "Tablet of Discovery"
+  library A: "Mountain", "Island", "Island"
+  turn 1 A: cast "Tablet of Discovery"
+  turn 3 A: check cannot_play "Mountain"
+  run_to turn 3 end
+}
+
+# Twinned Vision milled: cast from the graveyard for {1}{U/R} (not its flashback): two cards, back to the graveyard, then flashback.
+scenario "play-y: Twinned Vision milled by Tablet, cast for its mana cost, then flashed back" {
+  start turn 1 A precombat_main
+  battlefield A: 7 "Mountain"
+  hand A: "Tablet of Discovery", "Plains"
+  library A: "Twinned Vision", "Island", "Forest", "Swamp", "Forest", "Island"
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Twinned Vision" from graveyard permitted
+  turn 1 A: wait
+  turn 1 A: check hand A count 3
+  turn 1 A: check graveyard A contains "Twinned Vision"
+  turn 1 A: cast "Twinned Vision" from graveyard discarding "Plains"
+  run_to turn 1 end
+  assert hand A count 4
+  assert exile A contains "Twinned Vision"
+}
+
+scenario "play-y: Twinned Vision from hand draws one, flashback needs a card to discard" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Island"
+  hand A: "Twinned Vision"
+  library A: "Forest", "Swamp", "Mountain"
+  turn 1 A: cast "Twinned Vision"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Twinned Vision" from graveyard discarding "Forest"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  run_to turn 1 end
+  assert exile A contains "Twinned Vision"
+}
+
+scenario "play-y: Twinned Vision can't be flashed back with an empty hand" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Island"
+  graveyard A: "Twinned Vision"
+  turn 1 A: check cannot_cast "Twinned Vision"
+  run_to turn 1 end
+}
+
+# Ruling: multiple instances, either cost: {1}{U/R} given by Flashback, no discard.
+scenario "play-y: Flashback on Twinned Vision: the mana cost, no discard, two cards" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Twinned Vision"
+  turn 1 A: cast "Flashback" targeting "Twinned Vision"
+  turn 1 A: wait
+  turn 1 A: cast "Twinned Vision" from graveyard permitted
+  run_to turn 1 end
+  assert hand A count 2
+  assert exile A contains "Twinned Vision"
+}
+
+# Flashback on Jeskai Revelation, countered by No More Lies: exiled; paid for with Great Hall / Tablets
+scenario "play-y: Flashback on Inevitable Defeat, {1}{R}{W}{B}, and it's exiled" {
+  start turn 1 A precombat_main
+  battlefield A: "Sacred Foundry", "Godless Shrine", "Steam Vents", "Plains", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Inevitable Defeat"
+  battlefield B: "Smaug the Magnificent"
+  turn 1 A: cast "Flashback" targeting "Inevitable Defeat"
+  turn 1 A: wait
+  turn 1 A: cast "Inevitable Defeat" from graveyard targeting "Smaug the Magnificent"
+  run_to turn 1 end
+  assert exile A contains "Inevitable Defeat"
+  assert exile B contains "Smaug the Magnificent"
+  assert life A 23
+  assert life B 17
+}
+
+# CR 702.34a: exiled instead of put anywhere else when it would leave the stack: Revelation doesn't return it to hand.
+scenario "play-y: Jeskai Revelation on a flashed back Inevitable Defeat: exiled, not returned" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 2 "Godless Shrine", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Inevitable Defeat"
+  battlefield B: 3 "Steam Vents", 3 "Hallowed Fountain", "Sacred Foundry", "Hill Giant"
+  hand B: "Jeskai Revelation"
+  turn 1 A: cast "Flashback" targeting "Inevitable Defeat"
+  turn 1 A: wait
+  turn 1 A: cast "Inevitable Defeat" from graveyard targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: cast "Jeskai Revelation" targeting "Inevitable Defeat", player A
+  run_to turn 1 end
+  assert exile A contains "Inevitable Defeat"
+  assert hand A count 0
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains 2 "Monk"
+  assert life A 16
+  assert life B 24
+  assert hand B count 2
+}
+
+# Ruling: returning a spell works on one that can't be countered.
+scenario "play-y: Jeskai Revelation returns an Inevitable Defeat cast from hand" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand A: "Inevitable Defeat"
+  battlefield B: 3 "Steam Vents", 3 "Hallowed Fountain", "Sacred Foundry", "Hill Giant"
+  hand B: "Jeskai Revelation"
+  turn 1 A: cast "Inevitable Defeat" targeting "Hill Giant"
+  turn 1 B: cast "Jeskai Revelation" targeting "Inevitable Defeat", "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Inevitable Defeat"
+  assert graveyard B contains "Hill Giant"
+  assert life B 24
+}
+
+# A target can't be the Revelation itself (CR 115.5); one target gone, the rest happens.
+scenario "play-y: Jeskai Revelation with its first target gone still does the rest" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Steam Vents", 3 "Hallowed Fountain", "Sacred Foundry"
+  hand A: "Jeskai Revelation"
+  battlefield B: "Umbral Collar Zealot", "Clue"
+  turn 1 A: cast "Jeskai Revelation" targeting "Clue", player B
+  turn 1 B: activate "Umbral Collar Zealot" sacrificing "Clue"
+  run_to turn 1 end
+  assert life B 16
+  assert life A 24
+  assert hand A count 2
+  assert battlefield A contains 2 "Monk"
+}
+
+# No More Lies can target a spell that can't be countered; the controller may still pay or not; it resolves.
+scenario "play-y: No More Lies on Inevitable Defeat does nothing" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand A: "Inevitable Defeat"
+  battlefield B: 2 "Hallowed Fountain", "Hill Giant"
+  hand B: "No More Lies"
+  turn 1 A: cast "Inevitable Defeat" targeting "Hill Giant"
+  turn 1 B: cast "No More Lies" targeting "Inevitable Defeat"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Inevitable Defeat"
+}
+
+scenario "play-y: Mistrise Village protects Stock Up from No More Lies; the next spell isn't" {
+  start turn 1 A precombat_main
+  battlefield A: "Mistrise Village", 6 "Island"
+  hand A: "Stock Up", "Twinned Vision"
+  library A: 10 "Plains"
+  battlefield B: 4 "Hallowed Fountain"
+  hand B: 2 "No More Lies"
+  turn 1 A: activate "Mistrise Village" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Stock Up"
+  turn 1 B: wait one
+  turn 1 B: cast "No More Lies" targeting "Stock Up"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 A: wait
+  turn 1 A: cast "Twinned Vision"
+  turn 1 B: cast "No More Lies" targeting "Twinned Vision"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A contains "Stock Up"
+  assert exile A contains "Twinned Vision"
+}
+
+scenario "play-y: Mistrise Village can't pay for its own ability" {
+  start turn 1 A precombat_main
+  battlefield A: "Mistrise Village"
+  turn 1 A: check cannot_activate "Mistrise Village" ability 2
+  run_to turn 1 end
+}
+
+# Converge: automatic payment off lands of four colors and a colorless-only source
+scenario "play-y: Together as One, automatic payment finds four colors" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", "Steam Vents", "Sacred Foundry", "Godless Shrine", "Hallowed Fountain", "Plains"
+  hand A: "Together as One"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert hand A count 4
+  assert life B 16
+  assert life A 24
+}
+
+scenario "play-y: Together as One with Tablet's {R}{R} and five lands" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery", "Plains", "Island", "Godless Shrine", "Hallowed Fountain"
+  hand A: "Together as One"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 4
+}
+
+# by hand with Great Hall: five colors
+scenario "play-y: Together as One for five colors with Great Hall's green" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex", "Mountain", "Island", "Godless Shrine", "Hallowed Fountain", "Swamp"
+  hand A: "Together as One"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 1
+  turn 1 A: choose green
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert life B 15
+  assert life A 24
+  assert hand A count 5
+}
+
+# Flashback on a tiered / converge spell: additional cost still paid
+scenario "play-y: Flashback on Fire Magic: Fira for {R} plus {2}" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Fire Magic"
+  battlefield B: "Umbral Collar Zealot", "Wolverine, Fierce Fighter"
+  turn 1 A: cast "Flashback" targeting "Fire Magic"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Fire Magic" from graveyard mode 3
+  turn 1 A: cast "Fire Magic" from graveyard mode 2
+  run_to turn 1 end
+  assert graveyard B contains "Umbral Collar Zealot"
+  assert exile A contains "Fire Magic"
+  assert damage "Wolverine, Fierce Fighter" 2
+}
+
+scenario "play-y: Consult the Star Charts kicked with four lands" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Island"
+  hand A: "Consult the Star Charts"
+  library A: "Forest", "Swamp", "Mountain", "Negate", "Shock"
+  turn 1 A: cast "Consult the Star Charts" kicked
+  turn 1 A: choose "Negate"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert hand A contains "Negate"
+  assert hand A contains "Swamp"
+  assert hand A count 2
+}
+
+# Great Hall: animated twice in response: the second does nothing (not two abilities)
+scenario "play-y: Great Hall animated twice has one ability" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex", 11 "Mountain"
+  hand A: "Torch the Tower"
+  battlefield B: "Wolverine, Fierce Fighter"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Torch the Tower" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: wait
+  turn 1 A: check pt "Great Hall of the Biblioplex" 3 4
+  run_to turn 1 end
+  assert pt "Great Hall of the Biblioplex" 3 4
+  assert is "Great Hall of the Biblioplex" land
+  run_to turn 2 main1
+  assert pt "Great Hall of the Biblioplex" 2 4
+}
+
+scenario "play-y: Day of Judgment takes an animated Great Hall" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex", 9 "Plains"
+  hand A: "Day of Judgment"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert graveyard A contains "Great Hall of the Biblioplex"
+}
+
+scenario "play-y: Multiversal Passage as an Island makes Gloomlake Verge's black and a Monastery untapped" {
+  start turn 1 A precombat_main
+  battlefield A: "Gloomlake Verge"
+  hand A: "Multiversal Passage", "Cori Mountain Monastery", "Strategic Betrayal"
+  battlefield B: "Hill Giant"
+  turn 1 A: check cannot_activate "Gloomlake Verge" ability 2
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Island
+  turn 1 A: cast "Strategic Betrayal" targeting player B
+  turn 3 A: play "Cori Mountain Monastery"
+  run_to turn 3 end
+  assert life A 18
+  assert is "Multiversal Passage" Island
+  assert exile B contains "Hill Giant"
+  assert untapped "Cori Mountain Monastery"
+}
+
+# Thor's damage is the spell's mana value; the exiled card is playable until the end of your next turn.
+scenario "play-y: Thor exiles Inevitable Defeat, cast on the next turn, four damage" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Mountain", "Sacred Foundry", "Godless Shrine"
+  hand A: "Thor, God of Thunder"
+  graveyard A: "Inevitable Defeat", "Hill Giant"
+  battlefield B: "Smaug the Magnificent"
+  turn 1 A: cast "Thor, God of Thunder"
+  turn 3 upkeep A: cast "Inevitable Defeat" targeting "Smaug the Magnificent"
+  turn 3 upkeep A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 3 draw
+  assert exile B contains "Smaug the Magnificent"
+  assert life B 13
+  assert life A 23
+  assert graveyard A contains "Inevitable Defeat"
+}
+
+scenario "play-y: Thor's exiled card can't be played two turns later" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Mountain"
+  hand A: "Thor, God of Thunder"
+  graveyard A: "Sear"
+  turn 1 A: cast "Thor, God of Thunder"
+  turn 3 end A: check can_cast "Sear"
+  turn 4 upkeep A: check cannot_cast "Sear"
+  run_to turn 4 draw
+}
+
+# Mana value counts X on the stack (CR 202.3e), not tiered or spree costs (rulings)
+scenario "play-y: Thor sees Outrageous Robbery's X and Fire Magic's mana value 1" {
+  start turn 1 A precombat_main
+  battlefield A: "Thor, God of Thunder", 5 "Swamp", 6 "Mountain"
+  hand A: "Outrageous Robbery", "Fire Magic"
+  turn 1 A: cast "Outrageous Robbery" x 3 targeting player B
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 15
+  turn 1 A: cast "Fire Magic" mode 3
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert damage "Thor, God of Thunder" 3
+}
+
+# Emeritus: enters prepared; Ancestral Recall from exile for {U}; Thor sees a noncreature spell of mana value 1
+scenario "play-y: Emeritus of Ideation enters prepared and its Ancestral Recall is cast" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Island", "Thor, God of Thunder"
+  hand A: "Emeritus of Ideation"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Ancestral Recall"
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert hand A count 3
+  assert exile A lacks "Ancestral Recall"
+}
+
+scenario "play-y: Emeritus attacks and exiles eight cards to prepare again" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Island"
+  hand A: "Emeritus of Ideation"
+  graveyard A: 9 "Plains"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 A: wait
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 3 A: attack "Emeritus of Ideation"
+  turn 3 declare_attackers A: accept "Emeritus of Ideation"
+  turn 3 postcombat_main A: cast "Ancestral Recall" targeting player A
+  run_to turn 3 end
+  assert exile A count 8
+  assert graveyard A count 1
+  assert hand A count 7
+  assert life B 15
+}
+
+scenario "play-y: Emeritus with seven cards can't prepare again; the creature gone, the copy is gone" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Island", 2 "Mountain"
+  hand A: "Emeritus of Ideation", "Fire Magic"
+  battlefield B: 2 "Swamp"
+  hand B: "Strategic Betrayal"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 2 B: cast "Strategic Betrayal" targeting player A
+  turn 2 B: wait
+  turn 2 B: check exile A lacks "Ancestral Recall"
+  turn 3 upkeep A: check cannot_cast "Ancestral Recall"
+  run_to turn 3 draw
+  assert exile A contains "Emeritus of Ideation"
+}
+
+# ward {2} counters No More Lies? no: a spell targeting it. Inevitable Defeat can't be countered: ward does nothing
+scenario "play-y: Inevitable Defeat ignores Emeritus's ward" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand A: "Inevitable Defeat"
+  battlefield B: "Emeritus of Ideation"
+  turn 1 A: cast "Inevitable Defeat" targeting "Emeritus of Ideation"
+  run_to turn 1 end
+  assert exile B contains "Emeritus of Ideation"
+}
+
+# Outrageous Robbery: mana of any type, whoever's land drop it is, cards stay playable indefinitely
+scenario "play-y: Outrageous Robbery: a land, a creature and a Torch played with Swamps" {
+  start turn 1 A precombat_main
+  battlefield A: 10 "Swamp"
+  hand A: "Outrageous Robbery"
+  library B: "Stomping Ground", "Biotech Specialist", "Torch the Tower", "Forest", "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Outrageous Robbery" x 3 targeting player B
+  turn 1 A: wait
+  turn 1 A: check known A "Torch the Tower"
+  turn 1 A: check unknown B "Torch the Tower"
+  turn 1 A: play "Stomping Ground"
+  turn 1 A: cast "Biotech Specialist"
+  turn 1 A: wait
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Lander" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Stomping Ground"
+  assert battlefield A contains "Biotech Specialist"
+  assert life B 18
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Torch the Tower"
+}
+
+# the additional cost of a spree mode or tiered mode is mana of any type too
+scenario "play-y: Outrageous Robbery: Together as One stolen counts the colors really spent" {
+  start turn 1 A precombat_main
+  battlefield A: 9 "Swamp", "Island", "Plains"
+  hand A: "Outrageous Robbery"
+  library B: "Together as One", "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: pay with "Swamp", "Swamp", "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Together as One" targeting player A, player B
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 3
+}
+
+scenario "play-y: Outrageous Robbery: stolen Jeskai Revelation with nine Swamps, later turn" {
+  start turn 1 A precombat_main
+  battlefield A: 9 "Swamp"
+  hand A: "Outrageous Robbery"
+  library B: "Jeskai Revelation", "Forest", "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 5 A: cast "Jeskai Revelation" targeting "Hill Giant", player B
+  run_to turn 5 end
+  assert hand B contains "Hill Giant"
+  assert life B 16
+  assert life A 24
+  assert graveyard B contains "Jeskai Revelation"
+}
+
+# Ancient Vendetta: up to four, all zones, and the hand seen
+scenario "play-y: Ancient Vendetta takes Lively Dirge from hand, graveyard and library" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Ancient Vendetta"
+  hand B: "Lively Dirge"
+  graveyard B: "Lively Dirge"
+  library B: 2 "Lively Dirge", 3 "Forest"
+  turn 1 A: cast "Ancient Vendetta" targeting player B
+  turn 1 A: choose "Lively Dirge"
+  run_to turn 1 end
+  assert exile B contains 4 "Lively Dirge"
+  assert hand B count 0
+  assert library B count 3
+}
+
+# Q
+scenario "play-y: Q exiles Deadly Precision; a card exiled from hand copies it, paid for" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain", "Swamp", "Treasure"
+  hand A: "Q, Stacking the Deck", "Forest"
+  library A: "Deadly Precision"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: wait
+  turn 1 A: activate "Deadly Precision"
+  turn 1 A: cast "Deadly Precision" sacrificing "Treasure" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Deadly Precision"
+  assert exile A contains "Forest"
+  assert tapped "Swamp"
+}
+
+# Ooze: two counters, two Mutagens; the counters are last known information (ruling).
+scenario "play-y: The Ooze makes a Mutagen for each counter on a creature sacrificed" {
+  start turn 1 A precombat_main
+  battlefield A: "The Ooze", "Umbral Collar Zealot", "Greedy Freebooter" with 2 +1/+1
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Mutagen"
+  assert battlefield A contains "Treasure"
+}
+
+# Leaves the battlefield: exiled and bounced too; and together with The Ooze? (a leaves-the-battlefield ability looks back, CR 603.10a)
+scenario "play-y: The Ooze triggers as a creature is exiled by Inevitable Defeat" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand A: "Inevitable Defeat"
+  battlefield B: "The Ooze", "Wolverine, Fierce Fighter" with 3 +1/+1
+  turn 1 A: cast "Inevitable Defeat" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert battlefield B contains 3 "Mutagen"
+}
+
+scenario "play-y: The Ooze exiles a graveyard card for a Mutagen; the Mutagen is sorcery speed" {
+  start turn 1 A precombat_main
+  battlefield A: "The Ooze", "Forest", "Biotech Specialist"
+  graveyard B: "Inevitable Defeat"
+  turn 1 A: activate "The Ooze" targeting "Inevitable Defeat"
+  turn 1 A: wait
+  turn 1 A: activate "Mutagen" targeting "Biotech Specialist"
+  turn 1 A: wait
+  illegal turn 2 upkeep A: activate "Mutagen"
+  run_to turn 2 draw
+  assert counters "Biotech Specialist" +1/+1 1
+  assert exile B contains "Inevitable Defeat"
+  assert life B 18
+}
+
+# Wolverine: simultaneous combat damage from two sources is dealt together: nothing was "already dealt"
+scenario "play-y: Wolverine double-blocked by Hill Giants dies" {
+  start turn 1 A precombat_main
+  battlefield A: "Wolverine, Fierce Fighter"
+  battlefield B: 2 "Hill Giant"
+  turn 1 A: attack "Wolverine, Fierce Fighter"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Hill Giant"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Wolverine, Fierce Fighter"
+}
+
+scenario "play-y: Wolverine hit by Sear, then Torch: only the last damage stays" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain"
+  hand A: "Sear", "Torch the Tower"
+  battlefield B: "Wolverine, Fierce Fighter"
+  turn 1 A: cast "Sear" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: wait
+  turn 1 A: cast "Torch the Tower" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert damage "Wolverine, Fierce Fighter" 2
+  assert battlefield B contains "Wolverine, Fierce Fighter"
+}
+
+scenario "play-y: Wolverine enters and fights, then attacks with haste" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Stomping Ground", 2 "Mountain"
+  hand A: "Wolverine, Fierce Fighter"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Wolverine, Fierce Fighter"
+  turn 1 A: trigger "Wolverine, Fierce Fighter" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert damage "Wolverine, Fierce Fighter" 3
+  assert life B 17
+}
+
+# Ruling: exiled if it would die this turn for any reason.
+scenario "play-y: Torch the Tower's exile lasts the turn: Wolverine torched, then destroyed" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", "Swamp", 4 "Forest"
+  hand A: "Torch the Tower", "Deadly Precision"
+  battlefield B: "Wolverine, Fierce Fighter"
+  turn 1 A: cast "Torch the Tower" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: wait
+  turn 1 A: cast "Deadly Precision" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert exile B contains "Wolverine, Fierce Fighter"
+}
+
+# Exiled, not died: Freebooter makes nothing
+scenario "play-y: Torch the Tower on Greedy Freebooter: no Treasure" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain"
+  hand A: "Torch the Tower"
+  battlefield B: "Greedy Freebooter"
+  turn 1 A: cast "Torch the Tower" targeting "Greedy Freebooter"
+  run_to turn 1 end
+  assert exile B contains "Greedy Freebooter"
+  assert battlefield B lacks "Treasure"
+}
+
+# a nontoken non-artifact creature can't be bargained; an enchantment can
+scenario "play-y: Torch the Tower isn't bargained with Greedy Freebooter" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", "Greedy Freebooter"
+  hand A: "Torch the Tower"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Torch the Tower" kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Greedy Freebooter"
+  assert damage "Hill Giant" 2
+}
+
+scenario "play-y: Torch the Tower bargained with Obsessive Pursuit, the X counts it" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", 2 "Obsessive Pursuit", "Umbral Collar Zealot"
+  hand A: "Torch the Tower"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Obsessive Pursuit" targeting "Hill Giant"
+  turn 1 A: attack "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert life B 16
+}
+
+# Storm: fliers can't attack you (a planeswalker may be attacked) nor block your creatures
+scenario "play-y: Storm, Windrider keeps a flier from attacking you, not your planeswalker" {
+  start turn 2 B precombat_main
+  battlefield A: "Storm, Windrider", "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: "Serra Angel"
+  illegal turn 2 B: attack "Serra Angel" at player A
+  turn 2 B: wait
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "play-y: Storm, Windrider: a flier attacks the planeswalker" {
+  start turn 2 B precombat_main
+  battlefield A: "Storm, Windrider", "Kaito, Bane of Nightmares" with 4 loyalty
+  battlefield B: "Serra Angel"
+  turn 2 B: attack "Serra Angel" at "Kaito, Bane of Nightmares"
+  run_to turn 2 end
+  assert graveyard A contains "Kaito, Bane of Nightmares"
+}
+
+# Torch on their blocker gives it flying: it can't block
+scenario "play-y: Storm gives the targeted blocker flying, so it can't block" {
+  start turn 1 A precombat_main
+  battlefield A: "Storm, Windrider", "Biotech Specialist", "Mountain"
+  hand A: "Torch the Tower"
+  battlefield B: "Wolverine, Fierce Fighter"
+  turn 1 A: cast "Torch the Tower" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: attack "Biotech Specialist"
+  illegal turn 1 B: block "Biotech Specialist" with "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert life B 19
+  assert has "Wolverine, Fierce Fighter" flying
+}
+
+# Leatherhead: hexproof by counter; removing any counter; the reflexive trigger targets
+scenario "play-y: Leatherhead removes the hexproof counter to destroy Tablet of Discovery" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", 2 "Stomping Ground"
+  hand A: "Leatherhead, Swamp Stalker"
+  battlefield B: "Tablet of Discovery", "Plains", "Mountain", "Sacred Foundry"
+  hand B: "Sear"
+  turn 1 A: cast "Leatherhead, Swamp Stalker"
+  turn 1 A: wait
+  illegal turn 1 end B: cast "Sear" targeting "Leatherhead, Swamp Stalker"
+  turn 3 A: attack "Leatherhead, Swamp Stalker"
+  turn 3 combat_damage A: accept "Leatherhead, Swamp Stalker"
+  turn 3 postcombat_main B: cast "Sear" targeting "Leatherhead, Swamp Stalker"
+  run_to turn 3 end
+  assert life B 15
+  assert graveyard B contains "Tablet of Discovery"
+  assert graveyard A contains "Leatherhead, Swamp Stalker"
+}
+
+scenario "play-y: Guerrilla Gorilla destroys Obsessive Pursuit but not Gene Pollinator" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Guerrilla Gorilla"
+  battlefield B: "Obsessive Pursuit", "Gene Pollinator"
+  illegal turn 1 A: activate "Guerrilla Gorilla" targeting "Gene Pollinator"
+  turn 1 A: activate "Guerrilla Gorilla" targeting "Obsessive Pursuit"
+  run_to turn 1 end
+  assert graveyard B contains "Obsessive Pursuit"
+}
+
+# each artifact; a Treasure for mana too, over the spell
+scenario "play-y: Vengeful Tracker punishes a Treasure and a Clue; the creature-artifact too" {
+  start turn 1 A precombat_main
+  battlefield B: "Vengeful Tracker"
+  battlefield A: "Umbral Collar Zealot", "Treasure", "Gene Pollinator", "Greedy Freebooter"
+  hand A: "Greedy Freebooter"
+  turn 1 A: cast "Greedy Freebooter"
+  turn 1 A: wait
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Gene Pollinator"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  run_to turn 1 end
+  assert life A 16
+}
+
+# Bitter Triumph's discard is a cost: Hostile Investigator investigates once, before the spell resolves
+scenario "play-y: Hostile Investigator investigates once a turn, either player's discard" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Swamp"
+  hand A: "Hostile Investigator", "Bitter Triumph", "Forest"
+  hand B: "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Hostile Investigator"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Clue"
+  turn 1 A: cast "Bitter Triumph" discarding "Forest" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 0
+}
+
+# third turn of the game: untapped; fourth: tapped. On the opponent's turn it isn't one of yours.
+scenario "play-y: Starting Town on your third and fourth turns" {
+  start turn 5 A precombat_main
+  hand A: 2 "Starting Town"
+  turn 5 A: play "Starting Town"
+  turn 5 A: check untapped "Starting Town"
+  turn 7 A: play "Starting Town"
+  run_to turn 7 begin_combat
+  assert tapped newest "Starting Town"
+  assert untapped oldest "Starting Town"
+}
+
+# Automatic payment: Starting Town's life isn't paid where another land makes the color
+scenario "play-y: Starting Town pays generic with {C}, no life" {
+  start turn 1 A precombat_main
+  battlefield A: "Starting Town", "Swamp"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: cast "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert life A 20
+}
+
+# and a Treasure isn't spent while a land is untapped
+scenario "play-y: automatic payment keeps the Treasure while lands are untapped" {
+  start turn 1 A precombat_main
+  battlefield A: "Treasure", "Starting Town", "Blood Crypt", "Blooming Marsh"
+  hand A: "Biotech Specialist"
+  turn 1 A: cast "Biotech Specialist"
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+  assert life A 20
+}
+
+# Betrayal: opponent chooses; graveyard with it
+scenario "play-y: Strategic Betrayal: the opponent's choice, and the graveyard goes" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Strategic Betrayal"
+  battlefield B: "Smaug the Magnificent", "Greedy Freebooter"
+  graveyard B: 3 "Lively Dirge"
+  turn 1 A: cast "Strategic Betrayal" targeting player B
+  turn 1 B: choose "Greedy Freebooter"
+  run_to turn 1 end
+  assert exile B contains "Greedy Freebooter"
+  assert exile B contains 3 "Lively Dirge"
+  assert battlefield B contains "Smaug the Magnificent"
+  assert battlefield B lacks "Treasure"
+}
+
+# Tablet makes {R} for anything; {R}{R} only for casting
+scenario "play-y: No More Lies paid with Tablet and two lands" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery", 5 "Island"
+  hand A: "Stock Up"
+  battlefield B: 2 "Hallowed Fountain"
+  hand B: "No More Lies"
+  turn 1 A: cast "Stock Up"
+  turn 1 A: pay with "Island", "Island", "Island"
+  turn 1 B: cast "No More Lies" targeting "Stock Up"
+  run_to turn 1 end
+  assert hand A count 2
+  assert tapped "Tablet of Discovery"
+}
+
+# {R}{R} can be spent only to cast
+scenario "play-y: No More Lies not paid with Tablet and one land" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery", 4 "Island"
+  hand A: "Stock Up"
+  battlefield B: 2 "Hallowed Fountain"
+  hand B: "No More Lies"
+  turn 1 A: cast "Stock Up"
+  turn 1 A: pay with "Island", "Island", "Island"
+  turn 1 B: cast "No More Lies" targeting "Stock Up"
+  run_to turn 1 end
+  assert hand A count 0
+  assert exile A contains "Stock Up"
+  assert untapped "Tablet of Discovery"
+}
+
+# CR 605.3a
+scenario "play-y: No More Lies paid with Treasures: the sacrifices drain and burn" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Treasure", "The Sackville-Bagginses", "Biotech Specialist", "Swamp", "Forest"
+  hand A: "Witherbloom Charm"
+  battlefield B: 2 "Hallowed Fountain"
+  hand B: "No More Lies"
+  turn 1 A: cast "Witherbloom Charm" mode 2
+  turn 1 B: cast "No More Lies" targeting "Witherbloom Charm"
+  run_to turn 1 end
+  assert life A 25
+  assert life B 11
+}
+
+# Ruling: a spree spell's mana value is its mana cost only: 2
+scenario "play-y: Spell Snare counters a Lively Dirge cast for five" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "Biotech Specialist"
+  battlefield B: "Island"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Lively Dirge" mode 3
+  turn 1 B: cast "Spell Snare" targeting "Lively Dirge"
+  run_to turn 1 end
+  assert graveyard A contains "Lively Dirge"
+  assert graveyard A contains "Biotech Specialist"
+}
+
+# destroyed, not sacrificed
+scenario "play-y: Day of Judgment over Freebooters, The Ooze and the Sackville-Bagginses" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Plains"
+  hand A: "Day of Judgment"
+  battlefield B: 2 "Greedy Freebooter", "The Sackville-Bagginses", "The Ooze", "Biotech Specialist" with 2 +1/+1
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert battlefield B contains 2 "Treasure"
+  assert battlefield B contains 2 "Mutagen"
+  assert life A 20
+}
+
+# Ruling: additional costs such as kicker can be paid with flashback; five lands
+scenario "play-y: Flashback on Consult the Star Charts: kicked from the graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Steam Vents", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Consult the Star Charts"
+  library A: "Forest", "Swamp", "Negate", "Shock", "Opt", "Duress"
+  turn 1 A: cast "Flashback" targeting "Consult the Star Charts"
+  turn 1 A: wait
+  turn 1 A: cast "Consult the Star Charts" from graveyard kicked
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Negate"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Opt"
+  assert exile A contains "Consult the Star Charts"
+}
+
+scenario "play-y: Flashback's card can't be cast next turn" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Sear"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Flashback" targeting "Sear"
+  turn 1 end A: check can_cast "Sear"
+  turn 2 upkeep A: check cannot_cast "Sear"
+  run_to turn 2 draw
+}
+
+scenario "play-y: Flashback on a sorcery keeps its timing" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Plains", "Mountain"
+  hand A: "Flashback"
+  graveyard A: "Day of Judgment"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Flashback" targeting "Day of Judgment"
+  turn 1 A: wait
+  turn 1 begin_combat A: check cannot_cast "Day of Judgment"
+  turn 1 postcombat_main A: cast "Day of Judgment" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Day of Judgment"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "play-y: Mistrise Village protects a flashed back Jeskai Revelation" {
+  start turn 1 A precombat_main
+  battlefield A: "Mistrise Village", 3 "Steam Vents", 4 "Sacred Foundry", 2 "Island"
+  hand A: "Flashback"
+  graveyard A: "Jeskai Revelation"
+  battlefield B: "Smaug the Magnificent", "Island"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Flashback" targeting "Jeskai Revelation"
+  turn 1 A: wait
+  turn 1 A: activate "Mistrise Village"
+  turn 1 A: wait
+  turn 1 A: cast "Jeskai Revelation" from graveyard targeting "Smaug the Magnificent", player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Jeskai Revelation"
+}
+
+scenario "play-y: stolen Twinned Vision draws two and is discarded to its owner's graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  hand A: "Outrageous Robbery"
+  library B: "Twinned Vision", "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Twinned Vision"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Twinned Vision"
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard B contains "Twinned Vision"
+}
+
+scenario "play-y: stolen Lively Dirge works on the caster's library and graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 8 "Swamp"
+  hand A: "Outrageous Robbery"
+  library A: "Forest", "Thor, God of Thunder", "Emeritus of Ideation", "Hill Giant"
+  library B: "Lively Dirge", "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lively Dirge" mode 3
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Lively Dirge"
+}
+
+# mana of any type: {R}{R} spent to cast a sorcery pays {2}{U}
+scenario "play-y: Outrageous Robbery: a stolen spell off Tablet's {R}{R}" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Swamp", "Tablet of Discovery", "Mountain"
+  hand A: "Outrageous Robbery"
+  library B: "Stock Up", "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stock Up"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+# CR 707.10f: a copy of a permanent spell becomes a token
+scenario "play-y: Q exiles Biotech Specialist: each copy paid for is a token creature" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Mountain", 4 "Forest"
+  hand A: "Q, Stacking the Deck", 2 "Swamp"
+  library A: "Biotech Specialist"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: pay with "Mountain", "Mountain", "Mountain", "Mountain"
+  turn 1 A: wait
+  turn 1 A: activate "Biotech Specialist"
+  turn 1 A: cast "Biotech Specialist"
+  turn 1 A: wait
+  turn 1 A: activate "Biotech Specialist"
+  turn 1 A: cast "Biotech Specialist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Biotech Specialist"
+  assert battlefield A contains 2 "Lander"
+  assert exile A contains "Biotech Specialist"
+  assert exile A contains 2 "Swamp"
+}
+
+scenario "play-y: Lander: a basic tapped, the sacrifice burns" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Biotech Specialist", "Lander", "The Sackville-Bagginses"
+  library A: "Blood Crypt", "Swamp"
+  turn 1 A: activate "Lander"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert life B 17
+}
+
+scenario "play-y: Zealot sacrifices nothing but another creature or artifact once the Clue is gone" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "Umbral Collar Zealot", "Clue", "The Sackville-Bagginses"
+  turn 1 A: activate "Clue"
+  turn 1 A: check cannot_activate "Umbral Collar Zealot" ability 2
+  run_to turn 1 end
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "play-y: Lively Dirge can return nothing, and not a noncreature" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "Obsessive Pursuit", "Thor, God of Thunder", "The Ooze"
+  turn 1 A: cast "Lively Dirge" mode 2
+  run_to turn 1 end
+  assert graveyard A count 4
+}
+
+scenario "play-y: Witherbloom Charm sacrifices a Treasure for two cards and a drain" {
+  start turn 1 A precombat_main
+  battlefield A: "Swamp", "Forest", "Treasure", "The Sackville-Bagginses"
+  hand A: "Witherbloom Charm"
+  turn 1 A: cast "Witherbloom Charm" mode 1
+  turn 1 A: choose "Treasure"
+  run_to turn 1 end
+  assert hand A count 2
+  assert life B 19
+}
+
+scenario "play-y: Twinned Vision off a Tablet alone" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery"
+  hand A: "Twinned Vision"
+  turn 1 A: cast "Twinned Vision"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "play-y: Jeskai Revelation off three Tablets, an Island and a Plains" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Tablet of Discovery", "Island", "Plains"
+  hand A: "Jeskai Revelation"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Jeskai Revelation" targeting "Hill Giant", player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 24
+}
+
+# {R}{R} only to cast an instant: additional costs are part of it (CR 601.2f)
+scenario "play-y: Fira off a Tablet and a Mountain" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery", "Mountain"
+  hand A: "Fire Magic"
+  battlefield B: "Magda, the Hoardmaster"
+  turn 1 A: cast "Fire Magic" mode 2
+  run_to turn 1 end
+  assert graveyard B contains "Magda, the Hoardmaster"
+}
+
+scenario "play-y: a creature is not cast with Tablet's {R}{R}" {
+  start turn 1 A precombat_main
+  battlefield A: "Tablet of Discovery"
+  hand A: "Magda, the Hoardmaster"
+  turn 1 A: check cannot_cast "Magda, the Hoardmaster"
+  run_to turn 1 end
+}
+
+# Ruling: not controlled continuously: no {T} ability
+scenario "play-y: a Great Hall animated the turn it came makes no mana" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Mountain"
+  hand A: "Great Hall of the Biblioplex", "Sear"
+  battlefield B: "Hill Giant"
+  turn 1 A: play "Great Hall of the Biblioplex"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: wait
+  turn 1 A: tap "Mountain" for red
+  turn 1 A: check cannot_cast "Sear"
+  turn 1 A: check cannot_activate "Great Hall of the Biblioplex" ability 1
+  run_to turn 1 end
+}
+
+scenario "play-y: Great Hall attacks as a Wizard and is torched" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex", 6 "Mountain"
+  battlefield B: "Mountain", "Clue"
+  hand B: "Torch the Tower"
+  hand A: "Flashback"
+  graveyard A: "Sear"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: wait
+  turn 1 A: attack "Great Hall of the Biblioplex"
+  turn 1 declare_attackers A: cast "Flashback" targeting "Sear"
+  turn 1 declare_blockers B: cast "Torch the Tower" kicked sacrificing "Clue" targeting "Great Hall of the Biblioplex"
+  run_to turn 1 end
+  assert life B 17
+  assert damage "Great Hall of the Biblioplex" 3
+}
+
+scenario "play-y: Emeritus returned by its controller's Jeskai Revelation with Ancestral Recall on the stack" {
+  start turn 1 A precombat_main
+  battlefield A: 13 "Steam Vents", 3 "Plains"
+  hand A: "Emeritus of Ideation", "Jeskai Revelation"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 A: wait
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 A: cast "Jeskai Revelation" targeting "Emeritus of Ideation", player B
+  run_to turn 1 end
+  assert hand A contains "Emeritus of Ideation"
+  assert hand A count 6
+  assert life B 16
+}
+
+scenario "play-y: No More Lies counters Ancestral Recall, and the copy ceases to exist" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Island"
+  hand A: "Emeritus of Ideation"
+  battlefield B: 2 "Hallowed Fountain"
+  hand B: "No More Lies"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 A: wait
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 B: wait one
+  turn 1 B: cast "No More Lies" targeting "Ancestral Recall"
+  run_to turn 1 end
+  assert exile A count 0
+  assert graveyard A count 0
+  assert hand A count 0
+}
+
+# Ruling: the name may be chosen; in hand it is only an Emeritus of Ideation
+scenario "play-y: Ancient Vendetta naming Ancestral Recall finds no Emeritus" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Ancient Vendetta"
+  hand B: "Emeritus of Ideation"
+  turn 1 A: cast "Ancient Vendetta" targeting player B
+  turn 1 A: choose "Ancestral Recall"
+  run_to turn 1 end
+  assert hand B contains "Emeritus of Ideation"
+}
+
+# Ruling
+scenario "play-y: Ancient Vendetta can name a basic land" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Ancient Vendetta"
+  hand B: 2 "Forest"
+  library B: 4 "Forest"
+  turn 1 A: cast "Ancient Vendetta" targeting player B
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert exile B contains 4 "Forest"
+}
+
+scenario "play-y: a stolen Greedy Freebooter makes its controller's Treasure" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Swamp", "Umbral Collar Zealot"
+  hand A: "Outrageous Robbery"
+  library B: "Greedy Freebooter", "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Greedy Freebooter"
+  turn 1 A: wait
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+  assert graveyard B contains "Greedy Freebooter"
+}
+
+scenario "play-y: Outrageous Robbery beyond the library" {
+  start turn 1 A precombat_main
+  battlefield A: 9 "Swamp"
+  hand A: "Outrageous Robbery"
+  library B: 2 "Forest"
+  turn 1 A: cast "Outrageous Robbery" x 7 targeting player B
+  run_to turn 1 end
+  assert exile B count 2
+  assert not game_over
+}
+
+scenario "play-y: Inevitable Defeat on one's own stolen creature: its controller pays" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Swamp", 2 "Sacred Foundry", 2 "Plains"
+  hand A: "Outrageous Robbery"
+  library B: "Greedy Freebooter", "Forest"
+  battlefield B: 2 "Sacred Foundry", 2 "Godless Shrine"
+  hand B: "Inevitable Defeat"
+  turn 1 A: cast "Outrageous Robbery" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Greedy Freebooter"
+  turn 1 end B: cast "Inevitable Defeat" targeting "Greedy Freebooter"
+  run_to turn 1 cleanup
+  assert life A 17
+  assert life B 23
+  assert exile B contains "Greedy Freebooter"
+}
+
+# CR 119.4: can't pay 3 life with 2
+scenario "play-y: Bitter Triumph at two life with an empty hand" {
+  start turn 1 A precombat_main
+  life A 2
+  battlefield A: 2 "Swamp"
+  hand A: "Bitter Triumph"
+  battlefield B: "Hill Giant"
+  turn 1 A: check cannot_cast "Bitter Triumph"
+  run_to turn 1 end
+}
+
+scenario "play-y: Bitter Triumph for three life with a card in hand" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Bitter Triumph", "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Bitter Triumph" other_cost targeting "Hill Giant"
+  run_to turn 1 end
+  assert life A 17
+  assert hand A contains "Forest"
+}
+
+scenario "play-y: Leatherhead gives up a +1/+1 counter and keeps hexproof" {
+  start turn 1 A precombat_main
+  battlefield A: "Leatherhead, Swamp Stalker" with 1 hexproof and 1 +1/+1
+  battlefield B: "Tablet of Discovery"
+  turn 1 A: attack "Leatherhead, Swamp Stalker"
+  turn 1 combat_damage A: choose "2"
+  run_to turn 1 end
+  assert has "Leatherhead, Swamp Stalker" hexproof
+  assert pt "Leatherhead, Swamp Stalker" 5 4
+  assert life B 14
+  assert graveyard B contains "Tablet of Discovery"
+}
+
+scenario "play-y: two Obsessive Pursuits on one attacker" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Obsessive Pursuit", "Umbral Collar Zealot", "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: attack "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert counters "Umbral Collar Zealot" +1/+1 2
+  assert life B 15
+}
+
+scenario "play-y: Mistrise Village's next spell is the Ancestral Recall copy" {
+  start turn 1 A precombat_main
+  battlefield A: "Mistrise Village", 9 "Island"
+  hand A: "Emeritus of Ideation", "Stock Up"
+  library A: 9 "Plains"
+  battlefield B: 4 "Hallowed Fountain"
+  hand B: "No More Lies"
+  turn 1 A: cast "Emeritus of Ideation"
+  turn 1 A: wait
+  turn 1 A: activate "Mistrise Village" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "No More Lies" targeting "Ancestral Recall"
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+scenario "play-y: a Treasure pays for Torch the Tower and a second is its bargain, X is two" {
+  start turn 1 A precombat_main
+  battlefield A: "Obsessive Pursuit", "Umbral Collar Zealot", 2 "Treasure"
+  hand A: "Torch the Tower"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Treasure" targeting "Hill Giant"
+  turn 1 A: attack "Umbral Collar Zealot"
+  run_to turn 1 end
+  assert counters "Umbral Collar Zealot" +1/+1 2
+}
+
+scenario "play-y: Cori Mountain Monastery: a land from exile on the next turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Cori Mountain Monastery", 4 "Mountain"
+  library A: "Steam Vents", "Plains", "Plains"
+  turn 1 A: activate "Cori Mountain Monastery"
+  turn 3 A: play "Steam Vents"
+  run_to turn 3 end
+  assert battlefield A contains "Steam Vents"
+}
+
+scenario "play-y: Lively Dirge with Sackville-Bagginses and Freebooter: sacrifice, card, two Treasures" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp"
+  hand A: "Lively Dirge"
+  graveyard A: "The Sackville-Bagginses", "Greedy Freebooter"
+  turn 1 A: cast "Lively Dirge" mode 2
+  turn 1 A: choose "The Sackville-Bagginses"
+  turn 1 A: choose "Greedy Freebooter"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert battlefield A contains 2 "Treasure"
+  assert hand A count 1
+  assert graveyard A contains "Greedy Freebooter"
+  assert life B 20
+}
+
+# one Treasure at upkeep, a second from the crime resolving above the attack trigger: 4 + 2
+scenario "play-y: Smaug's upkeep Treasure and attack; Magda's crime from Smaug's target" {
+  start turn 1 A precombat_main
+  battlefield A: "Smaug the Magnificent", "Magda, the Hoardmaster"
+  turn 3 A: attack "Smaug the Magnificent"
+  turn 3 A: trigger "Smaug the Magnificent" targeting player B
+  run_to turn 3 end
+  assert battlefield A contains 2 "Treasure"
+  assert life B 14
+}
+
+scenario "play-y: automatic payment of Stock Up spends the Tablet first" {
+  start turn 1 A precombat_main
+  battlefield A: "Steam Vents", "Hallowed Fountain", "Island", "Tablet of Discovery"
+  hand A: "Stock Up"
+  turn 1 A: cast "Stock Up"
+  run_to turn 1 end
+  assert tapped "Tablet of Discovery"
+  assert untapped "Hallowed Fountain"
+}
+
+scenario "play-y: automatic payment of Twinned Vision leaves Sear castable" {
+  start turn 1 A precombat_main
+  battlefield A: "Island", "Plains", "Sacred Foundry", "Godless Shrine", "Steam Vents"
+  hand A: "No More Lies", "Twinned Vision", "Sear"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Twinned Vision"
+  turn 1 A: cast "Sear" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "play-y: Together as One for five colors, Great Hall tapped for green while paying" {
+  start turn 1 A precombat_main
+  battlefield A: "Great Hall of the Biblioplex", "Mountain", "Island", "Plains", "Swamp", "Shattered Sanctum"
+  hand A: "Together as One"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  turn 1 A: pay with "Great Hall of the Biblioplex" for green
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "play-y: Gene Pollinator offered while paying by hand" {
+  start turn 1 A precombat_main
+  battlefield A: "Gene Pollinator", "Clue", "Swamp", "Forest"
+  hand A: "Umbral Collar Zealot"
+  turn 1 A: cast "Umbral Collar Zealot"
+  turn 1 A: pay with "Gene Pollinator" for black
+  run_to turn 1 end
+  assert untapped "Forest"
+}
+
+scenario "play-y: Multiversal Passage chosen Swamp pays black" {
+  start turn 1 A precombat_main
+  battlefield A: "Shattered Sanctum"
+  hand A: "Multiversal Passage", "Strategic Betrayal"
+  battlefield B: "Hill Giant"
+  turn 1 A: play "Multiversal Passage"
+  turn 1 A: choose Swamp
+  turn 1 A: cast "Strategic Betrayal" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "play-y: Terminal Criticism hits Wolverine but not Umbral Collar Zealot" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Terminal Criticism"
+  battlefield B: "Umbral Collar Zealot", "Wolverine, Fierce Fighter"
+  turn 1 A: cast "Terminal Criticism" targeting "Wolverine, Fierce Fighter"
+  run_to turn 1 end
+  assert graveyard B contains "Wolverine, Fierce Fighter"
+  assert life A 21
+}
+
+scenario "play-y: Terminal Criticism has no target in Umbral Collar Zealot" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Terminal Criticism"
+  battlefield B: "Umbral Collar Zealot"
+  turn 1 A: check cannot_cast "Terminal Criticism"
+  run_to turn 1 end
+}
+
+scenario "play-y: Shoot the Sheriff has no target in a Pirate" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  hand A: "Shoot the Sheriff"
+  battlefield B: "Greedy Freebooter"
+  turn 1 A: check cannot_cast "Shoot the Sheriff"
+  run_to turn 1 end
+}
+
+scenario "play-y: Flashfreeze counters Jeskai Revelation" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Sacred Foundry", 5 "Steam Vents"
+  hand A: "Jeskai Revelation"
+  battlefield B: 2 "Island"
+  hand B: "Flashfreeze"
+  turn 1 A: cast "Jeskai Revelation" targeting newest "Island", player B
+  turn 1 B: cast "Flashfreeze" targeting "Jeskai Revelation"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard A contains "Jeskai Revelation"
+}
+
+scenario "play-y: Flashfreeze has no target in Lively Dirge" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  hand A: "Lively Dirge"
+  battlefield B: 2 "Island"
+  hand B: "Flashfreeze"
+  turn 1 A: cast "Lively Dirge" mode 1
+  turn 1 B: check cannot_cast "Flashfreeze"
+  run_to turn 1 end
+}
+
+scenario "play-y: Test of Courage destroys The Misty Mountains Cold in response, no Dragon" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain", 3 "Treasure" tapped
+  hand A: "The Misty Mountains Cold"
+  battlefield B: "Forest"
+  hand B: "Test of Courage"
+  turn 1 A: cast "The Misty Mountains Cold"
+  turn 1 B: wait one
+  turn 1 B: cast "Test of Courage" mode 2 targeting "The Misty Mountains Cold"
+  run_to turn 1 end
+  assert battlefield A lacks "Dragon"
+  assert battlefield A contains 4 "Treasure"
+}
+
+scenario "play-y: Duress sees a hand of creatures and takes nothing" {
+  start turn 1 A precombat_main
+  battlefield A: "Swamp"
+  hand A: "Duress"
+  hand B: "Hill Giant", "Forest"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 end
+  assert hand B count 2
+  assert known A "Hill Giant"
+}
+
+scenario "play-y: Q passes two lands, which stay exiled" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain"
+  hand A: "Q, Stacking the Deck"
+  library A: 3 "Plains", "Hill Giant"
+  turn 1 A: cast "Q, Stacking the Deck"
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+}
+
+scenario "play-y: Q's exiled card is activated only during your turn and outlives Q" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain"
+  hand A: "Q, Stacking the Deck", "Swamp"
+  library A: "Torch the Tower", "Torch the Tower"
+  battlefield B: 4 "Plains"
+  hand B: "Day of Judgment"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 2 B: cast "Day of Judgment"
+  turn 2 end A: check cannot_activate "Torch the Tower"
+  turn 3 upkeep A: check can_activate "Torch the Tower"
+  run_to turn 3 draw
+  assert graveyard A contains "Q, Stacking the Deck"
+}
+
+scenario "play-y: Tablet mills Inevitable Defeat, cast from the graveyard at instant speed" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Mountain", 3 "Godless Shrine", "Sacred Foundry"
+  hand A: "Tablet of Discovery"
+  library A: "Inevitable Defeat", "Plains"
+  battlefield B: "Smaug the Magnificent"
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: pay with "Mountain", "Mountain", "Mountain"
+  turn 1 end A: cast "Inevitable Defeat" from graveyard targeting "Smaug the Magnificent"
+  run_to turn 1 cleanup
+  assert exile B contains "Smaug the Magnificent"
+  assert graveyard A contains "Inevitable Defeat"
+}
+
+scenario "play-y: Storm in Jund is a white card for Deathmark" {
+  start turn 1 A precombat_main
+  battlefield A: "Swamp"
+  hand A: "Deathmark"
+  battlefield B: "Storm, Windrider", "Smaug the Magnificent"
+  illegal turn 1 A: cast "Deathmark" targeting "Smaug the Magnificent"
+  run_to turn 1 end
+}
+
+scenario "play-y: The Ooze and the creature die together" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Day of Judgment"
+  battlefield B: "The Ooze", "Umbral Collar Zealot" with 1 +1/+1, "Greedy Freebooter" with 2 +1/+1
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert battlefield B contains 3 "Mutagen"
+}
+
+scenario "play-y: The Ooze sees a creature with counters returned to hand" {
+  start turn 1 A precombat_main
+  battlefield A: 7 "Steam Vents", 2 "Plains"
+  hand A: "Jeskai Revelation"
+  battlefield B: "The Ooze", "Umbral Collar Zealot" with 2 +1/+1
+  turn 1 A: cast "Jeskai Revelation" targeting "Umbral Collar Zealot", player B
+  run_to turn 1 end
+  assert battlefield B contains 2 "Mutagen"
+  assert hand B contains "Umbral Collar Zealot"
+}
+
+scenario "play-y: Obsessive Pursuit counters make Mutagens when Zealot's fodder is sacrificed after combat" {
+  start turn 1 A precombat_main
+  battlefield A: "The Ooze", "Obsessive Pursuit", "Umbral Collar Zealot", "Greedy Freebooter", 2 "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: activate "Umbral Collar Zealot" sacrificing "Treasure"
+  turn 1 A: attack "Greedy Freebooter"
+  turn 1 postcombat_main A: activate "Umbral Collar Zealot" sacrificing "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Mutagen"
+  assert battlefield A contains "Treasure"
+  assert life B 17
+}
+
+scenario "play-y: Wolverine fights and is healed: 3 from the fight, then 3 in combat" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Stomping Ground", 2 "Mountain"
+  hand A: "Wolverine, Fierce Fighter"
+  battlefield B: 2 "Hill Giant"
+  turn 1 A: cast "Wolverine, Fierce Fighter"
+  turn 1 A: trigger "Wolverine, Fierce Fighter" targeting any "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Wolverine, Fierce Fighter"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Wolverine, Fierce Fighter"
+  assert damage "Wolverine, Fierce Fighter" 3
+  assert graveyard B contains 2 "Hill Giant"
+}
+
+# CR 510.2: combat damage is dealt simultaneously, so neither Giant's was already dealt
+scenario "play-y: two Hill Giants' damage to Wolverine after Torch: six stays, the Torch is healed" {
+  start turn 1 A precombat_main
+  battlefield A: "Wolverine, Fierce Fighter" with 2 +1/+1
+  battlefield B: 2 "Hill Giant", "Mountain"
+  hand B: "Torch the Tower"
+  turn 1 B: cast "Torch the Tower" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: attack "Wolverine, Fierce Fighter"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Hill Giant"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Hill Giant"
+  run_to turn 1 end
+  assert damage "Wolverine, Fierce Fighter" 6
+  assert battlefield A contains "Wolverine, Fierce Fighter"
+}
+
+scenario "play-y: Magda: Torch the Tower bargained off a Treasure by a crime" {
+  start turn 1 A precombat_main
+  battlefield A: "Magda, the Hoardmaster", "The Sackville-Bagginses", "Mountain", "Treasure"
+  hand A: "Torch the Tower"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Torch the Tower" kicked sacrificing "Treasure" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+  assert tapped "Treasure"
+  assert life B 19
+}
+
+scenario "play-y: targeting one's own creature is no crime" {
+  start turn 1 A precombat_main
+  battlefield A: "Magda, the Hoardmaster", "Mountain", "Greedy Freebooter"
+  hand A: "Torch the Tower"
+  turn 1 A: cast "Torch the Tower" targeting "Greedy Freebooter"
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "play-y: Lively Dirge searched card stays in the graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Swamp"
+  hand A: "Lively Dirge"
+  library A: "Forest", "Smaug the Magnificent"
+  turn 1 A: cast "Lively Dirge" mode 1
+  turn 1 A: choose "Smaug the Magnificent"
+  run_to turn 1 end
+  assert graveyard A contains "Smaug the Magnificent"
+  assert graveyard A contains "Lively Dirge"
+}
+
+scenario "play-y: Thor's trigger for a converge spell is six" {
+  start turn 1 A precombat_main
+  battlefield A: "Thor, God of Thunder", 6 "Mountain"
+  hand A: "Together as One"
+  turn 1 A: cast "Together as One" targeting player A, player B
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert life A 21
+}
+
+scenario "play-y: Thor exiles a card from the graveyard: Twinned Vision cast from exile draws two" {
+  start turn 1 A precombat_main
+  battlefield A: 7 "Mountain"
+  hand A: "Thor, God of Thunder"
+  graveyard A: "Twinned Vision"
+  turn 1 A: cast "Thor, God of Thunder"
+  turn 1 A: trigger "Thor, God of Thunder" targeting "Twinned Vision"
+  turn 1 A: wait
+  turn 1 A: cast "Twinned Vision" from exile
+  turn 1 A: trigger "Thor, God of Thunder" targeting player B
+  run_to turn 1 end
+  assert hand A count 2
+  assert life B 18
+  assert graveyard A contains "Twinned Vision"
+}

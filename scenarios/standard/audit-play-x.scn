@@ -1,0 +1,2344 @@
+# Ruling: the last ability resolves before the spell that caused it to trigger, so the Lightning Bolt can be cast under it.
+scenario "play-x: Emeritus of Conflict: the third spell prepares it, and Lightning Bolt is cast with that spell still on the stack" {
+  battlefield A: "Emeritus of Conflict", 4 "Mountain"
+  hand A: 3 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: check exile A lacks "Lightning Bolt"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check exile A contains "Lightning Bolt"
+  turn 1 A: check life B 20
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 11
+  assert exile A lacks "Lightning Bolt"
+}
+
+# Ruling: casting the copy of Lightning Bolt as your third spell in a turn results in Emeritus becoming prepared again.
+scenario "play-x: Emeritus of Conflict: Lightning Bolt as the turn's third spell prepares it again" {
+  battlefield A: "Emeritus of Conflict", 4 "Mountain"
+  hand A: 5 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: cast "Burst Lightning" targeting player B
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait one
+  turn 3 A: check exile A contains "Lightning Bolt"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  # 5 x 2 + 2 x 3
+  assert life B 4
+  assert exile A lacks "Lightning Bolt"
+}
+
+# Ruling: it counts any spells cast this turn, itself included.
+scenario "play-x: Emeritus of Conflict cast as the second spell is prepared by the next" {
+  battlefield A: 5 "Mountain"
+  hand A: "Emeritus of Conflict", 2 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Emeritus of Conflict"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 13
+}
+
+# The opponent's spells don't count ("you cast your third spell"), nor does the third on the opponent's turn fail to.
+scenario "play-x: Emeritus of Conflict is prepared on the opponent's turn too, the copy castable at instant speed" {
+  battlefield A: "Emeritus of Conflict", 4 "Mountain"
+  hand A: 3 "Burst Lightning"
+  start turn 2 B
+  turn 2 upkeep A: cast "Burst Lightning" targeting player B
+  turn 2 draw A: cast "Burst Lightning" targeting player B
+  turn 2 end A: cast "Burst Lightning" targeting player B
+  turn 2 end A: wait
+  turn 2 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 upkeep
+  assert life B 11
+}
+
+# Opus: 5 mana spent (kicked). The token is a copy without the pump; it has haste.
+scenario "play-x: Colorstorm Stallion: a kicked Burst Lightning makes a hasty copy that attacks beside the pumped original" {
+  battlefield A: "Colorstorm Stallion", 5 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt oldest "Colorstorm Stallion" 4 4
+  turn 1 A: check pt newest "Colorstorm Stallion" 3 3
+  turn 1 A: attack "Colorstorm Stallion", "Colorstorm Stallion"
+  run_to turn 1 end
+  assert life B 9
+}
+
+# The mana spent counts X.
+scenario "play-x: Colorstorm Stallion: Traumatic Critique with X 3 spends five mana, with X 2 only four" {
+  battlefield A: "Colorstorm Stallion", 5 "Steam Vents", 4 "Steam Vents"
+  hand A: 2 "Traumatic Critique"
+  turn 1 A: cast "Traumatic Critique" x 2 targeting player B
+  turn 1 precombat_main A: discard "Plains"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Colorstorm Stallion"
+  turn 1 A: cast "Traumatic Critique" x 3 targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert life B 15
+}
+
+# Flashback ruling: additional costs (kicker) are paid on top of the flashback cost; the card is exiled.
+scenario "play-x: Stingcaster Mage: Burst Lightning flashed back kicked, five mana spent, a second Stallion" {
+  battlefield A: "Colorstorm Stallion", 7 "Mountain"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Burst Lightning", "Opt"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: trigger "Stingcaster Mage" targeting "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert exile A contains "Burst Lightning"
+}
+
+# Flashback with X: "you still choose the value of X".
+scenario "play-x: Stingcaster Mage: Traumatic Critique flashed back with X 2, then exiled" {
+  battlefield A: 2 "Steam Vents", 4 "Mountain"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Traumatic Critique"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Traumatic Critique" from graveyard x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Traumatic Critique"
+}
+
+# Spree costs are additional costs, paid with flashback as well. Two lands left: {U}+{1}{U} can't be paid with one Island.
+scenario "play-x: Stingcaster Mage: Three Steps Ahead flashed back pays its spree costs, copying the Mage for a second flashback" {
+  battlefield A: 2 "Mountain", 6 "Steam Vents"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Three Steps Ahead", "Burst Lightning"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: trigger "Stingcaster Mage" targeting "Three Steps Ahead"
+  turn 1 A: wait
+  turn 1 A: cast "Three Steps Ahead" from graveyard mode 2 targeting "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 2 "Stingcaster Mage"
+  assert exile A contains "Three Steps Ahead"
+  assert exile A contains "Burst Lightning"
+  assert life B 18
+}
+
+# "until end of turn"
+scenario "play-x: Stingcaster Mage's flashback is gone the next turn" {
+  battlefield A: 4 "Mountain"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Stingcaster Mage"
+  illegal turn 2 upkeep A: cast "Burst Lightning" from graveyard targeting player B
+  run_to turn 2 end
+  assert graveyard A contains "Burst Lightning"
+}
+
+# Ruling: a preparation card is a creature card in the graveyard; so is an adventurer card (CR 715.4).
+scenario "play-x: Stingcaster Mage can't target Emeritus of Conflict or Gandalf in the graveyard" {
+  battlefield A: 2 "Mountain"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Emeritus of Conflict", "Gandalf, Goblins' Bane"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 end
+  assert battlefield A contains "Stingcaster Mage"
+}
+
+# Ruling: a spell cast using flashback is exiled whether it resolves or is countered.
+scenario "play-x: a flashed back Burst Lightning countered by Three Steps Ahead is exiled" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Stingcaster Mage"
+  hand B: "Three Steps Ahead"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard targeting player B
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 end
+  assert life B 20
+  assert exile A contains "Burst Lightning"
+}
+
+# CR 608.2n: Flow State isn't in the graveyard as it resolves, so an instant card alone doesn't do.
+scenario "play-x: Flow State with only an instant card in the graveyard takes one card" {
+  battlefield A: 2 "Island"
+  hand A: "Flow State"
+  graveyard A: "Opt"
+  library A: "Burst Lightning", "Mountain", "Island", "Forest"
+  turn 1 A: cast "Flow State"
+  turn 1 A: choose "Burst Lightning"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand A contains "Burst Lightning"
+}
+
+scenario "play-x: Flow State with an instant and a sorcery card in the graveyard takes two" {
+  battlefield A: 2 "Island"
+  hand A: "Flow State"
+  graveyard A: "Opt", "Splatter Technique"
+  library A: "Burst Lightning", "Mountain", "Island", "Forest"
+  turn 1 A: cast "Flow State"
+  turn 1 A: choose "Burst Lightning"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Burst Lightning"
+  assert hand A contains "Island"
+}
+
+# Opus resolves first: the sorcery discarded to it turns Flow State on.
+scenario "play-x: Muse Seeker's loot under Flow State puts the missing sorcery card into the graveyard" {
+  battlefield A: 2 "Island", "Muse Seeker"
+  hand A: "Flow State", "Splatter Technique"
+  graveyard A: "Opt"
+  library A: "Forest", "Burst Lightning", "Mountain", "Island", "Forest"
+  turn 1 A: cast "Flow State"
+  turn 1 precombat_main A: discard "Splatter Technique"
+  turn 1 A: choose "Burst Lightning"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert hand A count 3
+  assert hand A contains "Burst Lightning"
+  assert hand A contains "Island"
+}
+
+scenario "play-x: Muse Seeker draws without discarding for a kicked Burst Lightning" {
+  battlefield A: 5 "Mountain", "Muse Seeker"
+  hand A: "Burst Lightning", "Opt"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A count 1
+}
+
+# The counter first, then {R} equal to its power (3): three more Burst Lightnings.
+scenario "play-x: Molten-Core Maestro: five mana spent, a counter and three red mana, kept through the phase" {
+  battlefield A: 5 "Mountain", "Molten-Core Maestro"
+  hand A: 4 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life B 10
+  assert counters "Molten-Core Maestro" +1/+1 4
+}
+
+# CR 608.2b: one target illegal, the other is still affected.
+scenario "play-x: Vibrant Outburst still taps when the creature it was to damage is bounced in response" {
+  battlefield A: 2 "Steam Vents"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Steam Vents"
+  hand A: "Vibrant Outburst"
+  hand B: "Prismari Charm"
+  turn 1 A: cast "Vibrant Outburst" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Prismari Charm" mode 3 targeting "Grizzly Bears" in response to "Vibrant Outburst"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "play-x: Vibrant Outburst may damage and tap the same creature, or damage a player and tap nothing" {
+  battlefield A: 4 "Steam Vents"
+  battlefield B: "Serra Angel"
+  hand A: 2 "Vibrant Outburst"
+  turn 1 A: cast "Vibrant Outburst" targeting "Serra Angel", "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check tapped "Serra Angel"
+  turn 1 A: check damage "Serra Angel" 3
+  turn 1 A: cast "Vibrant Outburst" targeting player B, none
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "play-x: Prismari Charm deals 1 to a player and a creature, and can't pick one target twice" {
+  battlefield A: 2 "Steam Vents"
+  battlefield B: "Llanowar Elves"
+  hand A: "Prismari Charm"
+  turn 1 A: cast "Prismari Charm" mode 2 targeting player B, "Llanowar Elves"
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard B contains "Llanowar Elves"
+}
+# CR 106.4, 500.5; "the amount of mana spent to cast that spell": X 4, six mana. "Your next main phase": A's own, next turn.
+scenario "play-x: Mana Sculpt with a Wizard on the opponent's turn: six colorless in A's next precombat main phase" {
+  start turn 2 B
+  battlefield A: 3 "Island", "Emeritus of Conflict"
+  battlefield B: 6 "Steam Vents"
+  hand A: "Mana Sculpt", "Traxos, Scourge Eternal", "Karn, Argent Defender"
+  hand B: "Traumatic Critique"
+  turn 2 B: cast "Traumatic Critique" x 4 targeting player A
+  turn 2 A: cast "Mana Sculpt" targeting "Traumatic Critique" in response to "Traumatic Critique"
+  turn 3 A: wait
+  turn 3 A: cast "Traxos, Scourge Eternal"
+  turn 3 A: wait
+  turn 3 A: cast "Karn, Argent Defender"
+  turn 3 A: check untapped_count "Island" 3
+  run_to turn 3 end
+  assert life A 20
+  assert battlefield A contains "Traxos, Scourge Eternal"
+  assert battlefield A contains "Karn, Argent Defender"
+}
+
+scenario "play-x: Mana Sculpt without a Wizard adds nothing" {
+  start turn 2 B
+  battlefield A: 3 "Island", "Muse Seeker"
+  battlefield B: 6 "Steam Vents"
+  hand A: "Mana Sculpt", "Traxos, Scourge Eternal"
+  hand B: "Traumatic Critique"
+  turn 2 B: cast "Traumatic Critique" x 4 targeting player A
+  turn 2 A: cast "Mana Sculpt" targeting "Traumatic Critique" in response to "Traumatic Critique"
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Traxos, Scourge Eternal"
+  run_to turn 3 end
+  assert life A 20
+}
+
+# A counter war in A's first main phase: the next main phase is the postcombat one.
+scenario "play-x: Mana Sculpt in a counter war in your own main phase pays out after combat" {
+  battlefield A: 4 "Steam Vents", "Emeritus of Conflict"
+  battlefield B: 3 "Island"
+  hand A: "Mana Sculpt", "Burst Lightning", "Karn, Argent Defender"
+  hand B: "Three Steps Ahead"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 1 A: cast "Mana Sculpt" targeting "Three Steps Ahead" in response to "Three Steps Ahead"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Karn, Argent Defender"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Karn, Argent Defender"
+}
+
+# The opponent's turn has main phases too, but not yours; the mana's amount is mana spent, not mana value (kicked: 5).
+scenario "play-x: Mana Sculpt on a kicked Burst Lightning is worth five" {
+  start turn 2 B
+  battlefield A: 3 "Island", "Emeritus of Conflict"
+  battlefield B: 5 "Mountain"
+  hand A: "Mana Sculpt", "Traxos, Scourge Eternal"
+  hand B: "Burst Lightning"
+  turn 2 upkeep B: cast "Burst Lightning" kicked targeting "Emeritus of Conflict"
+  turn 2 upkeep A: cast "Mana Sculpt" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 3 A: wait
+  turn 3 A: cast "Traxos, Scourge Eternal"
+  turn 3 A: check untapped_count "Island" 3
+  run_to turn 3 end
+  assert battlefield A contains "Traxos, Scourge Eternal"
+}
+
+# CR 701.71a; "you can't choose to create a new one": the second adds to the same token. Beholding it makes the second free of {1}.
+scenario "play-x: Countersculpt twice: the second beholds the Jace token and adds a loyalty counter to it" {
+  start turn 2 B
+  battlefield A: 5 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: 2 "Countersculpt"
+  hand B: 2 "Burst Lightning"
+  library A: "Forest", "Burst Lightning", "Forest"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 A: cast "Countersculpt" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 2 postcombat_main B: cast "Burst Lightning" targeting player A
+  turn 2 postcombat_main A: cast "Countersculpt" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 2 end A: check counters "Jace" loyalty 2
+  turn 3 A: activate "Jace" ability 1
+  turn 3 A: surveil "Burst Lightning"
+  run_to turn 3 end
+  assert life A 20
+  assert counters "Jace" loyalty 1
+  assert graveyard A contains "Burst Lightning"
+}
+
+# Ruling: loyalty counters aren't put on nontoken Jace planeswalkers. Revealed from hand to behold: {U}{U} is enough.
+scenario "play-x: Countersculpt beholds The Theorist in hand with two Islands" {
+  start turn 2 B
+  battlefield A: 2 "Island"
+  battlefield B: 1 "Mountain"
+  hand A: "Countersculpt", "The Theorist, Jace Beleren"
+  hand B: "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 A: cast "Countersculpt" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 2 end
+  assert life A 20
+  assert counters "Jace" loyalty 1
+  assert hand A contains "The Theorist, Jace Beleren"
+  assert known B "The Theorist, Jace Beleren"
+}
+
+scenario "play-x: Countersculpt with two Islands and no Jace can't be cast" {
+  start turn 2 B
+  battlefield A: 2 "Island"
+  battlefield B: 1 "Mountain"
+  hand A: "Countersculpt"
+  hand B: "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  illegal turn 2 A: cast "Countersculpt" targeting "Burst Lightning"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "play-x: Countersculpt with The Theorist on the battlefield makes a separate Jace token" {
+  start turn 2 B
+  battlefield A: 2 "Island", "The Theorist, Jace Beleren"
+  battlefield B: 1 "Mountain"
+  hand A: "Countersculpt"
+  hand B: "Burst Lightning"
+  library A: "Opt", "Forest", "Forest"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 A: cast "Countersculpt" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 2 end
+  assert life A 20
+  assert counters "Jace" loyalty 1
+  assert counters "The Theorist, Jace Beleren" loyalty 3
+  # "At the beginning of each opponent's draw step, you draw a card."
+  assert hand A contains "Opt"
+}
+
+# CR 702.188a. The tapped creature is returned as a cost; a triggered ability is a legal target, a creature spell isn't.
+scenario "play-x: Spider-Sense web-slung by a tapped Stingcaster counters a Dáin's Company trigger, not the creature spell" {
+  start turn 2 B
+  battlefield A: 1 "Island", "Stingcaster Mage" tapped
+  battlefield B: "Inspiring Vantage", "Sacred Foundry"
+  hand A: "Spider-Sense"
+  hand B: "Dáin's Company"
+  library B: "Swamp", "Dwalin, Weaponmaster", "Forest", "Forest", "Forest", "Forest"
+  turn 2 B: cast "Dáin's Company"
+  illegal turn 2 A: cast "Spider-Sense" webslung targeting "Dáin's Company" in response to "Dáin's Company"
+  turn 2 A: wait one
+  turn 2 A: cast "Spider-Sense" webslung targeting "Dáin's Company"
+  run_to turn 2 end
+  assert battlefield B contains "Dáin's Company"
+  assert library B contains "Dwalin, Weaponmaster"
+  assert hand A contains "Stingcaster Mage"
+  assert battlefield A lacks "Stingcaster Mage"
+}
+
+# Ruling: the free spell is cast while Brazen Bluff resolves, whatever its type's timing. No mana spent: no second Stallion.
+scenario "play-x: Brazen Bluff: the opponent keeps the spell, Splatter Technique is cast free on their turn" {
+  start turn 2 B
+  battlefield A: 2 "Mountain", "Colorstorm Stallion"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Splatter Technique"
+  hand B: "Flow State"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State" in response to "Flow State"
+  turn 2 B: decline "Brazen Bluff"
+  turn 2 A: cast "Splatter Technique" mode 1
+  run_to turn 2 end
+  assert hand A count 4
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert pt "Colorstorm Stallion" 5 5
+  assert graveyard B contains "Flow State"
+}
+
+scenario "play-x: Brazen Bluff: the opponent exiles the spell, nothing is cast" {
+  start turn 2 B
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Splatter Technique"
+  hand B: "Flow State"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State" in response to "Flow State"
+  turn 2 B: accept "Brazen Bluff"
+  run_to turn 2 end
+  assert exile B contains "Flow State"
+  assert hand A contains "Splatter Technique"
+}
+
+# "cast a noncreature spell": what matters is the spell cast (CR 715.3b), so Gandalf may be cast as Flameshape.
+scenario "play-x: Brazen Bluff casts Gandalf's Flameshape half free" {
+  start turn 2 B
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Gandalf, Goblins' Bane"
+  hand B: "Flow State"
+  library A: "Burst Lightning", "Mountain", "Forest"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State" in response to "Flow State"
+  turn 2 B: decline "Brazen Bluff"
+  turn 2 A: choose "Gandalf, Goblins' Bane"
+  run_to turn 2 end
+  assert exile A contains "Gandalf, Goblins' Bane"
+  assert exile A contains "Burst Lightning"
+  assert exile A contains "Mountain"
+}
+
+# A counterspell cast free by it may target the spell; spree costs are still paid (CR 118.9d).
+scenario "play-x: Brazen Bluff casts Countersculpt free, {1} paid, at the spell it was aimed at" {
+  start turn 2 B
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Countersculpt"
+  hand B: "Flow State"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State" in response to "Flow State"
+  turn 2 B: decline "Brazen Bluff"
+  turn 2 A: choose "Countersculpt"
+  target A: "Flow State"
+  run_to turn 2 end
+  assert graveyard B contains "Flow State"
+  assert hand B count 1
+  assert counters "Jace" loyalty 1
+  assert tapped_count "Mountain" 3
+}
+
+# Ruling: a copy of a permanent spell becomes a token; the copy isn't cast. Mode 2 alone with a creature spell.
+scenario "play-x: Choreographed Sparks copies Stingcaster Mage: the token's enters trigger flashes back a second card, sacrificed at the end step" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Serra Angel" tapped
+  hand A: "Stingcaster Mage", "Choreographed Sparks"
+  graveyard A: "Burst Lightning", "Impractical Joke"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Stingcaster Mage" in response to "Stingcaster Mage"
+  turn 1 A: trigger "Stingcaster Mage" targeting "Burst Lightning"
+  turn 1 A: trigger "Stingcaster Mage" targeting "Impractical Joke"
+  turn 1 A: wait
+  turn 1 A: cast "Impractical Joke" from graveyard targeting B "Serra Angel"
+  turn 1 A: cast "Burst Lightning" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: attack "Stingcaster Mage", "Stingcaster Mage"
+  run_to turn 2 upkeep
+  assert life B 14
+  assert damage "Serra Angel" 0
+  assert battlefield A contains 1 "Stingcaster Mage"
+}
+
+# Ruling: kicked copied as kicked; the copy isn't cast, so Emeritus sees two spells.
+scenario "play-x: Choreographed Sparks copies a kicked Burst Lightning: 4 damage again, and only two spells cast" {
+  battlefield A: 7 "Mountain", "Emeritus of Conflict"
+  battlefield B: "Serra Angel"
+  hand A: "Burst Lightning", "Choreographed Sparks"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: cast "Choreographed Sparks" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard B contains "Serra Angel"
+  assert exile A lacks "Lightning Bolt"
+}
+
+# X is copied, no mana was spent on the copy; a copy draws too.
+scenario "play-x: Choreographed Sparks copies Traumatic Critique with its X" {
+  battlefield A: 6 "Steam Vents"
+  hand A: "Traumatic Critique", "Choreographed Sparks"
+  turn 1 A: cast "Traumatic Critique" x 2 targeting player B
+  turn 1 A: cast "Choreographed Sparks" mode 1 targeting "Traumatic Critique" in response to "Traumatic Critique"
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 2
+}
+scenario "play-x: Splatter Technique's sweep hits The Theorist and the Jace token, and grows a Stallion copy first that dies too" {
+  battlefield A: 5 "Steam Vents", "Colorstorm Stallion"
+  battlefield B: "The Theorist, Jace Beleren" with 1 loyalty, "Serra Angel", "Colossal Dreadmaw"
+  hand A: "Splatter Technique"
+  turn 1 A: cast "Splatter Technique" mode 2
+  run_to turn 1 end
+  # the original is 4/4 until end of turn and takes 4; the copy is 3/3
+  assert battlefield A lacks "Colorstorm Stallion"
+  assert graveyard A contains 1 "Colorstorm Stallion"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "The Theorist, Jace Beleren"
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+# Flameshape: a land played as a land drop, a spell cast for its cost, for as long as they remain exiled, if you control a Wizard.
+scenario "play-x: Gandalf's Flameshape: the two cards are playable once Gandalf himself (a Wizard) is cast from exile, also turns later" {
+  battlefield A: 5 "Mountain"
+  hand A: "Gandalf, Goblins' Bane"
+  library A: "Burst Lightning", "Forest", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Flameshape"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Burst Lightning"
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: cast "Gandalf, Goblins' Bane"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 3 upkeep A: cast "Burst Lightning" targeting player B
+  run_to turn 3 end
+  # 2 + Gandalf's 1
+  assert life B 17
+  assert battlefield A contains "Forest"
+}
+
+scenario "play-x: Flameshape's exiled cards can't be played after the last Wizard dies" {
+  battlefield A: 5 "Mountain", "Stingcaster Mage"
+  battlefield B: "Mountain"
+  hand A: "Gandalf, Goblins' Bane"
+  hand B: "Burst Lightning"
+  library A: "Opt", "Burst Lightning", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Flameshape"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Burst Lightning"
+  turn 1 end B: cast "Burst Lightning" targeting "Stingcaster Mage"
+  turn 2 upkeep A: check cannot_cast "Burst Lightning"
+  run_to turn 2 end
+  assert face_down "Burst Lightning"
+}
+
+# The Adventure is a noncreature spell: with a Gandalf out, casting Flameshape pings. The creature spell doesn't.
+scenario "play-x: a Gandalf on the battlefield sees Flameshape as a noncreature spell, and the legend rule takes one of two" {
+  battlefield A: 5 "Mountain", "Gandalf, Goblins' Bane"
+  hand A: "Gandalf, Goblins' Bane"
+  turn 1 A: cast "Flameshape"
+  turn 1 A: wait
+  turn 1 A: check life B 19
+  turn 1 A: cast "Gandalf, Goblins' Bane" from exile
+  run_to turn 1 end
+  assert life B 19
+  assert battlefield A contains 1 "Gandalf, Goblins' Bane"
+}
+
+# Wesley: two different modes; the counter mode needs a noncreature spell on the stack.
+scenario "play-x: Wesley Crusher flashed in: Splatter Technique is countered unless {2} is paid, and a Kíli goes back to hand" {
+  start turn 2 B
+  battlefield A: 4 "Island"
+  battlefield B: 6 "Steam Vents", "Kíli the Resourceful"
+  hand A: "Wesley Crusher, Starfleet Cadet"
+  hand B: "Splatter Technique"
+  turn 2 B: cast "Splatter Technique" mode 2
+  turn 2 A: cast "Wesley Crusher, Starfleet Cadet" in response to "Splatter Technique"
+  turn 2 A: trigger "Wesley Crusher, Starfleet Cadet" mode 1 targeting "Splatter Technique", "Kíli the Resourceful"
+  run_to turn 2 end
+  assert graveyard B contains "Splatter Technique"
+  assert hand B contains "Kíli the Resourceful"
+  assert battlefield A contains "Wesley Crusher, Starfleet Cadet"
+}
+
+# CR 306.5, ruling none: X counts the cards in hand after drawing three.
+scenario "play-x: The Theorist's -6 draws three, then counts the whole hand" {
+  battlefield A: "The Theorist, Jace Beleren" with 6 loyalty, "Emeritus of Conflict"
+  hand A: 2 "Opt"
+  turn 1 A: activate "The Theorist, Jace Beleren" ability 3
+  run_to turn 1 end
+  assert counters "Emeritus of Conflict" +1/+1 5
+  assert battlefield A lacks "The Theorist, Jace Beleren"
+}
+
+scenario "play-x: The Theorist's -2 returns a token, which ceases to exist; no target is fine too" {
+  battlefield A: "The Theorist, Jace Beleren"
+  battlefield B: "Soldier"
+  turn 1 A: activate "The Theorist, Jace Beleren" ability 2 targeting "Soldier"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert hand B count 0
+  assert counters "The Theorist, Jace Beleren" loyalty 1
+}
+
+# Mana only for Dragon spells; Smaug himself isn't hurt.
+scenario "play-x: Desolation of Smaug kills everything but Smaug, and its mana casts a Dragon spell but nothing else" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain", "Smaug the Magnificent", "Stingcaster Mage"
+  battlefield B: "Dwalin, Weaponmaster", "Serra Angel"
+  hand A: "Desolation of Smaug", "Burst Lightning", "Draconic Visitor"
+  turn 1 A: cast "Desolation of Smaug"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Burst Lightning"
+  # {3}{R}{R}: four mana in the pool, one short
+  turn 1 A: check cannot_cast "Draconic Visitor"
+  turn 1 A: check damage "Smaug the Magnificent" 0
+  run_to turn 1 end
+  assert graveyard A contains "Stingcaster Mage"
+  assert graveyard B contains "Dwalin, Weaponmaster"
+  assert damage "Serra Angel" 3
+}
+
+# Great Hall: colored mana for instants and sorceries only, at 1 life. With another way to pay, automatic payment shouldn't pay life.
+scenario "play-x: Opt with an Island and the Great Hall taps the Island: no life paid" {
+  battlefield A: "Great Hall of the Biblioplex", "Island"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert life A 20
+  assert untapped "Great Hall of the Biblioplex"
+}
+
+scenario "play-x: the Great Hall pays red for Burst Lightning at 1 life, but not for Stingcaster Mage" {
+  battlefield A: "Great Hall of the Biblioplex", "Island"
+  hand A: "Burst Lightning", "Stingcaster Mage"
+  turn 1 A: check cannot_cast "Stingcaster Mage"
+  # KNOWN-ISSUES "Payment never activates most restricted ... mana abilities": by hand first
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 1
+  turn 1 A: choose red
+  turn 1 A: check cannot_cast "Stingcaster Mage"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+}
+
+# "If this land isn't a creature, it becomes a 2/4 Wizard creature": no duration. It is a Wizard for Mana Sculpt, and still a land.
+scenario "play-x: the Great Hall animated stays a 2/4 Wizard land, pumped by each instant until end of turn" {
+  battlefield A: "Great Hall of the Biblioplex", 6 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: activate "Great Hall of the Biblioplex" ability 2
+  turn 1 A: pay with "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Great Hall of the Biblioplex" 3 4
+  turn 1 A: attack "Great Hall of the Biblioplex"
+  run_to turn 3 precombat_main
+  assert pt "Great Hall of the Biblioplex" 2 4
+  assert is "Great Hall of the Biblioplex" Wizard
+  assert is "Great Hall of the Biblioplex" land
+  assert life B 15
+}
+
+scenario "play-x: Essence Burn exiles a green creature that dies later in the turn, and can't target a red one" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  hand A: "Essence Burn", "Burst Lightning"
+  illegal turn 1 A: cast "Essence Burn" targeting "Hill Giant"
+  turn 1 A: cast "Essence Burn" targeting "Colossal Dreadmaw"
+  turn 1 A: wait
+  turn 1 A: check damage "Colossal Dreadmaw" 5
+  turn 1 A: cast "Burst Lightning" targeting "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert exile B contains "Colossal Dreadmaw"
+}
+
+# "up to one target": no target, damage still can't be prevented.
+scenario "play-x: Impractical Joke without a target turns off protection's prevention in combat" {
+  battlefield A: "Mountain", "Hill Giant"
+  battlefield B: "White Knight", "Paladin en-Vec"
+  hand A: "Impractical Joke"
+  turn 1 A: cast "Impractical Joke" targeting none
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Paladin en-Vec"
+  run_to turn 1 end
+  assert graveyard B contains "Paladin en-Vec"
+}
+
+# A Stallion cast with Mountain, Island, two Steam Vents leaves a land that casts either Opt or Burst Lightning.
+scenario "play-x: automatic payment for Colorstorm Stallion keeps a Steam Vents for Opt or Burst Lightning" {
+  battlefield A: 2 "Steam Vents", "Mountain", "Island"
+  hand A: "Colorstorm Stallion", "Opt", "Burst Lightning"
+  turn 1 A: cast "Colorstorm Stallion"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Opt"
+  turn 1 A: check can_cast "Burst Lightning"
+  run_to turn 1 end
+  assert untapped_count "Steam Vents" 1
+}
+
+scenario "play-x: automatic payment of a kicker keeps the last blue source: Burst Lightning kicked with Mountains, Opt after" {
+  battlefield A: "Riverpyre Verge", 4 "Mountain", "Steam Vents"
+  hand A: "Burst Lightning", "Opt"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert life B 16
+}
+
+# Ward {1} triggers on the kicked Lightning; unpaid, it is countered. The Stallion's own opus isn't involved for the opponent.
+scenario "play-x: Colorstorm Stallion's ward counters a Lightning its controller's opponent can't pay for; the token copy has ward too" {
+  battlefield A: 5 "Mountain", "Colorstorm Stallion"
+  battlefield B: 2 "Mountain"
+  hand A: "Burst Lightning"
+  hand B: 2 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 postcombat_main B: cast "Burst Lightning" targeting newest "Colorstorm Stallion"
+  turn 1 postcombat_main B: accept "Colorstorm Stallion"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert tapped_count "Mountain" 7
+}
+
+# Flashback (the card) on itself isn't possible: it is on the stack as it targets; flashed back it is exiled.
+scenario "play-x: Flashback given flashback by Stingcaster Mage gives flashback to a sorcery, both exiled" {
+  battlefield A: 5 "Steam Vents"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Flashback", "Flow State"
+  library A: "Burst Lightning", "Mountain", "Island", "Forest"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: trigger "Stingcaster Mage" targeting "Flashback"
+  turn 1 A: wait
+  turn 1 A: cast "Flashback" from graveyard targeting "Flow State"
+  turn 1 A: wait
+  turn 1 A: cast "Flow State" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Flashback"
+  assert exile A contains "Flow State"
+  assert hand A count 1
+}
+# Axe (artifact) is the third permanent with Thorin and Dáin: the story comes before the reflexive trigger, Kíli isn't needed.
+scenario "play-x: Dáin Ironfoot's Axe is the third storied permanent: Thorin's ward protects the Axe and the creatures at once" {
+  battlefield A: 3 "Mountain", "Thorin Oakenshield"
+  battlefield B: 2 "Steam Vents"
+  hand A: "Dáin Ironfoot"
+  hand B: "Prismari Charm"
+  turn 1 A: cast "Dáin Ironfoot"
+  turn 1 A: trigger "Dáin Ironfoot" targeting "Dáin Ironfoot"
+  turn 1 end B: cast "Prismari Charm" mode 3 targeting "Axe"
+  run_to turn 2 untap
+  assert story A yes
+  # {1} can't be paid: countered
+  assert battlefield A contains "Axe"
+  assert attached "Axe" to "Dáin Ironfoot"
+  assert graveyard B contains "Prismari Charm"
+}
+
+# Mattock's ward {1} and the story's ward {1} trigger separately (CR 702.21, 113.2c).
+scenario "play-x: a Dwarf with Mattock's ward and Thorin's ward: both {1} must be paid" {
+  battlefield A: "Thorin Oakenshield", "Dwarven Mattock" on "Thorin Oakenshield", "Kíli the Resourceful"
+  battlefield B: 2 "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 upkeep B: cast "Burst Lightning" targeting "Thorin Oakenshield"
+  run_to turn 1 end
+  assert battlefield A contains "Thorin Oakenshield"
+  assert damage "Thorin Oakenshield" 0
+  assert graveyard B contains "Burst Lightning"
+}
+
+scenario "play-x: with three lands both wards are paid" {
+  battlefield A: "Thorin Oakenshield", "Dwarven Mattock" on "Thorin Oakenshield", "Kíli the Resourceful"
+  battlefield B: 3 "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 upkeep B: cast "Burst Lightning" targeting "Thorin Oakenshield"
+  run_to turn 1 precombat_main
+  assert damage "Thorin Oakenshield" 2
+  assert tapped_count "Mountain" 3
+}
+
+# The third permanent arrives after the spell targeted: ward triggers on becoming a target, so it's too late.
+scenario "play-x: Sting flashed in as the third permanent in response doesn't ward a creature already targeted" {
+  battlefield A: 2 "Plains", "Thorin Oakenshield", "Kíli the Resourceful"
+  battlefield B: 1 "Mountain", "Grizzly Bears"
+  hand A: "Sting, Bilbo's Sword"
+  hand B: "Burst Lightning"
+  turn 1 upkeep B: cast "Burst Lightning" targeting "Kíli the Resourceful"
+  turn 1 upkeep A: cast "Sting, Bilbo's Sword" in response to "Burst Lightning"
+  turn 1 upkeep A: trigger "Sting, Bilbo's Sword" targeting player B, "Thorin Oakenshield"
+  run_to turn 1 draw
+  assert story A yes
+  assert graveyard A contains "Kíli the Resourceful"
+  assert counters "Sting, Bilbo's Sword" hone 1
+  assert pt "Thorin Oakenshield" 4 2
+}
+
+# Kíli: Sting entering is an Equipment entering (a card). With the story Sting re-equips free once.
+scenario "play-x: Sting flashed in after blocks draws off Kíli and grows the attacker by the opponent's creatures" {
+  battlefield A: 2 "Plains", "Kíli the Resourceful", "Dáin's Company"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Sting, Bilbo's Sword"
+  turn 1 A: attack "Dáin's Company"
+  turn 1 B: block "Dáin's Company" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Sting, Bilbo's Sword"
+  turn 1 declare_blockers A: trigger "Sting, Bilbo's Sword" targeting player B, "Dáin's Company"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  # lifelink (another Dwarf): 2 + 3 hone
+  assert life A 25
+  assert graveyard A contains "Dáin's Company"
+  assert hand A count 1
+  assert counters "Sting, Bilbo's Sword" hone 3
+}
+
+# CR 608.2b: the creature is gone, the opponent is still a legal target.
+scenario "play-x: Sting's creature target killed in response: the hone counters are still put on it" {
+  battlefield A: 2 "Plains", "Dwalin, Weaponmaster"
+  battlefield B: "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Sting, Bilbo's Sword"
+  hand B: "Burst Lightning"
+  turn 1 A: cast "Sting, Bilbo's Sword"
+  turn 1 A: trigger "Sting, Bilbo's Sword" targeting player B, "Dwalin, Weaponmaster"
+  turn 1 B: wait one
+  turn 1 B: cast "Burst Lightning" targeting "Dwalin, Weaponmaster"
+  run_to turn 1 end
+  assert graveyard A contains "Dwalin, Weaponmaster"
+  assert counters "Sting, Bilbo's Sword" hone 2
+}
+
+# Balin triggers for each Dwarf. Hand 3 with a story: 3 damage, and the three drawn cards again 3.
+scenario "play-x: At the Door for two Dwarves triggers Balin twice: each discards, draws and deals" {
+  battlefield A: 5 "Plains", "Balin, Loremaster", "Orcrist, Goblin-cleaver", "Sting, Bilbo's Sword"
+  hand A: "An Unexpected Party", 3 "Mountain"
+  turn 1 A: cast "At the Door" x 2
+  turn 1 A: accept "Balin, Loremaster"
+  turn 1 A: accept "Balin, Loremaster"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dwarf"
+  assert life B 14
+  assert hand A count 3
+  assert graveyard A count 6
+  assert exile A contains "An Unexpected Party"
+}
+
+# "This ability triggers only once each turn"; tokens are Dwarves too. Fíli's watches nontoken Dwarves only.
+scenario "play-x: At the Door with Kíli and Fíli: one card, no more Dwarves; the Party then makes them 5/5" {
+  battlefield A: 9 "Plains", "Kíli the Resourceful", "Fíli the Pathfinder", "The Black Arrow"
+  hand A: "An Unexpected Party"
+  turn 1 A: cast "At the Door" x 2
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: check pt any A "Dwarf" 3 3
+  turn 1 A: cast "An Unexpected Party" from exile
+  turn 1 A: choose Dwarf
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dwarf"
+  assert pt all "Dwarf" 5 5
+  assert pt "Kíli the Resourceful" 4 5
+  assert hand A count 1
+}
+
+# CR 608.2h: the bite uses the creature's last known power if it is gone. Dwalin 2 + Orcrist 2.
+scenario "play-x: Thorin, Mountain-king's bite still happens when the equipped creature dies in response to the reflexive trigger" {
+  battlefield A: 4 "Mountain", "Dwalin, Weaponmaster", "Orcrist, Goblin-cleaver"
+  battlefield B: 5 "Mountain", "Serra Angel"
+  hand A: "Thorin, Mountain-king"
+  hand B: "Burst Lightning"
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Dwalin, Weaponmaster", "Orcrist, Goblin-cleaver"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Serra Angel"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Burst Lightning" kicked targeting "Dwalin, Weaponmaster"
+  run_to turn 1 end
+  assert graveyard A contains "Dwalin, Weaponmaster"
+  assert graveyard B contains "Serra Angel"
+}
+
+# Arrow: "If a Dragon is dealt damage this way, destroy it."
+scenario "play-x: The Black Arrow flashed in kills an attacking Smaug" {
+  start turn 2 B
+  battlefield A: 3 "Plains"
+  battlefield B: "Smaug the Magnificent"
+  hand A: "The Black Arrow"
+  turn 2 B: attack "Smaug the Magnificent"
+  turn 2 declare_attackers B: trigger "Smaug the Magnificent" targeting player A
+  turn 2 declare_attackers A: cast "The Black Arrow"
+  turn 2 declare_attackers A: trigger "The Black Arrow" targeting "Smaug the Magnificent"
+  run_to turn 2 end
+  assert graveyard B contains "Smaug the Magnificent"
+  # Smaug's attack trigger: one Treasure, from the upkeep
+  assert life A 19
+}
+
+# A changeling token is a Dragon; a non-Dragon takes 1 only. Indestructible isn't destroyed.
+scenario "play-x: The Black Arrow destroys no indestructible Dragon and only scratches a Giant" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Darksteel Colossus", "Hill Giant"
+  hand A: "The Black Arrow"
+  turn 1 A: cast "The Black Arrow"
+  turn 1 A: trigger "The Black Arrow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+}
+
+# Fíli gone, his +1/+1 goes: the damaged creature dies (CR 704.5g).
+scenario "play-x: killing Fíli in the second main phase kills the 2/2 that survived with two damage" {
+  start turn 3 A
+  battlefield A: "Fíli the Pathfinder", "Dáin's Company", "Orcrist, Goblin-cleaver", "The Black Arrow"
+  battlefield B: 6 "Mountain"
+  hand B: 2 "Burst Lightning"
+  turn 3 upkeep B: cast "Burst Lightning" targeting "Dáin's Company"
+  turn 3 draw A: check battlefield A contains "Dáin's Company"
+  turn 3 draw A: check damage "Dáin's Company" 2
+  turn 3 draw B: cast "Burst Lightning" kicked targeting "Fíli the Pathfinder"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Fíli the Pathfinder"
+  assert graveyard A contains "Dáin's Company"
+}
+
+# Double strike given by Dáin as he attacks: Orcrist's bearer makes Treasures twice; trample from Orcrist.
+scenario "play-x: Dáin Ironfoot attacks beside an Orcrist bearer: Treasures for both strikes, and the Treasures make the story" {
+  battlefield A: "Dáin Ironfoot", "Thorin Oakenshield", "Orcrist, Goblin-cleaver" on "Thorin Oakenshield"
+  turn 1 A: attack "Dáin Ironfoot", "Thorin Oakenshield"
+  turn 1 first_strike_damage A: choose Dwarf
+  turn 1 combat_damage A: choose Dwarf
+  run_to turn 1 end
+  # Thorin 5 twice, Dáin 1 once
+  assert life B 9
+  assert battlefield A contains 4 "Treasure"
+  assert story A yes
+}
+
+# Blacksmith has double strike: first strike damage, then the Axe moved? Equip is sorcery speed; the hone counter isn't.
+scenario "play-x: Dwalin attacks with Iron Hills Blacksmith wearing its Axe: the hone counter counts in both strikes" {
+  battlefield A: "Dwalin, Weaponmaster", 4 "Plains"
+  hand A: "Iron Hills Blacksmith"
+  turn 1 A: cast "Iron Hills Blacksmith"
+  turn 1 A: wait
+  turn 1 A: activate "Axe" targeting "Iron Hills Blacksmith"
+  turn 3 A: attack "Dwalin, Weaponmaster", "Iron Hills Blacksmith"
+  run_to turn 3 end
+  # Blacksmith 1 + 1 + 1 = 3, twice; Dwalin 2
+  assert life B 12
+}
+# Solitary Cell against a warded Stallion; the token copy is gone for good.
+scenario "play-x: Solitary Cell pays Colorstorm Stallion's ward and keeps the Stallion exiled" {
+  battlefield A: "Sacred Foundry", 2 "Plains"
+  battlefield B: "Colorstorm Stallion"
+  hand A: "Solitary Cell"
+  turn 1 A: cast "Solitary Cell"
+  turn 1 A: accept "Colorstorm Stallion"
+  run_to turn 1 end
+  assert exile B contains "Colorstorm Stallion"
+  assert tapped_count "Plains" 2
+}
+
+# Ruling: a prepare-spell copy is a spell; returned to its owner's hand it ceases to exist (CR 707.10a).
+scenario "play-x: Bilbo's Gambit on Emeritus's Lightning Bolt: the copy is gone, the Emeritus stays unprepared" {
+  start turn 2 B
+  battlefield A: 2 "Plains"
+  battlefield B: "Emeritus of Conflict", 4 "Mountain"
+  hand A: "Bilbo's Gambit"
+  hand B: 3 "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Bilbo's Gambit" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 14
+  assert hand B lacks "Lightning Bolt"
+  assert exile B lacks "Lightning Bolt"
+  # hand: the card drawn for the turn
+  assert hand B count 1
+}
+
+# A kicked/adventure spell: cast as Flameshape and returned, it is the whole card in hand again.
+scenario "play-x: Bilbo's Gambit returns Flameshape as the Gandalf card, castable as the creature" {
+  start turn 2 B
+  battlefield A: 2 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Bilbo's Gambit"
+  hand B: "Gandalf, Goblins' Bane"
+  turn 2 B: cast "Flameshape"
+  turn 2 A: cast "Bilbo's Gambit" targeting "Flameshape" in response to "Flameshape"
+  turn 2 B: wait
+  turn 2 B: cast "Gandalf, Goblins' Bane"
+  run_to turn 2 end
+  assert battlefield B contains "Gandalf, Goblins' Bane"
+  assert exile B count 0
+}
+
+# A prepare spell's copy is cast: it is an opponent's first noncreature spell.
+scenario "play-x: The Queen of Dale recruits off an opponent's Lightning Bolt copy, the turn's first noncreature spell" {
+  start turn 2 B
+  battlefield A: "The Queen of Dale"
+  battlefield B: "Emeritus of Conflict", 8 "Mountain"
+  hand A: "Mountain"
+  hand B: 3 "Stingcaster Mage"
+  library A: "Get Lost", "Plains"
+  turn 2 B: cast "Stingcaster Mage"
+  turn 2 B: wait
+  turn 2 B: cast "Stingcaster Mage"
+  turn 2 B: wait
+  turn 2 B: cast "Stingcaster Mage"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main A: discard "Get Lost"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Human Soldier"
+  assert life A 17
+}
+
+# CR 607 / its text: "becomes an artifact in addition to its other types": the third artifact for storied, kept for the game.
+scenario "play-x: Stone by Sunlight turning a creature into an artifact completes the enduring story" {
+  battlefield A: 2 "Plains", "Kíli the Resourceful", "The Black Arrow", "Dáin's Company"
+  hand A: "Stone by Sunlight"
+  turn 1 A: check story A no
+  turn 1 A: cast "Stone by Sunlight" mode 2 targeting "Dáin's Company"
+  run_to turn 2 upkeep
+  assert story A yes
+  assert is not "Dáin's Company" artifact
+}
+
+scenario "play-x: Dáin's tax is paid with one land for one attacker" {
+  start turn 2 B
+  battlefield A: "Dáin, Lord of the Iron Hills", "Kíli the Resourceful", "Orcrist, Goblin-cleaver"
+  battlefield B: 1 "Mountain", "Hill Giant", "Emeritus of Conflict"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 17
+  assert tapped "Mountain"
+}
+
+# The Lonely Mountain can't tap for its own {4}{R} ({T} is in the cost); one Equipment: {3}{R}, four other lands.
+scenario "play-x: The Lonely Mountain with one Equipment needs four other lands" {
+  battlefield A: "The Lonely Mountain", 3 "Mountain", "The Black Arrow"
+  turn 1 A: check cannot_activate "The Lonely Mountain"
+  turn 3 A: play "Plains"
+  turn 3 A: activate "The Lonely Mountain" ability 1
+  run_to turn 3 end
+  assert battlefield A contains 1 "Dwarf"
+  assert tapped_count "Mountain" 3
+}
+
+# At the Door X: paying {X}{2}{W} with the only white source.
+scenario "play-x: At the Door for X 2 with one Plains and four Mountains, then the Party next turn" {
+  battlefield A: "Plains", 4 "Mountain"
+  hand A: "An Unexpected Party"
+  illegal turn 1 A: cast "At the Door" x 3
+  turn 1 A: cast "At the Door" x 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dwarf"
+}
+
+# Get Lost: "Its controller creates two Map tokens": a Jace token qualifies as a planeswalker.
+scenario "play-x: Get Lost destroys the Jace token and gives two Maps" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Island", "Mountain"
+  hand A: "Get Lost", "Stone by Sunlight"
+  hand B: "Countersculpt"
+  battlefield A: "Hill Giant", 2 "Plains"
+  turn 1 A: cast "Stone by Sunlight" mode 2 targeting "Hill Giant"
+  turn 1 B: cast "Countersculpt" targeting "Stone by Sunlight" in response to "Stone by Sunlight"
+  turn 1 A: wait
+  turn 1 A: cast "Get Lost" targeting "Jace"
+  run_to turn 1 end
+  assert battlefield B lacks "Jace"
+  assert battlefield B contains 2 "Map"
+}
+
+# Company's lifelink needs another Dwarf as the damage is dealt: Dwalin's first strike came first and he died to it? He deals first, survives.
+scenario "play-x: Dáin's Company loses lifelink when the only other Dwarf dies in the first-strike step" {
+  battlefield A: "Dáin's Company", "Kíli the Resourceful"
+  battlefield B: "Emeritus of Conflict"
+  turn 1 A: attack "Dáin's Company", "Kíli the Resourceful"
+  turn 1 B: block "Kíli the Resourceful" with "Emeritus of Conflict"
+  run_to turn 1 end
+  assert graveyard A contains "Kíli the Resourceful"
+  assert life B 18
+  assert life A 20
+}
+
+# Traumatic Critique with Kíli's controller: Splatter Technique sweeps, the story outlives the board, and the next Fíli is a 3/3.
+scenario "play-x: after Splatter Technique sweeps the storied board, the next Fíli and his Dwarf are 3/3" {
+  battlefield A: 4 "Plains", "Kíli the Resourceful", "Thorin Oakenshield", "Dwalin, Weaponmaster"
+  battlefield B: 5 "Steam Vents"
+  hand A: "Fíli the Pathfinder"
+  hand B: "Splatter Technique"
+  turn 2 B: cast "Splatter Technique" mode 2
+  turn 3 A: cast "Fíli the Pathfinder"
+  run_to turn 3 end
+  assert battlefield A count 6
+  assert pt "Fíli the Pathfinder" 3 3
+  assert pt "Dwarf" 3 3
+}
+
+# Free equip for Kíli with the story, Orcrist's {3}; then Warrior's Blades at its price.
+scenario "play-x: Kíli's free equip moves Orcrist, then Mattock costs {3}" {
+  battlefield A: 3 "Plains", "Kíli the Resourceful", "Orcrist, Goblin-cleaver", "Dwarven Mattock"
+  turn 1 A: activate "Orcrist, Goblin-cleaver" targeting "Kíli the Resourceful"
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Plains" 3
+  turn 1 A: activate "Dwarven Mattock" targeting "Kíli the Resourceful"
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Plains" 0
+  turn 1 A: attack "Kíli the Resourceful"
+  turn 1 combat_damage A: choose Dwarf
+  run_to turn 1 end
+  assert life B 15
+  assert battlefield A contains 1 "Treasure"
+}
+
+# Opus until end of turn: the Stallion has power 4 only on the turn a spell was cast; its ward is paid.
+scenario "play-x: Stone by Sunlight can destroy a Stallion only while opus has it at 4 power" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Colorstorm Stallion", "Mountain"
+  hand A: "Stone by Sunlight"
+  hand B: "Burst Lightning"
+  illegal turn 1 upkeep A: cast "Stone by Sunlight" mode 1 targeting "Colorstorm Stallion"
+  turn 1 postcombat_main B: cast "Burst Lightning" targeting player A
+  turn 1 end A: cast "Stone by Sunlight" mode 1 targeting "Colorstorm Stallion"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Colorstorm Stallion"
+  assert tapped_count "Plains" 3
+}
+
+# CR 106.6, 614: played naming Dwarf; all five lands are needed, and the Cavern's mana makes Balin uncounterable.
+scenario "play-x: Balin cast with a Cavern naming Dwarf can't be countered by Three Steps Ahead" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Balin, Loremaster", "Cavern of Souls"
+  hand B: "Three Steps Ahead"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Dwarf
+  turn 1 A: cast "Balin, Loremaster"
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Balin, Loremaster"
+  run_to turn 1 end
+  assert battlefield A contains "Balin, Loremaster"
+  assert graveyard B contains "Three Steps Ahead"
+}
+
+scenario "play-x: Dáin's tax for two attackers taps two lands, and only the story makes it" {
+  start turn 2 B
+  battlefield A: "Dáin, Lord of the Iron Hills", "Kíli the Resourceful"
+  battlefield B: 3 "Mountain", "Hill Giant", "Emeritus of Conflict"
+  hand A: "The Black Arrow"
+  turn 2 B: attack "Hill Giant", "Emeritus of Conflict"
+  run_to turn 2 end
+  assert life A 15
+  assert untapped_count "Mountain" 3
+}
+# "can't be blocked this turn except by creatures with haste" isn't an ability the target gains: losing its abilities later changes nothing.
+scenario "play-x: Speed's evasion stays when The Wondrous Wasp takes the target's abilities afterwards" {
+  battlefield A: 2 "Mountain", "Speed, Young Avenger"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Burst Lightning"
+  hand B: "The Wondrous Wasp"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: accept "Speed, Young Avenger"
+  turn 1 A: trigger "Speed, Young Avenger" targeting "Speed, Young Avenger"
+  turn 1 A: attack "Speed, Young Avenger"
+  turn 1 declare_attackers B: cast "The Wondrous Wasp"
+  turn 1 declare_attackers B: trigger "The Wondrous Wasp" targeting "Speed, Young Avenger"
+  illegal turn 1 B: block "Speed, Young Avenger" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+  assert has not "Speed, Young Avenger" haste
+}
+
+# CR 603.12: the reflexive trigger needs the sacrifice to have happened.
+scenario "play-x: Death to Our Enemies destroyed in response to its last trigger: no sacrifice, no damage" {
+  battlefield A: "Death to Our Enemies" with 3 plan, "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Burst Lightning"
+  hand B: "Get Lost"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: wait one
+  turn 1 B: cast "Get Lost" targeting "Death to Our Enemies"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Death to Our Enemies"
+}
+
+scenario "play-x: Death to Our Enemies' fourth counter: 7 damage split between a player and a creature" {
+  battlefield A: "Death to Our Enemies" with 3 plan, "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: trigger "Death to Our Enemies" targeting player B, "Serra Angel" dividing 3, 4
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Death to Our Enemies"
+  assert battlefield A contains 1 "Treasure"
+}
+
+# "You may tap him. When you do": entering tapped and attacking (Kira), he can't be tapped.
+scenario "play-x: Spider-Man, To the Rescue entering tapped under Kira Nerys saves nobody" {
+  battlefield A: 3 "Plains", "Kira Nerys, Firebrand", "Dáin's Company", "Dwalin, Weaponmaster"
+  battlefield B: 2 "Mountain"
+  hand A: "Spider-Man, To the Rescue"
+  hand B: "Burst Lightning"
+  turn 1 A: attack "Kira Nerys, Firebrand"
+  turn 1 declare_attackers A: cast "Spider-Man, To the Rescue"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: check tapped "Spider-Man, To the Rescue"
+  turn 1 declare_attackers A: check has not "Dáin's Company" indestructible
+  turn 1 declare_attackers A: check has not "Dwalin, Weaponmaster" indestructible
+  run_to turn 1 end
+  # Kira 4 and Spider-Man 3 + 1 (Kira's second ability)
+  assert life B 12
+}
+
+# Increment: 2 mana > 1. "You may pay {X}. When you do, move X +1/+1 counters".
+scenario "play-x: Tester of the Tangential grows with a two-mana spell, then moves the counter onto Emeritus" {
+  battlefield A: 3 "Steam Vents", "Tester of the Tangential", "Emeritus of Conflict"
+  hand A: "Vibrant Outburst"
+  turn 1 A: cast "Vibrant Outburst" targeting player B, none
+  answer A: yes
+  answer A: x 1
+  target A: "Emeritus of Conflict"
+  run_to turn 1 end
+  assert counters "Emeritus of Conflict" +1/+1 1
+  assert counters "Tester of the Tangential" +1/+1 0
+  assert tapped_count "Steam Vents" 3
+}
+
+# "first time that creature has become tapped this turn": attacking taps Kirk? Vigilance off: untapped again once.
+scenario "play-x: Captain America, Living Legend untaps an attacker once: the second tap of the turn sticks" {
+  battlefield A: 4 "Mountain", "Captain America, Living Legend", "Loki Laufeyson"
+  hand A: "Burst Lightning"
+  turn 1 A: activate "Loki Laufeyson" ability 1
+  turn 1 A: wait
+  turn 1 A: check untapped "Loki Laufeyson"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: attack "Loki Laufeyson"
+  run_to turn 1 end
+  assert tapped "Loki Laufeyson"
+  assert life B 14
+}
+
+# "mana value less than or equal to Loki's power": judged as the spell is cast, an unfit spell doesn't use it up.
+scenario "play-x: Loki Laufeyson: Splatter Technique (five) isn't copied and doesn't use the effect up; Burst Lightning then is" {
+  battlefield A: 7 "Steam Vents", "Loki Laufeyson"
+  hand A: "Splatter Technique", "Burst Lightning"
+  turn 1 A: activate "Loki Laufeyson" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Splatter Technique" mode 1
+  turn 1 A: wait
+  turn 1 A: check hand A count 5
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+# CR 608.2h-like: Loki gone, his last known power (2) still serves.
+scenario "play-x: Loki Laufeyson killed in response: the effect still copies a one-mana spell" {
+  battlefield A: 2 "Mountain", "Loki Laufeyson"
+  battlefield B: "Mountain"
+  hand A: "Burst Lightning"
+  hand B: "Burst Lightning"
+  turn 1 A: activate "Loki Laufeyson" ability 1
+  turn 1 B: cast "Burst Lightning" targeting "Loki Laufeyson"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+# Power-up (702.193a): the turn he entered {4}{R} less {1}{R} is {3}; once only, ever.
+scenario "play-x: Loki Laufeyson powered up for {3} the turn he enters, only once" {
+  battlefield A: 9 "Mountain"
+  hand A: "Loki Laufeyson"
+  turn 1 A: cast "Loki Laufeyson"
+  turn 1 A: wait
+  turn 1 A: activate "Loki Laufeyson" ability 2
+  turn 1 A: wait
+  turn 1 A: check pt "Loki Laufeyson" 4 3
+  turn 1 A: check untapped_count "Mountain" 4
+  turn 1 A: check cannot_activate "Loki Laufeyson" ability 2
+  turn 3 A: check cannot_activate "Loki Laufeyson" ability 2
+  run_to turn 3 end
+}
+
+# The next spell, whatever it is, can't be countered; the one after can.
+scenario "play-x: Theorist's Proxy makes the next spell uncounterable, not the one after" {
+  battlefield A: "Theorist's Proxy", "Island", 2 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: 2 "Burst Lightning"
+  hand B: 2 "Three Steps Ahead"
+  turn 1 A: activate "Theorist's Proxy"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 1 postcombat_main A: cast "Burst Lightning" targeting player B
+  turn 1 postcombat_main B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 end
+  assert life B 18
+}
+
+# Ennis: a token exiled isn't a card (CR 111.1, 108.2); a countered flashback card is.
+scenario "play-x: Ennis counts cards put into exile, by either player, not an exiled token" {
+  battlefield A: "Ennis, Debate Moderator", 2 "Plains", "Mountain"
+  battlefield B: "Soldier"
+  hand A: "Solitary Cell"
+  turn 1 A: cast "Solitary Cell"
+  turn 1 A: trigger "Solitary Cell" targeting "Soldier"
+  run_to turn 2 upkeep
+  assert battlefield B lacks "Soldier"
+  assert counters "Ennis, Debate Moderator" +1/+1 0
+}
+
+# A prepared spell's copy leaving exile/being made isn't "a card put into exile" (the copy is not a card).
+scenario "play-x: Ennis doesn't count the copy a preparing creature makes in exile" {
+  battlefield A: "Ennis, Debate Moderator", "Mountain"
+  hand A: "Pompous Battlemage"
+  turn 1 A: cast "Pompous Battlemage"
+  run_to turn 2 upkeep
+  assert exile A contains "Improvised Act"
+  assert counters "Ennis, Debate Moderator" +1/+1 0
+}
+
+# "attacked this turn becomes prepared": a creature without a prepare spell can't be prepared; Emeritus can.
+scenario "play-x: Hexhaven Dueling Arena prepares Emeritus of Conflict after combat" {
+  battlefield A: "Hexhaven Dueling Arena", 3 "Mountain", "Emeritus of Conflict", "Hill Giant"
+  illegal turn 1 A: activate "Hexhaven Dueling Arena" ability 1 targeting "Emeritus of Conflict"
+  turn 1 A: attack "Emeritus of Conflict"
+  turn 1 postcombat_main A: activate "Hexhaven Dueling Arena" ability 1 targeting "Emeritus of Conflict"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 15
+}
+
+# Codie copies a prepared spell; the copy is a prepare spell but isn't cast.
+scenario "play-x: Codie copies Improvised Act's Lightning Bolt: two Bolts" {
+  battlefield A: "Codie, Ravenous Codex", "Emeritus of Conflict", 4 "Mountain"
+  hand A: 3 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 8
+}
+
+# Split second (702.61): Samut gives it on the stack; no response, but ward and prowess triggers still happen.
+scenario "play-x: Samut, Tyrant of Naktamun: no counterspell against Burst Lightning, ward still triggers" {
+  battlefield A: "Samut, Tyrant of Naktamun", 2 "Mountain"
+  battlefield B: 3 "Island", "Colorstorm Stallion"
+  hand A: "Burst Lightning"
+  hand B: "Three Steps Ahead"
+  turn 1 A: cast "Burst Lightning" targeting "Colorstorm Stallion"
+  illegal turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning"
+  run_to turn 1 end
+  assert damage "Colorstorm Stallion" 2
+  assert tapped_count "Mountain" 2
+}
+
+# Gandalf's and Muse Seeker's triggers with split second on the stack: a mana ability and triggers only; the opus trigger resolves.
+scenario "play-x: Samut with Stingcaster's flashback: the flashed back spell has split second too" {
+  battlefield A: "Samut, Tyrant of Naktamun", 3 "Mountain", "Steam Vents"
+  battlefield B: 3 "Island"
+  hand A: "Stingcaster Mage"
+  graveyard A: "Burst Lightning"
+  hand B: "Three Steps Ahead"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard targeting player B
+  illegal turn 1 B: cast "Three Steps Ahead" mode 1 targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Burst Lightning"
+}
+
+# Gray and Adira: intervening if. The Stallion token from them is not legendary-relevant; it copies ward and haste and goes at end.
+scenario "play-x: Gray and Adira copy Gandalf after a noncreature spell: two Gandalfs attack, one left" {
+  battlefield A: "Gray and Adira, Forever Joined", "Gandalf, Goblins' Bane", "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 begin_combat A: trigger "Gray and Adira, Forever Joined" targeting "Gandalf, Goblins' Bane"
+  turn 1 A: attack "Gandalf, Goblins' Bane", "Gandalf, Goblins' Bane"
+  run_to turn 2 upkeep
+  # 2 + 1 (trigger) + 3 (pumped Gandalf) + 2 (token)
+  assert life B 12
+  assert battlefield A contains 1 "Gandalf, Goblins' Bane"
+}
+
+# First two resolutions; the counter goes on each creature at the third.
+scenario "play-x: Belladonna Took sees three tokens from one At the Door" {
+  battlefield A: 6 "Plains", "Belladonna Took"
+  hand A: "An Unexpected Party"
+  turn 1 A: cast "At the Door" x 3
+  run_to turn 1 end
+  assert life A 21
+  assert hand A count 1
+  assert counters "Belladonna Took" +1/+1 1
+  assert pt all "Dwarf" 3 3
+}
+
+# CR 122.6a: a creature entering with counters: its controller put them. Kid Loki gives it hexproof that turn.
+scenario "play-x: Kid Loki gives hexproof to a creature that entered with Deanna Troi's counter" {
+  battlefield A: "Kid Loki", "Deanna Troi, Psychic Counsel", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Emeritus of Conflict"
+  hand B: "Burst Lightning"
+  turn 1 A: cast "Emeritus of Conflict"
+  illegal turn 1 end B: cast "Burst Lightning" targeting "Emeritus of Conflict"
+  run_to turn 2 upkeep
+  assert counters "Emeritus of Conflict" +1/+1 1
+}
+# "a source you control": a spell is one. Noncombat damage to an opponent, plus 1; to your own creature nothing extra.
+scenario "play-x: Tomik, Izzet Sparkmage adds 1 to Burst Lightning, to Gandalf's ping and to each Prismari Charm target" {
+  battlefield A: "Tomik, Izzet Sparkmage", "Gandalf, Goblins' Bane", 3 "Steam Vents"
+  battlefield B: "Grizzly Bears"
+  hand A: "Burst Lightning", "Prismari Charm"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  # 2 + 1, and 1 + 1
+  turn 1 A: check life B 15
+  turn 1 A: cast "Prismari Charm" mode 2 targeting "Grizzly Bears", "Tomik, Izzet Sparkmage"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Tomik, Izzet Sparkmage" 1
+}
+
+# CR 202.3e: on the stack X is what was chosen.
+scenario "play-x: Highly Illogical unkicked counters Traumatic Critique with X 0, not with X 1" {
+  start turn 2 B
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Steam Vents"
+  hand A: "Highly Illogical"
+  hand B: 2 "Traumatic Critique"
+  turn 2 B: cast "Traumatic Critique" x 1 targeting player A
+  illegal turn 2 A: cast "Highly Illogical" targeting "Traumatic Critique" in response to "Traumatic Critique"
+  turn 2 precombat_main B: discard "Plains"
+  turn 2 postcombat_main B: cast "Traumatic Critique" x 0 targeting player A
+  turn 2 postcombat_main A: cast "Highly Illogical" targeting "Traumatic Critique" in response to "Traumatic Critique"
+  run_to turn 2 end
+  assert life A 19
+  assert graveyard B contains 2 "Traumatic Critique"
+  assert untapped_count "Island" 0
+}
+
+# Its owner decides; on top: 2 damage to the owner, even for a stolen or a token permanent (a token then ceases to exist).
+scenario "play-x: Clash of Elements: the owner puts Kíli on top and takes 2, or on the bottom and takes none" {
+  battlefield A: 6 "Steam Vents"
+  battlefield B: "Kíli the Resourceful", "Thorin Oakenshield"
+  hand A: 2 "Clash of Elements"
+  library B: "Forest", "Plains", "Island"
+  turn 1 A: cast "Clash of Elements" targeting "Kíli the Resourceful"
+  turn 1 B: accept "Clash of Elements"
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: cast "Clash of Elements" targeting "Thorin Oakenshield"
+  turn 1 B: decline "Clash of Elements"
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert hand B contains "Kíli the Resourceful"
+  assert library B contains "Thorin Oakenshield"
+}
+
+# "When this land enters untapped" isn't an intervening if: tapping it in response doesn't stop the trigger.
+scenario "play-x: Ni'Var Science Academy tapped for Opt in response still surveils" {
+  battlefield A: 2 "Mountain"
+  hand A: "Ni'Var Science Academy", "Opt"
+  library A: "Forest", "Burst Lightning", "Plains", "Plains"
+  turn 1 A: play "Ni'Var Science Academy"
+  turn 1 A: trigger "Ni'Var Science Academy" mode 2
+  turn 1 A: cast "Opt"
+  turn 1 A: surveil "Burst Lightning"
+  run_to turn 1 end
+  assert graveyard A contains "Burst Lightning"
+  assert hand A contains "Forest"
+  assert tapped "Ni'Var Science Academy"
+}
+
+scenario "play-x: Ni'Var Science Academy as the second land enters tapped and does nothing" {
+  battlefield A: 1 "Mountain"
+  hand A: "Ni'Var Science Academy"
+  turn 1 A: play "Ni'Var Science Academy"
+  run_to turn 1 end
+  assert tapped "Ni'Var Science Academy"
+}
+
+# The Sphinx comes back as a token once; the token dies for good. Bounced, it leaves no token.
+scenario "play-x: Sphinx of False Conclusions: a token copy when it dies, none when the token dies" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Sphinx of False Conclusions"
+  hand A: 2 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting "Sphinx of False Conclusions"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains 1 "Sphinx of False Conclusions"
+  turn 1 A: cast "Burst Lightning" targeting "Sphinx of False Conclusions"
+  run_to turn 1 end
+  assert battlefield B lacks "Sphinx of False Conclusions"
+  assert graveyard B contains 1 "Sphinx of False Conclusions"
+}
+
+# CR 614.11: each draw is replaced separately. Opus: "draw a card" becomes two, then one discard.
+scenario "play-x: Mr. Spock doubles Muse Seeker's draw and Opt's" {
+  battlefield A: "Mr. Spock, Science Officer", "Muse Seeker", "Island"
+  hand A: "Opt", "Forest"
+  turn 1 A: cast "Opt"
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 end
+  assert hand A count 4
+  assert graveyard A contains "Forest"
+}
+
+# Granted to every planeswalker: the Jace token (5) uses it; the copy of the Jace loyalty ability is a copy of the next instant.
+scenario "play-x: Way of the Cryomancer: the Jace token copies the next Burst Lightning only" {
+  battlefield A: 5 "Steam Vents"
+  hand A: "Way of the Cryomancer", 2 "Burst Lightning"
+  turn 1 A: cast "Way of the Cryomancer"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace" loyalty 5
+  turn 1 A: activate "Jace" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert counters "Jace" loyalty 2
+}
+
+# Loyalty abilities on the opponent's turn at instant speed, once each turn still (CR 606.3).
+scenario "play-x: Jace's Machinations: -3 on the opponent's turn with a spell on the stack, and no second activation that turn" {
+  start turn 2 B
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Jace's Machinations"
+  hand B: "Burst Lightning"
+  turn 2 upkeep A: cast "Jace's Machinations"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 A: activate "Jace" ability 2
+  turn 2 A: wait
+  turn 2 A: check cannot_activate "Jace"
+  run_to turn 2 end
+  assert counters "Jace" loyalty 5
+  assert hand A count 1
+  assert life A 18
+}
+
+# CR 120.4a excess: 6 to a 3/2 leaves 4: Jace 4. Damage already marked counts.
+scenario "play-x: Violent Echoes on a 2/2 empowers Jace 4; lethal exactly empowers nobody" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Grizzly Bears", "Colossal Dreadmaw"
+  hand A: 2 "Violent Echoes"
+  turn 1 A: cast "Violent Echoes" targeting "Colossal Dreadmaw"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Jace"
+  turn 1 A: cast "Violent Echoes" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Jace" loyalty 4
+}
+
+# Seasoned Cryomancer: one land, one nonland discarded: one target. "When you discard one or more nonland cards this way".
+scenario "play-x: Seasoned Cryomancer discarding a land and a spell taps one creature; two lands, none" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Seasoned Cryomancer", "Forest", "Burst Lightning"
+  turn 1 A: cast "Seasoned Cryomancer"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 precombat_main A: discard "Burst Lightning"
+  turn 1 A: trigger "Seasoned Cryomancer" targeting "Serra Angel"
+  run_to turn 1 end
+  assert tapped "Serra Angel"
+  assert counters "Serra Angel" stun 1
+  assert untapped "Hill Giant"
+}
+
+# Excess damage scenario with flashback {5 mana}: Graveyard draw at instant speed.
+scenario "play-x: Seasoned Cryomancer's graveyard ability draws two at instant speed" {
+  battlefield A: 5 "Island"
+  graveyard A: "Seasoned Cryomancer"
+  turn 1 upkeep A: activate "Seasoned Cryomancer" ability 1
+  run_to turn 1 precombat_main
+  assert hand A count 2
+  assert exile A contains "Seasoned Cryomancer"
+}
+
+# Chandra: a noncreature, nonland card surveilled goes to hand; "Spend this mana only to cast a noncreature spell".
+scenario "play-x: Chandra, Chill of Compliance puts a surveilled Opt into hand, and her mana won't cast Muse Seeker" {
+  battlefield A: "Chandra, Chill of Compliance", "Island"
+  hand A: "Muse Seeker"
+  library A: "Opt", "Forest"
+  turn 1 A: activate "Chandra, Chill of Compliance" ability 1
+  turn 1 A: surveil "Opt"
+  turn 3 A: activate "Chandra, Chill of Compliance" ability 2
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Muse Seeker"
+  turn 3 A: cast "Opt"
+  turn 3 A: pay with pool restricted blue
+  run_to turn 3 end
+  assert graveyard A contains "Opt"
+  assert untapped "Island"
+}
+
+# The ability counts the cards drawn this turn, Opt and the draw step included, judged at the end step and again on resolution.
+scenario "play-x: Lyra, Tolarian Archangel makes an Angel on the turn of three draws" {
+  start turn 3 A
+  battlefield A: "Lyra, Tolarian Archangel", 2 "Island"
+  hand A: 2 "Opt"
+  turn 3 A: cast "Opt"
+  turn 3 A: cast "Opt"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Angel"
+}
+
+# {U}{R} only for instants and sorceries; it's kept for the main phase only.
+scenario "play-x: Abstract Paintmage's mana casts Vibrant Outburst without lands, not Stingcaster Mage" {
+  battlefield A: "Abstract Paintmage"
+  hand A: "Vibrant Outburst", "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Stingcaster Mage"
+  turn 1 A: cast "Vibrant Outburst" targeting player B, none
+  run_to turn 1 end
+  assert life B 17
+}
+
+# Aziza: three untapped creatures, tokens and summoning-sick ones too (no {T} symbol, CR 302.6).
+scenario "play-x: Aziza, Mage Tower Captain copies Lorehold Charm's pump by tapping three creatures, one just entered" {
+  battlefield A: "Aziza, Mage Tower Captain", "Dwalin, Weaponmaster", 3 "Mountain"
+  hand A: "Stingcaster Mage", "Burst Lightning"
+  turn 1 A: cast "Stingcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: accept "Aziza, Mage Tower Captain"
+  run_to turn 1 end
+  assert life B 16
+  assert tapped "Aziza, Mage Tower Captain"
+  assert tapped "Stingcaster Mage"
+}
+
+# "until the end of their next turn": exiled on A's turn, B may replay the Stallion on B's turn and A the top card on turn 3.
+scenario "play-x: Suspend Aggression: each owner may play their exiled card until the end of their next turn" {
+  battlefield A: 3 "Sacred Foundry", 2 "Mountain"
+  battlefield B: "Kíli the Resourceful", 2 "Plains"
+  hand A: "Suspend Aggression"
+  library A: "Burst Lightning", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Suspend Aggression" targeting "Kíli the Resourceful"
+  turn 2 B: cast "Kíli the Resourceful"
+  turn 3 end A: cast "Burst Lightning" targeting player B
+  run_to turn 4 upkeep
+  assert battlefield B contains "Kíli the Resourceful"
+  assert life B 18
+}
+# CR 608.2h: "a copy of this creature" uses last known information when the Stallion died in response.
+scenario "play-x: Colorstorm Stallion killed in response to a five-mana opus trigger still leaves a token copy" {
+  battlefield A: 5 "Mountain", "Colorstorm Stallion"
+  battlefield B: 3 "Mountain"
+  hand A: "Burst Lightning"
+  hand B: "Essence Burn", "Burst Lightning", "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 B: cast "Burst Lightning" targeting "Colorstorm Stallion"
+  turn 1 B: accept "Colorstorm Stallion"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert damage oldest "Colorstorm Stallion" 2
+  assert battlefield A contains 2 "Colorstorm Stallion"
+}
+
+scenario "play-x: Lightning Bolt at Colorstorm Stallion with its opus trigger on the stack" {
+  battlefield A: 5 "Mountain", "Colorstorm Stallion"
+  battlefield B: 4 "Sacred Foundry"
+  hand A: "Burst Lightning"
+  hand B: "Suspend Aggression"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 B: cast "Suspend Aggression" targeting "Colorstorm Stallion"
+  turn 1 B: accept "Colorstorm Stallion"
+  run_to turn 1 end
+  assert exile A contains "Colorstorm Stallion"
+  assert battlefield A contains 1 "Colorstorm Stallion"
+  assert pt "Colorstorm Stallion" 3 3
+}
+
+# Ruling: only the current controller of a prepared creature can cast its copy.
+scenario "play-x: Worf steals a prepared Emeritus: his controller casts its Lightning Bolt" {
+  start turn 2 B
+  battlefield A: 4 "Mountain"
+  battlefield B: "Emeritus of Conflict", 3 "Mountain", "Mountain"
+  hand A: "Worf, Intelligence Contractor"
+  hand B: 3 "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 3 A: cast "Worf, Intelligence Contractor"
+  turn 3 A: trigger "Worf, Intelligence Contractor" targeting "Emeritus of Conflict"
+  turn 3 begin_combat B: check cannot_cast "Lightning Bolt"
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert life A 14
+}
+
+# Ruling: a prepared creature that loses all abilities stays prepared.
+scenario "play-x: The Wondrous Wasp on a prepared Emeritus: the Bolt is still castable" {
+  battlefield A: "Emeritus of Conflict", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: 3 "Burst Lightning"
+  hand B: "The Wondrous Wasp"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 begin_combat B: cast "The Wondrous Wasp"
+  turn 1 begin_combat B: trigger "The Wondrous Wasp" targeting "Emeritus of Conflict"
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 11
+  assert no_abilities "Emeritus of Conflict"
+}
+
+# CR 722.3c: blinked, it is a new object: its copy is gone. Stingcaster blinked: a second flashback.
+scenario "play-x: All Aboard blinks Stingcaster Mage at instant speed for another flashback; the Conductor itself can't be chosen" {
+  battlefield A: 6 "Steam Vents"
+  hand A: "Skycoach Conductor", "Mountain"
+  battlefield A: "Stingcaster Mage"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Skycoach Conductor"
+  turn 1 A: wait
+  illegal turn 1 A: cast "All Aboard" targeting "Skycoach Conductor"
+  turn 1 end A: cast "All Aboard" targeting "Stingcaster Mage"
+  turn 1 end A: wait
+  turn 1 end A: cast "Burst Lightning" from graveyard targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+  assert exile A contains "Burst Lightning"
+  assert exile A lacks "All Aboard"
+}
+
+# A token copy "enters prepared" too: each has its own All Aboard.
+scenario "play-x: Three Steps Ahead copies Skycoach Conductor: the token enters prepared, two All Aboards" {
+  battlefield A: 10 "Island", "Muse Seeker", "Thraben Inspector"
+  hand A: "Skycoach Conductor", "Three Steps Ahead"
+  turn 1 A: cast "Skycoach Conductor"
+  turn 1 A: wait
+  turn 1 A: cast "Three Steps Ahead" mode 2 targeting "Skycoach Conductor"
+  turn 1 A: wait
+  turn 1 A: cast "All Aboard" targeting "Thraben Inspector"
+  turn 1 A: wait
+  turn 1 A: cast "All Aboard" targeting "Thraben Inspector"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Clue"
+  assert exile A lacks "All Aboard"
+}
+
+# CR 601.2f, 202.3e: with X 3 the mana value is 5, so {2} less: three lands do it. X 1 (mana value 3) isn't reduced.
+scenario "play-x: The Scarlet Witch: three lands cast Traumatic Critique with X 3, not with X 4" {
+  battlefield A: 3 "Steam Vents", "The Scarlet Witch", "Colorstorm Stallion"
+  hand A: "Traumatic Critique"
+  illegal turn 1 A: cast "Traumatic Critique" x 4 targeting player B
+  turn 1 A: cast "Traumatic Critique" x 3 targeting player B
+  run_to turn 1 end
+  assert life B 17
+  # three mana spent
+  assert battlefield A contains 1 "Colorstorm Stallion"
+}
+
+# The second spell each turn costs {2} less, the kicker included in the total cost (CR 601.2f).
+scenario "play-x: Uthros Psionicist: Burst Lightning kicked as the second spell costs {2}{R}" {
+  battlefield A: 4 "Steam Vents", "Uthros Psionicist"
+  hand A: "Opt", "Burst Lightning"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert tapped_count "Steam Vents" 4
+}
+
+# CR 702.11d: you have hexproof: Sting's "target opponent" and Burst Lightning can't target; "each opponent" still hits.
+scenario "play-x: Captain America, Super-Soldier's shield counter: burn can't aim at the player until the shield is spent" {
+  battlefield A: 4 "Mountain", "Gandalf, Goblins' Bane"
+  battlefield B: "Captain America, Super-Soldier" with 1 shield
+  hand A: 2 "Burst Lightning"
+  illegal turn 1 A: cast "Burst Lightning" targeting player B
+  # "you and other Heroes": he himself can be targeted. CR 122.1c: the damage is prevented, the counter removed.
+  turn 1 A: cast "Burst Lightning" targeting "Captain America, Super-Soldier"
+  turn 1 A: wait
+  turn 1 A: check counters "Captain America, Super-Soldier" shield 0
+  turn 1 A: check damage "Captain America, Super-Soldier" 0
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 2 upkeep
+  # Gandalf twice, Lightning 2
+  assert life B 16
+}
+
+# Tapping for a cost is "becomes tapped": Aziza taps Hawkeye, who pays once and pings.
+scenario "play-x: Hawkeye tapped for Aziza's copy shoots for {1}" {
+  battlefield A: "Aziza, Mage Tower Captain", "Hawkeye, Master Marksman", "Hill Giant", 2 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: accept "Aziza, Mage Tower Captain"
+  turn 1 A: choose "player B"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Hawkeye, Master Marksman" mode 2 targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+# The ward of a Stallion is triggered by Celebrate's target too; unpaid it is countered, the recruit isn't.
+scenario "play-x: Celebrate the Mountain-king at a Stallion without mana for ward: only the exile is countered" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Colorstorm Stallion"
+  hand A: "Celebrate the Mountain-king", "Dwalin, Weaponmaster"
+  turn 1 A: cast "Celebrate the Mountain-king"
+  turn 1 precombat_main A: discard "Dwalin, Weaponmaster"
+  run_to turn 1 end
+  assert battlefield B contains "Colorstorm Stallion"
+  assert battlefield A contains 1 "Human Soldier"
+}
+
+# Bilbo casts a graveyard sorcery during combat; exiled after. {1} less.
+scenario "play-x: Bilbo, Thief in the Night attacks and casts Splatter Technique for four, exiled after" {
+  battlefield A: 4 "Steam Vents", "Bilbo, Thief in the Night"
+  graveyard A: "Splatter Technique"
+  turn 1 A: attack "Bilbo, Thief in the Night"
+  turn 1 declare_attackers A: cast "Splatter Technique" mode 1
+  run_to turn 1 end
+  assert hand A count 4
+  assert exile A contains "Splatter Technique"
+  assert tapped_count "Steam Vents" 4
+}
+
+# Flash in the opponent's end step; draws only on each opponent's draw step: The Theorist on A's own turn doesn't draw.
+scenario "play-x: The Theorist draws on the opponent's draw step only, after the opponent" {
+  start turn 2 B
+  battlefield A: "The Theorist, Jace Beleren"
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert hand B count 1
+}
+
+# CR 702.26? Steal the Stallion mid-trigger: "this creature" copied for the trigger's controller.
+scenario "play-x: an opus trigger of a Stallion sacrificed as the Saga's chapter III resolves" {
+  battlefield A: 5 "Mountain", "Colorstorm Stallion"
+  hand A: "Burst Lightning"
+  turn 1 end A: cast "Burst Lightning" kicked targeting player B
+  turn 3 A: attack "Colorstorm Stallion", "Colorstorm Stallion"
+  run_to turn 3 end
+  assert life B 10
+}
+
+# The Wrath of Khan: 4 damage doesn't kill a Dreadmaw: it is taken at the beginning of combat and attacks.
+scenario "play-x: The Wrath of Khan takes the survivor for combat, and gives it back" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "The Wrath of Khan"
+  turn 1 A: cast "The Wrath of Khan"
+  turn 1 A: attack "Colossal Dreadmaw"
+  run_to turn 2 upkeep
+  assert life B 14
+  assert battlefield B contains "Colossal Dreadmaw"
+}
+
+# Kirk: no cards in hand as the ability is put on the stack: one or more.
+scenario "play-x: Captain Kirk with an empty hand takes all three modes" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  hand A: "Captain James T. Kirk"
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 7
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Officer"
+  assert life B 16
+  assert hand A count 1
+}
+
+# Orcrist's own Treasure count: the attack by a token; Lonely Mountain's ability; Kíli once per turn counts both.
+scenario "play-x: Three Steps Ahead counters An Unexpected Party's Adventure: the card goes to the graveyard, not exile" {
+  battlefield A: 5 "Plains"
+  battlefield B: 3 "Island"
+  hand A: "An Unexpected Party"
+  hand B: "Three Steps Ahead"
+  turn 1 A: cast "At the Door" x 2
+  turn 1 B: cast "Three Steps Ahead" mode 1 targeting "At the Door"
+  run_to turn 1 end
+  assert graveyard A contains "An Unexpected Party"
+  assert battlefield A lacks "Dwarf"
+}
+# CR 700.2: both modes, one target each, with an instant and a creature spell on the stack.
+scenario "play-x: Choreographed Sparks with both modes copies a Burst Lightning and the Stallion spell under it" {
+  battlefield A: 2 "Steam Vents", 5 "Mountain"
+  hand A: "Colorstorm Stallion", "Burst Lightning", "Choreographed Sparks"
+  turn 1 A: cast "Colorstorm Stallion"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Choreographed Sparks" mode 3 targeting "Burst Lightning", "Colorstorm Stallion"
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: attack "Colorstorm Stallion", "Colorstorm Stallion"
+  run_to turn 2 upkeep
+  assert life B 10
+  assert battlefield A contains 1 "Colorstorm Stallion"
+}
+
+# CR 715.3, 707.10: the copy of Flameshape exiles two more; the copy is no card and leaves nothing in exile.
+scenario "play-x: Choreographed Sparks copies Flameshape: four cards exiled, one Gandalf on an adventure" {
+  battlefield A: 4 "Mountain"
+  hand A: "Gandalf, Goblins' Bane", "Choreographed Sparks"
+  turn 1 A: cast "Flameshape"
+  turn 1 A: cast "Choreographed Sparks" mode 1 targeting "Flameshape"
+  run_to turn 1 end
+  assert exile A count 5
+  assert exile A contains 1 "Gandalf, Goblins' Bane"
+}
+
+# A copied prepare spell: both Bolts, nothing left.
+scenario "play-x: Choreographed Sparks copies Emeritus's Lightning Bolt" {
+  battlefield A: "Emeritus of Conflict", 6 "Mountain"
+  hand A: 3 "Burst Lightning", "Choreographed Sparks"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Choreographed Sparks" mode 1 targeting "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 8
+  assert exile A lacks "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+# Two Stallions, one five-mana spell: each makes one copy; neither copy sees the spell.
+scenario "play-x: two Stallions and one kicked Burst Lightning: four Stallions" {
+  battlefield A: 2 "Colorstorm Stallion", 5 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Colorstorm Stallion"
+  assert life B 16
+}
+
+# CR 722.3c, 400.7: exiled, the prepared creature's copy ceases to exist; it returns as a new, unprepared object.
+scenario "play-x: Solitary Cell on a prepared Emeritus takes the Bolt away; destroyed, he returns unprepared" {
+  start turn 2 B
+  battlefield A: "Sacred Foundry", "Plains", "Mountain"
+  battlefield B: "Emeritus of Conflict", 5 "Mountain"
+  hand A: "Solitary Cell"
+  hand B: 3 "Burst Lightning", "Abrade"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 3 A: cast "Solitary Cell"
+  turn 3 A: trigger "Solitary Cell" targeting "Emeritus of Conflict"
+  turn 3 end B: check exile B lacks "Lightning Bolt"
+  turn 4 B: cast "Abrade" mode 2 targeting "Solitary Cell"
+  run_to turn 4 end
+  assert battlefield B contains "Emeritus of Conflict"
+  assert exile B lacks "Lightning Bolt"
+}
+
+scenario "play-x: Solitary Cell on a Skycoach Conductor: it comes back prepared when the Cell is destroyed" {
+  battlefield A: "Sacred Foundry", "Plains"
+  battlefield B: "Skycoach Conductor", 2 "Mountain"
+  hand A: "Solitary Cell"
+  hand B: "Abrade"
+  turn 1 A: cast "Solitary Cell"
+  turn 1 end B: check exile B lacks "All Aboard"
+  turn 2 B: cast "Abrade" mode 2 targeting "Solitary Cell"
+  run_to turn 2 end
+  assert battlefield B contains "Skycoach Conductor"
+  assert exile B contains "All Aboard"
+}
+
+# CR 702.21a: ward is a triggered ability; countered, the spell isn't.
+scenario "play-x: Spider-Sense counters a Stallion's ward trigger, and Burst Lightning resolves" {
+  battlefield A: "Mountain", 2 "Island"
+  battlefield B: "Colorstorm Stallion"
+  hand A: "Burst Lightning", "Spider-Sense"
+  turn 1 A: cast "Burst Lightning" targeting "Colorstorm Stallion"
+  turn 1 A: cast "Spider-Sense" targeting "Colorstorm Stallion"
+  run_to turn 1 end
+  assert damage "Colorstorm Stallion" 2
+  assert graveyard A contains "Spider-Sense"
+}
+
+# The reflexive trigger is a triggered ability (CR 603.12): countered after the Equipment moved.
+scenario "play-x: Spider-Sense counters Thorin, Mountain-king's bite, the Equipment stays attached" {
+  battlefield A: 4 "Mountain", "Dwalin, Weaponmaster", "Orcrist, Goblin-cleaver"
+  battlefield B: 2 "Island", "Serra Angel"
+  hand A: "Thorin, Mountain-king"
+  hand B: "Spider-Sense"
+  turn 1 A: cast "Thorin, Mountain-king"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Dwalin, Weaponmaster", "Orcrist, Goblin-cleaver"
+  turn 1 A: trigger "Thorin, Mountain-king" targeting "Serra Angel"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Spider-Sense" targeting "Thorin, Mountain-king"
+  run_to turn 1 end
+  assert battlefield B contains "Serra Angel"
+  assert attached "Orcrist, Goblin-cleaver" to "Dwalin, Weaponmaster"
+}
+
+# Ruling: an illegal target among the chosen modes: the rest still happens.
+scenario "play-x: Three Steps Ahead with all three modes: counters, copies the Stallion, draws two" {
+  start turn 2 B
+  battlefield A: 9 "Island", "Muse Seeker", "Colorstorm Stallion"
+  battlefield B: 1 "Mountain"
+  hand A: "Three Steps Ahead"
+  hand B: "Burst Lightning"
+  turn 2 B: cast "Burst Lightning" targeting player A
+  turn 2 A: cast "Three Steps Ahead" mode 7 targeting "Burst Lightning", "Muse Seeker"
+  run_to turn 2 end
+  assert life A 20
+  assert battlefield A contains 2 "Muse Seeker"
+  # opus: eight mana spent, so another Stallion; Muse Seeker draws 1, the spell 2 and discards 1
+  assert battlefield A contains 2 "Colorstorm Stallion"
+  assert hand A count 2
+}
+
+# CR 118.9d: kicker may be paid on a spell cast without paying its mana cost.
+scenario "play-x: Brazen Bluff casts Burst Lightning free and kicked for {4}" {
+  start turn 2 B
+  battlefield A: 6 "Mountain", "Colorstorm Stallion"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Burst Lightning"
+  hand B: "Flow State"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State"
+  turn 2 B: decline "Brazen Bluff"
+  target A: player B
+  answer A: yes
+  answer A: yes
+  run_to turn 2 end
+  assert life B 16
+  assert tapped_count "Mountain" 6
+  # four mana spent: no copy
+  assert battlefield A contains 1 "Colorstorm Stallion"
+}
+
+# Ruling: without paying the mana cost X is 0: no damage, still two cards.
+scenario "play-x: Brazen Bluff casts Traumatic Critique with X 0" {
+  start turn 2 B
+  battlefield A: 6 "Steam Vents"
+  battlefield B: 3 "Steam Vents"
+  hand A: "Brazen Bluff", "Traumatic Critique"
+  hand B: "Flow State"
+  turn 2 B: cast "Flow State"
+  turn 2 A: cast "Brazen Bluff" targeting "Flow State"
+  turn 2 B: decline "Brazen Bluff"
+  turn 2 A: choose "Traumatic Critique"
+  target A: player B
+  run_to turn 2 end
+  assert life B 20
+  assert hand A count 1
+  assert untapped_count "Steam Vents" 5
+}
+
+# A flashback spell exiled by its controller for Brazen Bluff; or kept and it resolves and is exiled all the same.
+scenario "play-x: Brazen Bluff at a Burst Lightning with flashback: exiled by its controller" {
+  start turn 2 B
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Mountain"
+  graveyard B: "Burst Lightning"
+  hand A: "Brazen Bluff", "Splatter Technique"
+  hand B: "Stingcaster Mage"
+  turn 2 B: cast "Stingcaster Mage"
+  turn 2 B: wait
+  turn 2 B: cast "Burst Lightning" from graveyard targeting player A
+  turn 2 A: cast "Brazen Bluff" targeting "Burst Lightning" in response to "Burst Lightning"
+  turn 2 B: accept "Brazen Bluff"
+  run_to turn 2 end
+  assert exile B contains "Burst Lightning"
+  assert life A 20
+  assert hand A contains "Splatter Technique"
+}
+
+# "the first time this ability has resolved this turn": blinked, she is a new object with a new ability (CR 400.7).
+scenario "play-x: Belladonna Took blinked by All Aboard starts counting anew" {
+  battlefield A: 4 "Plains", 4 "Island", "Belladonna Took"
+  hand A: "An Unexpected Party", "Skycoach Conductor"
+  turn 1 A: cast "Skycoach Conductor"
+  turn 1 A: wait
+  turn 1 A: cast "At the Door" x 1
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: cast "All Aboard" targeting "Belladonna Took"
+  run_to turn 1 end
+  assert life A 21
+  assert battlefield A contains "Belladonna Took"
+}
+
+# CR 122.1c, 615.12: the damage can't be prevented, so 3 is dealt to the 3/2.
+scenario "play-x: Impractical Joke kills a shielded Captain America" {
+  battlefield A: "Mountain"
+  battlefield B: "Captain America, Super-Soldier" with 1 shield
+  hand A: "Impractical Joke"
+  turn 1 A: cast "Impractical Joke" targeting "Captain America, Super-Soldier"
+  run_to turn 1 end
+  assert graveyard B contains "Captain America, Super-Soldier"
+}
+
+# Death in response to an equip: the Axe stays; the free first equip has been used.
+scenario "play-x: Kíli's free equip is used up by an activation whose target dies in response" {
+  battlefield A: 2 "Plains", "Kíli the Resourceful", "Orcrist, Goblin-cleaver", "Sting, Bilbo's Sword", "Dáin's Company"
+  battlefield B: "Mountain"
+  hand B: "Burst Lightning"
+  turn 1 A: activate "Sting, Bilbo's Sword" targeting "Dáin's Company"
+  turn 1 B: cast "Burst Lightning" targeting "Dáin's Company"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Dáin's Company"
+  # {3} with two lands
+  turn 1 A: check cannot_activate "Sting, Bilbo's Sword"
+  run_to turn 1 end
+}
+
+# Wesley's fourth mode: target player draws two, then discards two; with the counter mode at a creature spell not possible.
+scenario "play-x: Wesley Crusher may make the opponent draw two and discard two, and can't counter a creature spell" {
+  start turn 2 B
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Wesley Crusher, Starfleet Cadet"
+  hand B: "Emeritus of Conflict", "Opt", "Forest"
+  turn 2 B: cast "Emeritus of Conflict"
+  turn 2 A: cast "Wesley Crusher, Starfleet Cadet" in response to "Emeritus of Conflict"
+  run_to turn 2 end
+  assert battlefield B contains "Emeritus of Conflict"
+  assert battlefield A contains "Wesley Crusher, Starfleet Cadet"
+}
+# Verge: blue only with an Island or a Mountain.
+scenario "play-x: Riverpyre Verge makes blue beside Steam Vents, not beside Spirebluff Canal alone" {
+  battlefield A: "Riverpyre Verge", "Great Hall of the Biblioplex"
+  hand A: "Muse Seeker", "Stingcaster Mage"
+  turn 1 A: check cannot_cast "Muse Seeker"
+  turn 1 A: check can_cast "Stingcaster Mage"
+  run_to turn 1 end
+}
+
+scenario "play-x: Riverpyre Verge beside a Mountain casts Vibrant Outburst" {
+  battlefield A: "Riverpyre Verge", "Mountain"
+  hand A: "Vibrant Outburst"
+  turn 1 A: cast "Vibrant Outburst" targeting player B, none
+  run_to turn 1 end
+  assert life B 17
+}
+
+# A sensible player spends lands before Treasures, and Treasures count as mana spent.
+scenario "play-x: a kicked Burst Lightning off four lands and a Treasure makes a Stallion; a plain one leaves the Treasure" {
+  battlefield A: 5 "Mountain", "Treasure", "Colorstorm Stallion"
+  hand A: 2 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Treasure"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains 2 "Colorstorm Stallion"
+}
+
+# Prepared between the two damage steps: the Bolt finishes the blocker that first strike wounded.
+scenario "play-x: Emeritus prepared in the first-strike damage step bolts before regular damage" {
+  battlefield A: "Emeritus of Conflict", 3 "Mountain"
+  battlefield B: "Colorstorm Stallion"
+  hand A: 2 "Burst Lightning", "Opt"
+  battlefield A: 2 "Island"
+  turn 1 A: attack "Emeritus of Conflict"
+  turn 1 B: block "Emeritus of Conflict" with "Colorstorm Stallion"
+  turn 1 declare_blockers A: cast "Opt"
+  turn 1 first_strike_damage A: cast "Burst Lightning" targeting player B
+  turn 1 first_strike_damage A: cast "Burst Lightning" targeting player B
+  turn 1 first_strike_damage A: wait
+  turn 1 first_strike_damage A: cast "Lightning Bolt" targeting "Colorstorm Stallion"
+  run_to turn 1 end
+  # one Island left for the ward: two first-strike damage and three from the Bolt
+  assert graveyard B contains "Colorstorm Stallion"
+  assert battlefield A contains "Emeritus of Conflict"
+}
+
+# CR 506.4: Sting flashed in at the beginning of combat; hone counted once as it resolves.
+scenario "play-x: Sting flashed onto a first striker in the first-strike step raises only later damage" {
+  battlefield A: 2 "Plains", "Iron Hills Blacksmith"
+  battlefield B: 2 "Hill Giant" tapped
+  hand A: "Sting, Bilbo's Sword"
+  turn 1 A: attack "Iron Hills Blacksmith"
+  turn 1 first_strike_damage A: cast "Sting, Bilbo's Sword"
+  turn 1 first_strike_damage A: trigger "Sting, Bilbo's Sword" targeting player B, "Iron Hills Blacksmith"
+  run_to turn 1 end
+  # 1, then 1 + 2
+  assert life B 16
+}
+
+# The Equipment stays when its wearer is bounced; the hone counters stay on it.
+scenario "play-x: Prismari Charm bounces the Sting bearer: Sting keeps its hone counters" {
+  battlefield A: 2 "Plains", "Iron Hills Blacksmith"
+  battlefield B: 2 "Steam Vents", "Emeritus of Conflict"
+  hand A: "Sting, Bilbo's Sword"
+  hand B: "Prismari Charm"
+  turn 1 A: cast "Sting, Bilbo's Sword"
+  turn 1 A: trigger "Sting, Bilbo's Sword" targeting player B, "Iron Hills Blacksmith"
+  turn 1 end B: cast "Prismari Charm" mode 3 targeting "Iron Hills Blacksmith"
+  run_to turn 2 upkeep
+  assert hand A contains "Iron Hills Blacksmith"
+  assert counters "Sting, Bilbo's Sword" hone 1
+}
+
+# Two Queens: each triggers once on the first noncreature spell.
+scenario "play-x: an opponent's flashed back Opt as the second noncreature spell recruits nobody more" {
+  start turn 2 B
+  battlefield A: "The Queen of Dale"
+  battlefield B: 4 "Steam Vents"
+  hand A: "Mountain"
+  hand B: "Stingcaster Mage", "Opt"
+  graveyard B: "Burst Lightning"
+  turn 2 B: cast "Stingcaster Mage"
+  turn 2 B: wait
+  turn 2 B: cast "Opt"
+  turn 2 precombat_main A: discard "Mountain"
+  turn 2 B: wait
+  turn 2 B: cast "Burst Lightning" from graveyard targeting player A
+  run_to turn 2 end
+  assert hand A count 1
+  assert graveyard A count 1
+  assert battlefield A count 1
+}
+
+# Memorial discarded for damage: at a blocker; the Memorial (an artifact) is legendary: also Cell's discard.
+scenario "play-x: Gideon's Memorial from hand kills a blocking Emeritus; Solitary Cell draws by discarding another" {
+  battlefield A: 4 "Plains", "Solitary Cell", "Dwarf"
+  battlefield B: "Emeritus of Conflict", "Grizzly Bears"
+  hand A: 2 "Gideon's Memorial"
+  turn 1 A: attack "Dwarf"
+  turn 1 B: block "Dwarf" with "Emeritus of Conflict"
+  turn 1 declare_blockers A: activate "Gideon's Memorial" targeting "Emeritus of Conflict"
+  turn 1 postcombat_main A: activate "Solitary Cell" discarding "Gideon's Memorial"
+  run_to turn 1 end
+  assert graveyard B contains "Emeritus of Conflict"
+  assert battlefield A contains "Dwarf"
+  assert graveyard A contains 2 "Gideon's Memorial"
+  assert hand A count 1
+}
+
+# CR 603.10, 704: An Unexpected Party destroyed mid-combat: the Dwarves shrink at once.
+scenario "play-x: Get Lost on An Unexpected Party in combat: a 2/2 token with three damage dies" {
+  battlefield A: 6 "Plains"
+  battlefield B: 2 "Plains", "Dwalin, Weaponmaster"
+  hand A: "An Unexpected Party"
+  hand B: "Get Lost"
+  turn 1 A: cast "At the Door" x 1
+  turn 3 A: cast "An Unexpected Party" from exile
+  turn 3 A: choose Dwarf
+  turn 3 A: attack "Dwarf"
+  turn 3 B: block "Dwarf" with "Dwalin, Weaponmaster"
+  turn 3 first_strike_damage B: cast "Get Lost" targeting "An Unexpected Party"
+  run_to turn 3 end
+  # Dwalin's 2 first-strike damage; 4/4 becomes 2/2 and dies before it strikes
+  assert battlefield A lacks "Dwarf"
+  assert battlefield B contains "Dwalin, Weaponmaster"
+}
+
+# Warrior's Blades: 3 damage to the Emeritus, 3 life; the cost counts counters on the target only.
+scenario "play-x: Warrior's Blades with Kíli's story: the free equip, then {1} less for the counter" {
+  battlefield A: 6 "Sacred Foundry", "Kíli the Resourceful" with 1 +1/+1, "Thorin Oakenshield"
+  battlefield B: "Emeritus of Conflict"
+  hand A: "Warrior's Blades"
+  turn 1 A: cast "Warrior's Blades"
+  turn 1 A: trigger "Warrior's Blades" targeting "Emeritus of Conflict"
+  turn 1 A: wait
+  turn 1 A: activate "Warrior's Blades" targeting "Thorin Oakenshield"
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Sacred Foundry" 2
+  turn 1 A: activate "Warrior's Blades" targeting "Kíli the Resourceful"
+  run_to turn 1 end
+  assert life A 23
+  assert graveyard B contains "Emeritus of Conflict"
+  assert attached "Warrior's Blades" to "Kíli the Resourceful"
+  assert untapped_count "Sacred Foundry" 0
+}
+
+# Dwalin, a Balin trigger and the story from the third Equipment: Mattock entering with two triggers.
+scenario "play-x: Dáin's Company finds Sting (an Equipment) and may take nothing" {
+  battlefield A: 2 "Sacred Foundry"
+  hand A: "Dáin's Company"
+  library A: "Forest", "Sting, Bilbo's Sword", "Get Lost", "Plains", "Island"
+  turn 1 A: cast "Dáin's Company"
+  turn 1 A: choose "Sting, Bilbo's Sword"
+  run_to turn 1 end
+  assert hand A contains "Sting, Bilbo's Sword"
+  assert library A count 4
+  assert known B "Sting, Bilbo's Sword"
+}
+
+# At the Door X 0 is legal and makes no Dwarf; the card still goes on an adventure.
+scenario "play-x: At the Door for X 0 puts the card on its adventure, and it can be cast the same turn" {
+  battlefield A: 7 "Plains", "Kíli the Resourceful"
+  hand A: "An Unexpected Party"
+  turn 1 A: cast "At the Door" x 0
+  turn 1 A: wait
+  turn 1 A: cast "An Unexpected Party" from exile
+  turn 1 A: choose Scout
+  run_to turn 1 end
+  assert battlefield A lacks "Dwarf"
+  assert pt "Kíli the Resourceful" 3 4
+  assert untapped_count "Plains" 0
+}
