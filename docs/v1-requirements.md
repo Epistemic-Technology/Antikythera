@@ -12,7 +12,7 @@ Oracle-text gate.
 
 ### Card coverage
 
-- [ ] 100% of Standard-legal cards (done at the 2026-12-01 snapshot; hold it
+- [ ] 100% of Standard-legal cards (done at the 2027-01-01 snapshot; hold it
       at the release snapshot)
 - [ ] Modern: 100% is the aim. The release goes out at 98% or better, with
       every uncovered card listed by name in the release notes.
@@ -50,15 +50,15 @@ Oracle-text gate.
       (its AI, its test framework, cards built in Java for the test), or is
       multiplayer. A test the converter cannot translate is still
       applicable.
-- [ ] A recorded game replays to the same result from its record; the record
+- [x] A recorded game replays to the same result from its record; the record
       format carries a version
 
 ### Interfaces
 
 - [ ] MCP: a model plays a complete match, including sideboarding
 - [x] Language models through OpenRouter in `aky-bench`
-- [ ] Python: the PettingZoo environment and batch simulation (both work;
-      the CI job that tests them has not run yet)
+- [x] Python: the PettingZoo environment and batch simulation (tested by
+      the `python` job of the `ci` workflow)
 - [ ] TypeSafe's Jev as a player in `aky-bench`, through TypeSafe's own
       API, rated against the built-in agents with cost and latency per game
       recorded. How decisions are put to it is open (design.md §12,
