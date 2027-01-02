@@ -8,7 +8,7 @@ use super::MAX_SET_OPTIONS;
 use super::combat::subsets;
 use crate::card::Keyword;
 use crate::decision::Choice;
-use crate::ids::{ObjId, PlayerId};
+use crate::ids::ObjId;
 use crate::state::{GameState, Target};
 
 /// Something an attacker may attack.
@@ -280,11 +280,12 @@ impl GameState {
         let demands = self.attack_demands_on(id);
         // CR 701.15b: a goaded creature also attacks a player other than
         // the one who goaded it if able.
-        let goaders: SmallVec<[PlayerId; 2]> = if any > 0 || !demands.is_empty() {
+        let (goaders, again) = if any > 0 || !demands.is_empty() {
             self.goaders(id)
         } else {
-            SmallVec::new()
+            (SmallVec::new(), 0)
         };
+        let any = any.saturating_sub(again);
         let costly = self.attack_cost_cards > 0 && !self.attack_costs_of(id).is_empty();
         targets
             .iter()

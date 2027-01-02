@@ -27,7 +27,7 @@ effect through it.
 ## Card availability
 
 The figures below show how many cards are available to play, based on
-format legality and set membership in a Scryfall snapshot (2026-12-01).
+format legality and set membership in a Scryfall snapshot (2027-01-01).
 Availability does not mean every interaction involving a card is correct;
 see the rules-test results above and the known issues.
 
@@ -42,10 +42,10 @@ Share of cards legal in each format that are available in the engine:
 | Pauper | 10,857 of 10,987 | 98.8% |
 | Pioneer | 15,377 of 15,378 | 99.9% |
 | Modern | 23,010 of 23,010 | 100% |
-| Historic | 15,520 of 16,359 | 94.9% |
-| Timeless | 15,595 of 16,443 | 94.8% |
-| Legacy | 29,807 of 32,425 | 91.9% |
-| Vintage | 29,838 of 32,495 | 91.8% |
+| Historic | 15,528 of 16,377 | 94.8% |
+| Timeless | 15,603 of 16,461 | 94.8% |
+| Legacy | 29,807 of 32,434 | 91.9% |
+| Vintage | 29,838 of 32,504 | 91.8% |
 <!-- end generated -->
 
 Alchemy's digital-only mechanics, Un-sets, and Conspiracy's draft

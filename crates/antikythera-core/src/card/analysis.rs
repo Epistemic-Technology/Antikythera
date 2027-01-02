@@ -201,6 +201,7 @@ impl Effect {
             Effect::CreateTokenCopy { of, .. } => {
                 F::ENTERS_UNKNOWN
                     | (F::NAMES_BATCH | F::ASKS).when(matches!(of, Recipient::BatchOne { .. }))
+                    | F::NAMES_BATCH.when(*of == Recipient::Batch)
             }
             Effect::BecomeCopy { .. } => F::ENTERS_UNKNOWN,
             // The player chooses what it enchants.
@@ -1811,7 +1812,6 @@ impl CardPool {
         if def.granted_once {
             flags.set(DefFlags::RESTRICTED_MANA, true);
         }
-        flags.set(DefFlags::BANDING, def.keywords.contains(Keyword::Banding));
         // CR 714.2d: the final chapter number is the greatest among its
         // chapter abilities.
         let final_chapter = def

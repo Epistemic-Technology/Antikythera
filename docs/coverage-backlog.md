@@ -308,9 +308,6 @@ what to build next.
 - **A bare "if you cast it" on a permanent other than the source.** Cards:
   none named.
 - **A delayed ability that names its granter.** Cards: none named.
-- **A trigger on a time counter removed in exile.** Defect: "Suspend's
-  triggers watch counter removal narrowly" in [section
-  2](../KNOWN-ISSUES.md#2-wrong-in-a-specific-interaction). Cards: none named.
 - **The amount of life gained in a "whenever you gain life" trigger.** Cards:
   none named.
 
