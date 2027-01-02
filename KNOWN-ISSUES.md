@@ -597,22 +597,8 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
-- **An airbent prototype card can't be cast prototyped for {2}.** The
-  audit's scenario for it (R07, CR 701.65a) can't find the card to cast it;
-  engine or scenario wording, not examined.
 - **Unbound Flourishing doesn't trigger on mana abilities with {X}.** No copy
   would result, but the trigger is missed.
-- **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
-  Knight of Grace should give it a "hexproof from black" counter beside first
-  strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
-  `Procedure::DiscardForKeywords` looks for plain hexproof only.
-  `scenarios/m5/indominus-hexproof-from.scn`.
-- **Suspend's triggers watch counter removal narrowly.** The time-counter
-  trigger of a suspended card sees removals through `remove_exiled_counters`
-  only, and the last-counter trigger is judged when triggers are detected
-  rather than as the counter is removed. Backlog: "A trigger on a time counter
-  removed in exile" in [Triggered
-  abilities](docs/coverage-backlog.md#triggered-abilities).
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
   loyalty and exhaust tallies), not once the cost is paid
@@ -622,27 +608,9 @@ touch the most played cards come first.
 - **A granted embalm on a card with X in its mana cost pays X as 0.** No
   card makes X above 0 useful yet; a fix needs an X question when the embalm
   cost is the card's own mana cost and it has X.
-- **Cumulative upkeep sacrifices a permanent its controller has lost.** If
-  another player gains control of it with the trigger on the stack and the
-  cost isn't paid, `cumulative_upkeep_effect` sacrifices it all the same; the
-  trigger's controller can't sacrifice what they don't control (CR 701.21a).
-  Illusions of Grandeur exchanged with Puca's Mischief.
-  `CumulativeUpkeepTest`.
-- **Only one instance of replicate can be paid.** The spell's own replicate
-  cost, or one granted, is asked for once; each instance should be paid and
-  should trigger separately (CR 702.56b). Two Hatchery Slivers.
-  `ReplicateTest`.
-- **Soulbond's pair survives one player taking both creatures.** `unpair`
-  asks only that both have one controller, so after Insurrection the two stay
-  paired; another player gaining control of either unpairs them (CR 702.95e).
-  Trusted Forcemage. `SoulbondKeywordTest`.
 
 ### Choices and prompts
 
-- **"Each player sacrifices ... unless they ..." asks for the sacrifice
-  last.** Every player decides whether to pay, then each who didn't chooses
-  what to sacrifice, so the active player chooses knowing the others'
-  answers (CR 101.4: all of their choices come first). Possessed Portal.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once. Neither it nor Thassa's Oracle can make the two
@@ -656,11 +624,10 @@ touch the most played cards come first.
   Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
   it next. A card choosing twice before "the rest" would read the second.
   `scenarios/m5/player-choices.scn`.
-- **A state trigger is judged only as a player would get priority.** A state
-  true for a moment inside one resolution is missed (CR 603.8): with
-  Porphyry Nodes and a single creature, Momentary Blink exiling and returning
-  it should trigger "When there are no creatures on the battlefield" (its
-  ruling), and doesn't.
+- **A state trigger is judged only as a player would get priority, or as a
+  permanent leaves the battlefield.** A state true for a moment inside one
+  resolution for any other reason is missed (CR 603.8): a life total, or the
+  cards in a graveyard (Immortal Coil), passing through it and back.
 - **What a changed text and Yixlid Jailer don't reach.** A text change
   rewrites the object's definition (`CardPool::with_text`): abilities a copy
   effect's exceptions add ("except it has ...", CR 707.9a) keep their words,
