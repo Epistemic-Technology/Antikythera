@@ -5,10 +5,11 @@
 //! one spec is `GameState::is_legal_target_for` (state.rs).
 
 use super::ways::CostBasis;
+use super::{MAX_X_TRIED, Sources};
 use crate::card::TargetSpec;
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{GameState, Target, Zone};
+use crate::state::{AltCast, GameState, Target, Zone};
 use smallvec::SmallVec;
 
 /// CR 608.2b: a spell or ability with targets, all of them now illegal,
@@ -44,12 +45,126 @@ impl GameState {
     /// other, its targets (`spell_targets_available`).
     #[inline]
     pub(super) fn way_targets_available(&self, b: &CostBasis) -> bool {
-        match b.def.modes() {
-            Some(modes) => modes
+        self.as_spell(b.id, || match b.def.modes() {
+            Some(modes) => modes.iter().any(|m| {
+                self.targets_available(b.p, &m.targets, Some(b.id))
+                    && self.zero_x_fits(b, &m.targets)
+            }),
+            None => {
+                self.spell_targets_available(b)
+                    && (b.def.kicked_drops.is_some()
+                        || self.zero_x_fits(b, b.def.unkicked_cast_targets()))
+            }
+        })
+    }
+
+    /// `f` run with `card` judged as the spell it would be (`casting_card`).
+    pub(super) fn as_spell<R>(&self, card: ObjId, f: impl FnOnce() -> R) -> R {
+        let old = self.casting_card.replace(Some(card));
+        let r = f();
+        self.casting_card.set(old);
+        r
+    }
+
+    /// X is 0 when the mana cost with it isn't paid (CR 107.3b): whether
+    /// each of `specs` held to X (`asks_x`) then has a target for the spell
+    /// of `b`. For a cost that asks for X, true.
+    pub(super) fn zero_x_fits(&self, b: &CostBasis, specs: &[TargetSpec]) -> bool {
+        !b.def.mana_cost.has_x()
+            || !b.alt.x_is_zero()
+            || b.alt == AltCast::Granted
+            || specs
                 .iter()
-                .any(|m| self.targets_available(b.p, &m.targets, Some(b.id))),
-            None => self.spell_targets_available(b),
+                .all(|s| !self.asks_x(*s) || self.x_fits_from(b.p, *s, b.id, b.id, 0))
+    }
+
+    /// Whether `spec` is a target that must be chosen and is held to X
+    /// ("target creature with mana value X", "with power X or less").
+    pub(in crate::engine) fn asks_x(&self, spec: TargetSpec) -> bool {
+        if matches!(spec, TargetSpec::UpTo(_) | TargetSpec::Many(_)) {
+            return false;
         }
+        match self.pool.base_spec(spec) {
+            TargetSpec::Filtered(f)
+            | TargetSpec::SpellFiltered(f)
+            | TargetSpec::GraveyardCard { filter: f, .. }
+            | TargetSpec::ExileCard { filter: f, .. } => {
+                let f = self.pool.filter(f);
+                f.status.mana_value_x || f.status.bound.is_some_and(|b| b.n == crate::card::Num::X)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether some X the spell of `b`, cast for its mana cost, can be paid
+    /// for with has a target for each of its "target" words held to X
+    /// (`asks_x`; CR 601.2b-c): with one Plains, March of Otherworldly
+    /// Light can't be cast while only a permanent with mana value 4 is
+    /// there. `b` itself can be paid for. A cost that depends on the target
+    /// or on the mana value is left to the announcement.
+    pub(super) fn x_targets_payable(
+        &self,
+        b: &CostBasis,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = b.def;
+        if !def.mana_cost.has_x() || b.alt != AltCast::None || b.flashback {
+            return true;
+        }
+        let payable = |specs: &[TargetSpec]| {
+            let asks: SmallVec<[TargetSpec; 2]> =
+                specs.iter().copied().filter(|s| self.asks_x(*s)).collect();
+            if asks.is_empty() {
+                return true;
+            }
+            let least = b.x.max(u32::from(def.x_nonzero));
+            (least..=MAX_X_TRIED)
+                .find(|x| {
+                    asks.iter()
+                        .all(|s| self.x_fits_from(b.p, *s, b.id, b.id, *x))
+                })
+                .is_some_and(|x| {
+                    x == least
+                        || def.target_cost.is_some()
+                        || self.pool.target_cost_changes && self.cost_change_sources > 0
+                        || self.mana_value_lowers_cost(b.id)
+                        || self.basis_payable(&CostBasis { x, ..*b }, sources, changers)
+                })
+        };
+        match def.modes() {
+            Some(modes) => modes.iter().any(|m| {
+                payable(&m.targets) && self.targets_available(b.p, &m.targets, Some(b.id))
+            }),
+            None => def.kicked_drops.is_some() || payable(def.unkicked_cast_targets()),
+        }
+    }
+
+    /// Whether `p` can choose some X for the ability `ab` of the permanent
+    /// `id` that it can pay for and that leaves a target for each of its
+    /// "target" words held to X (CR 602.2b, 601.2b-c). An X another part of
+    /// the cost sets is judged with that part.
+    pub(super) fn ability_x_available(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &crate::card::ActivatedAbility,
+    ) -> bool {
+        if !ab.targets.iter().any(|s| self.asks_x(*s))
+            || ab.cost.sacrifice_sets_x()
+            || ab.cost.discard_sets_x()
+            || self.target_taxed(ab)
+            || ab.is_equip()
+            || ab
+                .reduction
+                .as_ref()
+                .is_some_and(|r| r.target.is_some() || r.per_target.is_some())
+        {
+            return true;
+        }
+        !self
+            .x_options_for(id, p, Some((id, ab)), &ab.targets, (None, None))
+            .is_empty()
     }
 
     /// Whether some object is a legal target for `spec` of `spell` with X
@@ -71,7 +186,8 @@ impl GameState {
         x: u32,
     ) -> bool {
         let fits = |id: &ObjId| {
-            *id != spell
+            // (A permanent may be a target of its own ability.)
+            (*id != spell || self.is_in(*id, Zone::Battlefield))
                 && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
         };
         if matches!(
@@ -311,13 +427,9 @@ impl GameState {
             .iter()
             .enumerate()
             .all(|(i, s)| match self.that_player_of(*s) {
-                // A target player relation restricts groups and counts, not
-                // targets.
                 None
                 | Some(
-                    crate::card::ThatPlayer::Target(_)
-                    | crate::card::ThatPlayer::TargetOrController { .. }
-                    | crate::card::ThatPlayer::Acting
+                    crate::card::ThatPlayer::Acting
                     | crate::card::ThatPlayer::Targets
                     | crate::card::ThatPlayer::Chosen,
                 ) => true,
@@ -331,10 +443,20 @@ impl GameState {
                             .into_iter()
                             .any(|t| self.that_player_ok(*s, t, trigger_player, &[]))
                 }
-                Some(crate::card::ThatPlayer::ControllerOf(n)) => {
+                // "target creature that player or that planeswalker's
+                // controller controls" (Searing Blaze): the player has to
+                // be one that can be targeted, too.
+                Some(
+                    crate::card::ThatPlayer::ControllerOf(n)
+                    | crate::card::ThatPlayer::Target(n)
+                    | crate::card::ThatPlayer::TargetOrController { n, .. },
+                ) => {
                     let Some(first) = specs.get(seg(i) + usize::from(n)) else {
                         return true;
                     };
+                    if self.may_choose_none(*s) || self.may_choose_none(*first) {
+                        return true;
+                    }
                     self.legal_targets(p, *first, source)
                         .into_iter()
                         .any(|t0| self.related_target_exists(p, specs, i, t0, n, source))
@@ -640,9 +762,11 @@ impl GameState {
         }
         let related: SmallVec<[(usize, u8); 2]> = (index + 1..specs.len())
             .filter_map(|i| match self.that_player_of(specs[i]) {
-                Some(crate::card::ThatPlayer::ControllerOf(n))
-                    if seg(i) + usize::from(n) == index =>
-                {
+                Some(
+                    crate::card::ThatPlayer::ControllerOf(n)
+                    | crate::card::ThatPlayer::Target(n)
+                    | crate::card::ThatPlayer::TargetOrController { n, .. },
+                ) if seg(i) + usize::from(n) == index && !self.may_choose_none(specs[i]) => {
                     Some((i, n))
                 }
                 _ => None,
@@ -652,12 +776,24 @@ impl GameState {
             return;
         }
         options.retain(|c| match c {
-            Choice::Target(t) => related.iter().all(|(i, n)| {
-                matches!(specs[*i], TargetSpec::UpTo(_))
-                    || self.related_target_exists(o.controller, specs, *i, *t, *n, source)
-            }),
+            Choice::Target(t) => related
+                .iter()
+                .all(|(i, n)| self.related_target_exists(o.controller, specs, *i, *t, *n, source)),
             _ => true,
         });
+    }
+
+    /// Whether no target at all may be chosen for `spec` ("up to one
+    /// target ...", "any number of target ...").
+    fn may_choose_none(&self, spec: TargetSpec) -> bool {
+        match spec {
+            TargetSpec::UpTo(_) => true,
+            TargetSpec::Many(i) => !matches!(
+                self.pool.many(i).min,
+                crate::card::Num::N(n) if n > 0
+            ),
+            _ => false,
+        }
     }
 
     /// The "that player" relation of a target spec's filter, if any.
@@ -732,7 +868,8 @@ impl GameState {
             _ => {
                 let need = specs.iter().filter(|x| **x == s).count();
                 self.has_legal_targets(p, s, source, need)
-                    && (!self.other_than_targets(s)
+                    && (specs.len() < 2
+                        || !self.names_another(s)
                         || self.distinct_targets_available(p, specs, source))
             }
         }
@@ -751,7 +888,7 @@ impl GameState {
     }
 
     /// Whether the mandatory targets of `specs`, among them an "another
-    /// target ..." (`other_than_targets`), can all be chosen: that one is
+    /// target ..." (`names_another`), can all be chosen: that one is
     /// unlike every other target, and equal specs differ (CR 115.3, 601.2c).
     fn distinct_targets_available(
         &self,
@@ -789,7 +926,7 @@ impl GameState {
                     options.push(t);
                     options.len() < enough
                 });
-                (*s, self.other_than_targets(*s), options)
+                (*s, self.names_another(*s), options)
             })
             .collect();
         choose(&wanted, &mut SmallVec::new())

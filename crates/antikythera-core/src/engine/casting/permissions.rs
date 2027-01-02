@@ -1152,7 +1152,7 @@ impl GameState {
         if (!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some() {
             return true;
         }
-        self.way_targets_available(&b)
+        self.way_targets_available(&b) && self.x_targets_payable(&b, sources, changers)
     }
 
     /// "You may cast this card from your graveyard, but not from anywhere
@@ -2853,12 +2853,17 @@ impl GameState {
         {
             return false;
         }
-        let targets_ok = match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.mode_targets_available(p, m, Some(card))),
-            None => self.spell_targets_available(&self.offer_basis(p, card, def, alt)),
-        };
+        let b = self.offer_basis(p, card, def, alt);
+        let targets_ok = self.as_spell(card, || match def.modes() {
+            Some(modes) => modes.iter().any(|m| {
+                self.mode_targets_available(p, m, Some(card)) && self.zero_x_fits(&b, &m.targets)
+            }),
+            None => {
+                self.spell_targets_available(&b)
+                    && (def.kicked_drops.is_some()
+                        || self.zero_x_fits(&b, def.unkicked_cast_targets()))
+            }
+        });
         if !targets_ok {
             return false;
         }
@@ -2897,15 +2902,10 @@ impl GameState {
         // too: its additional costs (Improvised Club's sacrifice) and cost
         // increases, and a spree or tiered spell's mode (Shifting Grift off
         // Sram's Expertise, CR 702.172a, 702.183a).
+        let (sources, changers) = (self.mana_sources(p), self.cost_changers());
         has_cost
-            && self.alt_payable(
-                p,
-                card,
-                def,
-                alt,
-                &self.mana_sources(p),
-                &self.cost_changers(),
-            )
+            && self.alt_payable(p, card, def, alt, &sources, &changers)
+            && self.x_targets_payable(&b, &sources, &changers)
     }
 
     /// CR 302.6: whether the permanent `o` is a creature its controller

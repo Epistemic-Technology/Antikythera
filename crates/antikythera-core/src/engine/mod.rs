@@ -1240,6 +1240,7 @@ impl GameState {
             logging,
             cache: crate::state::DerivedCache::default(),
             casting_face: std::cell::Cell::new(None),
+            casting_card: std::cell::Cell::new(None),
             mana_cache: std::cell::RefCell::new(Default::default()),
             tap_epoch: [0; 2],
             spare_options: Vec::new(),
