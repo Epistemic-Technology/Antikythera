@@ -2522,6 +2522,7 @@ impl GameState {
     /// restriction is only about spells, or names a cost with {C}
     /// (`cost_sources`).
     pub(in crate::engine) fn can_pay(&self, p: PlayerId, req: &ManaRequirement) -> bool {
+        let req = &self.spent_freely(p, req);
         let ps = self.player(p);
         let sources = self.mana_sources(p);
         if self.restricted_mana_possible()
@@ -2543,6 +2544,7 @@ impl GameState {
         if life == 0 {
             return self.can_pay(p, req);
         }
+        let req = &self.spent_freely(p, req);
         i64::from(self.payable_life(p)) >= i64::from(life)
             && self.payable_tapping(p, &self.sources_for(p, req), req, &[], life)
     }
@@ -2553,6 +2555,7 @@ impl GameState {
             self.pay(p, req);
             return;
         }
+        let req = &self.spent_freely(p, req);
         let sources = self.sources_for(p, req);
         let barred = Barred {
             life,
@@ -2569,12 +2572,13 @@ impl GameState {
     pub(in crate::engine) fn can_pay_to_attack(&self, p: PlayerId, req: &ManaRequirement) -> bool {
         let ps = self.player(p);
         let life = if self.life_cant_change(p) { 0 } else { ps.life };
+        let req = &self.spent_freely(p, req);
         let sources = self.sources_for(p, req);
         self.payable_life_judged(p, &sources, &ps.mana_pool, req, life, Barred::default())
     }
 
     /// The sources `p` may pay `req` from as an effect resolves.
-    fn sources_for(&self, p: PlayerId, req: &ManaRequirement) -> Sources {
+    pub(in crate::engine) fn sources_for(&self, p: PlayerId, req: &ManaRequirement) -> Sources {
         let sources = self.mana_sources(p);
         let all = if self.restricted_mana_possible() {
             self.with_restricted(p, &sources, cost_spend(req))
@@ -2592,6 +2596,7 @@ impl GameState {
         req: &ManaRequirement,
         keep: &[ObjId],
     ) -> bool {
+        let req = &self.spent_freely(p, req);
         let sources = self.sources_for(p, req);
         let ps = self.player(p);
         let barred = Barred {
@@ -2608,6 +2613,7 @@ impl GameState {
         req: &ManaRequirement,
         keep: &[ObjId],
     ) {
+        let req = &self.spent_freely(p, req);
         let sources = self.sources_for(p, req);
         let barred = Barred {
             leaving: keep,
@@ -2863,7 +2869,7 @@ impl GameState {
     /// making it, unless another of its abilities makes it freely.
     #[cold]
     #[inline(never)]
-    pub(super) fn restriction_on(
+    pub(in crate::engine) fn restriction_on(
         &self,
         id: ObjId,
         mana: Mana,
@@ -4406,6 +4412,7 @@ impl GameState {
     }
 
     pub(in crate::engine) fn pay(&mut self, p: PlayerId, req: &ManaRequirement) {
+        let req = &self.spent_freely(p, req);
         let mut sources = self.mana_sources(p);
         if self.restricted_mana_possible()
             && let Some(all) = self.with_restricted(p, &sources, cost_spend(req))
@@ -5663,6 +5670,7 @@ impl GameState {
             if !ps.treasure_mana.is_empty() {
                 ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
             }
+            ps.kept_within_pool();
             if act.tap {
                 self.tap(act.id);
             }
@@ -5688,6 +5696,12 @@ impl GameState {
                 self.put_counters_as_cost(p, act.id, k, n);
             }
             let made = !act.mana.is_empty();
+            // Delighted Halfling's or Cavern of Souls's mana.
+            if act.ability == crate::engine::ability_mana::RESTRICTED_TAP
+                && let Some((m, _)) = act.mana.first()
+            {
+                self.note_uncounterable(&smallvec::smallvec![(act.id, *m)]);
+            }
             let before = self.player(p).mana_pool;
             let restricted = self.restricted_pool.len();
             for &(m, n) in &act.mana {
@@ -5781,7 +5795,9 @@ impl GameState {
                 s.take_out(h);
             }
         }
-        self.player_mut(p).mana_pool = left;
+        let ps = self.player_mut(p);
+        ps.mana_pool = left;
+        ps.kept_within_pool();
         if !self.player(p).treasure_mana.is_empty() {
             self.spend_treasure_mana(p, &pool, &left);
         }

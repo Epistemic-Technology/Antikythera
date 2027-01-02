@@ -1,0 +1,198 @@
+# Mana spent on costs that aren't a spell's or an activated ability's own
+# (CR 106.6, 609.4b), and mana that lasts past its step (CR 500.5).
+
+# "{R}, {T}, Exert this land: Add {R}{R}. If that mana is spent on a creature
+# spell, it gains haste until end of turn." Nothing restricts that mana: what
+# it does when spent on a creature spell doesn't bar it from any cost (CR
+# 106.6 tells an additional effect from a restriction).
+scenario "Arena of Glory's mana pays for ward {2}" {
+  battlefield A: "Skyward Spider"
+  battlefield B: "Arena of Glory", 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Skyward Spider"
+  turn 2 B: activate "Arena of Glory" in response to trigger "Skyward Spider"
+  turn 2 B: accept "Skyward Spider"
+  run_to turn 2 end
+  assert graveyard A contains "Skyward Spider"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# The same for a cost of several parts ("Ward—{2}, Pay 2 life.").
+scenario "Arena of Glory's mana pays the mana part of ward with a life part" {
+  battlefield A: "Gisa, the Hellraiser"
+  battlefield B: "Arena of Glory", 4 "Mountain"
+  hand B: "Lightning Strike"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Strike" targeting "Gisa, the Hellraiser"
+  turn 2 B: activate "Arena of Glory" in response to trigger "Gisa, the Hellraiser"
+  turn 2 B: accept "Gisa, the Hellraiser"
+  run_to turn 2 end
+  assert life B 18
+}
+
+# Kicker {2}{G} is part of the total cost that mana of any type pays ("you
+# may spend mana as though it were mana of any type to cast that spell").
+scenario "any type: Hostage Taker's controller kicks Kavu Titan with black mana" {
+  battlefield A: 2 "Island", 5 "Swamp"
+  battlefield B: "Kavu Titan"
+  hand A: "Hostage Taker"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Kavu Titan"
+  turn 3 A: cast "Kavu Titan" kicked
+  run_to turn 3 end
+  assert power "Kavu Titan" 5
+}
+
+scenario "any type: Hostage Taker's controller pays {W/P} with black mana" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  battlefield B: "Porcelain Legionnaire"
+  hand A: "Hostage Taker"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Porcelain Legionnaire"
+  turn 3 A: cast "Porcelain Legionnaire"
+  run_to turn 3 end
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 20
+}
+
+# "You may spend mana as though it were mana of any color.": any cost's.
+scenario "Chromatic Orrery: Islands pay an echo cost of {1}{R}" {
+  battlefield A: "Chromatic Orrery", 2 "Island"
+  hand A: "Mogg War Marshal"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Mogg War Marshal"
+  turn 3 upkeep A: accept "Mogg War Marshal"
+  run_to turn 3 draw
+  assert battlefield A contains "Mogg War Marshal"
+}
+
+scenario "without Chromatic Orrery, Islands don't pay an echo cost of {1}{R}" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Mogg War Marshal"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  battlefield B: 2 "Swamp"
+  hand B: "Sinkhole"
+  turn 1 A: cast "Mogg War Marshal"
+  turn 2 B: cast "Sinkhole" targeting "Mountain"
+  run_to turn 3 draw
+  assert graveyard A contains "Mogg War Marshal"
+}
+
+# "You may spend blue mana as though it were mana of any color to pay the
+# activation costs of this creature's abilities.": {R/G} too.
+scenario "Quicksilver Elemental: blue mana pays a hybrid symbol of two other colors" {
+  battlefield A: "Quicksilver Elemental", "Sethron, Hurloon General", 4 "Island"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Sethron, Hurloon General"
+  turn 1 A: activate "Quicksilver Elemental" ability 2
+  run_to turn 1 end
+  assert power "Sethron, Hurloon General" 5
+}
+
+scenario "Quicksilver Elemental: white mana doesn't pay {R/G}" {
+  battlefield A: "Quicksilver Elemental", "Sethron, Hurloon General", "Island", 3 "Plains"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Sethron, Hurloon General"
+  turn 1 A: check cannot_activate "Quicksilver Elemental" ability 2
+  run_to turn 1 end
+}
+
+# "You may spend white mana as though it were mana of any color. You may
+# spend other mana only as though it were colorless mana."
+scenario "Celestial Dawn: red mana pays {C}" {
+  battlefield A: "Celestial Dawn", "Plains", "Mox Ruby"
+  hand A: "Warping Wail"
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 end
+  assert battlefield A contains "Eldrazi Scion"
+}
+
+scenario "Celestial Dawn: white mana doesn't pay {C}" {
+  battlefield A: "Celestial Dawn", 2 "Plains"
+  hand A: "Warping Wail"
+  turn 1 A: check cannot_cast "Warping Wail"
+  run_to turn 1 end
+}
+
+# "Whenever you cast a spell, add {R}. Until end of turn, you don't lose this
+# mana as steps and phases end.": once that {R} is spent, the Mountain's
+# isn't it, and is lost (CR 500.5).
+scenario "Birgi: mana added after the kept mana was spent isn't kept in its place" {
+  battlefield A: "Birgi, God of Storytelling", 2 "Mountain", "Dragon Hatchling"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Dragon Hatchling"
+  turn 1 A: tap "Mountain" for red
+  turn 1 postcombat_main A: check cannot_activate "Dragon Hatchling"
+  run_to turn 1 end
+}
+
+scenario "Birgi: the kept mana itself lasts" {
+  battlefield A: "Birgi, God of Storytelling", "Mountain", "Dragon Hatchling"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: activate "Dragon Hatchling"
+  run_to turn 1 end
+  assert power "Dragon Hatchling" 1
+}
+
+# "Whenever you tap a creature for mana, add an additional {G}." (Badgermole
+# Cub) beside mana with a restriction (Delighted Halfling: "Add one mana of
+# any color. Spend this mana only to cast a legendary spell, and that spell
+# can't be countered."): the {G} is another ability's mana, added as the
+# first is, and isn't restricted (CR 605.1b, 605.4a, 106.6).
+scenario "Badgermole Cub: Delighted Halfling alone casts a legendary spell of {1}{W}" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling"
+  battlefield B: 2 "Island"
+  hand A: "Thalia, Guardian of Thraben"
+  hand B: "Counterspell"
+  turn 1 A: cast "Thalia, Guardian of Thraben"
+  turn 1 B: cast "Counterspell" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Badgermole Cub: Delighted Halfling's {C} and {G} still cast what isn't legendary" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling"
+  hand A: "Grizzly Bears", "Knight of Meadowgrain"
+  turn 1 A: check cannot_cast "Knight of Meadowgrain"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# The restricted mana doesn't pay for the Signet's ability, and nothing but
+# the spell is paid with it: {W} from the Halfling, {G} for the Signet.
+scenario "Badgermole Cub: the added {G} pays for a Signet, the Halfling's mana for the spell" {
+  battlefield A: "Badgermole Cub", "Delighted Halfling", "Dimir Signet"
+  hand A: "Kambal, Consul of Allocation"
+  turn 1 A: cast "Kambal, Consul of Allocation"
+  run_to turn 1 end
+  assert battlefield A contains "Kambal, Consul of Allocation"
+}
+
+# "add one mana of any type that land produced": the color chosen for it.
+scenario "Mirari's Wake: Cavern of Souls makes two mana of one color for its creature type" {
+  battlefield A: "Mirari's Wake"
+  hand A: "Thalia's Lieutenant", "Cavern of Souls"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 1 A: cast "Thalia's Lieutenant"
+  run_to turn 1 end
+  assert battlefield A contains "Thalia's Lieutenant"
+}
+
+# The {B} is the Halfling's, {G} the Cub's and the other {G} the Forest's.
+scenario "Badgermole Cub: a Forest and Delighted Halfling cast Grist" {
+  battlefield A: "Forest", "Delighted Halfling", "Badgermole Cub"
+  hand A: "Grist, the Hunger Tide"
+  turn 1 A: cast "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+}
