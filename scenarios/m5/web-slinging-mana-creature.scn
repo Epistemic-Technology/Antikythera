@@ -42,7 +42,6 @@ scenario "Spider-Sense: the Birds tapped and returned beside an Island" {
 }
 
 scenario "Spider-Sense: Bloom Tender tapped for the cost and returned" {
-  skip "known issue: Web-slinging isn't offered with an untapped creature whose mana ability makes several mana"
   battlefield A: "Bloom Tender", "Merfolk of the Pearl Trident"
   hand A: "Spider-Sense"
   battlefield B: 2 "Swamp"

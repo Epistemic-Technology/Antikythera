@@ -902,6 +902,11 @@ impl GameState {
                 &mut ways,
             );
         }
+        // Without paying its mana cost, by a permission that names no zone
+        // (Fires of Invention).
+        if self.static_in_play(StaticKinds::CAST_FREE) && self.may_cast_free(p) {
+            self.free_elsewhere_options(p, id, sorcery_timing, |_| true, &mut ways);
+        }
         if ways.is_empty() {
             return;
         }
@@ -1802,7 +1807,7 @@ impl GameState {
         self.timing_ok(p, def, id, sorcery_timing)
             && self.basis_payable(b, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
-                || self.way_targets_available(b))
+                || self.way_targets_available(b) && self.x_targets_payable(b, sources, changers))
     }
 
     /// The options to activate `ab` (ability `a`) of the card `id` in

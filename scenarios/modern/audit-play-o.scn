@@ -1,0 +1,2499 @@
+# Play audit O: Heliod Company, Goblins, and the Humans and Elves cards beside them.
+
+scenario "collected company: an Adventure creature, a modal card with a land back and a God are creature cards; a modal sorcery and a mana value of 5 aren't offered" {
+  # CR 712.8a, 715.4: outside the stack and battlefield a card has only its front face's / normal characteristics.
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Turntimber Symbiosis", "Archangel of Thune", "Bonecrusher Giant", "Valki, God of Lies", "Boggart Trawler", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  illegal turn 1 A: choose "Turntimber Symbiosis"
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 1 A: choose "Valki, God of Lies"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bonecrusher Giant"
+  assert battlefield A contains "Valki, God of Lies"
+  assert library A count 5
+}
+
+scenario "collected company: Archangel of Thune's mana value of 5 isn't offered though the other card costs 2" {
+  # Ruling: each card's mana value is 3 or less.
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Archangel of Thune", "Auriok Champion", "Plains", "Plains", "Plains", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  illegal turn 1 A: choose "Archangel of Thune"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Auriok Champion"
+  assert library A contains "Archangel of Thune"
+}
+
+scenario "collected company: Walking Ballista has X 0 and dies, the Champion beside it sees a creature enter" {
+  # CR 107.3g: X is 0 off the stack. CR 603.6a. Heliod (3 devotion to white) is no creature but takes the counter himself.
+  battlefield A: 4 "Forest", "Heliod, Sun-Crowned"
+  hand A: "Collected Company"
+  library A: "Walking Ballista", "Auriok Champion", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Walking Ballista"
+  turn 1 A: choose "Auriok Champion"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert life A 21
+  assert counters "Auriok Champion" +1/+1 1
+}
+
+scenario "collected company: Heliod and the Champion enter together, devotion 3, so no creature entered" {
+  # Ruling: devotion with the God's own symbols decides if a creature entered. W + WW = 3.
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Heliod, Sun-Crowned", "Auriok Champion", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Heliod, Sun-Crowned"
+  turn 1 A: choose "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert is not "Heliod, Sun-Crowned" creature
+}
+
+scenario "collected company: with an Apparition in play Heliod and the Champion make five, so Heliod enters as a creature and she sees it" {
+  battlefield A: 4 "Forest", "Skyclave Apparition"
+  hand A: "Collected Company"
+  library A: "Heliod, Sun-Crowned", "Auriok Champion", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Heliod, Sun-Crowned"
+  turn 1 A: choose "Auriok Champion"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Heliod, Sun-Crowned"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert pt "Heliod, Sun-Crowned" 6 6
+}
+
+scenario "collected company: Phantasmal Image can't copy the creature entering with it" {
+  # Ruling: only a creature already on the battlefield.
+  battlefield A: 4 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Collected Company"
+  library A: "Phantasmal Image", "Reflector Mage", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Phantasmal Image"
+  turn 1 A: choose "Reflector Mage"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: trigger "Reflector Mage" targeting B "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "collected company in response to removal: two Apparitions, one exiles the Vial with the Ballista's X counted 0" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Aether Vial" with 3 charge, "Walking Ballista" with 2 +1/+1
+  hand A: "Collected Company"
+  library A: 2 "Skyclave Apparition", "Plains", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Collected Company"
+  turn 2 end A: choose "Skyclave Apparition"
+  turn 2 end A: choose "Skyclave Apparition"
+  turn 2 end A: trigger "Skyclave Apparition" targeting "Aether Vial"
+  turn 2 end A: trigger "Skyclave Apparition" targeting "Walking Ballista"
+  turn 2 end B: activate "Walking Ballista" ability 2 targeting player A in response to trigger "Skyclave Apparition"
+  run_to turn 3 upkeep
+  assert exile B contains "Aether Vial"
+  assert exile B contains "Walking Ballista"
+  assert life A 19
+}
+
+scenario "chord of calling: Heliod who is no creature can't convoke" {
+  # CR 702.51a: tap an untapped creature.
+  battlefield A: 3 "Forest", "Heliod, Sun-Crowned"
+  hand A: "Chord of Calling"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert hand A contains "Chord of Calling"
+}
+
+scenario "chord of calling: Heliod the creature convokes for X, and stays one" {
+  battlefield A: 3 "Forest", "Heliod, Sun-Crowned", 2 "Auriok Champion"
+  hand A: "Chord of Calling"
+  library A: "Spike Feeder", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 3
+  turn 1 A: trigger "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Spike Feeder"
+  assert tapped "Heliod, Sun-Crowned"
+  assert tapped all "Auriok Champion"
+  assert life A 22
+}
+
+scenario "chord of calling: cast while blocked, Eternal Witness sees the Chord itself in the graveyard" {
+  # CR 608.2n: the Chord is put into the graveyard as the last step of its resolution; the trigger is put on the stack after that.
+  battlefield A: 4 "Forest", "Noble Hierarch", "Birds of Paradise"
+  hand A: "Chord of Calling"
+  library A: "Eternal Witness", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 3
+  turn 1 A: trigger "Eternal Witness" targeting "Chord of Calling"
+  run_to turn 1 begin_combat
+  assert hand A contains "Chord of Calling"
+  assert battlefield A contains "Eternal Witness"
+}
+
+scenario "chord of calling: Delighted Halfling's colored mana can't pay for it, its {C} or its body can" {
+  # Spend this mana only to cast a legendary spell. Two Forests and the Halfling: GG + convoke {G} is X = 0.
+  battlefield A: 2 "Forest", "Delighted Halfling"
+  hand A: "Chord of Calling"
+  library A: "Walking Ballista", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 1
+  turn 1 A: cast "Chord of Calling" x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+}
+
+scenario "chord of calling: {G} from a Plains-only board must come from the green creatures" {
+  # Three Plains for X 3, the Hierarch, the Feeder and the Mite-like green bodies for GGG.
+  battlefield A: 3 "Plains", "Noble Hierarch", "Spike Feeder" with 2 +1/+1, "Eternal Witness"
+  hand A: "Chord of Calling"
+  library A: "Archangel of Thune", "Skyclave Apparition", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 4
+  turn 1 A: cast "Chord of Calling" x 3
+  illegal turn 1 A: choose "Archangel of Thune"
+  turn 1 A: choose "Skyclave Apparition"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Skyclave Apparition"
+}
+
+scenario "chord of calling for Craterhoof Behemoth in combat: the creatures tapped to convoke and the attackers all count" {
+  # CR 702.51a; ruling: counted once as the trigger resolves. Lands 5 + 6 creatures = {8}{G}{G}{G}.
+  battlefield A: 5 "Forest", 6 "Llanowar Elves", 2 "Spike Feeder" with 2 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Chord of Calling"
+  library A: "Craterhoof Behemoth", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spike Feeder", "Spike Feeder"
+  turn 1 declare_blockers A: cast "Chord of Calling" x 8
+  run_to turn 1 postcombat_main
+  # nine creatures: each Feeder 2/2 (setup counters) +9/+9
+  assert life B -2
+  assert winner A
+}
+
+scenario "heliod and walking ballista: the last counter as the cost, the Ballista is dead but its damage still has lifelink" {
+  # CR 702.15c: last known information. The life gained triggers Heliod, who can take the counter himself.
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 1 +1/+1, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 21
+  assert graveyard A contains "Walking Ballista"
+  assert counters "Heliod, Sun-Crowned" +1/+1 1
+}
+
+scenario "heliod and walking ballista: lifelink given with the shot already on the stack counts" {
+  # CR 702.15b, 119.3f: whether the source has lifelink is seen as the damage is dealt.
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "archangel of thune and spike feeder: the loop, offered and repeated" {
+  battlefield A: "Archangel of Thune", "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: loop 50
+  run_to turn 1 begin_combat
+  assert life A 126
+  assert counters "Archangel of Thune" +1/+1 53
+}
+
+scenario "heliod: counters by his trigger on Phantasmal Image sacrifice it" {
+  # The Image has "When this creature becomes the target of a spell or ability, sacrifice it."
+  battlefield A: 2 "Island", "Heliod, Sun-Crowned"
+  battlefield B: "Spike Feeder" with 2 +1/+1
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting A "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert graveyard A contains "Phantasmal Image"
+  assert battlefield A lacks "Spike Feeder"
+}
+
+scenario "phantasmal image of spike feeder enters with two counters and gives 4 life" {
+  battlefield A: 2 "Island"
+  battlefield B: "Spike Feeder" with 1 +1/+1
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: activate "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard A contains "Phantasmal Image"
+  assert counters "Spike Feeder" +1/+1 1
+}
+
+scenario "phantasmal image can't copy a Heliod who is no creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Heliod, Sun-Crowned"
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "phantasmal image of the opponent's Thalia: both stay, each taxes" {
+  # CR 704.5j looks at one player's permanents. Two Thalias: a Bolt costs {3}.
+  battlefield A: 2 "Island"
+  battlefield B: "Thalia, Guardian of Thraben", 2 "Mountain"
+  hand A: "Phantasmal Image"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Thalia, Guardian of Thraben"
+  turn 1 end B: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+  assert battlefield B contains "Thalia, Guardian of Thraben"
+  assert has newest A "Thalia, Guardian of Thraben" first_strike
+  assert is newest A "Thalia, Guardian of Thraben" Illusion
+}
+
+scenario "skyclave apparition aimed at Phantasmal Image: the Image is sacrificed first, nothing is exiled and no token comes later" {
+  # The Image's trigger goes on the stack above; CR 608.2b.
+  battlefield A: 3 "Plains", "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand B: "Phantasmal Image"
+  hand A: "Skyclave Apparition", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Phantasmal Image"
+  turn 2 B: copy "Hill Giant"
+  turn 3 A: cast "Skyclave Apparition"
+  turn 3 A: trigger "Skyclave Apparition" targeting newest B "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting "Skyclave Apparition"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Phantasmal Image"
+  assert exile B count 0
+  assert battlefield B lacks "Illusion"
+  assert battlefield B contains 1 "Hill Giant"
+}
+
+scenario "skyclave apparition exiles a modal double-faced card: the token's size is the front face's mana value" {
+  # CR 712.8a. Boggart Trawler {2}{B}: 3/3.
+  battlefield A: 3 "Plains", "Mountain"
+  battlefield B: "Boggart Trawler"
+  hand A: "Skyclave Apparition", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skyclave Apparition"
+  turn 1 A: trigger "Skyclave Apparition" targeting "Boggart Trawler"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Skyclave Apparition"
+  run_to turn 1 begin_combat
+  assert pt "Illusion" 3 3
+  assert is "Illusion" blue
+}
+
+scenario "phantasmal image as the opponent's Skyclave Apparition: what it exiled gives its owner a token when the Image goes" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: "Skyclave Apparition", "Goblin Warchief"
+  hand A: "Phantasmal Image", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Skyclave Apparition"
+  turn 1 A: trigger "Skyclave Apparition" targeting "Goblin Warchief"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting A "Skyclave Apparition"
+  run_to turn 1 begin_combat
+  assert exile B contains "Goblin Warchief"
+  assert graveyard A contains "Phantasmal Image"
+  assert battlefield B contains "Illusion"
+  assert pt "Illusion" 3 3
+}
+
+scenario "thalia: a free Force of Vigor costs {1}, and so does Stomp; the Giant itself doesn't" {
+  # CR 601.2f, 118.9d: an increase applies to an alternative cost. Stomp is an instant on the stack (CR 715.3b).
+  battlefield A: "Forest"
+  battlefield B: "Thalia, Guardian of Thraben", "Aether Vial", "Forest" tapped, 3 "Mountain"
+  hand A: "Force of Vigor", "Spike Feeder"
+  hand B: "Bonecrusher Giant"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Force of Vigor" alternative targeting "Aether Vial" in response to "Bonecrusher Giant"
+  turn 2 B: cast "Bonecrusher Giant"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Aether Vial"
+  assert tapped A "Forest"
+  assert battlefield B contains "Bonecrusher Giant"
+}
+
+scenario "thalia: with no land a free Force of Vigor can't be cast, an evoked Solitude can" {
+  battlefield B: "Thalia, Guardian of Thraben", "Aether Vial"
+  hand A: "Force of Vigor", "Spike Feeder", "Solitude", "Auriok Champion"
+  illegal turn 2 upkeep A: cast "Force of Vigor" alternative targeting "Aether Vial"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: cast "Solitude" evoked
+  turn 2 precombat_main A: trigger "Solitude" targeting "Thalia, Guardian of Thraben"
+  run_to turn 2 begin_combat
+  assert exile B contains "Thalia, Guardian of Thraben"
+  assert exile A contains "Auriok Champion"
+}
+
+scenario "thalia: Stomp costs {1}{R} plus {1}, and two Mountains can't pay" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Stomp" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert hand A contains "Bonecrusher Giant"
+}
+
+scenario "thalia: a cascaded spell still costs {1}" {
+  # CR 118.9d / 601.2f: "without paying its mana cost" is an alternative cost. Crashing Footfalls needs {1}; with no land left it stays uncast.
+  battlefield A: 3 "Taiga"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Bloodbraid Elf"
+  library A: "Lightning Bolt", "Plains"
+  battlefield A: "Plateau"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+  assert life B 20
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "thalia and goblin warchief: Tarfire costs {R}, Warren Weirding {1}{B}" {
+  # CR 601.2f: increases first, then reductions: {R}+{1}-{1}.
+  battlefield A: "Mountain", 2 "Swamp", "Goblin Warchief"
+  battlefield B: "Thalia, Guardian of Thraben", "Hill Giant"
+  hand A: "Tarfire", "Warren Weirding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting "Thalia, Guardian of Thraben"
+  turn 1 A: wait
+  turn 1 A: cast "Warren Weirding" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+  assert graveyard A contains "Warren Weirding"
+}
+
+scenario "meddling mage naming a creature: Aether Vial still puts it in, Conspicuous Snoop can't cast it from the top" {
+  battlefield A: "Aether Vial" with 2 charge, "Conspicuous Snoop", 3 "Mountain"
+  battlefield B: 2 "Tundra"
+  hand A: "Goblin Matron"
+  hand B: "Meddling Mage"
+  library A: "Goblin Matron", "Goblin Matron"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Goblin Matron"
+  illegal turn 3 A: cast "Goblin Matron"
+  turn 3 A: activate "Aether Vial"
+  turn 3 A: choose "Goblin Matron"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Goblin Matron"
+}
+
+scenario "phantasmal image as Meddling Mage names its own card, and the ban goes when it is targeted" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Tundra", 3 "Mountain"
+  hand A: "Phantasmal Image"
+  hand B: "Meddling Mage", "Lightning Bolt", "Anger of the Gods", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Shock"
+  turn 3 A: cast "Phantasmal Image"
+  turn 3 A: copy "Meddling Mage"
+  turn 3 A: choose "Lightning Bolt"
+  turn 3 end B: check cannot_cast "Lightning Bolt"
+  turn 3 end B: check cannot_cast "Shock"
+  run_through turn 3 end
+  assert battlefield A contains "Meddling Mage"
+}
+
+scenario "kitesail freebooter and a Phantasmal Image of it each hold their own card" {
+  battlefield A: 2 "Swamp", 2 "Island", "Mountain"
+  hand A: "Kitesail Freebooter", "Phantasmal Image", "Lightning Bolt"
+  hand B: "Collected Company", "Chord of Calling", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Freebooter"
+  turn 1 precombat_main A: discard "Collected Company"
+  turn 1 A: wait
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Kitesail Freebooter"
+  turn 1 precombat_main A: discard "Chord of Calling"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 A: cast "Lightning Bolt" targeting oldest A "Kitesail Freebooter"
+  run_to turn 1 begin_combat
+  assert hand B contains "Collected Company"
+  assert exile B contains "Chord of Calling"
+  assert known A "Forest"
+  assert known A "Collected Company"
+  assert face_up "Chord of Calling"
+}
+
+scenario "kitesail freebooter killed by the opponent: the card is back before they next have priority" {
+  # CR 610.3: it returns immediately after the Freebooter leaves.
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Kitesail Freebooter"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Freebooter"
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  turn 1 end B: cast "Shock" targeting "Kitesail Freebooter"
+  turn 1 end B: wait
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 17
+}
+
+scenario "reflector mage on Bonecrusher Giant: Stomp may be cast, the Giant not, not even from exile after it" {
+  # CR 715.3b: as an Adventure it has only the name Stomp. From exile it would be cast as Bonecrusher Giant (CR 715.3d).
+  battlefield A: 3 "Tundra"
+  battlefield B: "Bonecrusher Giant", 5 "Mountain"
+  hand A: "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflector Mage"
+  turn 1 A: trigger "Reflector Mage" targeting "Bonecrusher Giant"
+  turn 2 B: check cannot_cast "Bonecrusher Giant"
+  turn 2 B: cast "Stomp" targeting player A
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Bonecrusher Giant"
+  turn 4 B: cast "Bonecrusher Giant"
+  run_to turn 4 begin_combat
+  assert life A 18
+  assert battlefield B contains "Bonecrusher Giant"
+}
+
+scenario "reflector mage: the creature it returned comes back by Aether Vial, and blocks" {
+  # "can't cast": putting it onto the battlefield isn't casting.
+  battlefield A: 3 "Tundra"
+  battlefield B: "Goblin Piledriver", "Aether Vial" with 2 charge
+  hand A: "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflector Mage"
+  turn 1 A: wait
+  turn 1 B: activate "Aether Vial"
+  run_to turn 1 cleanup
+  assert battlefield B contains "Goblin Piledriver"
+}
+
+scenario "sanctifier en-vec: Mogg War Marshal and a Goblin token are exiled, no dies triggers" {
+  # Replacement: exiled instead of dying (CR 614.6, 700.4).
+  battlefield A: "Sanctifier en-Vec", 2 "Mountain"
+  battlefield B: "Mogg War Marshal", "Rundvelt Hordemaster", "1/1 red Goblin creature", "Skirk Prospector", 3 "Mountain"
+  hand B: "Goblin Ringleader"
+  library B: "Goblin Piker", "Plains", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Skirk Prospector" sacrificing "Mogg War Marshal"
+  turn 2 B: cast "Goblin Ringleader"
+  run_to turn 2 begin_combat
+  assert exile B contains "Mogg War Marshal"
+  assert exile B count 1
+  assert battlefield B contains 1 "Goblin"
+  assert battlefield B contains "Goblin Ringleader"
+  assert hand B contains "Goblin Piker"
+}
+
+scenario "auriok champion: a red Goblin can't block her nor hurt her, and Warren Weirding takes her all the same" {
+  # CR 702.16: damage prevented, can't be blocked; an edict doesn't target the creature.
+  battlefield A: "Auriok Champion"
+  battlefield B: "Goblin Trashmaster", "Goblin Piker", 2 "Swamp"
+  hand B: "Warren Weirding"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Trashmaster"
+  turn 2 A: block "Goblin Trashmaster" with "Auriok Champion"
+  turn 2 postcombat_main B: check battlefield A contains "Auriok Champion"
+  turn 2 postcombat_main B: check damage "Goblin Trashmaster" 1
+  turn 3 A: attack "Auriok Champion"
+  illegal turn 3 B: block "Auriok Champion" with "Goblin Piker"
+  turn 4 B: cast "Warren Weirding" targeting player A
+  run_to turn 4 begin_combat
+  assert life B 19
+  assert life A 20
+  assert graveyard A contains "Auriok Champion"
+  assert battlefield A lacks "Goblin Rogue"
+}
+
+scenario "burrenton forge-tender in response to Munitions Expert: its damage is prevented for the turn, trigger and combat" {
+  battlefield A: "Burrenton Forge-Tender", "Spike Feeder" with 2 +1/+1
+  battlefield B: "Badlands", "Mountain", "Goblin Warchief"
+  hand B: "Munitions Expert"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Munitions Expert"
+  turn 2 B: trigger "Munitions Expert" targeting "Spike Feeder"
+  turn 2 A: activate "Burrenton Forge-Tender" in response to trigger "Munitions Expert"
+  turn 2 A: choose "Munitions Expert"
+  turn 2 B: attack "Munitions Expert"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Spike Feeder"
+  assert life A 20
+}
+
+scenario "delighted halfling: its colored mana makes Heliod uncounterable" {
+  # Two Forests and the Halfling's {W}.
+  battlefield A: 2 "Forest", "Delighted Halfling"
+  battlefield B: 2 "Island"
+  hand A: "Heliod, Sun-Crowned"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heliod, Sun-Crowned"
+  turn 1 B: cast "Counterspell" targeting "Heliod, Sun-Crowned" in response to "Heliod, Sun-Crowned"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Heliod, Sun-Crowned"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "delighted halfling with a Forest can't activate Heliod, with a Plains it can" {
+  battlefield A: "Forest", "Delighted Halfling", "Heliod, Sun-Crowned"
+  hand A: "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Heliod, Sun-Crowned" targeting "Delighted Halfling"
+  turn 1 postcombat_main A: play "Plains"
+  turn 1 postcombat_main A: activate "Heliod, Sun-Crowned" targeting "Delighted Halfling"
+  run_to turn 1 end
+  assert has "Delighted Halfling" lifelink
+}
+
+scenario "aether vial: the Ballista with X 0 goes in at no counters, and may not shoot" {
+  battlefield A: "Aether Vial", "Auriok Champion"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: choose "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+  assert life A 21
+}
+
+scenario "aether vial: destroyed in response, its last number of counters counts" {
+  # Ruling.
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: "Goblin Cratermaker", "Mountain"
+  hand A: "Thalia, Guardian of Thraben", "Noble Hierarch", "Skyclave Apparition"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: activate "Goblin Cratermaker" mode 2 targeting "Aether Vial" in response to trigger "Aether Vial"
+  turn 1 A: choose "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert graveyard A contains "Aether Vial"
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "aether vial: activated with its upkeep trigger on the stack it still counts one, and two if the trigger resolves first" {
+  # CR 608.2h: the count is read as the ability resolves.
+  battlefield A: "Aether Vial" with 1 charge
+  hand A: "Noble Hierarch", "Thalia, Guardian of Thraben"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Aether Vial" in response to trigger "Aether Vial"
+  turn 1 upkeep A: choose "Noble Hierarch"
+  turn 1 upkeep A: accept "Aether Vial"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Noble Hierarch"
+  assert counters "Aether Vial" charge 2
+}
+
+scenario "containment priest: a creature from Aether Vial, Company or Chord is exiled" {
+  # Nontoken creature that wasn't cast.
+  battlefield A: "Aether Vial" with 2 charge, 4 "Forest"
+  battlefield B: "Containment Priest"
+  hand A: "Thalia, Guardian of Thraben", "Collected Company"
+  library A: "Spike Feeder", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: wait
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert exile A contains "Thalia, Guardian of Thraben"
+  assert exile A contains "Spike Feeder"
+}
+
+scenario "thalia's lieutenant vialed in beside Champion of the Parish: one counter on each other Human, one on the Champion for the Lieutenant" {
+  battlefield A: "Aether Vial" with 2 charge, "Champion of the Parish", "Thalia, Guardian of Thraben"
+  hand A: "Thalia's Lieutenant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  run_to turn 1 begin_combat
+  assert counters "Champion of the Parish" +1/+1 2
+  assert pt "Thalia, Guardian of Thraben" 3 2
+  assert pt "Thalia's Lieutenant" 1 1
+}
+
+scenario "heritage druid and two nettle sentinels: three sick Elves for {G}{G}{G}, each green spell untaps the Sentinels" {
+  # Ruling: no tap symbol. Nettle Sentinel: "Whenever you cast a green spell, you may untap this creature."
+  battlefield A: "Forest"
+  hand A: 2 "Nettle Sentinel", "Heritage Druid", "Elvish Visionary", "Llanowar Elves"
+  battlefield A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nettle Sentinel"
+  turn 1 A: wait
+  turn 1 A: cast "Nettle Sentinel"
+  turn 1 A: wait
+  turn 1 A: cast "Heritage Druid"
+  turn 1 A: wait
+  turn 1 A: activate "Heritage Druid"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Elvish Visionary"
+  assert battlefield A contains "Llanowar Elves"
+  assert untapped all "Nettle Sentinel"
+  assert tapped "Heritage Druid"
+}
+
+scenario "archangel of thune: two lifelink sources and Archangel, the counters arrive after combat damage is dealt" {
+  # Each lifelinker is its own life gain (ruling), so two triggers.
+  battlefield A: "Archangel of Thune", "Vampire Nighthawk"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Archangel of Thune", "Vampire Nighthawk"
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert life B 15
+  assert pt "Archangel of Thune" 5 6
+  assert pt "Vampire Nighthawk" 4 5
+}
+
+scenario "ranger-captain of eos sacrificed: no Aether Vial's ability is stopped, Chord and Tarfire are, Goblins aren't" {
+  battlefield A: "Ranger-Captain of Eos"
+  battlefield B: "Aether Vial" with 1 charge, 4 "Mountain"
+  hand B: "Tarfire", "Skirk Prospector", "Goblin Ringleader"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Ranger-Captain of Eos"
+  turn 2 B: check cannot_cast "Tarfire"
+  turn 2 B: cast "Goblin Ringleader"
+  turn 2 B: wait
+  turn 2 B: activate "Aether Vial"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Goblin Ringleader"
+  assert hand B contains "Tarfire"
+}
+
+scenario "snoop combo: Boggart Harbinger puts Kiki-Jiki on top and Snoop copies itself for as many hasty Snoops as named" {
+  # Each token has Kiki-Jiki's ability while it is on top of the library (ruling), and haste as the exception.
+  battlefield A: "Conspicuous Snoop", "Swamp", 2 "Mountain"
+  hand A: "Boggart Harbinger"
+  library A: "Mountain", "Kiki-Jiki, Mirror Breaker", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Harbinger"
+  turn 1 A: choose "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting newest A "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting newest A "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting newest A "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: loop 20
+  run_to turn 1 begin_combat
+  assert battlefield A contains 24 "Conspicuous Snoop"
+  assert untapped_count "Conspicuous Snoop" 1
+}
+
+scenario "snoop combo: at the end step the tokens are sacrificed and the Snoop stays" {
+  battlefield A: "Conspicuous Snoop"
+  library A: "Kiki-Jiki, Mirror Breaker", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Conspicuous Snoop" targeting "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting newest A "Conspicuous Snoop"
+  turn 1 A: wait
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Conspicuous Snoop"
+}
+
+scenario "snoop combo: with the token's ability on the stack the top card changes, the ability still resolves" {
+  # CR 113.7a: an ability on the stack exists independently. B's mill of the Kiki-Jiki in response changes nothing for it.
+  battlefield A: "Conspicuous Snoop"
+  battlefield B: "Island"
+  hand B: "Thought Scour"
+  library A: "Kiki-Jiki, Mirror Breaker", "Mountain", "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Conspicuous Snoop" targeting "Conspicuous Snoop"
+  turn 1 B: cast "Thought Scour" targeting player A in response to trigger "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Conspicuous Snoop"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Conspicuous Snoop"
+  assert has newest A "Conspicuous Snoop" haste
+}
+
+scenario "snoop: with Ignoble Hierarch on top it taps for the mana of a spell in hand" {
+  # Ruling: Snoop has the activated abilities of the Goblin on top, mana abilities too.
+  battlefield A: "Conspicuous Snoop", "Forest"
+  library A: "Ignoble Hierarch", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert tapped "Conspicuous Snoop"
+}
+
+scenario "snoop: mana floated from the Hierarch on top casts that Hierarch" {
+  battlefield A: "Conspicuous Snoop", "Forest"
+  library A: "Ignoble Hierarch", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Conspicuous Snoop" for green
+  turn 1 A: cast "Ignoble Hierarch"
+  run_to turn 1 begin_combat
+  assert untapped "Forest"
+  assert battlefield A contains "Ignoble Hierarch"
+}
+
+scenario "snoop: cycling of a Goblin on top can't be used from the battlefield" {
+  # CR 702.29a: cycling functions only while the card is in a player's hand.
+  battlefield A: "Conspicuous Snoop", 4 "Mountain"
+  library A: "Gempalm Incinerator", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Conspicuous Snoop"
+  turn 1 A: check can_cast "Gempalm Incinerator"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Conspicuous Snoop"
+}
+
+scenario "snoop: Boggart Trawler on top is cast, its land face isn't played" {
+  # "You may cast Goblin spells": playing a land isn't casting (CR 305.1).
+  battlefield A: "Conspicuous Snoop", "Swamp", 2 "Mountain"
+  library A: "Boggart Trawler", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_play "Boggart Bog"
+  turn 1 A: cast "Boggart Trawler"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Boggart Trawler"
+}
+
+scenario "snoop: a Goblin cast from the top with Cavern of Souls can't be countered" {
+  battlefield A: "Conspicuous Snoop", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls"
+  hand B: "Counterspell"
+  library A: "Battle Cry Goblin", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Battle Cry Goblin"
+  turn 1 B: cast "Counterspell" targeting "Battle Cry Goblin" in response to "Battle Cry Goblin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Battle Cry Goblin"
+}
+
+scenario "snoop: with Goblin Cratermaker on top 'sacrifice this creature' is the Snoop, and the damage is the Snoop's" {
+  # Ruling: the ability refers to Conspicuous Snoop. Protection from red stops a red source's target.
+  battlefield A: "Conspicuous Snoop", 2 "Mountain"
+  battlefield B: "Auriok Champion", "Thalia, Guardian of Thraben"
+  library A: "Goblin Cratermaker", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Conspicuous Snoop" targeting "Auriok Champion"
+  turn 1 A: activate "Conspicuous Snoop" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Conspicuous Snoop"
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+  assert library A contains "Goblin Cratermaker"
+}
+
+scenario "snoop: a fetch land shuffles the Goblin away and with it the ability" {
+  battlefield A: "Conspicuous Snoop", "Bloodstained Mire"
+  library A: "Skirk Prospector", 1 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Conspicuous Snoop"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: choose "Mountain"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Skirk Prospector"
+  run_to turn 1 begin_combat
+  assert known B "Skirk Prospector"
+}
+
+scenario "cavern of souls on Goblin: Tarfire isn't a creature spell, so its mana doesn't pay" {
+  # "only to cast a creature spell of the chosen type".
+  hand A: "Cavern of Souls", "Tarfire", "Skirk Prospector"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: check cannot_cast "Tarfire"
+  turn 1 A: cast "Skirk Prospector"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Skirk Prospector"
+}
+
+scenario "cavern of souls on Goblin: a changeling creature spell is a Goblin spell and can't be countered" {
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Realmwalker"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Realmwalker"
+  turn 1 A: choose Goblin
+  turn 1 B: cast "Counterspell" targeting "Realmwalker" in response to "Realmwalker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Realmwalker"
+}
+
+scenario "cavern of souls: Mogg War Marshal's echo takes its {C} and not its colored mana" {
+  # Echo isn't casting: {1}{R} from Cavern and a Swamp can't be paid.
+  battlefield A: "Swamp"
+  hand A: "Cavern of Souls", "Mogg War Marshal"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Mogg War Marshal"
+  run_to turn 3 draw
+  assert graveyard A contains "Mogg War Marshal"
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "cavern of souls and a Mountain pay Mogg War Marshal's echo" {
+  battlefield A: "Mountain"
+  hand A: "Cavern of Souls", "Mogg War Marshal"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Mogg War Marshal"
+  run_to turn 3 draw
+  assert battlefield A contains "Mogg War Marshal"
+  assert battlefield A contains 1 "Goblin"
+}
+
+scenario "cavern of souls: with Goblin Warchief a Ringleader costs three lands and can't be countered, takes three of four cards" {
+  # {3}{R} less {1}.
+  battlefield A: "Goblin Warchief", 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Goblin Ringleader"
+  hand B: "Counterspell"
+  library A: "Skirk Prospector", "Tarfire", "Boggart Trawler", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Goblin Ringleader"
+  turn 1 B: cast "Counterspell" targeting "Goblin Ringleader" in response to "Goblin Ringleader"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Ringleader"
+  assert hand A count 3
+  assert library A count 2
+}
+
+scenario "skirk prospector: Goblins sacrificed first give the mana for Goblin Ringleader, Mogg War Marshal leaves a token" {
+  battlefield A: "Skirk Prospector", "Mogg War Marshal", 2 "Mountain"
+  hand A: "Goblin Ringleader"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skirk Prospector" sacrificing "Mogg War Marshal"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: cast "Goblin Ringleader"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Ringleader"
+  assert battlefield A contains 1 "Goblin"
+}
+
+scenario "skirk prospector by hand: the Warchief sacrificed while paying, the spell stays {1} cheaper" {
+  # CR 601.2f: the total cost is locked in before mana abilities are activated (601.2g).
+  battlefield A: "Skirk Prospector", "Goblin Warchief", 3 "Mountain"
+  hand A: "Goblin Ringleader"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Ringleader"
+  turn 1 A: pay with "Skirk Prospector" for red sacrificing "Goblin Warchief", pool red
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Ringleader"
+  assert graveyard A contains "Goblin Warchief"
+  assert untapped_count "Mountain" 1
+}
+
+scenario "skirk prospector by hand: the Snoop itself sacrificed while paying for the Goblin cast from the top" {
+  # The permission is used at CR 601.2a; the spell is on the stack by 601.2g.
+  battlefield A: "Skirk Prospector", "Conspicuous Snoop", 2 "Mountain"
+  library A: "Battle Cry Goblin", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battle Cry Goblin"
+  turn 1 A: pay with "Skirk Prospector" for red sacrificing "Conspicuous Snoop", pool red
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Battle Cry Goblin"
+  assert graveyard A contains "Conspicuous Snoop"
+  assert untapped_count "Mountain" 1
+}
+
+scenario "skirk prospector by hand: Rundvelt Hordemaster's trigger waits for the spell, and sees a Goblin sacrificed for it" {
+  # CR 603.3: put on the stack the next time a player would receive priority: above the Ringleader.
+  battlefield A: "Skirk Prospector", "Rundvelt Hordemaster", "Goblin Piker", 4 "Mountain"
+  hand A: "Goblin Ringleader"
+  library A: "Skirk Prospector", "Battle Cry Goblin", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Ringleader"
+  turn 1 A: pay with "Skirk Prospector" for red sacrificing "Goblin Piker", pool red
+  run_to turn 1 begin_combat
+  assert exile A contains "Skirk Prospector"
+  assert hand A contains "Battle Cry Goblin"
+}
+
+scenario "rundvelt hordemaster: an exiled modal Goblin is cast, not played as a land, until the end of your next turn" {
+  battlefield A: "Rundvelt Hordemaster", "Skirk Prospector", "Swamp", 2 "Mountain"
+  library A: "Boggart Trawler", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Boggart Bog"
+  turn 1 A: check can_cast "Boggart Trawler"
+  turn 3 A: cast "Boggart Trawler" from exile
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Boggart Trawler"
+}
+
+scenario "rundvelt hordemaster: Tarfire exiled isn't a Goblin creature card; on your next-but-one turn a Goblin can't be cast" {
+  battlefield A: "Rundvelt Hordemaster", "Skirk Prospector", "Goblin Piker", 2 "Mountain"
+  library A: "Tarfire", "Battle Cry Goblin", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Piker"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Tarfire"
+  turn 3 A: check can_cast "Battle Cry Goblin"
+  turn 5 A: check cannot_cast "Battle Cry Goblin"
+  run_to turn 5 begin_combat
+  assert exile A count 2
+}
+
+scenario "goblin trashmaster sacrificed in combat after first strike damage: the token it kept alive dies" {
+  # Ruling: nonlethal damage becomes lethal once the Trashmaster is gone. Piker 3/2 takes 1 first-strike damage.
+  battlefield A: "Goblin Trashmaster", "Goblin Piker"
+  battlefield B: "Tundra Wolves", "Aether Vial"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Piker"
+  turn 1 B: block "Goblin Piker" with "Tundra Wolves"
+  turn 1 first_strike_damage A: activate "Goblin Trashmaster" sacrificing "Goblin Trashmaster" targeting "Aether Vial"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Piker"
+  assert battlefield B contains "Tundra Wolves"
+}
+
+scenario "goblin chieftain shot in the first strike step: the others lose the bonus, and damaged ones die" {
+  # CR 704.5g with the toughness as it is now. Ringleader 3/3 under the Chieftain takes 2 from Thalia, then is 2/2.
+  battlefield A: "Goblin Chieftain", "Goblin Ringleader"
+  battlefield B: "Thalia, Guardian of Thraben", "Walking Ballista" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Ringleader"
+  turn 1 B: block "Goblin Ringleader" with "Thalia, Guardian of Thraben"
+  turn 1 first_strike_damage B: activate "Walking Ballista" ability 2 targeting "Goblin Chieftain"
+  turn 1 first_strike_damage B: activate "Walking Ballista" ability 2 targeting "Goblin Chieftain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Chieftain"
+  assert graveyard A contains "Goblin Ringleader"
+  assert battlefield B contains "Thalia, Guardian of Thraben"
+}
+
+scenario "turn to frog on Goblin Trashmaster: no bonus from it, none for it, and Krenko doesn't count it" {
+  # CR 613: loses its abilities, is a Frog with base 1/1.
+  battlefield A: "Goblin Trashmaster", "Goblin Chieftain", "Krenko, Mob Boss"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krenko, Mob Boss"
+  turn 1 B: cast "Turn to Frog" targeting "Goblin Trashmaster" in response to trigger "Krenko, Mob Boss"
+  run_to turn 1 begin_combat
+  assert pt "Goblin Trashmaster" 1 1
+  assert pt "Goblin Chieftain" 2 2
+  assert pt "Krenko, Mob Boss" 4 4
+  assert battlefield A contains 2 "Goblin"
+  assert pt all "Goblin" 2 2
+}
+
+scenario "krenko with Thornbite Staff and Skirk Prospector: the loop, offered" {
+  # Staff: whenever a creature dies, untap equipped creature. Goblins 2: +2 -1 each round... the count doubles, so the loop is run a few times only.
+  battlefield A: "Krenko, Mob Boss", "Skirk Prospector", "Thornbite Staff" on "Krenko, Mob Boss"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krenko, Mob Boss" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss" ability 1
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  # 2 -> 4, -1 = 3, -> 6: four tokens... 6 Goblins less Krenko and the Prospector.
+  assert battlefield A contains 4 "Goblin"
+}
+
+scenario "battle cry goblin: pack tactics looks at the attack declared, a dead attacker doesn't matter, the token isn't an attacker declared" {
+  # Ruling of pack tactics; the token enters tapped and attacking and isn't pumped by the ability activated before.
+  battlefield A: "Battle Cry Goblin", "Hill Giant", "Goblin Piker", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Battle Cry Goblin", "Hill Giant", "Goblin Piker"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Battle Cry Goblin"
+  run_to turn 1 postcombat_main
+  # 2 + 2 + token 1
+  assert life B 15
+  assert tapped "Goblin"
+}
+
+scenario "battle cry goblin: power raised before attacking counts for pack tactics" {
+  # Two Goblins 2/2 and 2/1, each +1/+0: total 6.
+  battlefield A: "Battle Cry Goblin", "Goblin Piker", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Battle Cry Goblin"
+  turn 1 A: attack "Battle Cry Goblin", "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "stingscourger vialed in on the opponent's turn: echo is due in your next upkeep" {
+  # CR 702.30a: came under your control since the beginning of your last upkeep.
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: "Spike Feeder" with 2 +1/+1
+  hand A: "Stingscourger"
+  start turn 2 B precombat_main
+  turn 2 declare_attackers A: activate "Aether Vial"
+  turn 2 B: attack "Spike Feeder"
+  run_to turn 3 draw
+  assert hand B contains "Spike Feeder"
+  assert graveyard A contains "Stingscourger"
+}
+
+scenario "stingscourger vialed in during your own upkeep: no echo this upkeep, echo in the next" {
+  # The echo ability triggers at the beginning of the upkeep; it came after that.
+  battlefield A: "Aether Vial" with 2 charge
+  hand A: "Stingscourger"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Aether Vial" in response to trigger "Aether Vial"
+  turn 1 A: check battlefield A contains "Stingscourger"
+  turn 2 B: check battlefield A contains "Stingscourger"
+  run_to turn 3 draw
+  assert graveyard A contains "Stingscourger"
+}
+
+scenario "aether vial: Goblin Matron searches at instant speed, Dragon Fodder isn't a Goblin card, Warren Weirding is" {
+  battlefield A: "Aether Vial" with 3 charge
+  hand A: "Goblin Matron"
+  library A: "Dragon Fodder", "Warren Weirding", "Mountain"
+  start turn 2 B end
+  turn 2 end A: activate "Aether Vial"
+  illegal turn 2 end A: choose "Dragon Fodder"
+  turn 2 end A: choose "Warren Weirding"
+  run_to turn 3 upkeep
+  assert hand A contains "Warren Weirding"
+  assert known B "Warren Weirding"
+}
+
+scenario "aether vial: a Goblin put in isn't cast, so Goblin Warchief and a Chalice don't matter" {
+  battlefield A: "Aether Vial" with 1 charge
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Skirk Prospector", "Tarfire"
+  battlefield A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: wait
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Skirk Prospector"
+  assert life B 20
+}
+
+scenario "muxus: six cards, the Goblin creatures of mana value 5 or less enter together and see each other" {
+  # Tarfire is no creature card; Muxus itself costs 6; Krenko enters. Ruling.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Muxus, Goblin Grandee"
+  library A: "Krenko, Mob Boss", "Tarfire", "Muxus, Goblin Grandee", "Sling-Gang Lieutenant", "Munitions Expert", "Goblin Chieftain", "Goblin Matron", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Muxus, Goblin Grandee"
+  turn 1 A: trigger "Sling-Gang Lieutenant"
+  turn 1 A: trigger "Munitions Expert" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  # Muxus, Krenko, Lieutenant, Expert, Chieftain = 5, two tokens = 7, Krenko makes 7 more.
+  assert battlefield A contains 9 "Goblin"
+  assert library A contains "Goblin Matron"
+  assert library A count 4
+}
+
+scenario "muxus attacking counts the other Goblins as the trigger resolves" {
+  battlefield A: "Muxus, Goblin Grandee", "Skirk Prospector", "Goblin Piker", "Conspicuous Snoop"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Muxus, Goblin Grandee"
+  turn 1 declare_attackers A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to trigger "Muxus, Goblin Grandee"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "sling-gang lieutenant against lifelink: the last points at instant speed, before combat damage" {
+  battlefield A: "Sling-Gang Lieutenant", 2 "Goblin Piker"
+  battlefield B: "Archangel of Thune"
+  life B 3
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: attack "Archangel of Thune"
+  turn 2 declare_blockers A: activate "Sling-Gang Lieutenant" sacrificing "Goblin Piker" targeting player B
+  turn 2 declare_blockers A: activate "Sling-Gang Lieutenant" sacrificing "Goblin Piker" targeting player B
+  turn 2 declare_blockers A: activate "Sling-Gang Lieutenant" sacrificing "Sling-Gang Lieutenant" targeting player B
+  run_to end
+  assert winner A
+}
+
+scenario "kiki-jiki copies Goblin Matron, the token is sacrificed for mana and the end step has nothing to sacrifice" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Goblin Matron", "Skirk Prospector"
+  hand A: "Tarfire"
+  library A: "Mountain", "Conspicuous Snoop", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Goblin Matron"
+  turn 1 A: choose "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Matron"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Matron"
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 2 upkeep
+  assert hand A contains "Conspicuous Snoop"
+  assert life B 18
+  assert battlefield A lacks "Goblin Matron"
+  assert battlefield A count 2
+}
+
+scenario "goblin cratermaker: Heliod isn't colorless, Cavern is a land, the Ballista goes" {
+  # Destroy target colorless nonland permanent.
+  battlefield A: "Goblin Cratermaker", "Mountain"
+  battlefield B: "Heliod, Sun-Crowned", "Walking Ballista" with 3 +1/+1, "Cavern of Souls"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Goblin Cratermaker" mode 2 targeting "Heliod, Sun-Crowned"
+  illegal turn 1 A: activate "Goblin Cratermaker" mode 2 targeting "Cavern of Souls"
+  turn 1 A: activate "Goblin Cratermaker" mode 2 targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Walking Ballista"
+}
+
+scenario "munitions expert flashed in off Cavern and Mountain: it counts the Goblins as it resolves, one sacrificed in response" {
+  battlefield A: "Mountain", "Skirk Prospector", "Goblin Piker"
+  battlefield B: "Spike Feeder" with 3 +1/+1
+  hand A: "Cavern of Souls", "Munitions Expert"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 end A: cast "Munitions Expert"
+  turn 1 end A: trigger "Munitions Expert" targeting "Spike Feeder"
+  turn 1 end A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to trigger "Munitions Expert"
+  turn 1 end A: wait
+  turn 1 end A: check damage "Spike Feeder" 2
+  run_to turn 2 upkeep
+  assert battlefield B contains "Spike Feeder"
+}
+
+scenario "goblin piledriver beside two attackers, one killed before the trigger resolves" {
+  # Ruling: counted when this ability resolves.
+  battlefield A: "Goblin Piledriver", "Goblin Piker", "Skirk Prospector"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Piledriver", "Goblin Piker", "Skirk Prospector"
+  turn 1 declare_attackers A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to trigger "Goblin Piledriver"
+  run_to turn 1 postcombat_main
+  # Piledriver 1+2, Prospector 1
+  assert life B 16
+}
+
+scenario "autopay: Noble Hierarch's own tap and a convoking body aren't counted twice" {
+  battlefield A: 2 "Forest", "Noble Hierarch"
+  hand A: "Chord of Calling"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert hand A contains "Chord of Calling"
+}
+
+scenario "autopay: a white Champion convokes only for X when the Plains can't make green" {
+  # X=2: {2}{G}{G}{G}: three Forests, Plains, Champion.
+  battlefield A: "Plains", 3 "Forest", "Auriok Champion"
+  hand A: "Chord of Calling"
+  library A: "Thalia, Guardian of Thraben", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 3
+  turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "autopay: Chord with two Temple Gardens, a Plains, Birds and a Champion for X 2" {
+  # G G from the Gardens, G from Birds' mana or body, {2} from the Plains and the Champion.
+  battlefield A: 2 "Temple Garden", "Plains", "Birds of Paradise", "Auriok Champion"
+  hand A: "Chord of Calling"
+  library A: "Heliod, Sun-Crowned", "Walking Ballista", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: choose "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Walking Ballista"
+}
+
+scenario "chord under Thalia: convoke pays the {1} more" {
+  battlefield A: 3 "Forest", 2 "Auriok Champion"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Chord of Calling"
+  library A: "Noble Hierarch", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Noble Hierarch"
+}
+
+scenario "autopay: Walking Ballista leaves the Halfling's legendary mana out and uses its {C}" {
+  battlefield A: 2 "Plains", "Delighted Halfling", "Noble Hierarch"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "two Halflings and a Forest cast Heliod" {
+  battlefield A: 2 "Delighted Halfling", "Forest"
+  hand A: "Heliod, Sun-Crowned"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Heliod, Sun-Crowned"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Heliod, Sun-Crowned"
+}
+
+scenario "cavern of souls on Human: Ranger-Captain with two Caverns and a Forest" {
+  # {1}{W}{W}: each Cavern makes {W} for a Human creature spell.
+  battlefield A: "Forest"
+  hand A: 2 "Cavern of Souls", "Ranger-Captain of Eos"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 3 A: play "Cavern of Souls"
+  turn 3 A: choose Human
+  turn 3 A: cast "Ranger-Captain of Eos"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ranger-Captain of Eos"
+}
+
+scenario "two Caverns naming different types: only the right one's colored mana pays" {
+  # Goblin Warchief {1}{R}{R} needs two red: Goblin Cavern {R}, the Human one {C}, Mountain {R}.
+  battlefield A: "Mountain"
+  hand A: 2 "Cavern of Souls", "Goblin Warchief", "Conspicuous Snoop"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  turn 1 A: check cannot_cast "Conspicuous Snoop"
+  turn 3 A: play "Cavern of Souls"
+  turn 3 A: choose Goblin
+  turn 3 A: cast "Goblin Warchief"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Goblin Warchief"
+}
+
+scenario "cavern of souls: its {C} floated first gives no protection" {
+  # Only the second ability's mana makes the spell uncounterable.
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Goblin Matron"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: activate "Cavern of Souls"
+  turn 1 A: cast "Goblin Matron"
+  turn 1 B: cast "Counterspell" targeting "Goblin Matron" in response to "Goblin Matron"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin Matron"
+}
+
+scenario "muxus off two Caverns, Prospector's mana floated" {
+  # {4}{R}{R}: three Goblins sacrificed, Cavern, two lands.
+  battlefield A: "Skirk Prospector", 2 "Goblin Piker", 2 "Swamp"
+  hand A: "Cavern of Souls", "Muxus, Goblin Grandee"
+  library A: "Goblin Piker", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Piker"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Piker"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: cast "Muxus, Goblin Grandee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Muxus, Goblin Grandee"
+  assert battlefield A contains "Goblin Piker"
+}
+
+scenario "skirk prospector: three Goblins sacrificed in response pay Mana Leak's {3}" {
+  # CR 605.3a: mana abilities while a resolving effect asks for a payment: Mana Leak's {3}.
+  battlefield A: "Skirk Prospector", 2 "Goblin Piker", "Badlands", "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Munitions Expert"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Munitions Expert"
+  turn 1 B: cast "Mana Leak" targeting "Munitions Expert" in response to "Munitions Expert"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to "Mana Leak"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to "Mana Leak"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector" in response to "Mana Leak"
+  turn 1 A: trigger "Munitions Expert" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Munitions Expert"
+}
+
+scenario "mogg war marshal's echo with Skirk Prospector: {1}{R} from two Goblins floated in the upkeep" {
+  battlefield A: "Skirk Prospector", 2 "Goblin Piker"
+  battlefield A: 2 "Mountain"
+  hand A: "Mogg War Marshal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mogg War Marshal"
+  turn 3 upkeep A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to trigger "Mogg War Marshal"
+  turn 3 upkeep A: activate "Skirk Prospector" sacrificing "Goblin Piker" in response to trigger "Mogg War Marshal"
+  run_to turn 3 draw
+  assert battlefield A contains "Mogg War Marshal"
+  assert untapped_count "Mountain" 2
+}
+
+scenario "grafdigger's cage: Muxus reveals six Goblins and none can enter" {
+  # Cage: creature cards in libraries can't enter; revealed and put on the bottom.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Muxus, Goblin Grandee"
+  library A: 7 "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Muxus, Goblin Grandee"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Goblin Piker"
+  assert library A count 7
+}
+
+scenario "grafdigger's cage: Snoop can't cast Goblins from the library, its borrowed abilities stay" {
+  # Players can't cast spells from graveyards or libraries.
+  battlefield A: "Conspicuous Snoop", 3 "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  library A: "Goblin Cratermaker", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Goblin Cratermaker"
+  turn 1 A: activate "Conspicuous Snoop" mode 2 targeting "Grafdigger's Cage"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grafdigger's Cage"
+  assert battlefield A lacks "Goblin Cratermaker"
+}
+
+scenario "a second Snoop: two permissions, one Goblin at a time, each Snoop has the top card's ability" {
+  battlefield A: 2 "Conspicuous Snoop", 2 "Mountain"
+  library A: "Mogg Fanatic", "Mogg Fanatic", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mogg Fanatic"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting player B
+  turn 1 A: activate "Conspicuous Snoop" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield A contains "Mogg Fanatic"
+}
+
+scenario "stingscourger bounces a Phantasmal Image: it is sacrificed, and a Reflector Mage ban isn't made" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island", "Reflector Mage"
+  hand A: "Stingscourger"
+  hand B: "Phantasmal Image"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Phantasmal Image"
+  turn 2 B: copy "Reflector Mage"
+  turn 3 A: cast "Stingscourger"
+  turn 3 A: trigger "Stingscourger" targeting newest B "Reflector Mage"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Phantasmal Image"
+  assert battlefield B contains 1 "Reflector Mage"
+}
+
+scenario "reflector mage on a token: its owner can't cast spells of that name though the token is gone" {
+  # "That creature's owner": last known information. A Kiki-Jiki copy of Goblin Matron bans Goblin Matron.
+  battlefield A: 3 "Tundra"
+  battlefield B: "Kiki-Jiki, Mirror Breaker", "Goblin Matron", 3 "Mountain"
+  hand B: "Goblin Matron"
+  battlefield A: "Aether Vial" with 3 charge
+  hand A: "Reflector Mage"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Kiki-Jiki, Mirror Breaker" targeting "Goblin Matron"
+  turn 2 B: wait
+  turn 2 begin_combat A: activate "Aether Vial"
+  turn 2 begin_combat A: trigger "Reflector Mage" targeting newest B "Goblin Matron"
+  turn 2 postcombat_main B: check cannot_cast "Goblin Matron"
+  run_to turn 2 end
+  assert hand B contains 1 "Goblin Matron"
+  assert battlefield B contains 1 "Goblin Matron"
+}
+
+scenario "kitesail freebooter takes Collected Company; the Freebooter returned to hand gives it back, and can't be cast again yet" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Tundra"
+  hand A: "Kitesail Freebooter"
+  hand B: "Collected Company", "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Freebooter"
+  turn 1 precombat_main A: discard "Collected Company"
+  turn 2 B: cast "Reflector Mage"
+  turn 2 B: trigger "Reflector Mage" targeting "Kitesail Freebooter"
+  turn 3 A: check cannot_cast "Kitesail Freebooter"
+  run_to turn 3 begin_combat
+  assert hand B contains "Collected Company"
+  assert hand A contains "Kitesail Freebooter"
+}
+
+scenario "heliod blocked, and a devotion drop removes him from combat" {
+  # CR 506.4; ruling: he doesn't rejoin. Heliod + Champion + Apparition = 5.
+  battlefield A: "Heliod, Sun-Crowned", "Auriok Champion", "Skyclave Apparition"
+  battlefield B: "Goblin Cratermaker", "Mountain", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Heliod, Sun-Crowned"
+  turn 1 B: block "Heliod, Sun-Crowned" with "Hill Giant"
+  turn 1 declare_blockers B: activate "Goblin Cratermaker" mode 1 targeting "Skyclave Apparition"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert is not "Heliod, Sun-Crowned" creature
+}
+
+scenario "skullcrack: a player who can't gain life, so Heliod doesn't trigger and Feeder runs dry" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  battlefield B: 2 "Mountain"
+  hand B: "Skullcrack"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Skullcrack" targeting player A
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: activate "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert graveyard A contains "Spike Feeder"
+  assert counters "Heliod, Sun-Crowned" +1/+1 0
+}
+
+scenario "selfless spirit: Anger of the Gods, indestructible creatures live and the Spirit off Company later isn't covered" {
+  # Ruling: the set is fixed as it resolves.
+  battlefield A: "Selfless Spirit", "Thalia, Guardian of Thraben", "Aether Vial" with 2 charge
+  battlefield B: 4 "Mountain"
+  hand A: "Meddling Mage"
+  hand B: "Anger of the Gods"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Anger of the Gods"
+  turn 2 A: activate "Selfless Spirit" in response to "Anger of the Gods"
+  turn 2 A: wait one
+  turn 2 A: activate "Aether Vial" in response to "Anger of the Gods"
+  turn 2 A: choose "Meddling Mage"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+  assert exile A contains "Meddling Mage"
+}
+
+scenario "warren weirding on yourself: the Goblin Rogues are black Goblins with haste, and a Warchief's spell is cheaper" {
+  battlefield A: "Goblin Warchief", "Goblin Piker", "Swamp"
+  hand A: "Warren Weirding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warren Weirding" targeting player A
+  turn 1 A: choose "Goblin Piker"
+  turn 1 A: attack "Goblin Rogue", "Goblin Rogue"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert is any "Goblin Rogue" black
+}
+
+scenario "aether vial: two Vials, each its own count; a card put in by the first isn't there for the second" {
+  battlefield A: 2 "Aether Vial" with 2 charge
+  hand A: "Rundvelt Hordemaster", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: choose "Rundvelt Hordemaster"
+  turn 1 A: choose "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Rundvelt Hordemaster"
+  assert pt "Goblin Piker" 3 2
+}
+
+scenario "phantasmal image vialed in as Goblin Chieftain in the block: the Goblins grow, and shooting it takes the bonus back" {
+  battlefield A: "Aether Vial" with 2 charge, "Goblin Piker"
+  battlefield B: "Goblin Chieftain", "Walking Ballista" with 2 +1/+1
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Piker"
+  turn 1 declare_attackers A: activate "Aether Vial"
+  turn 1 declare_attackers A: copy "Goblin Chieftain"
+  turn 1 declare_blockers A: check pt A "Goblin Piker" 3 2
+  turn 1 declare_blockers B: activate "Walking Ballista" ability 2 targeting A "Goblin Chieftain"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "sling-gang lieutenant: Auriok Champion's controller is the target, not the Champion; Sanctifier still lets the cost be paid" {
+  # CR 602.2b: sacrificing is done though the token is exiled.
+  battlefield A: "Sling-Gang Lieutenant", "1/1 red Goblin creature"
+  battlefield B: "Sanctifier en-Vec", "Auriok Champion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sling-Gang Lieutenant" sacrificing "Goblin" targeting player B
+  turn 1 A: activate "Sling-Gang Lieutenant" sacrificing "Sling-Gang Lieutenant" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+  assert exile A contains "Sling-Gang Lieutenant"
+}
+
+scenario "krenko tapped twice: Goblin Chieftain gives haste to a Krenko cast this turn and its tokens" {
+  battlefield A: "Goblin Chieftain", 4 "Mountain"
+  hand A: "Krenko, Mob Boss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Krenko, Mob Boss"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss"
+  turn 1 A: attack "Goblin", "Goblin", "Goblin Chieftain"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "boggart harbinger, Goblin Matron: the search is a may, and a Leonin Arbiter stops it until {2} is paid" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Leonin Arbiter"
+  hand A: "Goblin Matron"
+  library A: "Mountain", "Skirk Prospector", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: choose "Skirk Prospector"
+  run_to turn 1 begin_combat
+  assert hand A contains "Skirk Prospector"
+}
+
+scenario "meddling mage vialed in with Collected Company on the stack doesn't stop it" {
+  # Ruling: spells already on the stack aren't affected.
+  battlefield A: "Aether Vial" with 2 charge
+  battlefield B: 4 "Forest"
+  hand A: "Meddling Mage"
+  hand B: "Collected Company", "Collected Company"
+  library B: "Noble Hierarch", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Collected Company"
+  turn 2 A: activate "Aether Vial" in response to "Collected Company"
+  turn 2 A: choose "Meddling Mage"
+  turn 2 A: choose "Collected Company"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Noble Hierarch"
+  assert hand B contains 1 "Collected Company"
+}
+
+scenario "meddling mage naming Boggart Trawler: the land face is played, Snoop can't cast the Trawler" {
+  battlefield A: "Conspicuous Snoop", 3 "Swamp"
+  battlefield B: 2 "Tundra"
+  hand A: "Boggart Trawler"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Boggart Trawler"
+  turn 3 A: check cannot_cast "Boggart Trawler"
+  turn 3 A: play "Boggart Bog"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Boggart Bog"
+}
+
+scenario "meddling mage leaves: the name can be cast again at once" {
+  battlefield A: 2 "Tundra"
+  battlefield B: 3 "Mountain"
+  hand A: "Meddling Mage"
+  hand B: "Lightning Bolt", "Tarfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 end B: cast "Tarfire" targeting "Meddling Mage"
+  turn 1 end B: wait
+  turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert life A 17
+}
+
+scenario "kitesail freebooter: a Snoop's revealed top card and the hand are both known, the library card can't be taken" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Conspicuous Snoop"
+  hand A: "Kitesail Freebooter"
+  hand B: "Goblin Piker", "Plains"
+  library B: "Tarfire", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Freebooter"
+  run_to turn 1 begin_combat
+  assert exile B count 0
+  assert known A "Tarfire"
+  assert known A "Goblin Piker"
+}
+
+scenario "kitesail freebooter can't take Boggart Trawler, a creature card on its front; it takes Turntimber Symbiosis" {
+  # CR 712.8a: only the front face counts in hand.
+  battlefield A: 2 "Swamp"
+  hand A: "Kitesail Freebooter"
+  hand B: "Boggart Trawler", "Turntimber Symbiosis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Freebooter"
+  illegal turn 1 precombat_main A: discard "Boggart Trawler"
+  run_to turn 1 begin_combat
+  assert exile B contains "Turntimber Symbiosis"
+}
+
+scenario "phantasmal image of Kitesail Freebooter targeted in response to its own trigger: nothing is exiled" {
+  # Ruling: gone before the ability resolves, the hand is revealed and nothing is exiled.
+  battlefield A: 2 "Island", "Kitesail Freebooter"
+  battlefield B: "Mountain"
+  hand A: "Phantasmal Image"
+  hand B: "Tarfire", "Collected Company"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Kitesail Freebooter"
+  turn 1 B: cast "Tarfire" targeting newest A "Kitesail Freebooter" in response to trigger "Kitesail Freebooter"
+  run_to turn 1 begin_combat
+  assert hand B contains "Collected Company"
+  assert exile B count 0
+  assert known A "Collected Company"
+}
+
+scenario "phantasmal image as Skirk Prospector may sacrifice itself: still a Goblin and an Illusion" {
+  battlefield A: 2 "Island"
+  battlefield B: "Skirk Prospector"
+  hand A: "Phantasmal Image", "Tarfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Skirk Prospector"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "phantasmal image of a Conspicuous Snoop: both reveal, the Image has the top card's ability" {
+  battlefield A: 2 "Island", "Conspicuous Snoop", "Mountain"
+  hand A: "Phantasmal Image"
+  library A: "Mogg Fanatic", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop" targeting player B
+  turn 1 A: activate "Conspicuous Snoop" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "phantasmal image as Thalia beside your own Thalia: the legend rule" {
+  battlefield A: 2 "Island", "Thalia, Guardian of Thraben"
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Thalia, Guardian of Thraben"
+  turn 1 A: keep oldest "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Thalia, Guardian of Thraben"
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "archangel of thune and Heliod with one life gain: two triggers, the Ballista gets both counters" {
+  battlefield A: "Archangel of Thune", "Heliod, Sun-Crowned", "Walking Ballista" with 1 +1/+1, "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 3
+  assert counters "Spike Feeder" +1/+1 2
+  assert counters "Heliod, Sun-Crowned" +1/+1 0
+}
+
+scenario "archangel of thune: with five devotion Heliod is a creature and gets a counter" {
+  # WW + W + WW (Auriok).
+  battlefield A: "Archangel of Thune", "Heliod, Sun-Crowned", "Auriok Champion", "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert pt "Heliod, Sun-Crowned" 6 6
+  assert counters "Spike Feeder" +1/+1 3
+}
+
+scenario "walking ballista: the opponent's Burrenton Forge-Tender can't name a colorless source" {
+  # A red source only. Ballista is colorless.
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  battlefield B: "Burrenton Forge-Tender"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 B: activate "Burrenton Forge-Tender" in response to trigger "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+scenario "eladamri's call finds Grist, a creature card in the library" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Eladamri's Call"
+  library A: "Path to Exile", "Grist, the Hunger Tide", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eladamri's Call"
+  turn 1 A: choose "Grist, the Hunger Tide"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grist, the Hunger Tide"
+  assert known B "Grist, the Hunger Tide"
+}
+
+scenario "collected company hits Grist: a 1/1 Insect creature card of mana value 3 enters as a planeswalker" {
+  battlefield A: 4 "Forest", "Auriok Champion"
+  hand A: "Collected Company"
+  library A: "Grist, the Hunger Tide", "Spike Feeder", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Grist, the Hunger Tide"
+  turn 1 A: choose "Spike Feeder"
+  run_to turn 1 begin_combat
+  # Only the Feeder is a creature entering.
+  assert life A 21
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}
+
+scenario "collected company: nothing chosen, six cards go to the bottom" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: 6 "Noble Hierarch", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Noble Hierarch"
+  assert library A count 7
+}
+
+scenario "collected company: two legends of one name, both enter and one goes" {
+  # Both trigger; Ranger-Captain isn't legendary, Thalia is.
+  battlefield A: 4 "Forest", "Auriok Champion"
+  hand A: "Collected Company"
+  library A: 2 "Thalia, Guardian of Thraben", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Thalia, Guardian of Thraben"
+  turn 1 A: choose "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Thalia, Guardian of Thraben"
+  assert graveyard A contains "Thalia, Guardian of Thraben"
+  assert life A 22
+}
+
+scenario "krenko's tokens entering gain life for the Auriok Champion across the table" {
+  # "Whenever another creature enters": anybody's. Two tokens, two triggers.
+  battlefield A: "Krenko, Mob Boss", "Skirk Prospector"
+  battlefield B: "Auriok Champion", "Heliod, Sun-Crowned"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krenko, Mob Boss"
+  turn 1 B: trigger "Heliod, Sun-Crowned" targeting "Auriok Champion"
+  turn 1 B: trigger "Heliod, Sun-Crowned" targeting "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert life B 22
+  assert pt "Auriok Champion" 3 3
+}
+
+scenario "pyroclasm: Hordemaster and two Goblins die together, three cards are exiled" {
+  # Ruling: once for each. Anger of the Gods exiles instead of dying, so Pyroclasm.
+  battlefield A: "Rundvelt Hordemaster", "Skirk Prospector", "Mogg Fanatic"
+  battlefield B: 2 "Mountain"
+  hand B: "Pyroclasm"
+  library A: "Goblin Piker", "Plains", "Skirk Prospector", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  run_to turn 2 begin_combat
+  assert exile A count 3
+  assert library A count 1
+}
+
+scenario "anger of the gods: the Goblins are exiled, nothing for Hordemaster or the War Marshal" {
+  battlefield A: "Rundvelt Hordemaster", "Mogg War Marshal"
+  battlefield B: 3 "Mountain"
+  hand B: "Anger of the Gods"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Anger of the Gods"
+  run_to turn 2 begin_combat
+  assert exile A count 2
+  assert battlefield A count 0
+}
+
+scenario "sling-gang lieutenant and Goblin Trashmaster sacrifice each other's Goblins in response: one Goblin pays once" {
+  battlefield A: "Sling-Gang Lieutenant", "Goblin Trashmaster"
+  battlefield B: "Aether Vial"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sling-Gang Lieutenant" sacrificing "Sling-Gang Lieutenant" targeting player B
+  turn 1 A: activate "Goblin Trashmaster" sacrificing "Goblin Trashmaster" targeting "Aether Vial"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard B contains "Aether Vial"
+  assert battlefield A count 0
+}
+
+scenario "castle embereth and Battle Cry Goblin: the pump counts creatures there as it resolves, Vialed ones later don't" {
+  battlefield A: "Castle Embereth", 2 "Mountain", "Aether Vial" with 2 charge, "Skirk Prospector"
+  hand A: "Goblin Piker"
+  start turn 1 A precombat_main
+  battlefield A: "Mountain"
+  turn 1 A: activate "Castle Embereth"
+  turn 1 A: wait
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: attack "Skirk Prospector"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Goblin Piker" 2 1
+}
+
+scenario "goblin warchief leaves mid-turn: an attacking hasty Goblin stays attacking, a token can't tap any more" {
+  # CR 302.6, 508.1a: haste matters only as attackers are declared.
+  battlefield A: "Goblin Warchief", "Skirk Prospector", 4 "Mountain"
+  hand A: "Krenko, Mob Boss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Krenko, Mob Boss"
+  turn 1 A: attack "Krenko, Mob Boss"
+  turn 1 declare_attackers A: activate "Skirk Prospector" sacrificing "Goblin Warchief"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "goblin warchief leaves before combat: Krenko cast this turn can't tap" {
+  battlefield A: "Goblin Warchief", "Skirk Prospector", 4 "Mountain"
+  hand A: "Krenko, Mob Boss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Krenko, Mob Boss"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Krenko, Mob Boss"
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin Warchief"
+  turn 1 A: check cannot_activate "Krenko, Mob Boss"
+  run_to turn 1 begin_combat
+  assert untapped "Krenko, Mob Boss"
+}
+
+scenario "aether vial: Kiki-Jiki at five in the opponent's end step copies at once, and the token stays until the next end step" {
+  # Kiki-Jiki has haste. "at the beginning of the next end step": this one has begun (CR 513.2, 603.7b).
+  battlefield A: "Aether Vial" with 5 charge, "Goblin Piker"
+  hand A: "Kiki-Jiki, Mirror Breaker"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Aether Vial"
+  turn 2 end A: wait
+  turn 2 end A: activate "Kiki-Jiki, Mirror Breaker" targeting "Goblin Piker"
+  turn 3 A: attack "Goblin Piker", "Goblin Piker"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert battlefield A contains 2 "Goblin Piker"
+}
+
+scenario "hushbringer across the table: no Matron, Ringleader or War Marshal trigger from the Vial" {
+  battlefield A: "Aether Vial" with 2 charge, "Skirk Prospector"
+  battlefield B: "Hushbringer"
+  hand A: "Mogg War Marshal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Mogg War Marshal"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Goblin"
+}
+
+scenario "realmwalker naming Elf: casts a changeling from the top with Cavern naming Goblin paying for it" {
+  battlefield A: "Aether Vial" with 3 charge, 2 "Forest"
+  hand A: "Realmwalker", "Cavern of Souls"
+  library A: "Realmwalker", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Realmwalker"
+  turn 1 A: choose Goblin
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Realmwalker"
+}
+
+scenario "thalia: a bestowed Boon Satyr is an Aura spell, not a creature spell, and costs {1} more" {
+  # CR 702.103b: a spell cast bestowed is an Aura enchantment and not a creature. Bestow {3}{G}{G}.
+  battlefield A: 5 "Forest", "Noble Hierarch" tapped
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Boon Satyr"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Boon Satyr" bestowed targeting "Noble Hierarch"
+  turn 1 A: cast "Boon Satyr"
+  run_to turn 1 begin_combat
+  assert untapped_count "Forest" 2
+}
+
+scenario "thalia: a morph cast face down is a creature spell for {3}; a flashback Firebolt costs {5}{R}" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Firebolt"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: check untapped_count "Mountain" 3
+  turn 3 A: cast "Firebolt" from graveyard targeting "Thalia, Guardian of Thraben"
+  run_to turn 3 begin_combat
+  assert untapped_count "Mountain" 0
+  assert exile A contains "Firebolt"
+}
+
+scenario "thalia: five Mountains can't flash back Firebolt" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Firebolt" from graveyard targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Firebolt"
+}
+
+scenario "thalia: Lotus Bloom off suspend asks {1}" {
+  # Cast without paying its mana cost; the increase remains (CR 118.9d, 702.62a).
+  battlefield A: "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Lotus Bloom"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Lotus Bloom"
+  run_to turn 7 draw
+  assert battlefield A contains "Lotus Bloom"
+  assert tapped "Mountain"
+}
+
+scenario "thalia: Chord's X is one less, convoke doesn't make it cheaper than its total" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Chord of Calling"
+  library A: "Spike Feeder", "Noble Hierarch", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Chord of Calling" x 3
+  turn 1 A: cast "Chord of Calling" x 2
+  illegal turn 1 A: choose "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Noble Hierarch"
+}
+
+scenario "two Thalias, one each side, and Goblin Warchief: Warren Weirding {1}{B} +2 -1" {
+  battlefield A: 2 "Swamp", "Goblin Warchief"
+  battlefield A: "Thalia, Guardian of Thraben"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Warren Weirding"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Warren Weirding" targeting player B
+  turn 1 A: check cannot_cast "Warren Weirding"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "cavern of souls on Satyr: Boon Satyr bestowed isn't a creature spell, cast as a creature it is" {
+  # {3}{G}{G} with four Forests and the Cavern: the Cavern gives {C}, so the spell can be countered.
+  battlefield A: 4 "Forest", "Noble Hierarch" tapped
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Boon Satyr"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Satyr
+  turn 1 A: cast "Boon Satyr" bestowed targeting "Noble Hierarch"
+  turn 1 B: cast "Counterspell" targeting "Boon Satyr" in response to "Boon Satyr"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boon Satyr"
+}
+
+scenario "cavern of souls on Goblin: a Goblin cast face down has no creature type, so it can be countered" {
+  # CR 708.2a: a face-down spell is a 2/2 with no name or subtypes.
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Skirk Commando"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Skirk Commando" face_down
+  turn 1 B: cast "Counterspell" targeting "face-down creature" in response to "face-down creature"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Skirk Commando"
+}
+
+scenario "cavern of souls on Giant: Stomp can be countered and isn't paid by its red, the Giant from exile can't be" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Bonecrusher Giant"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Giant
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 3 A: cast "Bonecrusher Giant" from exile
+  turn 3 B: cast "Counterspell" targeting "Bonecrusher Giant" in response to "Bonecrusher Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Bonecrusher Giant"
+  assert life B 18
+}
+
+scenario "cavern of souls on Construct: one of its mana in {X}{X} makes the Ballista uncounterable" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls", "Walking Ballista"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Construct
+  turn 1 A: cast "Walking Ballista" x 2
+  turn 1 B: cast "Counterspell" targeting "Walking Ballista" in response to "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "rundvelt hordemaster's exiled Goblin cast with the Cavern can't be countered, and the Warchief makes it cheaper" {
+  battlefield A: "Rundvelt Hordemaster", "Skirk Prospector", "Goblin Warchief", 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Cavern of Souls"
+  hand B: "Counterspell"
+  library A: "Goblin Ringleader", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: activate "Skirk Prospector" sacrificing "Skirk Prospector"
+  turn 1 A: wait
+  turn 1 end A: wait
+  turn 3 A: cast "Goblin Ringleader" from exile
+  turn 3 B: cast "Counterspell" targeting "Goblin Ringleader" in response to "Goblin Ringleader"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Goblin Ringleader"
+}
+
+scenario "rundvelt hordemaster: a Goblin that died on the opponent's turn is castable on your next turn only" {
+  battlefield A: "Rundvelt Hordemaster", "Mogg Fanatic", 2 "Mountain"
+  library A: "Goblin Piker", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Mogg Fanatic" targeting player B
+  turn 3 A: check can_cast "Goblin Piker"
+  turn 5 A: check cannot_cast "Goblin Piker"
+  run_to turn 5 begin_combat
+  assert exile A contains "Goblin Piker"
+}
+
+scenario "painless: Path to Exile off a Horizon Canopy and a Plains costs no life" {
+  # Nothing in the rules; the automatic payment should be the one a player would make.
+  battlefield A: "Horizon Canopy", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Horizon Canopy"
+}
+
+scenario "painless: a Ballista off Brushland and a Forest takes {C} from the Brushland" {
+  battlefield A: "Brushland", "Forest"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+scenario "painless: Heliod's ability with Brushland, Canopy and Temple Garden" {
+  battlefield A: "Horizon Canopy", "Brushland", "Temple Garden", "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert untapped "Horizon Canopy"
+}
+
+scenario "painless: Collected Company off Canopy, Brushland and two Forests: the Canopy hurts once at most, Brushland doesn't" {
+  battlefield A: "Horizon Canopy", "Brushland", 2 "Forest"
+  hand A: "Collected Company"
+  library A: 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 begin_combat
+  assert life A 19
+}
+
+scenario "heliod and spike feeder: the loop is offered" {
+  battlefield A: "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: loop 100
+  run_to turn 1 begin_combat
+  assert life A 226
+  assert counters "Spike Feeder" +1/+1 2
+}
+
+scenario "heliod and walking ballista in the opponent's upkeep" {
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  battlefield B: "Hill Giant"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: activate "Walking Ballista" ability 2 targeting player B
+  turn 2 upkeep A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: activate "Walking Ballista" ability 2 targeting player B
+  turn 2 upkeep A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: activate "Walking Ballista" ability 2 targeting player B
+  turn 2 upkeep A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: loop 1000
+  run_to end
+  assert winner A
+}
+
+scenario "krenko with Thornbite Staff and Skirk Prospector: the shortcut is offered though the army grows" {
+  # Loops: what grows may differ. After the third round 2,4-1=3,6-1=5,10: Goblin counts.
+  battlefield A: "Krenko, Mob Boss", "Skirk Prospector", "Thornbite Staff" on "Krenko, Mob Boss"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krenko, Mob Boss" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Prospector" sacrificing "Goblin"
+  turn 1 A: wait
+  turn 1 A: loop 2
+  run_to turn 1 begin_combat
+  # Goblins: 2 4 3 6 5 10 9 | 18 17 34 33
+  assert battlefield A contains 31 "Goblin"
+}
+
+scenario "two lifelink activations on one Ballista gain once" {
+  # Ruling: redundant.
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 3 +1/+1, 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert counters "Walking Ballista" +1/+1 3
+}
+
+scenario "reflector mage can't target a Heliod who is no creature" {
+  battlefield A: 3 "Tundra"
+  battlefield B: "Heliod, Sun-Crowned"
+  hand A: "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reflector Mage"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Heliod, Sun-Crowned"
+}
+
+scenario "delighted halfling casts Tibalt off Valki's card: the back face is a legendary spell" {
+  # CR 712.11b: cast as the back face, only its characteristics. {5}{B}{R}.
+  battlefield A: 2 "Delighted Halfling", 5 "Forest"
+  hand A: "Valki, God of Lies"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+scenario "spike feeder: Kiki-Jiki's copy gives four life a turn, and Heliod grows the original" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Spike Feeder" with 1 +1/+1, "Heliod, Sun-Crowned"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Spike Feeder"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Spike Feeder" +1/+1 2
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Spike Feeder"
+}
+
+scenario "collected company finds a second Heliod: the new one is kept and triggers once" {
+  battlefield A: 4 "Forest", "Heliod, Sun-Crowned", "Spike Feeder" with 2 +1/+1
+  hand A: "Collected Company"
+  library A: "Heliod, Sun-Crowned", "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: wait
+  turn 1 A: keep newest "Heliod, Sun-Crowned"
+  turn 1 A: activate "Spike Feeder"
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Heliod, Sun-Crowned"
+  run_to turn 1 begin_combat
+  assert counters "Heliod, Sun-Crowned" +1/+1 1
+  assert graveyard A contains "Heliod, Sun-Crowned"
+}
+
+scenario "snoop with Krenko on top makes Goblins for each Goblin, but a Snoop cast this turn can't" {
+  # {T} needs control since the turn began (CR 302.6).
+  battlefield A: "Conspicuous Snoop", "Skirk Prospector", 2 "Mountain"
+  hand A: "Conspicuous Snoop"
+  library A: "Krenko, Mob Boss", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: activate "Conspicuous Snoop"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Conspicuous Snoop"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Goblin"
+}
+
+scenario "goblin trashmaster borrowed by Snoop: the sacrifice ability, not the anthem" {
+  # Activated abilities only.
+  battlefield A: "Conspicuous Snoop", "Goblin Piker"
+  battlefield B: "Aether Vial"
+  library A: "Goblin Trashmaster", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Goblin Piker" 2 1
+  turn 1 A: activate "Conspicuous Snoop" sacrificing "Goblin Piker" targeting "Aether Vial"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Aether Vial"
+}
+
+scenario "elvish archdruid: its mana and the other Elves' convoke pay one Chord, the tapped Elves still count" {
+  # Archdruid first: five Elves are {G}{G}{G}{G}{G} (ruling: itself too); then four Elves, sick or not, convoke: nine mana, X = 6.
+  battlefield A: "Elvish Archdruid", 4 "Llanowar Elves" tapped, 4 "Forest"
+  hand A: 4 "Llanowar Elves", "Chord of Calling"
+  library A: "Craterhoof Behemoth", "Primeval Titan", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  # nine Elves: nine mana and four bodies: thirteen, X = 10
+  illegal turn 1 A: cast "Chord of Calling" x 11
+  turn 1 A: cast "Chord of Calling" x 10
+  turn 1 A: choose "Craterhoof Behemoth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craterhoof Behemoth"
+}
+
+scenario "elvish archdruid: Collected Company off it and one Forest with two other Elves" {
+  battlefield A: "Elvish Archdruid", "Nettle Sentinel", "Elvish Visionary", "Forest"
+  hand A: "Collected Company"
+  library A: "Elvish Archdruid", "Dwynen's Elite", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Elvish Archdruid"
+  turn 1 A: choose "Dwynen's Elite"
+  run_to turn 1 begin_combat
+  # Two Archdruids pump the others twice, each other once.
+  assert pt any "Elvish Archdruid" 3 3
+  assert pt "Nettle Sentinel" 4 4
+  assert battlefield A contains "Elf Warrior"
+}
+
+scenario "dwynen's elite: entering with another Elf off Company it makes the Warrior; alone it doesn't" {
+  # Intervening if: "if you control another Elf".
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Dwynen's Elite", "Auriok Champion", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Dwynen's Elite"
+  turn 1 A: choose "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Elf Warrior"
+  assert life A 21
+}
+
+scenario "leaf-crowned visionary: an Elf spell's {G} for a card is paid as the trigger resolves, with Archdruid's mana" {
+  # "Whenever you cast an Elf spell, you may pay {G}. If you do, draw a card." CR 605.3a.
+  battlefield A: "Leaf-Crowned Visionary", "Elvish Archdruid", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "shaman of the pack vialed in counts itself, and one killed in response is counted no more" {
+  battlefield A: "Aether Vial" with 3 charge, 2 "Llanowar Elves"
+  battlefield B: "Mountain"
+  hand A: "Shaman of the Pack"
+  hand B: "Tarfire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aether Vial"
+  turn 1 B: cast "Tarfire" targeting any "Llanowar Elves" in response to trigger "Shaman of the Pack"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "ezuri: Overrun for Elves only, twice, off Archdruids, and the Champion stays small" {
+  battlefield A: "Ezuri, Renegade Leader", "Elvish Archdruid", 2 "Llanowar Elves", 5 "Forest", "Auriok Champion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ezuri, Renegade Leader" ability 2
+  turn 1 A: wait
+  turn 1 A: attack "Ezuri, Renegade Leader", "Auriok Champion"
+  run_to turn 1 postcombat_main
+  # Ezuri 2/2 +1 (Archdruid) +3; Champion 1.
+  assert life B 13
+  assert pt "Auriok Champion" 1 1
+}
+
+scenario "chord of calling: X 8 for Craterhoof under two Archdruids, X 9 is one mana short" {
+  battlefield A: 2 "Elvish Archdruid", "Llanowar Elves"
+  battlefield A: 4 "Forest"
+  hand A: "Chord of Calling"
+  library A: "Craterhoof Behemoth", "Plains"
+  start turn 1 A precombat_main
+  # Elves 3: 3 + 3 mana, Llanowar 1 by either way, four Forests: 11 = {8}{G}{G}{G}
+  illegal turn 1 A: cast "Chord of Calling" x 9
+  turn 1 A: cast "Chord of Calling" x 8
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craterhoof Behemoth"
+}
+
+scenario "heritage druid by hand pays within the Chord's cost after its mana is floated: no Elf taps twice" {
+  battlefield A: "Heritage Druid", 3 "Nettle Sentinel"
+  hand A: "Chord of Calling"
+  library A: "Llanowar Elves", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heritage Druid"
+  illegal turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "thalia's lieutenant and Phantasmal Image: the Lieutenant's counter doesn't target, the Image lives" {
+  # "put a +1/+1 counter on each other Human you control".
+  battlefield A: 2 "Island", 2 "Plains"
+  battlefield B: "Reflector Mage"
+  hand A: "Phantasmal Image", "Thalia's Lieutenant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Reflector Mage"
+  turn 1 A: wait
+  turn 3 A: cast "Thalia's Lieutenant"
+  run_to turn 3 begin_combat
+  assert pt A "Reflector Mage" 3 4
+}
+
+scenario "phantasmal image copying a grown Lieutenant enters 1/1, its own trigger grows the others" {
+  battlefield A: 2 "Island", "Thalia's Lieutenant" with 3 +1/+1, "Champion of the Parish"
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Thalia's Lieutenant"
+  run_to turn 1 begin_combat
+  # The old Lieutenant: +1 by the Image's enters trigger, +1 for a Human entering.
+  assert counters oldest A "Thalia's Lieutenant" +1/+1 5
+  assert counters newest A "Thalia's Lieutenant" +1/+1 0
+  assert counters "Champion of the Parish" +1/+1 2
+}
+
+scenario "realmwalker, Snoop and a card put back: Boggart Harbinger's Goblin is cast from the top the same turn" {
+  battlefield A: "Conspicuous Snoop", "Swamp", 4 "Mountain"
+  hand A: "Boggart Harbinger"
+  library A: "Mountain", "Battle Cry Goblin", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Harbinger"
+  turn 1 A: choose "Battle Cry Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Battle Cry Goblin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Battle Cry Goblin"
+}
+
+scenario "heliod and the Champion: an opponent's Goblins entering from Muxus are one trigger each" {
+  battlefield A: "Auriok Champion"
+  battlefield B: 6 "Mountain"
+  hand B: "Muxus, Goblin Grandee"
+  library B: 3 "Goblin Piker", "Plains", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Muxus, Goblin Grandee"
+  run_to turn 2 begin_combat
+  assert life A 24
+}
+
+scenario "by hand: Aether Vial off the {C} of Cavern of Souls leaves the Mountain for Tarfire" {
+  battlefield A: "Mountain"
+  hand A: "Cavern of Souls", "Aether Vial", "Tarfire"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  turn 1 A: cast "Aether Vial"
+  turn 1 A: pay with "Cavern of Souls" for colorless
+  turn 1 A: wait
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "autopay: Noble Hierarch off the Forest, Auriok Champion off Plains and Temple Garden" {
+  battlefield A: "Temple Garden", "Forest", "Plains"
+  hand A: "Noble Hierarch", "Auriok Champion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Noble Hierarch"
+  turn 1 A: wait
+  turn 1 A: cast "Auriok Champion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Auriok Champion"
+}
+
+scenario "autopay: Chord for 1 with a Cavern naming Human and a Champion leaves nothing illegal: the Cavern pays {C} of X" {
+  battlefield A: 3 "Forest"
+  hand A: "Cavern of Souls", "Chord of Calling"
+  library A: "Noble Hierarch", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Human
+  illegal turn 1 A: cast "Chord of Calling" x 2
+  turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Noble Hierarch"
+}
+
+scenario "by hand: Spike Feeder and Birds tapped to convoke, the Birds' mana ability not beside it" {
+  # CR 702.51a and ruling: a creature is tapped once, for mana or for convoke.
+  battlefield A: 2 "Forest", "Birds of Paradise", "Spike Feeder" with 2 +1/+1
+  hand A: "Chord of Calling"
+  library A: "Noble Hierarch", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chord of Calling" x 1
+  run_to turn 1 begin_combat
+  assert tapped "Birds of Paradise"
+  assert tapped "Spike Feeder"
+  assert battlefield A contains "Noble Hierarch"
+}
+

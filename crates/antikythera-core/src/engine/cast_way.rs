@@ -191,9 +191,14 @@ impl GameState {
             }
             Choice::CastFaceAlt { card, face } => {
                 let main = def_of(card);
+                let alt = if self.top_face_for_life(player, card, face) {
+                    AltCast::PayLife
+                } else {
+                    AltCast::Granted
+                };
                 CastWay {
                     adventure: matches!(main.layout, Layout::Adventure | Layout::Omen),
-                    ..CastWay::new(card, AltCast::Granted)
+                    ..CastWay::new(card, alt)
                 }
                 .face(main.faces.get(usize::from(face)).copied())
             }
@@ -657,6 +662,19 @@ impl GameState {
             {
                 self.alternative_permission(player, way.card, way.face)
             }
+            // Without paying its mana cost by a permission that names no
+            // zone (Fires of Invention), not by an effect's for this card.
+            Choice::CastFree(c)
+            | Choice::CastFreePrototyped(c)
+            | Choice::CastFaceFree { card: c, .. }
+                if !self.exile_casts.as_ref().is_some_and(|e| {
+                    e.playable
+                        .iter()
+                        .any(|pe| pe.card == *c && pe.player == player)
+                }) =>
+            {
+                self.alternative_permission(player, way.card, way.face)
+            }
             // Not by a grant that is about sneak itself (Ninja Teen).
             Choice::CastSneak(c) if self.granted_sneak(*c).is_none() => {
                 self.alternative_permission(player, way.card, way.face)
@@ -713,6 +731,14 @@ impl GameState {
         {
             self.activated_once.push(used);
         }
+        // Free by one permission, from the top of the library by another:
+        // that one is used as by any cast from there.
+        let free_top = from == Zone::Library
+            && way.alt == AltCast::Free
+            && matches!(
+                self.free_cast_permission(player, card, way.face),
+                Some(super::casting::FreeUse::Elsewhere)
+            );
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
@@ -722,7 +748,9 @@ impl GameState {
                 card,
                 how: AltCast::Free,
             }
-            | Choice::CastFaceFree { card, .. } => {
+            | Choice::CastFaceFree { card, .. }
+                if !free_top =>
+            {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
                     self.free_cast_permission(player, card, way.face)
                 {
@@ -734,21 +762,6 @@ impl GameState {
             // (CR 708.4).
             Choice::CastFaceDown(id) if self.objects[id].zone == Zone::Library => {
                 let perms = self.top_permissions_as(player, id, Some(self.pool.face_down(false)));
-                if !perms.iter().any(|t| !t.once)
-                    && let Some((src, a)) = perms.first().and_then(|t| t.src)
-                {
-                    self.activated_once.push((src, a));
-                }
-            }
-            // The same for its Adventure or other half.
-            Choice::CastFace { card, face } if self.objects[card].zone == Zone::Library => {
-                let f = self
-                    .pool
-                    .get(self.objects[card].def)
-                    .faces
-                    .get(usize::from(face))
-                    .copied();
-                let perms = self.top_permissions_as(player, card, f);
                 if !perms.iter().any(|t| !t.once)
                     && let Some((src, a)) = perms.first().and_then(|t| t.src)
                 {

@@ -62,55 +62,23 @@ touch the most played cards come first.
 - **Escape costs that exile by card type aren't kept apart from delve.** The
   cards one part exiles may be counted for the other (found by reading
   `engine/casting/held.rs`; no scenario).
-- **A planeswalker tapped for mana by automatic payment isn't "activated this
-  turn".** Cut Short doesn't see it.
-- **A play permission over exiled cards with a spell filter judges the whole
-  card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
-  from among cards exiled with this") read the card's printed
-  characteristics, not those of the face being cast (CR 715.3a-b). The
-  "from among them" impulse permission is right.
-- **A spell or ability is offered when no choice of X and targets can finish
-  it.** The offer asks whether each target has a candidate, whether targets
-  held to each other by controller, type, power, mana value or attachment fit
-  together, and whether the least cost can be paid; it doesn't search the
-  other combinations. The action is begun and reversed (CR 733.1) when a
-  choice can't be made, so nothing illegal happens, but it shouldn't have been
-  offered (CR 601.2c). Found by the legality check (`aky scenario
-  --legality`), which reports each: targets that must differ (True Polymorph,
-  Betrayal at the Vault, Dissension in the Ranks); a target or cost tied to X
-  (Spell Blast, Disembowel, Stolen by the Fae, Lazav, the Multifarious,
-  Likeness Looter, Geth, Hearth Kami, Aryel, Knollspine Invocation,
-  Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
-  Otherworldly Light); and a required player target under Leyline of Sanctity
-  (Searing Blaze).
-- **Weftwalking's free first spell is offered from the hand only.** "The
-  first spell each player casts during each of their turns" may come from any
-  zone the player can cast it from (a graveyard, exile).
+- **A few spells are still offered when no choice of X and targets can finish
+  them.** The offer finds an X that fits the targets ("with mana value X",
+  "power X or less") and can be paid, but not where the cost or a ban depends
+  on the choice: Lullmage's Domination, {3} less only for a creature whose
+  controller's graveyard has eight cards; Rolling Thunder under Void
+  Winnower, when the only X it can pay makes its mana value even. Molten
+  Exhale is offered at instant speed when the only Dragon to behold is an
+  opponent's. Each is begun and reversed (CR 733.1). From reading, not from a
+  scenario: abilities activated from a hand, graveyard or exile, and a spell
+  whose kicked version has other targets, aren't asked for an X either.
+  `aky scenario --legality` reports them.
 - **Assist never asks the other player to pay.** "Another player can pay up to
   {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
   the opponent, who may then pay any of the generic mana. Nobody is asked, so
   Huddle Up isn't castable with one Island while the opponent has two. By
   design (`Mechanic::Assist`): an opponent would seldom agree. The 15 card
   files with assist.
-- **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
-  should be judged on the cost as paid.
-- **Two permissions for the top card of the library: only one is used.** With
-  Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
-  cast for mana only; the player isn't offered the life payment (CR 601.2b). A
-  top card castable for life or for mana is always cast for mana.
-  `MultipleAsThoughEffectsTest`.
-- **A graveyard cast permission with a spell filter judges a modal
-  double-faced card by its front face.** Danitha, New Benalia's Light ("you
-  may cast an Aura or Equipment spell from your graveyard") with Halvar, God
-  of Battle in the graveyard: its back face Sword of the Realms, an
-  Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
-  as a permission for exiled cards does (`PlayableExile::faces`).
-  `CastFromGraveyardOnceTest`.
-- **A cast limit judging the spell about to be cast ignores a Leyline's
-  types.** `spell_cant_be_cast`, `printed_matches` read the printed card.
-  Reachable with Leyline of Transformation and "can't cast more than one
-  <type> spell each turn". Both now take the mana value (with X) as an
-  argument; the types still come from the printed `def`, not the object.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
@@ -122,32 +90,11 @@ touch the most played cards come first.
 - **An effect's graveyard-cast rider is combined with any other permission's
   for that card.** Bilbo, Thief in the Night; Flotsam // Jetsam: the most
   generous rider wins rather than the rider of the permission actually used.
-- **Web-slinging isn't offered with an untapped creature whose mana ability
-  makes several mana.** Birds of Paradise can be tapped for the cost and then
-  returned; Bloom Tender has to be tapped for mana before the spell is cast.
-  `web_slinging_returns` looks only at plain sources (`mana_sources`).
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
   spell whose targets are all taxed another way (an up-to spec) may be
   offered, find no payable target, and be undone.
-- **An optional waterbend cost is offered without counting restricted mana.**
-  The offer checks mana sources and tappers only; it should count restricted
-  mana as kicker's check does.
-- **"Scotty can't be beamed up" excludes every permanent that grants beam me
-  up.** It should exclude only the one that gave the spell its way of being
-  cast.
-- **Fires of Invention's free casts are offered only from the hand.** "You
-  may cast spells with mana value less than or equal to the number of lands
-  you control without paying their mana costs" names no zone, so a card
-  another effect lets you cast from exile or a graveyard (without an
-  alternative cost of its own) could also be cast free; the engine offers
-  the free cast only for cards in the hand.
-- **A "choose three, you may choose the same mode more than once" spell
-  isn't offered when one of its modes has no target.** Wretched Confluence
-  with no creature on the battlefield and no creature card in the graveyard
-  can't be cast, though its first mode three times needs only players (CR
-  700.2d). `scenarios/m5/legacy-faults-open.scn`.
 
 ### Mana and payment
 

@@ -1,0 +1,315 @@
+# A spell or ability is offered only when some X its player can pay for
+# leaves a target for each of its "target" words. CR 601.2b: X is announced
+# before the targets; CR 601.2c: "The player announces their choice of an
+# appropriate object or player for each target the spell will affect."
+# CR 601.3: "A player can begin to cast a spell only if a rule or effect
+# allows that player to cast it and no rule or effect prohibits" it; CR
+# 733.1 would have the action reversed.
+
+scenario "March of Otherworldly Light isn't castable with one land and only a mana value 4 permanent" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "March of Otherworldly Light"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "March of Otherworldly Light"
+  run_to turn 1 postcombat_main
+}
+
+# "You may exile any number of white cards from your hand. This spell costs
+# {2} less to cast for each card exiled this way."
+scenario "March of Otherworldly Light: white cards to exile pay for the X it needs" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "March of Otherworldly Light", 2 "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "March of Otherworldly Light"
+  run_to turn 1 postcombat_main
+}
+
+scenario "March of Otherworldly Light is cast with X as large as the target's mana value" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "March of Otherworldly Light"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Otherworldly Light" x 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+# CR 107.3b: X is 0 when the mana cost isn't paid.
+scenario "March of Otherworldly Light cast free has X 0: a mana value 4 permanent is no target" {
+  battlefield A: "Omniscience", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "March of Otherworldly Light"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "March of Otherworldly Light"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Spell Blast isn't castable against a spell its X can't reach" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Spell Blast"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: check cannot_cast "Spell Blast"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Lazav can't copy a card its X can't reach" {
+  battlefield A: "Lazav, the Multifarious", 3 "Island"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lazav, the Multifarious"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Lazav copies a card with mana value X" {
+  battlefield A: "Lazav, the Multifarious", 4 "Island"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazav, the Multifarious" x 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Lazav, the Multifarious" 3 3
+}
+
+# "Pay X {E}, Sacrifice a creature, Return this enchantment to its owner's
+# hand: Return target creature card with mana value X ..."
+scenario "Chthonian Nightmare without the energy for the only creature card isn't activated" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  energy A: 3
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Chthonian Nightmare"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Chthonian Nightmare with the energy for the creature card" {
+  battlefield A: "Chthonian Nightmare", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  energy A: 4
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chthonian Nightmare" x 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert energy A 0
+}
+
+# "{B}, {T}, Tap X untapped Knights you control: Destroy target creature
+# with power X or less."
+scenario "Aryel needs as many Knights as the creature's power" {
+  battlefield A: "Aryel, Knight of Windgrace", "Swamp", "Silver Knight"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Aryel, Knight of Windgrace" ability 2
+  run_to turn 1 postcombat_main
+}
+
+# "{2}{B}, Sacrifice X artifacts: Return target creature card with power X
+# or less from your graveyard to the battlefield. X can't be 0."
+scenario "Ruthless Technomancer needs as many artifacts as the creature card's power" {
+  battlefield A: "Ruthless Technomancer", 3 "Swamp", "Ornithopter"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ruthless Technomancer"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Ruthless Technomancer with enough artifacts" {
+  battlefield A: "Ruthless Technomancer", 3 "Swamp", 3 "Ornithopter"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ruthless Technomancer" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+# "{X}, Discard a card with mana value X: This enchantment deals X damage to
+# any target."
+scenario "Knollspine Invocation: the card's mana value has to be paid too" {
+  battlefield A: "Knollspine Invocation", 3 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Knollspine Invocation"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Knollspine Invocation: X is the discarded card's mana value" {
+  battlefield A: "Knollspine Invocation", 5 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Knollspine Invocation" x 4 discarding "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# "Searing Blaze deals 1 damage to target player or planeswalker and 1 damage
+# to target creature that player or that planeswalker's controller controls."
+# CR 702.11c: an opponent's player with hexproof isn't a legal target.
+scenario "Searing Blaze isn't castable at a player with hexproof" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Leyline of Sanctity", "Hill Giant"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Searing Blaze"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Searing Blaze under Leyline of Sanctity may still target its caster" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Leyline of Sanctity", "Hill Giant"
+  hand A: "Searing Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Blaze" targeting player A, "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 19
+}
+
+# "Creatures you control can't be the targets of blue or black spells this
+# turn."
+scenario "Doom Blade isn't castable when Autumn's Veil protects the only creature" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Doom Blade"
+  hand B: "Autumn's Veil"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Autumn's Veil"
+  turn 2 B: wait
+  turn 2 begin_combat A: check cannot_cast "Doom Blade"
+  run_to turn 2 postcombat_main
+}
+
+# "This creature can't be the target of blue or black spells."
+scenario "Murder isn't castable with only Karplusan Strider to target" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Karplusan Strider"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Murder"
+  run_to turn 1 postcombat_main
+}
+
+# A black card's ability isn't a black spell.
+scenario "a black permanent's ability may target Karplusan Strider" {
+  battlefield A: "Royal Assassin"
+  battlefield B: "Karplusan Strider" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Royal Assassin" targeting "Karplusan Strider"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Karplusan Strider"
+}
+
+# "Target artifact or creature becomes a copy of another target artifact or
+# creature."
+scenario "True Polymorph isn't castable with one artifact or creature" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "True Polymorph"
+  run_to turn 1 postcombat_main
+}
+
+scenario "True Polymorph with two" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "True Polymorph" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Grizzly Bears"
+}
+
+# CR 601.3, 715.3: of two permissions to cast the top card of the library,
+# one for life (Bolas's Citadel) and one for the mana cost (Future Sight),
+# the player chooses for the card's Adventure too.
+scenario "Bolas's Citadel beside Future Sight: the top card's Adventure may be cast for life" {
+  battlefield A: "Future Sight", "Bolas's Citadel", 3 "Swamp"
+  library A: "Murderous Rider", 5 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swift End" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert tapped_count "Swamp" 0
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Bolas's Citadel beside Future Sight: the top card's Adventure may be cast for mana" {
+  battlefield A: "Future Sight", "Bolas's Citadel", 3 "Swamp"
+  library A: "Murderous Rider", 5 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swift End" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 715.3a, 709.3b: only the face being cast is judged by a permission's
+# filter, for cards exiled with a permanent: "During your turn, you may cast
+# creature spells from among cards you own exiled with this creature by
+# removing three counters from among creatures you control ..."
+scenario "Dawnhand Dissident casts an exiled Adventure creature, not its Adventure" {
+  battlefield A: "Dawnhand Dissident", "Serra Angel" with 5 +1/+1, 4 "Swamp"
+  graveyard A: "Murderous Rider"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dawnhand Dissident" ability 2 targeting "Murderous Rider"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Murderous Rider"
+  illegal turn 1 A: cast "Swift End" from exile targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# CR 712.11c: "you may cast an Aura or Equipment spell from your graveyard"
+# judges the face cast.
+scenario "Danitha, New Benalia's Light casts Halvar's Equipment back face" {
+  battlefield A: "Danitha, New Benalia's Light", 4 "Plains"
+  graveyard A: "Halvar, God of Battle"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Halvar, God of Battle" from graveyard
+  turn 1 A: cast "Sword of the Realms" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sword of the Realms"
+}
+
+# "{T}: Add {C}. Spend this mana only to cast a colorless spell, activate an
+# ability of a colorless permanent, or pay a cost that contains {C}." The
+# cost paid as a trigger resolves ("you may pay {C}"), is one.
+scenario "Cultivator Drone pays a cost with {C} asked for on resolution" {
+  battlefield A: "Cultivator Drone", "Gravity Negator", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gravity Negator"
+  turn 1 declare_attackers A: trigger "Gravity Negator" targeting "Hill Giant"
+  turn 1 declare_attackers A: accept "Gravity Negator"
+  run_to turn 1 postcombat_main
+  assert tapped "Cultivator Drone"
+  assert has "Hill Giant" flying
+}
+
+# Cut Short: "Destroy target planeswalker that was activated this turn or
+# tapped creature." Ruling: "This includes its loyalty abilities and any
+# other activated abilities it may have." A mana ability used to pay for a
+# spell is one (CR 605.1a, 601.2g).
+# (Gideon is a creature on his controller's turn, and indestructible;
+# untapped again, he is a legal target only for having been activated.)
+scenario "a planeswalker tapped for mana to pay for a spell was activated this turn" {
+  battlefield A: 3 "Plains", "Island"
+  battlefield B: "Gideon Blackblade", "Paradise Mantle" on "Gideon Blackblade"
+  hand A: "Cut Short", "Twiddle"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  turn 2 begin_combat A: cast "Twiddle" targeting "Gideon Blackblade"
+  answer A: yes
+  answer A: no
+  turn 2 end A: check untapped "Gideon Blackblade"
+  turn 2 end A: cast "Cut Short" targeting "Gideon Blackblade"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Llanowar Elves"
+  assert graveyard A contains "Cut Short"
+}

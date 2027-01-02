@@ -3603,6 +3603,25 @@ impl GameState {
         }
     }
 
+    /// Whether `p` could pay `req` for `spell`, being cast, from `sources`
+    /// and mana only for some spells (CR 106.6).
+    pub(in crate::engine) fn payable_for_spell(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> bool {
+        let life = self.spell_life(spell);
+        match self.characteristics(spell) {
+            Some(c) => {
+                let spend = Spend::Spell(&c, spell, crate::card::SpendWays::default());
+                self.payable_for_with(p, sources, req, spend, life)
+            }
+            None => self.payable_tapping(p, sources, req, &[], life),
+        }
+    }
+
     /// `spell_life` of a spell being cast; 0 for a card not cast yet.
     fn cast_life(&self, card: ObjId) -> u32 {
         if self
@@ -4386,10 +4405,19 @@ impl GameState {
         picks
     }
 
-    /// Remember a permanent tapped to pay a cost, for "the tapped
-    /// creature's power" as the ability resolves, or by a resolving
-    /// "tap any number of ..." (`ThisWay::Tapped`).
+    /// Note that `p` activated a mana ability of `id`: for "if you
+    /// activated an ability of an artifact this turn", and for "target
+    /// planeswalker that was activated this turn" (Cut Short).
     pub(super) fn note_artifact_ability(&mut self, p: PlayerId, id: ObjId) {
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| !self.pool.get(o.def).is_land())
+            && !self.walkers_activated.contains(&id)
+            && self.is_planeswalker(id)
+        {
+            self.walkers_activated.push(id);
+        }
         let bit = 1u8 << p.index().min(7);
         if self.artifact_ability_used & bit == 0
             && self
@@ -4400,6 +4428,9 @@ impl GameState {
         }
     }
 
+    /// Remember a permanent tapped to pay a cost, for "the tapped
+    /// creature's power" as the ability resolves, or by a resolving
+    /// "tap any number of ..." (`ThisWay::Tapped`).
     pub(super) fn note_tapped_for_cost(&mut self, id: ObjId) {
         let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
             return;
@@ -5485,6 +5516,19 @@ impl GameState {
         });
         if let Some(m) = fits {
             self.tap_for_plan(p, &smallvec::smallvec![(c, m)]);
+            *sources = rest;
+        } else if let Some((_, ability)) =
+            self.settled_tappers(p).into_iter().find(|(id, _)| *id == c)
+        {
+            // "{T}: For each color among permanents you control, add one
+            // mana of that color." (Bloom Tender): all of it, to the pool.
+            let activate = Choice::Activate {
+                source: c,
+                ability,
+                sacrifice: None,
+                discard: None,
+            };
+            self.activate_mid_payment(p, &activate, Vec::new());
             *sources = rest;
         }
     }

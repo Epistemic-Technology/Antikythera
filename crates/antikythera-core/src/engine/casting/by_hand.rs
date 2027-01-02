@@ -814,7 +814,7 @@ impl GameState {
     /// Activate a mana ability while a cost is being paid (CR 605.3a): its
     /// own costs are paid, its mana ones by the engine, and it resolves at
     /// once; then the payment goes on as it was.
-    fn activate_mid_payment(
+    pub(super) fn activate_mid_payment(
         &mut self,
         p: PlayerId,
         c: &Choice,

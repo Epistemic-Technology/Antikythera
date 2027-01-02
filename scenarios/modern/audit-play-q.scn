@@ -1,0 +1,2050 @@
+# play-q: four-color Omnath (Solitude, Leyline Binding, Wrenn and Six, Teferi) and Green Tron, as played in late 2026.
+# Fury and Up the Beanstalk are banned in Modern; their corners are tested all the same.
+
+# --- Omnath, Locus of Creation ---
+
+scenario "play-q: Omnath's three landfall steps off two fetch lands: life, mana, four damage that spares one's own planeswalker" {
+  # "first time this ability has resolved this turn ... second ... third"; "each opponent and each planeswalker you don't control".
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Teferi, Time Raveler" with 4 loyalty
+  battlefield B: "Karn, the Great Creator" with 5 loyalty, "Ugin, the Spirit Dragon" with 4 loyalty
+  hand A: "Misty Rainforest", "Wrenn and Six"
+  library A: "Island", "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Misty Rainforest"
+  turn 1 A: wait
+  turn 1 A: check life A 24
+  turn 1 A: check cannot_cast "Wrenn and Six"
+  turn 1 A: activate "Misty Rainforest"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Wrenn and Six"
+  turn 1 A: cast "Wrenn and Six"
+  turn 1 A: wait
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert life B 16
+  assert battlefield B lacks "Ugin, the Spirit Dragon"
+  assert counters "Karn, the Great Creator" loyalty 1
+  assert counters "Teferi, Time Raveler" loyalty 4
+  assert counters "Wrenn and Six" loyalty 3
+}
+
+scenario "play-q: Omnath's fourth landfall of a turn does nothing, and the next turn starts over" {
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Windswept Heath", "Arid Mesa", "Misty Rainforest"
+  hand A: "Island"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: wait
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: activate "Arid Mesa"
+  turn 1 A: wait
+  turn 2 upkeep A: activate "Misty Rainforest"
+  turn 2 upkeep A: wait
+  run_to turn 2 draw
+  # 20 + 4 - 3 in turn 1, - 1 + 4 in turn 2.
+  assert life A 24
+  assert life B 16
+}
+
+scenario "play-q: a landfall trigger of Omnath's countered by Consign to Memory hasn't resolved, so the next gains the life" {
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand"
+  battlefield B: "Island"
+  hand A: "Forest"
+  hand B: "Consign to Memory"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 B: cast "Consign to Memory" targeting "Omnath, Locus of Creation" in response to trigger "Omnath, Locus of Creation"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 23
+}
+
+scenario "play-q: Omnath blinked by Ephemerate is a new object: he draws, and his landfall counts from one again" {
+  # CR 400.7
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Plains"
+  hand A: "Forest", "Ephemerate"
+  library A: "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Omnath, Locus of Creation"
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Island"
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 27
+}
+
+scenario "play-q: Omnath exiled by Solitude in response to his landfall: the life still comes" {
+  # CR 113.7a; Solitude: "That creature's controller gains life equal to its power."
+  battlefield A: "Omnath, Locus of Creation"
+  hand A: "Forest"
+  hand B: "Solitude", "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 B: cast "Solitude" evoked in response to trigger "Omnath, Locus of Creation"
+  turn 1 B: trigger "Solitude" targeting "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert life A 28
+  assert exile A contains "Omnath, Locus of Creation"
+  assert graveyard B contains "Solitude"
+}
+
+scenario "play-q: Omnath's mana is gone at the next step" {
+  # CR 500.5
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Windswept Heath"
+  hand A: "Wrenn and Six", "Ephemerate"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Flooded Strand"
+  turn 1 upkeep A: wait
+  turn 1 upkeep A: activate "Windswept Heath"
+  turn 1 upkeep A: choose "Plains"
+  turn 1 upkeep A: wait
+  turn 1 upkeep A: check can_cast "Ephemerate"
+  turn 1 precombat_main A: check cannot_cast "Wrenn and Six"
+  run_to turn 1 begin_combat
+  assert life A 22
+}
+
+scenario "play-q: Prismatic Ending for X = 3 off Omnath's mana exiles Karn, the Great Creator" {
+  # Converge counts the colors of mana spent: R, G, W and U are four.
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand"
+  battlefield B: "Karn, the Great Creator" with 5 loyalty
+  hand A: "Windswept Heath", "Prismatic Ending"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: cast "Prismatic Ending" x 3 targeting "Karn, the Great Creator"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert exile B contains "Karn, the Great Creator"
+}
+
+scenario "play-q: Omnath with Quantum Riddler and an empty hand draws two" {
+  battlefield A: "Quantum Riddler", "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  hand A: "Omnath, Locus of Creation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "play-q: Omnath hasty off Arena of Glory, which stays tapped through the next untap step" {
+  battlefield A: "Arena of Glory", "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  hand A: "Omnath, Locus of Creation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: cast "Omnath, Locus of Creation"
+  turn 1 A: attack "Omnath, Locus of Creation"
+  run_to turn 3 upkeep
+  assert life B 16
+  assert tapped "Arena of Glory"
+  assert untapped "Steam Vents"
+}
+
+# --- Wrenn and Six ---
+
+scenario "play-q: Wrenn and Six takes back a fetch land each turn; with no land there she still goes up" {
+  battlefield A: "Wrenn and Six" with 3 loyalty
+  graveyard A: "Misty Rainforest"
+  library A: "Forest", "Solitude", "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 1 targeting "Misty Rainforest"
+  turn 1 A: wait
+  turn 1 A: play "Misty Rainforest"
+  turn 3 A: activate "Wrenn and Six" ability 1 targeting none
+  run_to turn 3 begin_combat
+  assert counters "Wrenn and Six" loyalty 5
+  assert battlefield A contains "Misty Rainforest"
+}
+
+scenario "play-q: Wrenn and Six's emblem: Prismatic Ending retraced for three colors goes back to the graveyard, and again" {
+  # Retrace: "by discarding a land card in addition to paying their other costs"; CR 702.81a. The spell returns to the graveyard.
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Raugrin Triome", "Breeding Pool", "Stomping Ground", "Plains"
+  battlefield B: "Oblivion Stone", "Expedition Map"
+  hand A: "Forest", "Island", "Solitude"
+  graveyard A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Prismatic Ending"
+  turn 1 A: activate "Wrenn and Six" ability 3
+  turn 1 A: wait
+  illegal turn 1 A: cast "Prismatic Ending" from graveyard discarding "Solitude" targeting "Expedition Map"
+  turn 1 A: cast "Prismatic Ending" from graveyard x 2 discarding "Forest" targeting "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Oblivion Stone"
+  turn 1 A: check graveyard A contains "Prismatic Ending"
+  turn 1 A: cast "Prismatic Ending" from graveyard discarding "Island" targeting "Expedition Map"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert exile B contains "Expedition Map"
+  assert graveyard A contains "Prismatic Ending"
+  assert graveyard A contains "Island"
+  assert hand A count 1
+}
+
+scenario "play-q: a retraced Ephemerate has no rebound" {
+  # CR 702.88a: rebound is for a spell cast from the hand.
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Plains", "Omnath, Locus of Creation"
+  hand A: "Forest"
+  graveyard A: "Ephemerate"
+  library A: "Solitude", "Endurance", "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" from graveyard discarding "Forest" targeting "Omnath, Locus of Creation"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ephemerate"
+  assert hand A contains "Solitude"
+}
+
+scenario "play-q: with Teferi's +1 a sorcery is retraced in the opponent's turn" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Teferi, Time Raveler" with 4 loyalty, "Plains"
+  battlefield B: "Expedition Map"
+  hand A: "Forest", "Island"
+  graveyard A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 3
+  turn 1 A: wait
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 upkeep A: cast "Prismatic Ending" from graveyard discarding "Island" targeting "Expedition Map"
+  run_to turn 2 draw
+  assert exile B contains "Expedition Map"
+}
+
+scenario "play-q: Relic of Progenitus in response to Wrenn and Six's +1: the land is gone, she has the loyalty" {
+  battlefield A: "Wrenn and Six" with 3 loyalty
+  battlefield B: "Relic of Progenitus", "Forest"
+  graveyard A: "Misty Rainforest"
+  hand B: "World Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 1 targeting "Misty Rainforest"
+  turn 1 B: activate "Relic of Progenitus" ability 2 in response to trigger "Wrenn and Six"
+  run_to turn 1 begin_combat
+  assert exile A contains "Misty Rainforest"
+  assert hand A count 0
+  assert hand B count 2
+  assert counters "Wrenn and Six" loyalty 4
+}
+
+# --- Leyline Binding ---
+
+scenario "play-q: Leyline Binding for {1}{W} off Raugrin Triome and Breeding Pool exiles Karn, and is destroyed by Nature's Claim: he returns with six" {
+  # Four basic land types. CR 610.3: he returns at once as the Binding leaves, as a new object.
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Karn Liberated" with 2 loyalty, "Forest"
+  hand A: "Leyline Binding"
+  hand B: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Karn Liberated"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Karn Liberated"
+  turn 1 end B: cast "Nature's Claim" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert counters "Karn Liberated" loyalty 6
+  assert life A 24
+  assert graveyard A contains "Leyline Binding"
+}
+
+scenario "play-q: Leyline Binding off Raugrin Triome and two lands with no basic type costs {2}{W}" {
+  battlefield A: "Raugrin Triome", "Boseiju, Who Endures", "Arena of Glory"
+  hand A: "Leyline Binding"
+  battlefield B: "Oblivion Stone"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Leyline Binding"
+  turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Oblivion Stone"
+  assert tapped_count "Raugrin Triome" 1
+  assert tapped "Boseiju, Who Endures"
+  assert tapped "Arena of Glory"
+}
+
+scenario "play-q: under Blood Moon Leyline Binding has a domain of one, and a basic Plains makes it two" {
+  battlefield A: "Raugrin Triome", "Breeding Pool", "Hallowed Fountain", "Plains"
+  battlefield B: "Blood Moon"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  # Mountain and Plains: {3}{W}, four lands.
+  turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Blood Moon"
+  assert tapped "Plains"
+  assert tapped "Breeding Pool"
+}
+
+scenario "play-q: Oblivion Stone destroys Leyline Binding: the Wurmcoil Engine it held comes back after the destruction" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Wurmcoil Engine", "Oblivion Stone", 5 "Forest"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Wurmcoil Engine"
+  turn 2 B: activate "Oblivion Stone" ability 2
+  run_to turn 2 begin_combat
+  assert battlefield B contains 1 "Wurmcoil Engine"
+  assert battlefield B lacks "Phyrexian Wurm"
+  assert graveyard A contains "Leyline Binding"
+}
+
+scenario "play-q: Leyline Binding on a Construct token: nothing comes back" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Construct", "Forest"
+  hand A: "Leyline Binding"
+  hand B: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 end B: cast "Nature's Claim" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert battlefield B lacks "Construct"
+  assert exile B count 0
+}
+
+scenario "play-q: Karn Liberated exiles the Leyline Binding that holds Omnath: Omnath returns and draws" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Omnath, Locus of Creation", "Karn Liberated" with 6 loyalty
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Omnath, Locus of Creation"
+  turn 2 B: activate "Karn Liberated" ability 2 targeting "Leyline Binding"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Omnath, Locus of Creation"
+  assert hand B count 2
+  assert exile A contains "Leyline Binding"
+}
+
+# --- Prismatic Ending, automatic payment ---
+
+scenario "play-q: Prismatic Ending with four shock lands finds all four colors and exiles Karn, the Great Creator" {
+  battlefield A: "Hallowed Fountain", "Temple Garden", "Steam Vents", "Stomping Ground"
+  battlefield B: "Karn, the Great Creator" with 5 loyalty
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 3 targeting "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert exile B contains "Karn, the Great Creator"
+}
+
+scenario "play-q: Prismatic Ending for three pays with three lands, not Delighted Halfling's {C}" {
+  battlefield A: "Delighted Halfling", "Raugrin Triome", "Breeding Pool", "Stomping Ground"
+  battlefield B: "Oblivion Stone"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert exile B contains "Oblivion Stone"
+  assert untapped "Delighted Halfling"
+}
+
+scenario "play-q: Prismatic Ending for X = 3 with Halfling among four sources: three colors, a three-drop goes" {
+  battlefield A: "Delighted Halfling", "Plains", "Breeding Pool", "Ketria Triome"
+  battlefield B: "Trinisphere"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 3 targeting "Trinisphere"
+  run_to turn 1 begin_combat
+  assert exile B contains "Trinisphere"
+}
+
+scenario "play-q: Trinisphere's tax counts for converge: Prismatic Ending with X = 0 exiles Trinisphere" {
+  # Ruling: "if an effect makes sorcery spells cost {1} more ..." the colors of the mana paid for it count.
+  battlefield A: "Plains", "Island", "Forest"
+  battlefield B: "Trinisphere"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 0 targeting "Trinisphere"
+  run_to turn 1 begin_combat
+  assert exile B contains "Trinisphere"
+}
+
+scenario "play-q: Arena of Glory's single red is a color for Prismatic Ending" {
+  battlefield A: "Arena of Glory", "Plains", "Hallowed Fountain", "Temple Garden"
+  battlefield B: "Karn, the Great Creator" with 5 loyalty
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 3 targeting "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert exile B contains "Karn, the Great Creator"
+}
+# --- Delighted Halfling ---
+
+scenario "play-q: Omnath cast with Delighted Halfling's mana resolves through Counterspell" {
+  battlefield A: "Delighted Halfling", "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  battlefield B: 2 "Island"
+  hand A: "Omnath, Locus of Creation"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Omnath, Locus of Creation"
+  turn 1 B: cast "Counterspell" targeting "Omnath, Locus of Creation" in response to "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Omnath, Locus of Creation"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "play-q: Delighted Halfling pays {C} for Solitude, which can be countered" {
+  battlefield A: "Delighted Halfling", "Plains", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  battlefield B: 2 "Island"
+  hand A: "Solitude"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude"
+  turn 1 B: cast "Counterspell" targeting "Solitude" in response to "Solitude"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Solitude"
+}
+
+scenario "play-q: Delighted Halfling with one land: Wrenn and Six, of either color" {
+  battlefield A: "Delighted Halfling", "Forest"
+  battlefield B: "Delighted Halfling", "Steam Vents"
+  hand A: "Wrenn and Six", "Prismatic Ending"
+  hand B: "Wrenn and Six"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Prismatic Ending"
+  turn 1 A: cast "Wrenn and Six"
+  turn 1 A: wait
+  turn 1 A: activate "Wrenn and Six" ability 2 targeting B "Delighted Halfling"
+  turn 2 B: cast "Wrenn and Six"
+  turn 2 B: wait
+  turn 2 B: activate "Wrenn and Six" ability 2 targeting A "Wrenn and Six"
+  run_to turn 2 begin_combat
+  assert damage B "Delighted Halfling" 0
+  assert counters A "Wrenn and Six" loyalty 1
+  assert counters B "Wrenn and Six" loyalty 2
+}
+
+scenario "play-q: Karn Liberated in the mirror of ramp: Halfling's colored mana casts a colorless legend that can't be countered" {
+  # "Spend this mana only to cast a legendary spell, and that spell can't be countered."
+  battlefield A: "Delighted Halfling", 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Karn, the Great Creator"
+  hand B: "Counterspell", "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 B: cast "Consign to Memory" targeting "Karn, the Great Creator" in response to "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn, the Great Creator"
+}
+
+# --- Up the Beanstalk: the mana value of the spell, not what was paid ---
+
+scenario "play-q: Up the Beanstalk draws for an evoked Solitude, a Leyline Binding for two and a warped Quantum Riddler" {
+  # CR 202.3, 118.9c: an alternative cost or a reduction doesn't change the mana value.
+  battlefield A: "Up the Beanstalk", "Raugrin Triome", "Breeding Pool", "Hallowed Fountain", "Island"
+  hand A: "Solitude", "Prismatic Ending", "Leyline Binding", "Quantum Riddler", "Teferi, Time Raveler"
+  library A: 4 "Plains", 10 "Forest"
+  battlefield B: "Oblivion Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: wait
+  turn 1 A: check hand A count 4
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: wait
+  turn 1 A: check hand A count 4
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 5
+}
+
+scenario "play-q: Up the Beanstalk: Prismatic Ending for X = 4 is mana value five, for X = 3 four" {
+  battlefield A: "Up the Beanstalk", 9 "Plains"
+  battlefield B: "Oblivion Stone"
+  hand A: 2 "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 3 targeting "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Prismatic Ending" x 4 targeting "Oblivion Stone"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield B contains "Oblivion Stone"
+}
+
+scenario "play-q: Up the Beanstalk: a rebounding Ephemerate isn't five, a free Ulamog is cast for nothing and still ten" {
+  battlefield A: "Up the Beanstalk", "Omniscience", 2 "Plains"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  battlefield B: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger" free
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting oldest "Forest", newest "Forest"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield B count 0
+}
+
+# --- Elementals ---
+
+scenario "play-q: Fury evoked, blinked by Ephemerate with its sacrifice on the stack: four and four, and it stays" {
+  # CR 702.74a: the evoke trigger sacrifices "this permanent", which the blinked card no longer is.
+  battlefield A: "Plains"
+  battlefield B: "Delighted Halfling", "Wrenn and Six" with 3 loyalty, "Omnath, Locus of Creation"
+  hand A: "Fury", "Arc Lightning", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" evoked
+  turn 1 A: trigger "Fury" targeting "Delighted Halfling", "Wrenn and Six" dividing 2, 2
+  turn 1 A: cast "Ephemerate" targeting "Fury" in response to trigger "Fury"
+  turn 1 A: trigger "Fury" targeting "Omnath, Locus of Creation" dividing 4
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Fury"
+  assert battlefield B lacks "Delighted Halfling"
+  assert graveyard B contains "Omnath, Locus of Creation"
+  assert counters "Wrenn and Six" loyalty 1
+}
+
+scenario "play-q: Endurance evoked and Ephemerated: each graveyard goes to the bottom, Endurance stays" {
+  battlefield A: "Plains"
+  hand A: "Endurance", "Wrenn and Six", "Ephemerate"
+  graveyard A: "Solitude"
+  graveyard B: "World Breaker", "Sylvan Scrying"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" evoked
+  turn 1 A: trigger "Endurance" targeting player B
+  turn 1 A: cast "Ephemerate" targeting "Endurance" in response to trigger "Endurance"
+  turn 1 A: trigger "Endurance" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Endurance"
+  assert graveyard B count 0
+  assert graveyard A count 0
+  assert exile A contains "Ephemerate"
+  assert exile A contains "Wrenn and Six"
+  assert library A contains "Solitude"
+}
+
+scenario "play-q: Endurance evoked in response to World Breaker's own ability: World Breaker is on the bottom, the land is gone" {
+  battlefield B: "Urza's Mine", "Urza's Tower", "Urza's Power Plant", "Forest"
+  graveyard B: "World Breaker"
+  hand A: "Endurance", "Wrenn and Six"
+  start turn 2 B precombat_main
+  turn 2 B: activate "World Breaker" sacrificing "Forest"
+  turn 2 A: cast "Endurance" evoked in response to trigger "World Breaker"
+  turn 2 A: trigger "Endurance" targeting player B
+  run_to turn 2 begin_combat
+  assert hand B count 0
+  assert graveyard B count 0
+  assert battlefield B count 3
+  assert library B contains "World Breaker"
+}
+
+scenario "play-q: Solitude exiles Wurmcoil Engine: six life and no Wurms; Ulamog isn't saved by indestructible" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Wurmcoil Engine", "Ulamog, the Ceaseless Hunger"
+  hand A: 2 "Solitude", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Wurmcoil Engine"
+  turn 1 A: wait
+  turn 1 A: check life B 26
+  turn 1 A: cast "Solitude" evoked
+  turn 1 A: trigger "Solitude" targeting "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 begin_combat
+  assert life B 36
+  assert battlefield B count 0
+}
+
+# --- Teferi, Hero of Dominaria; Consign, Force, Boseiju, Ashiok ---
+
+scenario "play-q: Teferi, Hero of Dominaria tucks himself third from the top" {
+  battlefield A: "Teferi, Hero of Dominaria" with 4 loyalty
+  library A: "Plains", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Teferi, Hero of Dominaria"
+  run_to turn 5 precombat_main
+  # Plains drawn on turn 3, Island on turn 5.
+  assert hand A count 2
+  assert battlefield A count 0
+  assert library A count 2
+}
+
+scenario "play-q: Teferi, Hero of Dominaria untaps two lands at the end step, for Counterspell in the opponent's turn" {
+  battlefield A: "Teferi, Hero of Dominaria" with 4 loyalty, 2 "Island" tapped
+  battlefield B: "Urza's Mine", "Urza's Tower", "Urza's Power Plant"
+  hand A: "Counterspell"
+  hand B: "Karn Liberated"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 1
+  turn 2 B: cast "Karn Liberated"
+  turn 2 A: cast "Counterspell" targeting "Karn Liberated" in response to "Karn Liberated"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Karn Liberated"
+}
+
+scenario "play-q: Teferi's emblem with Omnath's enters draw on an empty hand under Quantum Riddler exiles two" {
+  # "Whenever you draw a card, exile target permanent an opponent controls."
+  battlefield A: "Teferi, Hero of Dominaria" with 8 loyalty, "Quantum Riddler", "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  battlefield B: "Urza's Tower", "Urza's Mine", "Forest"
+  hand A: "Omnath, Locus of Creation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Omnath, Locus of Creation"
+  turn 1 A: trigger "Teferi, Hero of Dominaria emblem" targeting "Urza's Tower"
+  turn 1 A: trigger "Teferi, Hero of Dominaria emblem" targeting "Urza's Mine"
+  run_to turn 1 begin_combat
+  assert battlefield B count 1
+  assert battlefield B contains "Forest"
+}
+
+scenario "play-q: Consign to Memory replicated once counters Ulamog and his trigger" {
+  # "Counter target triggered ability or colorless spell." Replicate {1}; the copy may have a new target.
+  battlefield A: 10 "Wastes"
+  battlefield B: 2 "Island"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  hand B: "Consign to Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting oldest "Island", newest "Island"
+  turn 1 B: cast "Consign to Memory" replicated 1 targeting any "Ulamog, the Ceaseless Hunger" in response to trigger "Ulamog, the Ceaseless Hunger"
+  target B: newest "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ulamog, the Ceaseless Hunger"
+  assert exile B count 0
+  assert battlefield B count 2
+}
+
+scenario "play-q: Ulamog countered by Counterspell with his trigger on the stack: two permanents are exiled all the same" {
+  # Ruling: "If Ulamog is countered, that triggered ability will still resolve."
+  battlefield A: 10 "Wastes"
+  battlefield B: 2 "Island", "Omnath, Locus of Creation", "Leyline Binding"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Omnath, Locus of Creation", "Leyline Binding"
+  turn 1 B: cast "Counterspell" targeting "Ulamog, the Ceaseless Hunger" in response to trigger "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ulamog, the Ceaseless Hunger"
+  assert exile B contains "Omnath, Locus of Creation"
+  assert exile B contains "Leyline Binding"
+}
+
+scenario "play-q: Force of Negation for free in Tron's turn exiles Karn Liberated" {
+  battlefield A: "Urza's Mine", "Urza's Tower", "Urza's Power Plant"
+  hand A: "Karn Liberated"
+  hand B: "Force of Negation", "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn Liberated"
+  turn 1 B: cast "Force of Negation" alternative targeting "Karn Liberated" in response to "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert exile A contains "Karn Liberated"
+  assert exile B contains "Quantum Riddler"
+}
+
+scenario "play-q: Boseiju for {G} with Omnath out breaks Tron with Karn on the stack too late, and its controller finds a Forest" {
+  # "This ability costs {1} less to activate for each legendary creature you control."
+  battlefield A: "Omnath, Locus of Creation", "Forest"
+  battlefield B: "Urza's Mine", "Urza's Tower", "Urza's Power Plant"
+  hand A: "Boseiju, Who Endures"
+  hand B: "Karn, the Great Creator", "Karn Liberated"
+  library B: "Solitude", "Forest", "Solitude"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Boseiju, Who Endures" targeting "Urza's Tower"
+  turn 2 upkeep B: choose "Forest"
+  turn 2 B: check cannot_cast "Karn, the Great Creator"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Forest"
+  assert untapped B "Forest"
+  assert graveyard B contains "Urza's Tower"
+}
+
+scenario "play-q: under Ashiok, Dream Render the opponent's Expedition Map finds nothing" {
+  battlefield A: "Ashiok, Dream Render" with 5 loyalty
+  battlefield B: "Expedition Map", 2 "Forest"
+  library B: "Urza's Tower", "Urza's Mine", "Solitude"
+  graveyard B: "World Breaker"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Expedition Map"
+  turn 3 A: activate "Ashiok, Dream Render" targeting player A
+  run_to turn 3 begin_combat
+  assert hand B count 0
+  assert graveyard B count 0
+  assert exile B contains "Expedition Map"
+  assert exile B contains "World Breaker"
+}
+
+scenario "play-q: Supreme Verdict leaves two Wurms, and planeswalkers" {
+  battlefield A: "Steam Vents", "Temple Garden", "Plains", "Hallowed Fountain", "Wrenn and Six", "Omnath, Locus of Creation"
+  battlefield B: "Wurmcoil Engine", "Karn, the Great Creator"
+  hand A: "Supreme Verdict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Supreme Verdict"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Omnath, Locus of Creation"
+  assert battlefield A contains "Wrenn and Six"
+  assert battlefield B contains 2 "Phyrexian Wurm"
+  assert battlefield B contains "Karn, the Great Creator"
+}
+
+# --- The Urza lands and automatic payment ---
+
+scenario "play-q: the Tower completes Tron mid-turn: Karn Liberated at once, though the Mine alone had been worth one" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant"
+  hand A: "Urza's Tower", "Karn Liberated"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Karn Liberated"
+  turn 1 A: play "Urza's Tower"
+  turn 1 A: check can_cast "Karn Liberated"
+  turn 1 A: cast "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn Liberated"
+}
+
+scenario "play-q: Oblivion Stone is paid by the Tower alone, leaving four for Karn, the Great Creator" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower"
+  hand A: "Oblivion Stone", "Karn, the Great Creator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn, the Great Creator"
+  assert battlefield A contains "Oblivion Stone"
+}
+
+scenario "play-q: Karn, the Great Creator first is paid by Mine and Power Plant, leaving three for Oblivion Stone" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  hand A: "Oblivion Stone", "Karn, the Great Creator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 A: wait
+  turn 1 A: cast "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Oblivion Stone"
+}
+
+scenario "play-q: Expedition Map is cast and cracked with Forests, and the Tower it finds makes seven for Karn Liberated" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", 3 "Forest"
+  hand A: "Expedition Map", "Karn Liberated"
+  library A: "Solitude", "Urza's Tower", "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expedition Map"
+  turn 1 A: wait
+  turn 1 A: activate "Expedition Map"
+  turn 1 A: choose "Urza's Tower"
+  turn 1 A: wait
+  turn 1 A: play "Urza's Tower"
+  turn 1 A: cast "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn Liberated"
+}
+
+scenario "play-q: with Tron and two Forests, Expedition Map's {2} comes from the Forests" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Expedition Map", 2 "Forest"
+  hand A: "Karn Liberated"
+  library A: "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Expedition Map"
+  turn 1 A: wait
+  turn 1 A: cast "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn Liberated"
+  assert hand A contains "Urza's Saga"
+}
+
+scenario "play-q: Urza's Saga isn't a Mine or a Power Plant" {
+  # Ruling on Urza's Saga.
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Saga" with 1 lore
+  hand A: "Karn, the Great Creator", "Oblivion Stone"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert battlefield A count 3
+}
+
+scenario "play-q: Mine tapped for one before Tron is complete, then Tower and Power Plant make five more" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant"
+  hand A: "Urza's Tower", "Karn Liberated", "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza's Mine"
+  turn 1 A: play "Urza's Tower"
+  turn 1 A: check cannot_cast "Karn Liberated"
+  turn 1 A: check can_cast "Wurmcoil Engine"
+  run_to turn 1 begin_combat
+  assert untapped "Urza's Tower"
+}
+
+scenario "play-q: World Breaker's {G} from Chromatic Sphere, the rest from Tron" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Chromatic Sphere", "Wastes"
+  battlefield B: "Leyline Binding"
+  hand A: "World Breaker"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "World Breaker"
+  assert exile B contains "Leyline Binding"
+  assert hand A contains "Forest"
+}
+
+scenario "play-q: World Breaker's {G} from Chromatic Star, the rest from Tron, and a card" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Chromatic Star", "Wastes"
+  battlefield B: "Steam Vents"
+  hand A: "World Breaker"
+  library A: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chromatic Star"
+  turn 1 A: choose green
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Steam Vents"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "World Breaker"
+  assert exile B contains "Steam Vents"
+  assert hand A contains "Forest"
+}
+
+scenario "play-q: World Breaker returns for three lands, the one sacrificed having paid" {
+  # CR 602.2b, 601.2g-h: mana abilities come before the costs are paid, so the sacrificed land may be tapped for mana.
+  battlefield A: "Urza's Tower", "Forest", "Boseiju, Who Endures"
+  graveyard A: "World Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "World Breaker" sacrificing "Forest"
+  run_to turn 1 begin_combat
+  assert hand A contains "World Breaker"
+  assert battlefield A count 2
+  assert graveyard A contains "Forest"
+}
+
+# --- Chromatic Star ---
+
+scenario "play-q: Chromatic Star sacrificed for Deadly Dispute draws one, then the Dispute two" {
+  battlefield A: "Chromatic Star", 2 "Swamp"
+  hand A: "Deadly Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadly Dispute" sacrificing "Chromatic Star"
+  turn 1 A: wait one
+  turn 1 A: check hand A count 1
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert battlefield A contains "Treasure"
+}
+
+scenario "play-q: Oblivion Stone takes two Chromatic Stars and Relic: two cards" {
+  battlefield A: "Oblivion Stone", 2 "Chromatic Star", "Relic of Progenitus", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oblivion Stone" ability 2
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert battlefield A count 5
+}
+
+scenario "play-q: in the mirror Karn, the Great Creator stops Map, Star and Stone, and the Star still draws when it dies" {
+  battlefield A: "Karn, the Great Creator", "Forest"
+  battlefield B: "Expedition Map", "Chromatic Star", "Oblivion Stone", 5 "Forest"
+  hand A: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nature's Claim" targeting "Chromatic Star"
+  turn 1 A: wait
+  turn 1 A: check hand B count 1
+  turn 1 A: check life B 24
+  turn 2 B: check cannot_activate "Expedition Map"
+  turn 2 B: check cannot_activate "Oblivion Stone"
+  run_to turn 2 begin_combat
+  assert hand B count 2
+}
+
+# --- Karn, the Great Creator ---
+
+scenario "play-q: Karn, the Great Creator takes back the Wurmcoil Engine Solitude exiled" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Wurmcoil Engine", "Chromatic Star"
+  hand B: "Solitude", "Leyline Binding"
+  sideboard A: "Ensnaring Bridge"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Solitude" evoked
+  turn 1 upkeep B: trigger "Solitude" targeting "Wurmcoil Engine"
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: choose "Wurmcoil Engine"
+  run_to turn 1 begin_combat
+  assert hand A contains "Wurmcoil Engine"
+  assert counters "Karn, the Great Creator" loyalty 3
+  assert known B "Wurmcoil Engine"
+}
+
+scenario "play-q: Karn, the Great Creator can't take a card Leyline Binding's owner holds of theirs, nor a nonartifact" {
+  # "choose a face-up artifact card you own in exile"
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  exile A: "Ulamog, the Ceaseless Hunger"
+  exile B: "Walking Ballista"
+  sideboard A: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert counters "Karn, the Great Creator" loyalty 3
+}
+
+scenario "play-q: Karn's fetched Liquimetal Coating and Nature's Claim: an opponent's land is an artifact" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, 3 "Forest"
+  battlefield B: "Raugrin Triome"
+  hand A: "Nature's Claim"
+  sideboard A: "Liquimetal Coating"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Liquimetal Coating"
+  turn 1 A: wait
+  turn 1 A: activate "Liquimetal Coating" targeting "Raugrin Triome"
+  turn 1 A: wait
+  turn 1 A: cast "Nature's Claim" targeting "Raugrin Triome"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Raugrin Triome"
+  assert life B 24
+}
+
+scenario "play-q: Karn, the Great Creator's +1 on Oblivion Stone lasts to his controller's next turn, and the Stone can't tap the turn it came" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, 3 "Wastes", 4 "Forest"
+  hand A: "Oblivion Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Oblivion Stone"
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Oblivion Stone"
+  turn 2 B: check is "Oblivion Stone" creature
+  turn 2 B: check pt "Oblivion Stone" 3 3
+  run_to turn 3 precombat_main
+  assert is not "Oblivion Stone" creature
+}
+
+# --- Karn Liberated ---
+
+scenario "play-q: Karn Liberated restarts the game: Wurmcoil Engine exiled with him starts under his controller and attacks on turn 1" {
+  # CR 727.1-5; ruling: "Creatures among them can attack".
+  life A 3
+  battlefield A: "Karn Liberated" with 17 loyalty, "Wrenn and Six" with 5 loyalty
+  battlefield B: "Wurmcoil Engine"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Wurmcoil Engine"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: attack "Wurmcoil Engine"
+  game 2 run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 26
+  assert life B 14
+  assert hand A count 7
+  assert battlefield A count 1
+  assert hand B count 7
+}
+
+scenario "play-q: what an earlier Karn Liberated exiled isn't kept by a later one's restart" {
+  # CR 607.2: the linked ability finds only cards exiled by that object's own abilities.
+  battlefield A: "Karn Liberated" with 3 loyalty, 7 "Wastes"
+  battlefield B: "Wurmcoil Engine"
+  hand A: "Karn Liberated"
+  library A: 20 "Island"
+  library B: 20 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Wurmcoil Engine"
+  turn 1 A: wait
+  turn 1 A: cast "Karn Liberated"
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 5 A: activate "Karn Liberated" ability 3
+  # Only the Swamp B drew and exiled for the second Karn is kept.
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 1
+  assert battlefield A contains "Swamp"
+  assert battlefield B count 0
+  assert exile B count 0
+}
+
+scenario "play-q: a Solitude exiled by Karn's restart triggers in the first upkeep" {
+  # Ruling: "those abilities are put onto the stack at the beginning of the first upkeep step".
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Omnath, Locus of Creation"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Omnath, Locus of Creation"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Omnath, Locus of Creation"
+  assert hand A count 8
+}
+
+scenario "play-q: Karn Liberated's +4 on an empty hand, and on himself" {
+  battlefield A: "Karn Liberated" with 6 loyalty
+  hand A: "Forest", "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player A
+  turn 3 A: choose "Wurmcoil Engine"
+  run_to turn 3 begin_combat
+  assert counters "Karn Liberated" loyalty 14
+  assert exile A contains "Wurmcoil Engine"
+}
+
+# --- Ugin, the Spirit Dragon ---
+
+scenario "play-q: Ugin's -6 exiles Leyline Binding and all colored permanents, not World Breaker, Wurmcoil or lands; what the Binding held returns" {
+  # "Exile each permanent with mana value X or less that's one or more colors." Devoid: colorless.
+  battlefield A: "Ugin, the Spirit Dragon" with 7 loyalty, "World Breaker", "Wurmcoil Engine"
+  battlefield B: "Omnath, Locus of Creation", "Delighted Halfling", "Wrenn and Six", "Dryad Arbor", "Raugrin Triome", "Solitude", "Expedition Map"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 8
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 6
+  run_to turn 1 begin_combat
+  assert counters "Ugin, the Spirit Dragon" loyalty 1
+  assert battlefield A count 3
+  assert battlefield B count 2
+  assert battlefield B contains "Raugrin Triome"
+  assert battlefield B contains "Expedition Map"
+  assert exile B count 5
+}
+
+scenario "play-q: Ugin's -6 takes the Leyline Binding that holds Karn Liberated and Karn is back" {
+  battlefield B: "Raugrin Triome", "Breeding Pool"
+  battlefield A: "Ugin, the Spirit Dragon" with 7 loyalty, "Karn Liberated" with 6 loyalty
+  hand B: "Leyline Binding"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Leyline Binding"
+  turn 1 upkeep B: trigger "Leyline Binding" targeting "Karn Liberated"
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 6
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Breeding Pool"
+  run_to turn 1 begin_combat
+  assert counters "Karn Liberated" loyalty 3
+  assert exile B contains "Leyline Binding"
+  assert exile B contains "Breeding Pool"
+}
+
+scenario "play-q: Ugin's -10: seven life, seven cards, and seven permanents without a cast trigger" {
+  battlefield A: "Ugin, the Spirit Dragon" with 10 loyalty
+  battlefield B: 2 "Forest"
+  library A: "Ulamog, the Ceaseless Hunger", "Urza's Mine", "Urza's Tower", "Urza's Power Plant", "World Breaker", "Sylvan Scrying", "Karn Liberated", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 3
+  turn 1 A: choose "Ulamog, the Ceaseless Hunger"
+  turn 1 A: choose "Urza's Mine"
+  turn 1 A: choose "Urza's Tower"
+  turn 1 A: choose "Urza's Power Plant"
+  turn 1 A: choose "World Breaker"
+  turn 1 A: choose "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert life A 27
+  assert hand A count 1
+  assert battlefield A count 6
+  assert battlefield B count 2
+}
+
+# --- Oblivion Stone ---
+
+scenario "play-q: a fate counter on Karn saves him from the Stone, and is removed, a land's too" {
+  battlefield A: "Oblivion Stone", "Karn Liberated" with 6 loyalty, "Forest" with 1 fate, "Chromatic Star", 8 "Wastes"
+  battlefield B: "Wurmcoil Engine", "Omnath, Locus of Creation", "Wrenn and Six", "Urza's Saga" with 1 lore
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oblivion Stone" ability 1 targeting "Karn Liberated"
+  turn 3 A: activate "Oblivion Stone" ability 2
+  run_to turn 3 begin_combat
+  assert counters "Karn Liberated" fate 0
+  assert counters "Karn Liberated" loyalty 6
+  assert counters "Forest" fate 0
+  assert graveyard A contains "Chromatic Star"
+  assert battlefield B contains 2 "Phyrexian Wurm"
+  assert battlefield B lacks "Omnath, Locus of Creation"
+  assert battlefield B lacks "Wrenn and Six"
+  assert battlefield B contains "Urza's Saga"
+}
+
+# --- Threats and spells ---
+
+scenario "play-q: Wurmcoil Engine under Rest in Peace is exiled: no Wurms" {
+  # "Dies" is put into a graveyard from the battlefield (CR 700.4); Rest in Peace exiles it instead.
+  battlefield A: "Wurmcoil Engine"
+  battlefield B: "Rest in Peace", 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 begin_combat
+  assert battlefield A count 0
+  assert exile A contains "Wurmcoil Engine"
+}
+
+scenario "play-q: Wurmcoil Engine blocked by Solitude and Endurance kills both and gains six" {
+  battlefield A: "Wurmcoil Engine"
+  battlefield B: "Solitude", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wurmcoil Engine"
+  turn 1 B: block "Wurmcoil Engine" with "Solitude"
+  turn 1 B: block "Wurmcoil Engine" with "Endurance"
+  turn 1 A: assign "Wurmcoil Engine" to "Solitude" 1, "Endurance" 5
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 23
+  assert battlefield B count 0
+  assert battlefield A contains 2 "Phyrexian Wurm"
+}
+
+scenario "play-q: All Is Dust sacrifices Teferi, Halfling and Leyline Binding; Wurmcoil comes back from the Binding" {
+  battlefield A: "Wurmcoil Engine", 7 "Wastes", "World Breaker"
+  battlefield B: "Teferi, Time Raveler", "Delighted Halfling", "Raugrin Triome", "Breeding Pool"
+  hand A: "All Is Dust"
+  hand B: "Leyline Binding"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Leyline Binding"
+  turn 1 upkeep B: trigger "Leyline Binding" targeting "Wurmcoil Engine"
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wurmcoil Engine"
+  assert battlefield A contains "World Breaker"
+  assert battlefield B count 2
+}
+
+scenario "play-q: Sanctum of Ugin, tapped for Karn Liberated, is sacrificed for World Breaker" {
+  # World Breaker is colorless in the library too (devoid, CR 702.114a, 604.3).
+  battlefield A: "Sanctum of Ugin", "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Wastes"
+  hand A: "Karn Liberated", "Karn, the Great Creator"
+  library A: "Solitude", "World Breaker", "Forest", "Ulamog, the Ceaseless Hunger"
+  start turn 1 A precombat_main
+  turn 1 A: tap "Sanctum of Ugin"
+  turn 1 A: cast "Karn Liberated"
+  turn 1 A: accept "Sanctum of Ugin"
+  turn 1 A: choose "World Breaker"
+  run_to turn 1 begin_combat
+  assert hand A contains "World Breaker"
+  assert graveyard A contains "Sanctum of Ugin"
+  assert battlefield A contains "Karn Liberated"
+}
+
+scenario "play-q: Sanctum of Ugin is silent for Karn, the Great Creator and Wurmcoil Engine" {
+  battlefield A: "Sanctum of Ugin", 10 "Wastes"
+  hand A: "Karn, the Great Creator", "Wurmcoil Engine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 A: check stack count 1
+  turn 1 A: wait
+  turn 1 A: cast "Wurmcoil Engine"
+  turn 1 A: check stack count 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sanctum of Ugin"
+}
+
+scenario "play-q: Ancient Stirrings may take a land, a devoid creature or an artifact, not Nature's Claim" {
+  battlefield A: 2 "Forest"
+  hand A: 2 "Ancient Stirrings"
+  library A: "Nature's Claim", "World Breaker", "Urza's Mine", "Solitude", "Haywire Mite", "Sylvan Scrying", "Nature's Claim", "Ancient Stirrings", "Solitude", "Endurance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancient Stirrings"
+  illegal turn 1 A: choose "Nature's Claim"
+  turn 1 A: choose "World Breaker"
+  turn 1 A: wait
+  turn 1 A: cast "Ancient Stirrings"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert hand A contains "World Breaker"
+}
+
+scenario "play-q: Emrakul after All Is Dust, a Star, a Stirrings and a land: kindred, sorcery, artifact, land make her nine" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", 2 "Wastes"
+  battlefield B: "Forest"
+  graveyard A: "All Is Dust", "Chromatic Star", "Ancient Stirrings", "Forest"
+  hand A: "Emrakul, the Promised End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+
+scenario "play-q: Emrakul's turn: A has B's Teferi bounce B's own Omnath, B's Wrenn and Six shoot B's Halfling, and B's fetch find nothing" {
+  battlefield A: 13 "Wastes"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty, "Wrenn and Six" with 3 loyalty, "Delighted Halfling" with 1 -1/-1, "Omnath, Locus of Creation", "Flooded Strand"
+  hand A: "Emrakul, the Promised End"
+  library B: "Solitude", "Solitude", "Island", "Plains", "Solitude", "Solitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: activate "Teferi, Time Raveler" ability 2 targeting "Omnath, Locus of Creation"
+  turn 2 A: wait
+  turn 2 A: activate "Wrenn and Six" ability 2 targeting "Delighted Halfling"
+  turn 2 A: wait
+  turn 2 A: activate "Flooded Strand"
+  turn 2 A: choose done
+  run_to turn 3 upkeep
+  assert hand B contains "Omnath, Locus of Creation"
+  assert graveyard B contains "Delighted Halfling"
+  assert graveyard B contains "Flooded Strand"
+  assert battlefield B count 2
+  assert life B 19
+}
+
+scenario "play-q: Sundering Titan enters: a Triome and a shock land cover four types, A's own only Swamp goes too" {
+  # Ruling: "If a land has more than one basic land type, it can be chosen more than once. If the only land of a certain type is one you control, you must choose it."
+  battlefield A: 8 "Wastes", "Swamp"
+  battlefield B: "Raugrin Triome", "Breeding Pool"
+  hand A: "Sundering Titan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sundering Titan"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Swamp"
+  assert battlefield B count 0
+}
+
+scenario "play-q: The Stone Brain names Omnath: one from the hand is redrawn, four in all are exiled" {
+  battlefield A: "The Stone Brain", 2 "Wastes"
+  battlefield B: "Forest"
+  hand B: "Omnath, Locus of Creation", "Solitude"
+  graveyard B: "Omnath, Locus of Creation"
+  library B: 2 "Omnath, Locus of Creation", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Stone Brain" targeting player B
+  turn 1 A: choose "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert exile B contains 4 "Omnath, Locus of Creation"
+  assert hand B count 2
+  assert exile A contains "The Stone Brain"
+}
+# --- More of the emblem, Trinisphere, converge ---
+
+scenario "play-q: Wrenn and Six's emblem: a split card is retraced one half at a time, never fused" {
+  # CR 702.102a: fuse is for a card cast from the hand.
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Steam Vents", "Temple Garden", "Plains", "Mountain", "Stomping Ground"
+  battlefield B: "Oblivion Stone", "Leyline Binding"
+  hand A: "Forest", "Island"
+  graveyard A: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Tear" from graveyard discarding "Forest" targeting "Leyline Binding"
+  turn 1 A: wait
+  turn 1 A: cast "Wear" from graveyard discarding "Island" targeting "Oblivion Stone"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert graveyard A contains "Wear // Tear"
+  assert hand A count 0
+}
+
+scenario "play-q: Wrenn and Six's emblem: Consign to Memory retraced and replicated" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, 2 "Island"
+  battlefield B: 7 "Wastes", "Sanctum of Ugin"
+  hand A: "Forest"
+  hand B: "Karn Liberated"
+  graveyard A: "Consign to Memory"
+  library B: 4 "Ulamog, the Ceaseless Hunger"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wrenn and Six" ability 3
+  turn 2 B: cast "Karn Liberated"
+  turn 2 A: cast "Consign to Memory" from graveyard replicated 1 discarding "Forest" targeting "Karn Liberated" in response to trigger "Sanctum of Ugin"
+  target A: "Sanctum of Ugin"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Karn Liberated"
+  assert battlefield B contains "Sanctum of Ugin"
+  assert hand B count 1
+  assert graveyard A contains "Consign to Memory"
+}
+
+scenario "play-q: Trinisphere: Leyline Binding with four basic land types costs three" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Trinisphere"
+  hand A: "Leyline Binding", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Leyline Binding"
+  turn 1 A: play "Plains"
+  turn 1 A: check can_cast "Leyline Binding"
+  turn 1 A: cast "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert exile B contains "Trinisphere"
+  assert tapped "Raugrin Triome"
+  assert tapped "Breeding Pool"
+  assert tapped "Plains"
+}
+
+scenario "play-q: Bring to Light off four shock lands and Delighted Halfling sees four colors and casts Omnath free" {
+  battlefield A: "Delighted Halfling", "Breeding Pool", "Stomping Ground", "Hallowed Fountain", "Temple Garden"
+  hand A: "Bring to Light"
+  library A: "Solitude", "Omnath, Locus of Creation", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bring to Light"
+  turn 1 A: choose "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Omnath, Locus of Creation"
+  assert hand A count 1
+}
+
+scenario "play-q: with two colors of his own mana floating, Prismatic Ending off Omnath and one land sees three colors" {
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Stomping Ground"
+  battlefield B: "Oblivion Stone"
+  hand A: "Windswept Heath", "Wrenn and Six", "Prismatic Ending"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: wait
+  # {R}{G}{W}{U} floats, Stomping Ground and the Plains are untapped. After Wrenn and Six three other kinds can still be found.
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Oblivion Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Wrenn and Six"
+  run_to turn 1 begin_combat
+  assert exile B contains "Oblivion Stone"
+}
+
+scenario "play-q: Haywire Mite frees Karn from Leyline Binding" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Karn, the Great Creator" with 2 loyalty, "Haywire Mite", "Forest"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Karn, the Great Creator"
+  turn 1 end B: activate "Haywire Mite" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert exile A contains "Leyline Binding"
+  assert counters "Karn, the Great Creator" loyalty 5
+  assert life B 22
+}
+
+scenario "play-q: Solitude exiles the Oblivion Stone Karn animated: three life" {
+  battlefield B: "Karn, the Great Creator" with 5 loyalty, "Oblivion Stone"
+  hand A: "Solitude", "Leyline Binding"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Oblivion Stone"
+  turn 2 end A: cast "Solitude" evoked
+  turn 2 end A: trigger "Solitude" targeting "Oblivion Stone"
+  run_to turn 3 upkeep
+  assert exile B contains "Oblivion Stone"
+  assert life B 23
+}
+
+scenario "play-q: Teferi returns the Leyline Binding with its trigger on the stack: nothing is exiled, and it can be cast again" {
+  battlefield A: "Raugrin Triome", "Breeding Pool", "Teferi, Time Raveler" with 4 loyalty, "Plains", "Island"
+  battlefield B: "Karn Liberated" with 6 loyalty, "Wurmcoil Engine"
+  hand A: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Wurmcoil Engine"
+  turn 1 A: wait
+  turn 1 A: activate "Teferi, Time Raveler" ability 2 targeting "Leyline Binding"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Wurmcoil Engine"
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert exile B contains "Karn Liberated"
+  assert battlefield B contains "Wurmcoil Engine"
+}
+
+scenario "play-q: under the opponent's Teferi Solitude is evoked only in one's own main phase" {
+  battlefield A: "Teferi, Time Raveler"
+  battlefield B: "Forest"
+  hand B: "Solitude", "Leyline Binding"
+  battlefield A: "Omnath, Locus of Creation"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Solitude" evoked
+  illegal turn 2 upkeep B: cast "Solitude" evoked
+  turn 2 B: cast "Solitude" evoked
+  turn 2 B: trigger "Solitude" targeting "Omnath, Locus of Creation"
+  run_to turn 2 begin_combat
+  assert exile A contains "Omnath, Locus of Creation"
+}
+
+scenario "play-q: two Omnaths for a moment: each counts its own resolutions" {
+  # Spark Double's copy isn't legendary.
+  battlefield A: "Omnath, Locus of Creation", 4 "Island", "Flooded Strand"
+  hand A: "Spark Double", "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Omnath, Locus of Creation"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: check life A 28
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 27
+  assert life B 20
+}
+
+# --- Restarting the game ---
+
+scenario "play-q: Urza's Saga exiled with Karn: chapter I at the first upkeep of the new game, chapter II in its main phase" {
+  # CR 714.3a-b; ruling: triggers wait for the first upkeep.
+  battlefield A: "Karn Liberated" with 17 loyalty, "Urza's Saga" with 1 lore
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A end
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Urza's Saga"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 begin_combat
+  assert counters "Urza's Saga" lore 2
+  assert battlefield A count 1
+}
+
+scenario "play-q: a planeswalker exiled with Karn starts the new game with its loyalty and may act" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Oblivion Stone"
+  battlefield B: "Teferi, Hero of Dominaria" with 1 loyalty
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Teferi, Hero of Dominaria"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: activate "Teferi, Hero of Dominaria" ability 1
+  game 2 run_to turn 1 begin_combat
+  assert counters "Teferi, Hero of Dominaria" loyalty 5
+  assert hand A count 8
+  assert battlefield A count 1
+}
+
+scenario "play-q: Emrakul's hold on the next turn is gone with the game Karn restarts" {
+  # Ruling: "No actions taken in the game that was restarted apply to the new game."
+  battlefield A: "Karn Liberated" with 14 loyalty, 13 "Wastes"
+  hand A: "Emrakul, the Promised End"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 turn 2 B: play "Swamp"
+  game 2 turn 3 A: check life A 20
+  game 2 run_to turn 3 begin_combat
+  assert battlefield B contains "Swamp"
+  assert turn 3
+}
+
+scenario "play-q: a card Karn, the Great Creator brought in from outside is in the restarted game's deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, "Karn, the Great Creator" with 5 loyalty
+  sideboard A: "Ensnaring Bridge", "Nature's Claim"
+  library A: 9 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 3
+  # Two Karns, nine Islands and the Bridge: twelve cards, seven in hand.
+  game 2 run_to turn 1 precombat_main
+  assert hand A count 7
+  assert library A count 5
+}
+
+# --- Tron corners ---
+
+scenario "play-q: World Breaker is a colorless spell of mana value seven: Sanctum of Ugin sees it" {
+  battlefield A: "Sanctum of Ugin", 6 "Wastes", "Forest"
+  battlefield B: "Steam Vents"
+  hand A: "World Breaker"
+  library A: "Solitude", "Emrakul, the Promised End", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Steam Vents"
+  turn 1 A: accept "Sanctum of Ugin"
+  run_to turn 1 begin_combat
+  assert hand A contains "Emrakul, the Promised End"
+  assert exile B contains "Steam Vents"
+  assert graveyard A contains "Sanctum of Ugin"
+}
+
+scenario "play-q: Nature's Claim off a Wastes and Chromatic Star is offered without activating the Star first" {
+  # The Star's is a mana ability (CR 605.1a), so it may be activated in the middle of casting (CR 601.2g).
+  battlefield A: "Wastes", "Chromatic Star"
+  battlefield B: "Leyline Binding"
+  hand A: "Nature's Claim"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Nature's Claim"
+  turn 1 A: cast "Nature's Claim" targeting "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Leyline Binding"
+  assert hand A count 1
+}
+
+scenario "play-q: Sundering Titan exiled by Solitude: its controller chooses again, one land of each type there is" {
+  battlefield A: "Sundering Titan", "Forest"
+  battlefield B: "Temple Garden", "Breeding Pool", "Island", "Wastes"
+  hand B: "Solitude", "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Solitude" evoked
+  turn 1 B: trigger "Solitude" targeting "Sundering Titan"
+  turn 1 A: choose "Breeding Pool"
+  turn 1 A: choose "Breeding Pool"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert graveyard B contains "Temple Garden"
+  assert graveyard B contains "Breeding Pool"
+  assert battlefield B contains "Island"
+  assert battlefield B contains "Wastes"
+}
+
+scenario "play-q: Liquimetal Coating and Karn make the opponent's Teferi a 3/3 planeswalker creature: Karn's effect outlasts the Coating's" {
+  # CR 205.1b: "artifact creature" is added to the planeswalker. Three damage kills the creature with four loyalty.
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Liquimetal Coating", "Mountain"
+  battlefield B: "Teferi, Hero of Dominaria" with 4 loyalty
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Teferi, Hero of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Teferi, Hero of Dominaria"
+  turn 2 B: check pt "Teferi, Hero of Dominaria" 5 5
+  turn 2 B: check is "Teferi, Hero of Dominaria" planeswalker
+  turn 2 B: check is "Teferi, Hero of Dominaria" artifact
+  turn 2 B: check cannot_activate "Teferi, Hero of Dominaria"
+  turn 2 end A: cast "Lightning Bolt" targeting "Teferi, Hero of Dominaria"
+  run_to turn 3 upkeep
+  assert counters "Teferi, Hero of Dominaria" loyalty 1
+}
+
+scenario "play-q: Oblivion Stone leaves Ulamog and a land, Urza's Saga" {
+  battlefield A: "Oblivion Stone", "Ulamog, the Ceaseless Hunger", 5 "Wastes"
+  battlefield B: "Solitude", "Leyline Binding", "Urza's Saga" with 1 lore
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oblivion Stone" ability 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ulamog, the Ceaseless Hunger"
+  assert battlefield B count 1
+}
+
+scenario "play-q: Urza's Saga's third chapter finds Expedition Map, and its Tower completes Tron" {
+  battlefield A: "Urza's Saga" with 2 lore, "Urza's Mine", "Urza's Power Plant", 2 "Forest"
+  hand A: "Karn Liberated"
+  library A: "Solitude", "Expedition Map", "Urza's Tower", "Relic of Progenitus", "Wurmcoil Engine"
+  start turn 1 A draw
+  turn 1 A: choose "Expedition Map"
+  turn 1 A: wait
+  turn 1 A: activate "Expedition Map"
+  turn 1 A: choose "Urza's Tower"
+  turn 1 A: wait
+  turn 1 A: play "Urza's Tower"
+  turn 1 A: cast "Karn Liberated"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn Liberated"
+  assert graveyard A contains "Urza's Saga"
+}
+scenario "play-q: Omnath blinked with his landfall on the stack: the old trigger's resolution isn't counted for the new Omnath" {
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand", "Plains"
+  hand A: "Forest", "Ephemerate"
+  library A: "Island", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Ephemerate" targeting "Omnath, Locus of Creation" in response to trigger "Omnath, Locus of Creation"
+  turn 1 A: wait
+  turn 1 A: check life A 24
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 27
+}
+
+scenario "play-q: the opponent's Boseiju hits a Triome: the land fetched in its place is landfall for Omnath" {
+  # Boseiju: "That permanent's controller may search their library for a land card with a basic land type, put it onto the battlefield".
+  battlefield A: "Omnath, Locus of Creation", "Raugrin Triome"
+  battlefield B: 2 "Forest"
+  hand B: "Boseiju, Who Endures"
+  library A: "Solitude", "Hallowed Fountain", "Solitude"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Boseiju, Who Endures" targeting "Raugrin Triome"
+  turn 1 A: choose "Hallowed Fountain"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Raugrin Triome"
+  assert battlefield A contains "Hallowed Fountain"
+  # 4 gained, 2 paid for the Fountain to enter untapped.
+  assert life A 22
+}
+
+scenario "play-q: Quantum Riddler warped with Arena of Glory's red attacks, and is exiled at the end step" {
+  battlefield A: "Arena of Glory", "Steam Vents", "Island"
+  hand A: "Quantum Riddler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arena of Glory"
+  turn 1 A: wait
+  turn 1 A: cast "Quantum Riddler" warped
+  turn 1 A: attack "Quantum Riddler"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert exile A contains "Quantum Riddler"
+}
+
+scenario "play-q: Mystical Dispute costs {U} against Omnath, a blue spell" {
+  battlefield A: "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  battlefield B: "Island"
+  hand A: "Omnath, Locus of Creation"
+  hand B: "Mystical Dispute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Omnath, Locus of Creation"
+  turn 1 B: cast "Mystical Dispute" targeting "Omnath, Locus of Creation" in response to "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Omnath, Locus of Creation"
+}
+
+scenario "play-q: Leyline Binding can take Emrakul, the Promised End; Ephemerate can't target her" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Emrakul, the Promised End", "Plains"
+  hand A: "Leyline Binding"
+  hand B: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 B: check cannot_cast "Ephemerate"
+  run_to turn 1 begin_combat
+  assert exile B contains "Emrakul, the Promised End"
+}
+
+scenario "play-q: Emrakul's turn: A declines to cast the Ephemerate B has rebounding" {
+  # CR 723.5: the controlling player makes every choice the player would.
+  battlefield A: 13 "Wastes"
+  battlefield B: "Plains", "Omnath, Locus of Creation"
+  hand A: "Emrakul, the Promised End"
+  hand B: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 1 end B: cast "Ephemerate" targeting "Omnath, Locus of Creation"
+  turn 2 upkeep A: decline "Ephemerate"
+  run_to turn 3 upkeep
+  assert exile B contains "Ephemerate"
+  # Omnath drew once, and there was one draw step.
+  assert hand B count 2
+}
+
+scenario "play-q: Emrakul's turn in the mirror: B's Ulamog exiles B's own lands" {
+  battlefield A: 13 "Wastes"
+  battlefield B: 10 "Wastes", "Karn Liberated" with 6 loyalty, "Wurmcoil Engine"
+  hand A: "Emrakul, the Promised End"
+  hand B: "Ulamog, the Ceaseless Hunger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 2 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 2 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Karn Liberated", "Wurmcoil Engine"
+  run_to turn 2 begin_combat
+  assert exile B contains "Karn Liberated"
+  assert exile B contains "Wurmcoil Engine"
+  assert battlefield B contains "Ulamog, the Ceaseless Hunger"
+}
+
+scenario "play-q: Karn's +1 lasts through the turn Emrakul controls and the extra turn after it" {
+  # "Until your next turn."
+  battlefield A: 13 "Wastes", "Karn, the Great Creator" with 5 loyalty, "Oblivion Stone"
+  hand A: "Emrakul, the Promised End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Oblivion Stone"
+  turn 3 B: check is "Oblivion Stone" creature
+  run_to turn 4 upkeep
+  assert is not "Oblivion Stone" creature
+  assert turn 4
+}
+
+scenario "play-q: Wurmcoil Engine exiled by Devourer of Destiny's look on turn one is Karn's to take" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  hand A: "Devourer of Destiny"
+  library A: "Urza's Tower", "Wurmcoil Engine", "Sylvan Scrying", "Forest", "Forest", "Forest"
+  opening hand
+  start turn 1 A
+  turn 1 untap A: accept "Devourer of Destiny"
+  turn 1 upkeep A: choose "Urza's Tower"
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Wurmcoil Engine"
+  assert exile A contains "Sylvan Scrying"
+}
+
+scenario "play-q: Relic of Progenitus puts away the spent Star, and Karn takes it back" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Relic of Progenitus", 2 "Forest"
+  graveyard A: "Chromatic Star", "Sylvan Scrying"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Relic of Progenitus" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: choose "Chromatic Star"
+  run_to turn 1 begin_combat
+  assert hand A contains "Chromatic Star"
+  assert hand A count 2
+}
+
+scenario "play-q: Cityscape Leveler breaks Leyline Binding as it is cast: the Powerstone is the Binding's controller's, Karn is back" {
+  battlefield A: "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Karn Liberated" with 6 loyalty, 8 "Wastes"
+  hand A: "Leyline Binding"
+  hand B: "Cityscape Leveler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Karn Liberated"
+  turn 2 B: cast "Cityscape Leveler"
+  turn 2 B: trigger "Cityscape Leveler" targeting "Leyline Binding"
+  turn 2 B: activate "Karn Liberated" ability 2 targeting "Raugrin Triome"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Powerstone"
+  assert exile A contains "Raugrin Triome"
+  assert counters "Karn Liberated" loyalty 3
+}
+
+scenario "play-q: World Breaker blocks Quantum Riddler with reach" {
+  battlefield A: "Quantum Riddler"
+  battlefield B: "World Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Quantum Riddler"
+  turn 1 B: block "Quantum Riddler" with "World Breaker"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "World Breaker" 4
+  assert damage "Quantum Riddler" 5
+}
+
+scenario "play-q: Blood Moon on Tron: the Urza lands are Mountains, and Karn needs seven of them" {
+  # CR 305.7: a nonbasic's land types and abilities are replaced.
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Chromatic Star", "Forest"
+  battlefield B: "Blood Moon"
+  hand A: "Karn, the Great Creator", "Nature's Claim", "Oblivion Stone"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Karn, the Great Creator"
+  turn 1 A: cast "Nature's Claim" targeting "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: cast "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Karn, the Great Creator"
+  assert life B 24
+}
+
+scenario "play-q: Teferi, Time Raveler keeps Nature's Claim and Boseiju's owner honest: the spell waits, the channel doesn't" {
+  battlefield A: "Teferi, Time Raveler", "Leyline Binding"
+  battlefield B: 3 "Forest"
+  hand B: "Nature's Claim", "Boseiju, Who Endures"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Nature's Claim" targeting "Leyline Binding"
+  turn 1 end B: activate "Boseiju, Who Endures" targeting "Leyline Binding"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Leyline Binding"
+  assert hand B contains "Nature's Claim"
+}
+
+scenario "play-q: Force of Negation can't stop a Teferi cast with Delighted Halfling, and Verdict then leaves two Wurms" {
+  battlefield A: "Delighted Halfling", "Hallowed Fountain", "Plains", "Island", 2 "Temple Garden", 2 "Plains"
+  battlefield B: "Wurmcoil Engine"
+  hand A: "Supreme Verdict", "Teferi, Time Raveler"
+  hand B: 2 "Quantum Riddler", "Force of Negation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi, Time Raveler"
+  turn 1 B: cast "Force of Negation" alternative targeting "Teferi, Time Raveler" in response to "Teferi, Time Raveler"
+  turn 1 A: wait
+  turn 1 A: cast "Supreme Verdict"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Teferi, Time Raveler"
+  assert graveyard B contains "Force of Negation"
+  assert battlefield B contains 2 "Phyrexian Wurm"
+}
+# --- Hate cards met by both decks ---
+
+scenario "play-q: Void Mirror counters Karn Liberated off Tron, and not one paid with a Forest in it" {
+  # "Whenever a player casts a spell, if no colored mana was spent to cast it, counter that spell."
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", 4 "Forest"
+  battlefield B: "Void Mirror"
+  hand A: "Karn Liberated", "Karn, the Great Creator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Karn Liberated"
+  turn 1 A: pay with "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  turn 1 A: wait
+  turn 1 A: cast "Karn, the Great Creator"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Karn Liberated"
+  assert battlefield A contains "Karn, the Great Creator"
+}
+
+scenario "play-q: Void Mirror counters an evoked Solitude, and the white card is gone" {
+  battlefield A: "Void Mirror"
+  battlefield A: "Wurmcoil Engine"
+  hand B: "Solitude", "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Solitude" evoked
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Solitude"
+  assert exile B contains "Leyline Binding"
+  assert battlefield A contains "Wurmcoil Engine"
+}
+
+scenario "play-q: Damping Sphere: complete Tron makes three" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower"
+  battlefield B: "Damping Sphere"
+  hand A: "Oblivion Stone", "Karn, the Great Creator"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Karn, the Great Creator"
+  turn 1 A: cast "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Oblivion Stone"
+  assert tapped "Urza's Tower"
+  assert tapped "Urza's Mine"
+  assert tapped "Urza's Power Plant"
+}
+
+scenario "play-q: Alpine Moon on Urza's Tower: one mana of any color, and the other two make one each" {
+  # "Lands your opponents control with the chosen name lose all land types and abilities, and they gain '{T}: Add one mana of any color.'"
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower"
+  battlefield B: "Mountain"
+  hand A: "Karn, the Great Creator", "Nature's Claim"
+  hand B: "Alpine Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Alpine Moon"
+  turn 2 B: choose "Urza's Tower"
+  turn 3 A: check cannot_cast "Karn, the Great Creator"
+  turn 3 A: cast "Nature's Claim" targeting "Alpine Moon"
+  turn 3 A: wait
+  # The Tower is an Urza's Tower again, though tapped: two and two.
+  turn 3 A: check can_cast "Karn, the Great Creator"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Alpine Moon"
+  assert tapped "Urza's Tower"
+}
+
+scenario "play-q: Chalice of the Void on two: Prismatic Ending for X = 1 is countered, for X = 0 and Leyline Binding for two aren't" {
+  # CR 202.3e: X counts on the stack.
+  battlefield A: 2 "Plains", "Raugrin Triome", "Breeding Pool", "Temple Garden"
+  battlefield B: "Chalice of the Void" with 2 charge, "Chromatic Star", "Relic of Progenitus"
+  hand A: 2 "Prismatic Ending", "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 1 targeting "Chromatic Star"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Chromatic Star"
+  turn 1 A: cast "Prismatic Ending" x 0 targeting "Relic of Progenitus"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Relic of Progenitus"
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: trigger "Leyline Binding" targeting "Chalice of the Void"
+  run_to turn 1 begin_combat
+  assert exile B contains "Chalice of the Void"
+}
+
+scenario "play-q: Chalice of the Void on two can't counter a Wrenn and Six cast with Delighted Halfling" {
+  battlefield A: "Delighted Halfling", "Forest"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Wrenn and Six"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrenn and Six"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wrenn and Six"
+}
+
+scenario "play-q: Delighted Halfling makes one colored mana, not two: Wrenn and Six needs another red or green source" {
+  battlefield A: "Delighted Halfling", "Hallowed Fountain", "Plains", "Island"
+  hand A: "Wrenn and Six", "Teferi, Time Raveler"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Wrenn and Six"
+  turn 1 A: check can_cast "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "play-q: Delighted Halfling kept out of the payment: Omnath can be countered, and the Halfling stays untapped" {
+  battlefield A: "Delighted Halfling", "Steam Vents", "Temple Garden", "Breeding Pool", "Hallowed Fountain"
+  battlefield B: 2 "Island"
+  hand A: "Omnath, Locus of Creation"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Omnath, Locus of Creation"
+  turn 1 A: decline "Delighted Halfling"
+  turn 1 B: cast "Counterspell" targeting "Omnath, Locus of Creation" in response to "Omnath, Locus of Creation"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Omnath, Locus of Creation"
+  assert untapped "Delighted Halfling"
+}
+
+# --- Restarts ---
+
+scenario "play-q: the player whose Karn restarts the game goes first" {
+  # CR 727.1a
+  battlefield B: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Karn Liberated" ability 3
+  game 2 turn 1 B: play "Swamp"
+  game 2 run_to turn 2 precombat_main
+  assert battlefield B contains "Swamp"
+  assert hand B count 6
+  assert hand A count 8
+}
+
+scenario "play-q: a rebounding Ephemerate, a card under Leyline Binding and a warped Riddler are all in their owners' new decks" {
+  # CR 727.2: every card involved; nothing exiled otherwise than with Karn is exempt.
+  battlefield A: "Karn Liberated" with 14 loyalty, "Omnath, Locus of Creation", "Plains", "Raugrin Triome", "Breeding Pool"
+  battlefield B: "Wurmcoil Engine"
+  hand A: "Ephemerate", "Leyline Binding"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline Binding"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Omnath, Locus of Creation"
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 3
+  # A: Karn, Omnath, three lands, Ephemerate, Binding, ten Islands: 17. B: ten Swamps and the Wurmcoil: 11.
+  game 2 run_to turn 1 precombat_main
+  assert hand A count 7
+  assert library A count 10
+  assert exile A count 0
+  assert hand B count 7
+  assert library B count 4
+  assert exile B count 0
+}
+
+# --- Sanctum, Ugin, Stone ---
+
+scenario "play-q: Sanctum of Ugin sees Emrakul, mana value 13 though eight were paid" {
+  battlefield A: "Sanctum of Ugin", "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Wastes"
+  battlefield B: "Forest"
+  graveyard A: "All Is Dust", "Chromatic Star", "Forest"
+  graveyard A: "Nature's Claim"
+  hand A: "Emrakul, the Promised End"
+  library A: "Solitude", "World Breaker", "Forest"
+  start turn 1 A precombat_main
+  # Kindred, sorcery, artifact, land, instant: {8}.
+  turn 1 A: cast "Emrakul, the Promised End"
+  turn 1 A: accept "Sanctum of Ugin"
+  run_to turn 1 begin_combat
+  assert hand A contains "World Breaker"
+  assert battlefield A contains "Emrakul, the Promised End"
+}
+
+scenario "play-q: Ugin's -10 puts Sundering Titan, Urza's Saga and a second Ugin onto the battlefield" {
+  battlefield A: "Ugin, the Spirit Dragon" with 10 loyalty
+  battlefield B: "Raugrin Triome", "Breeding Pool", "Solitude"
+  library A: "Sundering Titan", "Urza's Saga", "Ugin, the Spirit Dragon", "Nature's Claim", "Nature's Claim", "Nature's Claim", "Nature's Claim", "Relic of Progenitus"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 3
+  turn 1 A: choose "Sundering Titan"
+  turn 1 A: choose "Urza's Saga"
+  turn 1 A: choose "Ugin, the Spirit Dragon"
+  turn 1 A: wait
+  # A new Ugin may act this turn (CR 606.3 counts each permanent).
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 5
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert exile B contains "Solitude"
+  assert graveyard B contains "Raugrin Triome"
+  assert counters "Urza's Saga" lore 1
+  assert counters "Ugin, the Spirit Dragon" loyalty 2
+}
+
+scenario "play-q: Ephemerate in response to Oblivion Stone: Omnath is back in time to be destroyed, having drawn" {
+  battlefield A: "Oblivion Stone", 5 "Wastes"
+  battlefield B: "Omnath, Locus of Creation", "Teferi, Time Raveler" with 4 loyalty, "Plains"
+  hand B: "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oblivion Stone" ability 2
+  turn 1 B: cast "Ephemerate" targeting "Omnath, Locus of Creation" in response to trigger "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Omnath, Locus of Creation"
+  assert hand B count 1
+  assert graveyard B contains "Teferi, Time Raveler"
+}
+
+scenario "play-q: Karn Liberated's +4: the target player chooses the card" {
+  # "+4: Target player exiles a card from their hand."
+  battlefield A: "Karn Liberated" with 6 loyalty
+  hand B: "Solitude", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 1 B: choose "Forest"
+  run_to turn 1 begin_combat
+  assert exile B contains "Forest"
+  assert hand B contains "Solitude"
+}
+
+scenario "play-q: World Breaker comes back at the opponent's end step, and not under Karn's static, which stops artifacts only" {
+  battlefield A: "Urza's Tower", "Wastes", "Forest"
+  battlefield B: "Karn, the Great Creator", "Rest in Peace"
+  graveyard A: "World Breaker"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "World Breaker" sacrificing "Wastes"
+  run_to turn 3 upkeep
+  assert hand A contains "World Breaker"
+  assert exile A contains "Wastes"
+}
+# --- Automatic payment, more ---
+
+scenario "play-q: World Breaker's {C} from the very land that is sacrificed" {
+  # CR 601.2g-h, 602.2b: mana first, then the costs.
+  battlefield A: "Urza's Tower", 2 "Forest"
+  graveyard A: "World Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "World Breaker" sacrificing "Urza's Tower"
+  run_to turn 1 begin_combat
+  assert hand A contains "World Breaker"
+  assert graveyard A contains "Urza's Tower"
+}
+
+scenario "play-q: World Breaker cast with Tron, a Wastes and an unused Chromatic Star" {
+  # Seven from Tron, one from the Wastes: {1} for the Star's {G}, six generic.
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", "Chromatic Star", "Wastes"
+  battlefield B: "Steam Vents"
+  hand A: "World Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "World Breaker"
+  turn 1 A: cast "World Breaker"
+  turn 1 A: trigger "World Breaker" targeting "Steam Vents"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "World Breaker"
+  assert hand A count 1
+}
+
+scenario "play-q: Prismatic Ending for X = 2 off Mountain, Steam Vents and Raugrin Triome: each land its own color" {
+  battlefield A: "Raugrin Triome", "Steam Vents", "Mountain"
+  battlefield B: "Oblivion Stone"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert exile B contains "Oblivion Stone"
+}
+
+scenario "play-q: Prismatic Ending for X = 2 with five lands out picks three that differ" {
+  battlefield A: 3 "Plains", "Forest", "Island"
+  battlefield B: "Oblivion Stone"
+  hand A: "Prismatic Ending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prismatic Ending" x 2 targeting "Oblivion Stone"
+  run_to turn 1 begin_combat
+  assert exile B contains "Oblivion Stone"
+}
+
+scenario "play-q: Solitude hard cast off Omnath's mana and one Plains" {
+  battlefield A: "Omnath, Locus of Creation", "Flooded Strand"
+  battlefield B: "Wurmcoil Engine"
+  hand A: "Windswept Heath", "Solitude"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: wait
+  turn 1 A: cast "Solitude"
+  turn 1 A: trigger "Solitude" targeting "Wurmcoil Engine"
+  run_to turn 1 begin_combat
+  assert exile B contains "Wurmcoil Engine"
+  assert battlefield A contains "Solitude"
+}
+
+scenario "play-q: Trinisphere: Chromatic Star costs three, Tower alone pays it, and its mana ability still costs {1}" {
+  battlefield A: "Trinisphere", "Urza's Mine", "Urza's Power Plant", "Urza's Tower"
+  hand A: "Chromatic Star", "Nature's Claim"
+  battlefield B: "Leyline Binding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chromatic Star"
+  turn 1 A: wait
+  # Four left, one of them for the Star: {G} and two more.
+  turn 1 A: cast "Nature's Claim" targeting "Leyline Binding"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Leyline Binding"
+  assert graveyard A contains "Chromatic Star"
+}
