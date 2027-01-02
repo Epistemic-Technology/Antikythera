@@ -15617,6 +15617,13 @@ impl GameState {
                 }
                 self.note_group(&out);
             }
+            Recipient::SourceAndGroup(f) => {
+                self.group_into(ctx, f, &mut out);
+                let source = Target::Object(ctx.source);
+                if !out.contains(&source) {
+                    out.push(source);
+                }
+            }
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
             Recipient::AttachedAndSharing(f) => {

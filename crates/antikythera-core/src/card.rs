@@ -457,7 +457,7 @@ pub enum Keyword {
     /// per creature able to block it (CR 509.1c).
     Lure,
     /// "This creature can block an additional creature each combat."
-    /// (CR 509.1a; instances don't add up here.)
+    /// (CR 509.1a; cumulative: `KeywordSet::instances`.)
     BlockAdditional,
     /// "This creature can block any number of creatures."
     BlockAny,
@@ -876,24 +876,29 @@ impl KeywordSet {
 
     /// Requirements to attack, block or be blocked (CR 508.1d, 509.1c): as
     /// the number obeyed is what counts, two effects giving an object the
-    /// same one are two. How many there are beyond the first is kept in the
-    /// set's spare high bits, three for each (`Characteristics` has no room
-    /// for another field); eight or more count as eight.
-    const COUNTED: [Keyword; 4] = [
+    /// same one are two. So are two that let it block an additional creature
+    /// (CR 509.1a; High Ground's ruling). How many there are beyond the first
+    /// is kept in the set's spare high bits, three for each
+    /// (`Characteristics` has no room for another field); eight or more count
+    /// as eight.
+    const COUNTED: [Keyword; 5] = [
         Keyword::MustAttack,
         Keyword::MustBlock,
         Keyword::MustBeBlocked,
         Keyword::Lure,
+        Keyword::BlockAdditional,
     ];
     /// Where the counts begin in the second word: past every keyword.
-    const COUNTS_AT: usize = 52;
+    const COUNTS_AT: usize = 49;
 
-    /// The requirements whose instances are counted.
+    /// The requirements whose instances are counted, and the permission to
+    /// block an additional creature, which is counted like them.
     pub const REQUIREMENTS: KeywordSet = KeywordSet::NONE
         .with(Self::COUNTED[0])
         .with(Self::COUNTED[1])
         .with(Self::COUNTED[2])
-        .with(Self::COUNTED[3]);
+        .with(Self::COUNTED[3])
+        .with(Self::COUNTED[4]);
 
     /// `self` given `other` by one more effect: their union, a requirement
     /// in both counted once more.
@@ -918,8 +923,8 @@ impl KeywordSet {
         self
     }
 
-    /// How many times the object has `k`: more than once only for a
-    /// requirement (`and_again`).
+    /// How many times the object has `k`: more than once only for one of
+    /// `COUNTED` (`and_again`).
     pub fn instances(self, k: Keyword) -> usize {
         if !self.contains(k) {
             return 0;
@@ -934,7 +939,7 @@ impl KeywordSet {
     #[must_use]
     pub const fn without_requirements(self) -> Self {
         let out = self.difference(Self::REQUIREMENTS);
-        KeywordSet([out.0[0], out.0[1] & !(0xfff << Self::COUNTS_AT)])
+        KeywordSet([out.0[0], out.0[1] & !(0x7fff << Self::COUNTS_AT)])
     }
 
     #[must_use]
@@ -7842,6 +7847,12 @@ pub enum Recipient {
     /// other creature you control that shares a creature type with it"
     /// (Holy Frazzle-Cannon). The group is judged as the effect happens.
     TriggeringAndGroup(u16),
+    /// The source and every battlefield object matching the pool's `g`th
+    /// filter ("Put this creature and each creature it's blocking on top of
+    /// their owners' libraries", Gomazoa): the source whether or not it is
+    /// still there, its owner's library being shuffled all the same (CR
+    /// 701.24c).
+    SourceAndGroup(u16),
     /// The controller and every battlefield object matching the pool's
     /// `n`th interned filter: "You and permanents you control gain
     /// hexproof until end of turn." (Dawn's Truce).
@@ -19508,8 +19519,6 @@ impl DefFlags {
     /// Ascend, start your engines!, or becoming day as it enters
     /// (`CardDef::marks`): state-based actions and entering then look.
     const MARKS: u64 = 4_194_304;
-    /// Banding (CR 702.22): combat then looks for bands.
-    const BANDING: u64 = 8_388_608;
     /// A Room (`CardDef::doors`): priority then offers its locked doors.
     const ROOM: u64 = 16_777_216;
     /// A Saga with chapter abilities (`CardDef::final_chapter`, CR 714):
@@ -19705,10 +19714,6 @@ impl DefFlags {
 
     pub const fn has_marks(self) -> bool {
         self.has(DefFlags::MARKS)
-    }
-
-    pub const fn has_banding(self) -> bool {
-        self.has(DefFlags::BANDING)
     }
 
     pub const fn has_room(self) -> bool {

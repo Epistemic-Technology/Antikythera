@@ -379,14 +379,6 @@ touch the most played cards come first.
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **Mill moves its cards one at a time.** A card whose own replacement
-  shuffles it into the library (Nexus of Fate) changes which other cards the
-  same mill takes (CR 701.17a: the cards are one event).
-- **A search doesn't see flash given to cards in a library.** Teferi, Mage of
-  Zhalfir gives creature cards you own flash wherever they are, so Mystical
-  Teachings should find one ("a card with flash"); the search reads the
-  printed keyword only.
-  `AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary`.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -402,15 +394,10 @@ touch the most played cards come first.
   ability apart from its own (CR 607.5), but a cost that puts away "a card
   exiled with" it, and a chosen creature type, name or player, are still the
   borrower's. Read in the code, not tested.
-- **"Each player puts any number ... from hand onto the battlefield" enters
-  player by player.** Worlds Within Worlds: each player's cards enter as that
-  player finishes choosing, in turn order, not all together after the choices
-  (CR 101.4; `Effect::EachPutsFromGraveyard` does it right for Exhume). Enters
-  triggers see them all either way; an "as enters" choice that reads the
-  battlefield or a replacement counting creatures can differ.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
-  offers both the exiled and the milled cards when one resolution does both
-  (Jace's Mindseeker).
+  offers both the exiled and the milled cards when one resolution does both.
+  No card found in the pool does both (Jace's Mindseeker only mills, and a
+  milled card that Rest in Peace exiled is rightly offered).
 - **Cards put into a graveyard together are arranged only where a card
   counts what is above it.** CR 404.3 lets the owner choose their order. It is
   asked with Nether Shadow, Death Spark or Krovikan Horror among them or just
@@ -421,39 +408,12 @@ touch the most played cards come first.
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
 
-- **Gomazoa shuffles twice when it blocks a creature with the same owner.**
-  It and the creatures it blocks are one instruction and one shuffle for each
-  owner (CR 701.24); `Recipient::SourceAnd` compiles to two effects that each
-  shuffle, so "whenever a player shuffles" triggers twice. Read in the code,
-  not tested.
-
 ### Combat
 
-- **One player goading a creature by an Aura and by a spell counts twice.**
-  The same player goading it again with one kind has no further effect (CR
-  701.15d); across the two kinds the requirement is still counted twice.
 - **The search for the most attack or block requirements keeps 256 states.**
   On a very complicated board it may ask for fewer requirements than the true
   maximum, never more; more than eight identical requirements on one creature
   count as eight.
-- **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
-  set from printed keywords only, so with no printed banding on the
-  battlefield the band step is skipped (CR 702.22c). For the same reason the
-  attacking player, not the defending one, divides the damage when a blocker
-  has gained banding (`damage_assigner`; CR 702.22j). Helm of Chatzuk, Icatian
-  Infantry; Baton of Morale, Formation and Fortified Area grant it the same
-  way, as do Soraya the Falconer, Dire Wolves, Beast Walkers and Cooperation.
-  `scenarios/m5/legacy-faults-open.scn`.
-- **A card revealed from a hand and put into the library isn't known.**
-  `GameObject::revealed` isn't kept for the card Vendilion Clique's
-  controller chose once its owner puts it on the bottom, though every player
-  saw it and knows where it is (CR 701.20a). It affects only what an agent
-  may look at. `scenarios/m5/clique-revealed-card.scn`.
-- **"Can block an additional creature" doesn't add up.**
-  `Combat::block_capacity` reads the keyword once, so two activations of
-  Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
-  509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
-  Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 

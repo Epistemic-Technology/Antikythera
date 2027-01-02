@@ -3231,7 +3231,6 @@ impl GameState {
             self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
             self.mark_sources += d(flags.has_marks());
-            self.banding_sources += d(flags.has_banding());
             self.room_count += d(flags.has_room());
             self.saga_count += d(flags.has_saga());
             self.player_static_sources += d(flags.has_player_static());
@@ -3275,7 +3274,6 @@ impl GameState {
             self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
             self.mark_sources -= d(flags.has_marks());
-            self.banding_sources -= d(flags.has_banding());
             self.room_count -= d(flags.has_room());
             self.saga_count -= d(flags.has_saga());
             self.player_static_sources -= d(flags.has_player_static());
@@ -6360,10 +6358,19 @@ impl GameState {
     /// `mill`, `n` being the number after what replaces it (`mill_count`).
     pub(super) fn mill_exactly(&mut self, p: PlayerId, n: u32) {
         let mut milled = 0;
-        for _ in 0..n {
-            let Some(top) = self.library_top_below_entering(p) else {
-                break;
-            };
+        // CR 701.17a: the cards are one event, so which they are is settled
+        // before any moves. One that is shuffled into the library instead
+        // (Nexus of Fate) neither changes the others nor is milled again.
+        let cards: SmallVec<[ObjId; 16]> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .filter(|c| !self.entering.contains(c))
+            .take(n as usize)
+            .copied()
+            .collect();
+        for top in cards {
             milled += 1;
             let new = self.move_object(top, Zone::Graveyard, true);
             // "that were milled this turn" (Raul, Trouble Shooter).
