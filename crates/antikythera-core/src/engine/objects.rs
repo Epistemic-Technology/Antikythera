@@ -1862,8 +1862,9 @@ impl GameState {
                     // Its values now, whatever becomes of it.
                     if copies {
                         let values = self.copiable(*o);
+                        let chosen = self.objects[*o].chosen;
                         let lists = self.one_offs.get_or_insert_default();
-                        lists.locked_copies.push((new, values));
+                        lists.locked_copies.push((new, values, chosen));
                     }
                     // "The chosen creature gets +3/+3" reads the link.
                     self.cbump();
@@ -2879,7 +2880,8 @@ impl GameState {
 
     /// `CountExpr::ExiledStat` and `CountExpr::ExiledColors` for the
     /// cards exiled with `source` (CR 607.2a, 702.167c): their printed
-    /// values, a face-down card having none (CR 406.3); 0 for any other
+    /// values, or what a characteristic-defining ability gives them (CR
+    /// 604.3), a face-down card having none (CR 406.3); 0 for any other
     /// count.
     pub(crate) fn exiled_with_count(&self, source: ObjId, count: &crate::card::CountExpr) -> u32 {
         use crate::card::{CountExpr, Stat};
@@ -2890,7 +2892,15 @@ impl GameState {
             if o.exiled_face_down() {
                 continue;
             }
-            let c = self.zone_characteristics(id, o);
+            let mut c = self.zone_characteristics(id, o);
+            if matches!(count, CountExpr::ExiledStat(Stat::Power | Stat::Toughness))
+                && self.pool.get(o.def).has_cda()
+                && let Some((power, toughness)) =
+                    crate::layers::off_battlefield_pt_in_pass(self, id, o.controller)
+            {
+                c.power = power;
+                c.toughness = toughness;
+            }
             match count {
                 CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
                 CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),
@@ -3221,7 +3231,6 @@ impl GameState {
             self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
             self.mark_sources += d(flags.has_marks());
-            self.banding_sources += d(flags.has_banding());
             self.room_count += d(flags.has_room());
             self.saga_count += d(flags.has_saga());
             self.player_static_sources += d(flags.has_player_static());
@@ -3265,7 +3274,6 @@ impl GameState {
             self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
             self.mark_sources -= d(flags.has_marks());
-            self.banding_sources -= d(flags.has_banding());
             self.room_count -= d(flags.has_room());
             self.saga_count -= d(flags.has_saga());
             self.player_static_sources -= d(flags.has_player_static());
@@ -3767,24 +3775,39 @@ impl GameState {
     /// (CR 707.9b). Counters, damage, and attachments stay; the board
     /// counts follow the new definition.
     pub(super) fn become_copy(&mut self, id: ObjId, of: ObjId, except: Option<CardRef>) {
-        let (def, was, sized) = {
+        let (def, was, sized, chosen) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized)
+            (o.def, o.except, o.sized, o.chosen)
         };
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
         self.mark_copy(id);
         self.set_copy_def(id, def, x, sized);
         self.mark_back_copy(id);
-        // No choice was made for the abilities it copied, and one made for
-        // its own isn't used by them (CR 607.2d).
-        self.objects[id].chosen = crate::state::Chosen::None;
+        self.objects[id].chosen = self.copied_choice(def, chosen);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
         self.renew_abilities(id);
         self.copy_maker(of, id);
         self.emit(Event::BecameCopy { obj: id, of: def });
+    }
+
+    /// What a permanent that becomes a copy of `def` has chosen, `chosen`
+    /// being what the copied object did: nothing was chosen for the
+    /// abilities it copied, and a choice made for its own isn't used by them
+    /// (CR 607.2d). But the power and toughness "as this enters, it becomes
+    /// your choice of ..." set are copiable values (CR 707.2).
+    pub(super) fn copied_choice(
+        &self,
+        def: CardRef,
+        chosen: crate::state::Chosen,
+    ) -> crate::state::Chosen {
+        if self.pool.get(def).choice_copied {
+            chosen
+        } else {
+            crate::state::Chosen::None
+        }
     }
 
     /// `id` just became a copy (CR 707.2): the abilities it copied are new
@@ -3946,9 +3969,9 @@ impl GameState {
                 .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
         };
         let mut locked = std::mem::take(&mut self.one_offs.get_or_insert_default().locked_copies);
-        locked.retain(|(aura, _)| there(self, *aura));
+        locked.retain(|(aura, ..)| there(self, *aura));
         let mut any = false;
-        for (aura, values) in &locked {
+        for (aura, values, chosen) in &locked {
             let Some(host) = self.objects[*aura].attached_to else {
                 continue;
             };
@@ -3969,7 +3992,7 @@ impl GameState {
             self.mark_copy(host);
             self.set_copy_def(host, def, values.except, values.sized);
             self.mark_back_copy(host);
-            self.objects[host].chosen = crate::state::Chosen::None;
+            self.objects[host].chosen = self.copied_choice(def, *chosen);
             self.renew_abilities(host);
             self.emit(Event::BecameCopy { obj: host, of: def });
             self.temp_copy(host, before, None, Some((*aura, true)), false);
@@ -4016,7 +4039,9 @@ impl GameState {
             let now = self
                 .objects
                 .get(t.obj)
-                .filter(|o| o.zone == Zone::Battlefield)
+                // Also while it is phased out (CR 702.26f), and for a card
+                // another was put over (CR 730.2a).
+                .filter(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
                 .map(|_| self.copiable(t.obj).def)
                 .filter(|now| {
                     let copied = self.pool.get(t.copied);
@@ -4036,6 +4061,7 @@ impl GameState {
                     self.staged(t.def, t.obj)
                 };
                 self.carry_uses(t.obj, t.def, def);
+                let shown = self.objects[t.obj].def;
                 // A double-faced permanent is itself again, with the face up
                 // that is by now (CR 712.9's example).
                 let mut def = def;
@@ -4057,6 +4083,9 @@ impl GameState {
                 }
                 self.set_copy_def(t.obj, def, t.except, t.sized);
                 self.objects[t.obj].chosen = t.chosen;
+                if !self.merged.is_empty() {
+                    self.merged_copy_ended(t.obj, shown);
+                }
                 if linked {
                     self.unshelve_links(t.obj, t.def);
                 }
@@ -4110,7 +4139,7 @@ impl GameState {
     /// one what it is face up.
     pub(super) fn copiable(&self, id: ObjId) -> crate::state::Copiable {
         let o = &self.objects[id];
-        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+        if matches!(o.zone, Zone::Battlefield | Zone::PhasedOut) && self.pool.is_face_down(o.def) {
             return self.face_up_values(id);
         }
         // Nor is a text change copied (CR 707.2).
@@ -4230,7 +4259,7 @@ impl GameState {
         sized: crate::state::TokenSize,
     ) {
         let o = &self.objects[id];
-        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+        if matches!(o.zone, Zone::Battlefield | Zone::PhasedOut) && self.pool.is_face_down(o.def) {
             self.face_status_mut(id).under = Some(crate::state::Copiable {
                 def,
                 except: x,
@@ -4240,12 +4269,16 @@ impl GameState {
             self.cbump();
             return;
         }
+        // One that is phased out isn't counted (`phase_in` does).
+        let counted = o.zone != Zone::PhasedOut;
         let def = self.shown_half(id, def);
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
         };
-        self.count_sources(old_flags, old_legend, false);
+        if counted {
+            self.count_sources(old_flags, old_legend, false);
+        }
         let o = &mut self.objects[id];
         o.def = def;
         o.except = x;
@@ -4258,7 +4291,9 @@ impl GameState {
         self.legends |= legend;
         self.legends_shift |= legend || old_legend;
         self.note_legend_shift(id);
-        self.count_sources(flags, legend, true);
+        if counted {
+            self.count_sources(flags, legend, true);
+        }
         self.cbump();
     }
 
@@ -4580,7 +4615,10 @@ impl GameState {
         // the greatest such N among `p`'s permanents.
         let land = self
             .permanents_of(p)
-            .map(|id| self.pool.get(self.objects[id].def).land_dredge)
+            .map(|id| (id, self.pool.get(self.objects[id].def).land_dredge))
+            // CR 613.1f: not one that has lost its abilities (Dress Down).
+            .filter(|(id, n)| *n > 0 && !self.printed_abilities_lost(*id))
+            .map(|(_, n)| n)
             .max()
             .unwrap_or(0);
         let dredge_of = |s: &Self, id: ObjId| {
@@ -5887,6 +5925,9 @@ impl GameState {
         // CR 120.4b: what triggers on damage being dealt does so before its
         // results.
         self.note_excess(&results.dealt);
+        if !self.damage_riders.is_empty() {
+            self.follow_life_riders();
+        }
         // Every gain and loss is replaced before any life total changes.
         let outer = self.life_results.replace(Vec::new());
         for (p, amount) in results.losses {
@@ -6208,7 +6249,7 @@ impl GameState {
         };
         let before = o.counters(kind);
         o.add_counters(kind, n);
-        if kind.keyword().is_some() {
+        if kind.is_keyword() {
             let t = self.tick();
             let objects = &self.objects;
             self.counter_stamps.retain(|(x, k, _)| {
@@ -6317,10 +6358,19 @@ impl GameState {
     /// `mill`, `n` being the number after what replaces it (`mill_count`).
     pub(super) fn mill_exactly(&mut self, p: PlayerId, n: u32) {
         let mut milled = 0;
-        for _ in 0..n {
-            let Some(top) = self.library_top_below_entering(p) else {
-                break;
-            };
+        // CR 701.17a: the cards are one event, so which they are is settled
+        // before any moves. One that is shuffled into the library instead
+        // (Nexus of Fate) neither changes the others nor is milled again.
+        let cards: SmallVec<[ObjId; 16]> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .filter(|c| !self.entering.contains(c))
+            .take(n as usize)
+            .copied()
+            .collect();
+        for top in cards {
             milled += 1;
             let new = self.move_object(top, Zone::Graveyard, true);
             // "that were milled this turn" (Raul, Trouble Shooter).

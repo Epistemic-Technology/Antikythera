@@ -37779,7 +37779,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever a player or permanent becomes the target of an ability you control"
                 .to_string()
         }
-        Trigger::TargetedByOpponent => format!(
+        Trigger::TargetedByOpponent | Trigger::Ward => format!(
             "whenever {} becomes the target of a spell or ability an opponent controls",
             this(ctx)
         ),

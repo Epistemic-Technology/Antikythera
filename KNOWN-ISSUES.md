@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 112 |
+| 2. Wrong in a specific interaction | 83 |
 | 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 18 |
-| 5. Unconfirmed | 4 |
-| 6. Card-language traps | 158 |
+| 5. Unconfirmed | 2 |
+| 6. Card-language traps | 157 |
 | 7. Tools and performance | 61 |
 
 ## 1. Wrong in ordinary play
@@ -81,9 +81,8 @@ touch the most played cards come first.
   (Spell Blast, Disembowel, Stolen by the Fae, Lazav, the Multifarious,
   Likeness Looter, Geth, Hearth Kami, Aryel, Knollspine Invocation,
   Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
-  Otherworldly Light); a target the spell's colour can't have (Doom Blade
-  under Autumn's Veil or Display of Dominance, Murder at Karplusan Strider);
-  and a required player target under Leyline of Sanctity (Searing Blaze).
+  Otherworldly Light); and a required player target under Leyline of Sanctity
+  (Searing Blaze).
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
@@ -253,32 +252,28 @@ touch the most played cards come first.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
-- **A card being offered for casting is judged as an ability's source by
-  protection from spells and by hexproof from abilities.** Target legality
-  tells a spell from an ability by whether its source is on the stack
-  (`legal_target` in state.rs, for `Untargetable` and `protected_from`), and
-  as casts are listed the card is still in its owner's hand. Murder is
-  offered with only Emrakul, the World Anew (protection from spells) to
-  target, and the cast is reversed when the target is chosen (CR 702.16b,
-  601.2c); it is not offered with only Volatile Stormdrake ("hexproof from
-  activated and triggered abilities") to target, which it may target (CR
-  702.11d). A fix tells the listing of a cast from that of an activation.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
 
 ### Triggered abilities
 
+- **Four cards' intervening "if" is checked only as the ability resolves.**
+  Avacyn's Collar, Slayer's Plate, Curator's Ward and Obscura Ascendancy are
+  written `triggered <event>: if ...`, so with the condition false the
+  ability still goes on the stack and then does nothing (CR 603.4: it doesn't
+  trigger). The trigger's own `if` can't say "if it was a Human", "if it was
+  historic" or "if its mana value is equal to ..." yet.
+- **A card that "enters tapped and attacking" only if it is of a kind enters
+  first and is tapped then.** With Summoner's Grimoire ("If that card is an
+  enchantment card, it enters tapped and attacking."), the only card worded
+  so, the creature card is put in untapped and `Effect::EntersTappedAttacking`
+  taps it: Amulet of Vigor doesn't see it enter tapped, and it "becomes
+  tapped" (CR 603.2e). A fix gives `PutFromHand` the condition.
 - **"Whenever you activate this creature's outlast ability" knows the
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to
   Herald of Anafenza without that text wouldn't trigger it.
-- **Ward abilities are recognized by shape, so a non-ward trigger worded like
-  ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
-  Frost Titan's "counter it unless that player pays {2}" stops triggering,
-  and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
-  A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
-  variant or a field).
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -286,20 +281,13 @@ touch the most played cards come first.
   two that a card separates with "then" or a full stop, which should be two
   events. Other kinds joined with "and" are still one event each. Life lost at
   once is one loss for "whenever you lose life".
-- **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
-  a spell or ability counters a spell" trigger names whatever is on top of the
-  stack, which need not be the object that countered. Baral, Chief of
-  Compliance and Lullmage Mentor carry this trigger.
-- **"With the greatest power among creatures that player controls" ignores
-  creatures dying in the same event.** Kraven the Hunter compares the dying
-  creature's last known power only with the creatures its controller still
-  controls; creatures leaving in the same event (a wrath) aren't compared, so
-  each may count as the greatest (its ruling looks at the board immediately
-  before). `lki_status_ok` would need the event's batch of leaving objects.
 - **"Whenever you cast a spell using mana produced by this" sees only the
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
+  The pool remembers Treasures' mana (`PlayerState::treasure_mana`: marked as
+  it is made, taken as it is spent, cleared as the pool empties); a watched
+  source's would need the same.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
@@ -307,11 +295,6 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
-- **Awe Strike gains life once for each recipient.** "Prevent that damage.
-  You gain life equal to the damage prevented this way." A trampler's damage to a
-  creature and a player is prevented as one event, but Awe Strike's life
-  comes in two gains, so "whenever you gain life" triggers twice; the total
-  is right. `scenarios/m5/life-gained-once.scn`.
 - **The order of a permanent's own "As this enters, choose ..." and another
   replacement is never offered.** CR 616.1: the entering permanent's
   controller chooses. A chosen creature type or color the permanent's own
@@ -361,56 +344,20 @@ touch the most played cards come first.
 - **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
   so doubling a large power again and again ends there, and so does the
   damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
-  80,000). `scenarios/m5/power-over-the-cap.scn`.
-- **The Necrobloom's dredge grant survives losing its abilities.** "Land
-  cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
-  from each of the player's permanents' definitions as a draw is replaced
-  (`GameState::dredge`), not a static ability the layers apply: under
-  Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
-  should remove it).
-- **"Until end of combat" made outside combat lasts to the end of the turn's
-  next combat.**
-- **A card off the battlefield gets its characteristic-defining power and
-  toughness as if entering.** `layers::off_battlefield_pt` runs a layer
-  pass to layer 7a with the card judged as it would enter (CR 604.3 has the
-  ability work in every zone, and only it), so a battlefield effect that
-  would apply to the card on the battlefield applies to it first: under
-  Humility a Tarmogoyf in a graveyard or library has lost the ability and
-  has its printed power. Inside a layer pass such a card has its printed
-  values, so Sutured Ghoul counts Tymaret, Chosen from Death's toughness as 0
-  instead of its owner's devotion to black (its ruling has the ability apply).
+  80,000). `scenarios/m5/power-over-the-cap.scn`. `Characteristics` is 80
+  bytes with no room left (`hot_structs_stay_small`), so 32-bit values make
+  it 88, and it is copied on every rules query.
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
   two creatures; the rules don't say which. The engine uses the last one
   returned (7, Bruna, for Brisela), which XMage's `MeldTest.testMeld3` accepts.
   Not settled which is right: a sum or a choice are the other readings.
-- **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
-  owner.** "Creature cards you own ... have flash" is the cost changer's spell
-  grant: it covers spells its controller casts and owns, not a card its owner
-  casts while another player controls Teferi.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Assimilate acts on one card at a time.** Borg Cube, Death Is
-  Irrelevant.
-- **"Card types among spells you've cast this turn" reads the cast cards'
-  printed types.** April O'Neil, Hacktivist: it should read the spells as they
-  were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **A split card's combined mana cost isn't equal to the same cost printed
-  whole.** "Different mana costs" compares symbols as they are listed, so
-  Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
-  (CR 709.4b makes them the same). Embodiment of Agonies.
-  `EmbodimentOfAgoniesTest`.
-- **A blocking rule written `static <group>: has ability { can't block ... }`
-  stops applying to a creature that loses all abilities.** "Cowards can't
-  block Warriors" is a rule the source makes, not an ability of each Coward
-  (CR 509.1b, 613.1f). Boldwyr Intimidator, Kargan Intimidator, Canopy Cover.
-  About 40 files have the form with `can't block` or `can't be blocked`; it is
-  right only where the Oracle text does grant an ability, and they aren't
-  checked.
 
 ### Copying
 
@@ -419,34 +366,11 @@ touch the most played cards come first.
   was only a copy (a Sculpting Steel), Vecna gets the triggered abilities of
   the three just after entering, by a grant: an enters trigger among them
   doesn't happen, and a copy of Vecna lacks them (`create_vecna`).
-- **An ability that an "except" gives a copy is listed under the copied
-  card's name.** Hulkling, Young Avenger, a copy of Typhoid Rats that keeps
-  his name, triggers as "Typhoid Rats": `GameState::name_of` a stack ability
-  reads its source's definition. Only the name shown is wrong.
-- **A copy effect with a duration replaces the definition.** Mirrorweave,
-  Mirage Mirror, Shapesharer: it is undone by restoring the old values when it
-  ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
-  copy effect on the same permanent before the first ends keeps the first from
-  being undone.
-- **"As this creature enters, it becomes your choice of ..." isn't a copiable
-  value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
-  Entity: a creature already on the battlefield that becomes a copy of one
-  (Mirrorweave) doesn't get the chosen values (CR 707.2 says it should) and
-  dies as a 0/0. A copy entering makes its own choice. `IdentityThiefTest`.
-- **"For each of them" skips a batch member that has left the battlefield by
-  resolution.** `Recipient::Batch` should copy it as it last existed (CR
-  707.2, 111.4). The batch is found by entry timestamps from the triggering
-  object on, at most `trigger_amount` of the filter's permanents. Kambal,
-  Profiteering Mayor.
 - **A prepared permanent's copy of its spell isn't an object.** The engine
   keeps a `prepared` mark and the spell it was prepared with, and makes the
   copy as it is cast, where CR 722.3c keeps a copy in exile while the
   permanent is prepared. Play is the same and scenario assertions show the
   copy in exile; the game state a player is shown doesn't list it there.
-- **A copy of a Licid that is an Aura is an Aura.** The Licid's effect changes
-  which definition the permanent has, and a copy effect copies that. By CR
-  707.2 the effect isn't copiable: the copy should be the creature. Cards: every
-  Licid (Calming Licid).
 
 ### Zones and hidden information
 
@@ -455,14 +379,6 @@ touch the most played cards come first.
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **Mill moves its cards one at a time.** A card whose own replacement
-  shuffles it into the library (Nexus of Fate) changes which other cards the
-  same mill takes (CR 701.17a: the cards are one event).
-- **A search doesn't see flash given to cards in a library.** Teferi, Mage of
-  Zhalfir gives creature cards you own flash wherever they are, so Mystical
-  Teachings should find one ("a card with flash"); the search reads the
-  printed keyword only.
-  `AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary`.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -478,15 +394,10 @@ touch the most played cards come first.
   ability apart from its own (CR 607.5), but a cost that puts away "a card
   exiled with" it, and a chosen creature type, name or player, are still the
   borrower's. Read in the code, not tested.
-- **"Each player puts any number ... from hand onto the battlefield" enters
-  player by player.** Worlds Within Worlds: each player's cards enter as that
-  player finishes choosing, in turn order, not all together after the choices
-  (CR 101.4; `Effect::EachPutsFromGraveyard` does it right for Exhume). Enters
-  triggers see them all either way; an "as enters" choice that reads the
-  battlefield or a replacement counting creatures can differ.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
-  offers both the exiled and the milled cards when one resolution does both
-  (Jace's Mindseeker).
+  offers both the exiled and the milled cards when one resolution does both.
+  No card found in the pool does both (Jace's Mindseeker only mills, and a
+  milled card that Rest in Peace exiled is rightly offered).
 - **Cards put into a graveyard together are arranged only where a card
   counts what is above it.** CR 404.3 lets the owner choose their order. It is
   asked with Nether Shadow, Death Spark or Krovikan Horror among them or just
@@ -497,76 +408,26 @@ touch the most played cards come first.
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
 
-- **Gomazoa shuffles twice when it blocks a creature with the same owner.**
-  It and the creatures it blocks are one instruction and one shuffle for each
-  owner (CR 701.24); `Recipient::SourceAnd` compiles to two effects that each
-  shuffle, so "whenever a player shuffles" triggers twice. Read in the code,
-  not tested.
-
 ### Combat
 
-- **One player goading a creature by an Aura and by a spell counts twice.**
-  The same player goading it again with one kind has no further effect (CR
-  701.15d); across the two kinds the requirement is still counted twice.
 - **The search for the most attack or block requirements keeps 256 states.**
   On a very complicated board it may ask for fewer requirements than the true
   maximum, never more; more than eight identical requirements on one creature
   count as eight.
-- **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
-  set from printed keywords only, so with no printed banding on the
-  battlefield the band step is skipped (CR 702.22c). For the same reason the
-  attacking player, not the defending one, divides the damage when a blocker
-  has gained banding (`damage_assigner`; CR 702.22j). Helm of Chatzuk, Icatian
-  Infantry; Baton of Morale, Formation and Fortified Area grant it the same
-  way, as do Soraya the Falconer, Dire Wolves, Beast Walkers and Cooperation.
-  `scenarios/m5/legacy-faults-open.scn`.
-- **A card revealed from a hand and put into the library isn't known.**
-  `GameObject::revealed` isn't kept for the card Vendilion Clique's
-  controller chose once its owner puts it on the bottom, though every player
-  saw it and knows where it is (CR 701.20a). It affects only what an agent
-  may look at. `scenarios/m5/clique-revealed-card.scn`.
-- **"Can block an additional creature" doesn't add up.**
-  `Combat::block_capacity` reads the keyword once, so two activations of
-  Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
-  509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
-  Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 
-- **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
-  face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
-  which cloaked permanent was which card from the order. A fix would
-  shuffle `exiled` in `cloak()` with `self.rng`; no scenario can observe the
-  order, so one needs a check of the face-down ids' order.
 - **A nontoken creature another card's effect made a copy of Bronzehide Lion
   or Old-Growth Troll stays in the graveyard as it dies.** The Aura faces
   (`CardPool::add_aura_returns`) are built for the two cards and for cards
   with a copy ability of their own, not for one Cytoshape changed. A Clone
   that returns as an Aura isn't offered its own "enter as a copy" either.
-- **A Clone that a mutating spell goes over loses its copy effect.** The
-  merged permanent becomes the spell's card with the copy effect gone; CR
-  730.2c keeps the copy effect on the merged permanent. Unclear against CR
-  730.2a when the spell goes under; a fix needs the copy effect kept as a
-  layer-1 effect of the merged permanent, not of the component.
 - **Only some effects find every card of a merged permanent that left.** A
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
-- **Invasion of Alara puts the other exiled cards away before the chosen
-  card is cast.** Cascade and discover now keep them in exile until the cast
-  is done; `exile_two_cast_one` does not. Read in the code, not tested
-  against the card's wording.
-- **A copy of a merged permanent loses what it copied from under the top
-  card.** A token copy of a merged permanent that is then mutated onto, or a
-  merged permanent that became such a copy and is turned face down and up,
-  rebuilds its abilities from its own cards only. Read in the code
-  (`read_components`), not tested.
 - **A creature mutated over a Room probably can't have its doors unlocked.**
   `unlock` looks only at the top card. Read in the code, not tested.
-- **An Aura entering with other cards chooses its host as it enters.** One
-  instruction's cards are all chosen before any enters, but an Aura among them
-  picks what it enchants one at a time. Whether it can pick a permanent
-  entering with it is untested.
 
 ### Turn structure
 
@@ -582,12 +443,6 @@ touch the most played cards come first.
 
 ### Players and life
 
-- **Dawnglow Infusion gains life twice when both colors were spent.** "You
-  gain X life if {G} was spent to cast this spell and X life if {W} was
-  spent": with both, it gains X + X life as one event, and an ability that
-  triggers whenever its controller gains life triggers once (its ruling). The
-  card has two instructions (`you gain X life if spent {G} and ...`), so
-  Ajani's Pridemate gets two counters. The total is right.
 - **Damage in two instructions in a row is one event.** Damage instructions next to each other in a resolution are taken
   as one ("deals 2 damage to any target and 1 damage to another target",
   `apply_effects`), so two sentences that each deal damage ("~ deals 2
@@ -597,22 +452,8 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
-- **An airbent prototype card can't be cast prototyped for {2}.** The
-  audit's scenario for it (R07, CR 701.65a) can't find the card to cast it;
-  engine or scenario wording, not examined.
 - **Unbound Flourishing doesn't trigger on mana abilities with {X}.** No copy
   would result, but the trigger is missed.
-- **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
-  Knight of Grace should give it a "hexproof from black" counter beside first
-  strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
-  `Procedure::DiscardForKeywords` looks for plain hexproof only.
-  `scenarios/m5/indominus-hexproof-from.scn`.
-- **Suspend's triggers watch counter removal narrowly.** The time-counter
-  trigger of a suspended card sees removals through `remove_exiled_counters`
-  only, and the last-counter trigger is judged when triggers are detected
-  rather than as the counter is removed. Backlog: "A trigger on a time counter
-  removed in exile" in [Triggered
-  abilities](docs/coverage-backlog.md#triggered-abilities).
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
   loyalty and exhaust tallies), not once the cost is paid
@@ -622,27 +463,9 @@ touch the most played cards come first.
 - **A granted embalm on a card with X in its mana cost pays X as 0.** No
   card makes X above 0 useful yet; a fix needs an X question when the embalm
   cost is the card's own mana cost and it has X.
-- **Cumulative upkeep sacrifices a permanent its controller has lost.** If
-  another player gains control of it with the trigger on the stack and the
-  cost isn't paid, `cumulative_upkeep_effect` sacrifices it all the same; the
-  trigger's controller can't sacrifice what they don't control (CR 701.21a).
-  Illusions of Grandeur exchanged with Puca's Mischief.
-  `CumulativeUpkeepTest`.
-- **Only one instance of replicate can be paid.** The spell's own replicate
-  cost, or one granted, is asked for once; each instance should be paid and
-  should trigger separately (CR 702.56b). Two Hatchery Slivers.
-  `ReplicateTest`.
-- **Soulbond's pair survives one player taking both creatures.** `unpair`
-  asks only that both have one controller, so after Insurrection the two stay
-  paired; another player gaining control of either unpairs them (CR 702.95e).
-  Trusted Forcemage. `SoulbondKeywordTest`.
 
 ### Choices and prompts
 
-- **"Each player sacrifices ... unless they ..." asks for the sacrifice
-  last.** Every player decides whether to pay, then each who didn't chooses
-  what to sacrifice, so the active player chooses knowing the others'
-  answers (CR 101.4: all of their choices come first). Possessed Portal.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once. Neither it nor Thassa's Oracle can make the two
@@ -656,11 +479,10 @@ touch the most played cards come first.
   Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
   it next. A card choosing twice before "the rest" would read the second.
   `scenarios/m5/player-choices.scn`.
-- **A state trigger is judged only as a player would get priority.** A state
-  true for a moment inside one resolution is missed (CR 603.8): with
-  Porphyry Nodes and a single creature, Momentary Blink exiling and returning
-  it should trigger "When there are no creatures on the battlefield" (its
-  ruling), and doesn't.
+- **A state trigger is judged only as a player would get priority, or as a
+  permanent leaves the battlefield.** A state true for a moment inside one
+  resolution for any other reason is missed (CR 603.8): a life total, or the
+  cards in a graveyard (Immortal Coil), passing through it and back.
 - **What a changed text and Yixlid Jailer don't reach.** A text change
   rewrites the object's definition (`CardPool::with_text`): abilities a copy
   effect's exceptions add ("except it has ...", CR 707.9a) keep their words,
@@ -788,13 +610,12 @@ hand first.
   order.** The controller of a creature with both chooses which replacement
   of its untapping applies first (CR 616.1); `untap_all` always takes the
   stun counter, which keeps the +1/+1 counter.
-- **A limited shield over one recipient takes damage in the engine's order.**
-  When several sources deal damage to it at once, its player chooses which
-  the shield prevents (CR 615.7): "Prevent the next 3 damage that would be
-  dealt to any target this turn" with two attackers unblocked. Only shields
-  over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
-  and those only about combat damage and plain damage instructions
-  (`announce_damage`), not a fight or "each creature deals damage ...".
+- **A limited shield takes some damage in the engine's order.** When several
+  sources deal it damage at once, the player it would be dealt to chooses
+  which the shield prevents (CR 615.7). Asked about combat damage and plain
+  damage instructions (`announce_damage`, `shield_takes`), not about a fight
+  or "each creature deals damage ...": the damage those deal isn't listed
+  ahead.
 
 ### Copying
 
@@ -908,29 +729,6 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-- **An {X} ability offered and then undone on a copy of a double-faced
-  card.** `aky scenario --verify-cache --legality` fails the Lazav and
-  Likeness Looter tests of
-  `scenarios/xmage/copy/CopyOfDoubleFacedCardTest.scn` with "Undone: activate":
-  the activation is offered as legal and then undone when it is tried. The
-  tests pass without the flags. Seen on 27 December 2026, not traced.
-- **A question missed when Molt Tender's mana pays for an untargeted
-  ability.** From reading the test for when a question can come mid-action
-  (`may_need_mid_decision`, `state.rs`), not from a failing game: activating
-  an ability with no target, paid with mana from Molt Tender's graveyard
-  exile, may not be foreseen as asking. A release build then takes the
-  first option silently; a debug build would assert.
-- **"This creature or equipped creature" as a leaves or dies trigger's
-  subject.** It still sees only the equipped creature, not the source (the
-  attack, block and damage forms see both). No card known.
-- **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
-  Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
-  Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
-  is filled in by hand) is lost each time. The commit the converted tests came
-  from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
-  unknown" at the top of each file, as every file in `scenarios/xmage/` now
-  says. The entry should be carried over from the file being replaced. The
-  last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
 - **Decided: Ghost Council of Orzhova sacrificed to its own ability stays in
   the graveyard**, as its ruling of 2006-02-01 says ("it will wind up in the
   graveyard, not exiled"). CR 400.7j lets an ability's effects find an object

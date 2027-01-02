@@ -503,9 +503,9 @@ pub enum StaticCondition {
     /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
     /// controller isn't its owner.
     SourceNotOwned,
-    /// "If it entered under your control" after a delayed trigger returns
-    /// the object it is about (Phelia, Exuberant Shepherd): what that
-    /// object became (CR 400.7) is on the battlefield under your control.
+    /// "If it entered under your control" after an effect returns a card
+    /// (Phelia, Exuberant Shepherd): what this resolution returned is on
+    /// the battlefield under your control. Only an `IfCondition` asks it.
     ItEnteredUnderYourControl,
     /// "it's attacking alone" (CR 506.5).
     SourceAttackingAlone,

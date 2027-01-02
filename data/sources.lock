@@ -1,38 +1,44 @@
 {
   "version": 1,
-  "fetched_at": "2026-12-01T17:57:31Z",
+  "fetched_at": "2027-01-02T03:48:01Z",
   "scryfall": {
     "oracle_cards": {
-      "updated_at": "2026-12-01T10:02:05.146+00:00",
-      "uri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261201100205.jsonl.gz",
-      "sha256": "48dc6bc64b6cd74f8bf9a9987f9e20cdbf3a463dbc0643dde822f680f60b8abc",
-      "size": 25573451
+      "updated_at": "2027-01-01T22:02:01.001+00:00",
+      "uri": "https://data.scryfall.io/oracle-cards/oracle-cards-20270101220201.jsonl.gz",
+      "sha256": "0973ba7d23b9d5abcf9c1ed3bb1e426270b786a1695c0c8a2871fcc1f95c3ef1",
+      "size": 25633771
     },
     "rulings": {
-      "updated_at": "2026-12-01T10:00:33.224+00:00",
-      "uri": "https://data.scryfall.io/rulings/rulings-20261201100033.jsonl.gz",
-      "sha256": "5ba8334e97d627febccd7bd9e97a34ebf8557daef0dd01a0e192c9ef582268cd",
-      "size": 5508481
+      "updated_at": "2027-01-01T22:00:32.581+00:00",
+      "uri": "https://data.scryfall.io/rulings/rulings-20270101220032.jsonl.gz",
+      "sha256": "3e64d03c3429c0cc107675f7011783c0d5e5e918ea433d2cd393ae3c5eefc9f2",
+      "size": 5509273
     }
   },
   "mtgjson": {
-    "version": "5.3.0+20261201",
+    "version": "5.3.0+20270101",
     "files": {
       "CardTypes.json": {
         "uri": "https://mtgjson.com/api/v5/CardTypes.json",
-        "sha256": "50bb96738f50a43365a9fddb23ce09d97d551158c00c1b4a40c6a5cfe7f5bb39",
+        "sha256": "b6856e8ae3fd7f6c4b1a64c3d7ccbf9e019439cf5f71a284b6af786dd8cb90bd",
         "size": 7205
       },
       "EnumValues.json": {
         "uri": "https://mtgjson.com/api/v5/EnumValues.json",
-        "sha256": "4f5b0c002cdab2db199e1596b49d18ea03ee8dfa9820c9893360e2e00547a80d",
-        "size": 19853
+        "sha256": "54d9777029287282abb7e2d4a1feca4f1551d8d8391b73b8e1396ce9ce538d48",
+        "size": 19929
       },
       "Keywords.json": {
         "uri": "https://mtgjson.com/api/v5/Keywords.json",
-        "sha256": "aa092f21e793d9f554c8346746ac9e73054c0550e839eb88da97e88827192513",
+        "sha256": "168b814afef8c116dd4de4dfc9a50a7710a87d6bb077baf0e4c6109b2730b417",
         "size": 4439
       }
     }
+  },
+  "xmage": {
+    "repository": "https://github.com/magefree/mage.git",
+    "commit": "d9b802438a24661ed9a5761f37360096a866adc9",
+    "date": "2026-11-16T22:18:17+04:00",
+    "path": "Mage.Tests/src/test/java/org/mage/test"
   }
 }

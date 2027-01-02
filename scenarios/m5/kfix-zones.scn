@@ -1,0 +1,164 @@
+# Known issues of the areas "Zones and hidden information" and "Combat",
+# fixed 2027-01-01.
+
+# CR 701.17a: "For a player to mill a number of cards, that player puts that
+# many cards from the top of their library into their graveyard." They are one
+# event: Nexus of Fate, shuffled into the library instead, is one of the three,
+# and the two cards under it are the others.
+scenario "701.17a a milled Nexus of Fate doesn't change which other cards are milled" {
+  battlefield A: "Island"
+  hand A: "Thought Scour"
+  library A: "Island"
+  library B: "Nexus of Fate", "Shock", "Forest", "Plains", "Swamp", "Mountain", "Giant Growth", "Hill Giant", "Opt", "Duress"
+  turn 1 A: cast "Thought Scour" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Shock"
+  assert graveyard B count 1
+  assert library B contains "Nexus of Fate"
+  assert library B count 9
+}
+
+scenario "701.17a two Nexuses of Fate and a card under them" {
+  battlefield A: 2 "Island"
+  hand A: "Tome Scour"
+  library B: "Nexus of Fate", "Nexus of Fate", "Shock", "Forest", "Opt", "Plains", "Swamp", "Mountain", "Giant Growth", "Hill Giant", "Duress", "Island"
+  turn 1 A: cast "Tome Scour" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Opt"
+  assert graveyard B count 3
+  assert library B contains 2 "Nexus of Fate"
+  assert library B count 9
+}
+
+# Mystical Teachings: "an instant card or a card with flash". Teferi, Mage of
+# Zhalfir: "Creature cards you own that aren't on the battlefield have flash."
+scenario "Mystical Teachings finds a creature card Teferi gives flash in the library" {
+  battlefield A: 4 "Island", "Teferi, Mage of Zhalfir"
+  hand A: "Mystical Teachings"
+  library A: "Plains", "Plains", "Hill Giant", "Mountain"
+  turn 1 A: cast "Mystical Teachings"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+}
+
+# Not a sorcery card, and not by an opponent's Teferi ("you own").
+scenario "Teferi gives flash to his controller's creature cards only" {
+  battlefield A: 4 "Island"
+  battlefield B: "Teferi, Mage of Zhalfir"
+  hand A: "Mystical Teachings"
+  library A: "Plains", "Plains", "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystical Teachings"
+  run_to turn 1 begin_combat
+  assert hand A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+}
+
+# CR 101.4: the choices are made in turn order, then the actions happen at the
+# same time. The Clone can't copy the creature entering with it (CR 614.12).
+scenario "Worlds Within Worlds: a Clone doesn't see the creature entering with it" {
+  battlefield A: 6 "Forest", "Island"
+  hand A: "Worlds Within Worlds", "Serra Angel"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worlds Within Worlds"
+  turn 1 A: accept "Worlds Within Worlds"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: accept "Worlds Within Worlds"
+  turn 1 B: choose "Clone"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+  assert graveyard B contains "Clone"
+}
+
+# CR 701.15d: "Once a player has goaded a creature, the same player goading it
+# again has no effect. Doing so doesn't create additional combat requirements."
+# One goad is no more than Juggernaut's own requirement (CR 508.1d).
+scenario "701.15d goaded by one player's spell and Aura, a creature has one requirement" {
+  battlefield A: "Laser Screwdriver", 3 "Island", 3 "Swamp"
+  battlefield B: "Hill Giant", "Juggernaut", "Silent Arbiter"
+  hand A: "Coercive Impetus"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 1 A: cast "Coercive Impetus" targeting "Hill Giant"
+  turn 2 B: attack "Juggernaut"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+# Ruling of High Ground: "You can have more than one of these on the
+# battlefield and their effects are cumulative."
+scenario "509.1a two High Grounds let a creature block three" {
+  battlefield A: 2 "High Ground", "Wall of Stone"
+  battlefield B: "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  start turn 2 B
+  turn 2 B: attack "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  turn 2 A: block "Fugitive Wizard" with "Wall of Stone"
+  turn 2 A: block "Llanowar Elves" with "Wall of Stone"
+  turn 2 A: block "Goblin Piker" with "Wall of Stone"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "509.1a one High Ground doesn't let a creature block three" {
+  battlefield A: "High Ground", "Wall of Stone"
+  battlefield B: "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  start turn 2 B
+  turn 2 B: attack "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  turn 2 A: block "Fugitive Wizard" with "Wall of Stone"
+  turn 2 A: block "Llanowar Elves" with "Wall of Stone"
+  illegal turn 2 A: block "Goblin Piker" with "Wall of Stone"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+# A printed "can block an additional creature" and a granted one add up too.
+scenario "509.1a a printed additional block and High Ground's add up" {
+  battlefield A: "High Ground", "Selesnya Sagittars"
+  battlefield B: "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  start turn 2 B
+  turn 2 B: attack "Fugitive Wizard", "Llanowar Elves", "Goblin Piker"
+  turn 2 A: block "Fugitive Wizard" with "Selesnya Sagittars"
+  turn 2 A: block "Llanowar Elves" with "Selesnya Sagittars"
+  turn 2 A: block "Goblin Piker" with "Selesnya Sagittars"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# CR 702.22j: "If an attacking creature is being blocked by a creature with
+# banding, the defending player (rather than the active player) chooses how the
+# attacking creature's damage is assigned." Fortified Area gives Walls banding.
+scenario "702.22j a blocker that has gained banding: the defending player divides the damage" {
+  battlefield A: "Fortified Area", "Wall of Stone", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Wall of Stone"
+  turn 2 A: block "Craw Wurm" with "Grizzly Bears"
+  turn 2 A: assign "Craw Wurm" to "Wall of Stone" 6
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Wall of Stone"
+}
+
+# CR 701.24 and Gomazoa: "Put this creature and each creature it's blocking on
+# top of their owners' libraries, then those players shuffle." One shuffle for
+# the one owner: Cosi's Trickster triggers once.
+scenario "701.24a Gomazoa and a creature of the same owner: one shuffle" {
+  battlefield A: "Gomazoa", "Hill Giant"
+  battlefield B: "Cosi's Trickster", 3 "Mountain"
+  hand B: "Act of Treason"
+  library A: "Forest", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Gomazoa"
+  turn 2 declare_blockers A: activate "Gomazoa"
+  run_to turn 2 postcombat_main
+  assert library A count 4
+  assert counters "Cosi's Trickster" +1/+1 1
+}
