@@ -1,0 +1,176 @@
+# Casting permissions and costs: KNOWN-ISSUES entries fixed on 2027-01-01.
+
+# Fires of Invention: "You may cast spells with mana value less than or equal
+# to the number of lands you control without paying their mana costs." No zone
+# is named, so it covers any card its player may cast, wherever it is (CR
+# 118.9a, 601.3).
+
+# Ruling: "If you cast one card twice during a turn (such as by casting it as an
+# Adventure and then casting it from exile as a creature), you've cast two
+# spells."
+scenario "Fires of Invention: an Adventure free, then its creature free from exile" {
+  battlefield A: "Fires of Invention", 3 "Island"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" free targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonecrusher Giant"
+  assert untapped_count "Island" 3
+  assert life B 18
+}
+
+scenario "Fires of Invention: not free from exile with fewer lands than its mana value" {
+  battlefield A: "Fires of Invention", 2 "Island"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" free targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Fires of Invention: a card exiled to be played this turn is free" {
+  battlefield A: "Fires of Invention", 4 "Island"
+  hand A: "Reckless Impulse"
+  library A: "Hill Giant", "Forest", "Island"
+  turn 1 A: cast "Reckless Impulse" free
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped_count "Island" 4
+}
+
+scenario "Fires of Invention: an exiled card's Adventure half is free too" {
+  battlefield A: "Fires of Invention", 3 "Island"
+  hand A: "Reckless Impulse"
+  library A: "Bonecrusher Giant", "Forest", "Island"
+  turn 1 A: cast "Reckless Impulse" free
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" free targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Island" 3
+}
+
+# Lurrus's permission is once each turn, used by the free cast.
+scenario "Fires of Invention: free from the graveyard by Lurrus, once" {
+  battlefield A: "Fires of Invention", "Lurrus of the Dream-Den", 3 "Island"
+  graveyard A: "Grizzly Bears", "Runeclaw Bear"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  illegal turn 1 A: cast "Runeclaw Bear" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Runeclaw Bear"
+  assert untapped_count "Island" 3
+}
+
+# Ruling: "If an effect says that you may cast a card that you couldn't
+# otherwise cast if you pay an alternative cost (such as the flashback keyword),
+# you have to pay that alternative cost".
+scenario "Fires of Invention: a card with flashback isn't free from the graveyard" {
+  battlefield A: "Fires of Invention", 3 "Island"
+  graveyard A: "Faithless Looting"
+  illegal turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Faithless Looting"
+}
+
+scenario "Fires of Invention: without a permission, nothing is free from the graveyard or the library" {
+  battlefield A: "Fires of Invention", 3 "Island"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant"
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  illegal turn 1 A: cast "Hill Giant" free
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Fires of Invention: free from the top of the library by Magus of the Future" {
+  battlefield A: "Fires of Invention", "Magus of the Future", 4 "Island"
+  library A: "Hill Giant", "Forest", "Island"
+  turn 1 A: cast "Hill Giant" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped_count "Island" 4
+}
+
+# "The first spell each player casts during each of their turns may be cast
+# without paying its mana cost."
+scenario "Weftwalking: the first spell may come from the graveyard" {
+  battlefield A: "Weftwalking", "Lurrus of the Dream-Den"
+  graveyard A: "Grizzly Bears"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  illegal turn 1 A: cast "Hill Giant" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 700.2d: each mode chosen is its own instance, with its own targets.
+scenario "Wretched Confluence: no creature anywhere, and one player the target of two modes" {
+  library A: 3 "Swamp"
+  battlefield A: 5 "Swamp"
+  hand A: "Wretched Confluence"
+  turn 1 A: cast "Wretched Confluence" mode 1 targeting player A, player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 19
+}
+
+# "Scotty can't be beamed up to cast a spell this way.": by the beam me up he
+# gives. Another Scotty gives it too, and then he may be.
+scenario "Scotty: beside another Scotty, one of them may be returned" {
+  battlefield A: "Mountain", "Mirror Gallery", 2 "Scotty, Miracle Worker"
+  graveyard A: "Shock"
+  turn 1 A: cast "Shock" from graveyard sacrificing "Scotty, Miracle Worker" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Scotty, Miracle Worker"
+  assert battlefield A contains "Scotty, Miracle Worker"
+}
+
+# CR 106.6: Ancient Ziggurat's "Spend this mana only to cast a creature spell"
+# pays the whole cost, the waterbend cost with it.
+scenario "Katara, Seeking Revenge: restricted mana counts for the optional waterbend cost" {
+  battlefield A: 6 "Ancient Ziggurat"
+  hand A: "Katara, Seeking Revenge"
+  library A: 3 "Island"
+  turn 1 A: cast "Katara, Seeking Revenge" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Katara, Seeking Revenge"
+  assert tapped all "Ancient Ziggurat"
+  assert hand A count 1
+  assert graveyard A count 0
+}
+
+# Phyrexian Censor: "Each player can't cast more than one non-Phyrexian spell
+# each turn." Leyline of Transformation: "Creatures you control are the chosen
+# type in addition to their other types. The same is true for creature spells
+# you control and creature cards you own that aren't on the battlefield." (CR
+# 601.3e: judged as the spell it would be.)
+scenario "Phyrexian Censor: creature spells made Phyrexian by Leyline of Transformation aren't limited" {
+  battlefield A: "Phyrexian Censor", 8 "Forest", 4 "Island"
+  hand A: "Leyline of Transformation", "Grizzly Bears", "Runeclaw Bear"
+  turn 1 A: cast "Leyline of Transformation"
+  turn 1 A: choose Phyrexian
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Runeclaw Bear"
+}
+
+scenario "Phyrexian Censor: without the type, the second creature spell is stopped" {
+  battlefield A: "Phyrexian Censor", 8 "Forest"
+  hand A: "Grizzly Bears", "Runeclaw Bear"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+}

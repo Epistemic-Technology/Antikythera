@@ -322,6 +322,32 @@ impl GameState {
             || self.hand_mana_cards > 0
     }
 
+    /// The permanents of `p` with a "{T}: Add ..." that payment activates
+    /// rather than taps for one mana, its tap the whole cost and the mana
+    /// it adds settled (Bloom Tender), each with the ability: one that is
+    /// tapped first to be returned for a cost (`tap_returned_for_mana`).
+    #[cold]
+    pub(super) fn settled_tappers(&self, p: PlayerId) -> SmallVec<[(ObjId, AbilityId); 2]> {
+        if !self.ability_mana_possible() {
+            return SmallVec::new();
+        }
+        self.ability_mana(p, Barred::default())
+            .iter()
+            .filter(|a| {
+                a.tap
+                    && !(a.sac || a.exile)
+                    && a.times > 0
+                    && a.life == 0
+                    && a.cost.total() == 0
+                    && (a.remove, a.put) == (None, None)
+                    && a.ability != BOOSTED_TAP
+                    && amount(&a.out) > 0
+                    && a.out.iter().all(|r| r.kinds.is_power_of_two())
+            })
+            .map(|a| (a.id, a.ability))
+            .collect()
+    }
+
     /// The activated mana abilities of `p`'s permanents that payment may
     /// activate now (`Barred`: not those of the source of an ability being
     /// paid for, nor those by which a permanent given up for the cost would

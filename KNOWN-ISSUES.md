@@ -83,9 +83,6 @@ touch the most played cards come first.
   Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
   Otherworldly Light); and a required player target under Leyline of Sanctity
   (Searing Blaze).
-- **Weftwalking's free first spell is offered from the hand only.** "The
-  first spell each player casts during each of their turns" may come from any
-  zone the player can cast it from (a graveyard, exile).
 - **Assist never asks the other player to pay.** "Another player can pay up to
   {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
   the opponent, who may then pay any of the generic mana. Nobody is asked, so
@@ -106,11 +103,6 @@ touch the most played cards come first.
   Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
   as a permission for exiled cards does (`PlayableExile::faces`).
   `CastFromGraveyardOnceTest`.
-- **A cast limit judging the spell about to be cast ignores a Leyline's
-  types.** `spell_cant_be_cast`, `printed_matches` read the printed card.
-  Reachable with Leyline of Transformation and "can't cast more than one
-  <type> spell each turn". Both now take the mana value (with X) as an
-  argument; the types still come from the printed `def`, not the object.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
@@ -122,32 +114,11 @@ touch the most played cards come first.
 - **An effect's graveyard-cast rider is combined with any other permission's
   for that card.** Bilbo, Thief in the Night; Flotsam // Jetsam: the most
   generous rider wins rather than the rider of the permission actually used.
-- **Web-slinging isn't offered with an untapped creature whose mana ability
-  makes several mana.** Birds of Paradise can be tapped for the cost and then
-  returned; Bloom Tender has to be tapped for mana before the spell is cast.
-  `web_slinging_returns` looks only at plain sources (`mana_sources`).
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
   spell whose targets are all taxed another way (an up-to spec) may be
   offered, find no payable target, and be undone.
-- **An optional waterbend cost is offered without counting restricted mana.**
-  The offer checks mana sources and tappers only; it should count restricted
-  mana as kicker's check does.
-- **"Scotty can't be beamed up" excludes every permanent that grants beam me
-  up.** It should exclude only the one that gave the spell its way of being
-  cast.
-- **Fires of Invention's free casts are offered only from the hand.** "You
-  may cast spells with mana value less than or equal to the number of lands
-  you control without paying their mana costs" names no zone, so a card
-  another effect lets you cast from exile or a graveyard (without an
-  alternative cost of its own) could also be cast free; the engine offers
-  the free cast only for cards in the hand.
-- **A "choose three, you may choose the same mode more than once" spell
-  isn't offered when one of its modes has no target.** Wretched Confluence
-  with no creature on the battlefield and no creature card in the graveyard
-  can't be cast, though its first mode three times needs only players (CR
-  700.2d). `scenarios/m5/legacy-faults-open.scn`.
 
 ### Mana and payment
 

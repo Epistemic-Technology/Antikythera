@@ -86,6 +86,9 @@ pub(in crate::engine) enum FreeUse {
     /// A once-each-turn permission of this source and ability, recorded as
     /// used (`activated_once`).
     Once(ObjId, crate::card::AbilityId),
+    /// One that names no zone, for a card another permission lets its
+    /// player cast from where it is: that one is used too.
+    Elsewhere,
 }
 
 /// The "can't" rules in force for one player at one priority (CR 101.2):
@@ -1049,7 +1052,7 @@ impl GameState {
         let targets_ok = match def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+                .any(|m| self.as_spell(Some(id), || self.mode_targets_available(p, m, Some(id)))),
             None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
         };
         if !targets_ok {
@@ -1743,6 +1746,7 @@ impl GameState {
     /// (`Effect::NextSpellFree`). Inside, the source and ability of a
     /// once-each-turn permission, to be recorded as used. Cast as `face`
     /// (its prototype), only that spell's characteristics count (CR 718.3a).
+    #[allow(clippy::too_many_lines)] // one check per part of a permission
     pub(in crate::engine) fn free_cast_permission(
         &self,
         p: PlayerId,
@@ -1754,7 +1758,23 @@ impl GameState {
         // "from your hand or the top of your library" (One with the
         // Multiverse): the top card only by such a permission.
         let top = o.zone == Zone::Library && self.player(p).library.last() == Some(&card);
-        if !(o.zone == Zone::Hand || top) || o.owner != p {
+        let hand = o.zone == Zone::Hand && o.owner == p;
+        // A permission that names no zone ("You may cast Dragon spells
+        // without paying their mana costs."): any the player may cast the
+        // card from. An exiled or graveyard card is asked about only where
+        // something lets them.
+        let elsewhere = match o.zone {
+            Zone::Exile => true,
+            Zone::Graveyard => o.owner == p,
+            Zone::Library => {
+                top && self
+                    .top_permissions_as(p, card, face)
+                    .iter()
+                    .any(|t| !t.life && t.least_x == 0)
+            }
+            _ => false,
+        };
+        if !(hand || top || elsewhere) {
             return None;
         }
         let (chars, mv) = match face {
@@ -1766,13 +1786,22 @@ impl GameState {
         };
         let def = self.pool.get(face.unwrap_or(o.def));
         for (who, f, _) in &self.next_spell_free {
-            if *who == p && !top && GameState::card_covered(f, card, p, &chars, mv, def, None, p) {
-                return Some(FreeUse::Any);
+            if *who == p
+                && (hand || elsewhere)
+                && GameState::card_covered(f, card, p, &chars, mv, def, None, p)
+            {
+                return Some(if hand {
+                    FreeUse::Any
+                } else {
+                    FreeUse::Elsewhere
+                });
             }
         }
         if !self.static_in_play(StaticKinds::CAST_FREE) {
             return None;
         }
+        // One used only once each turn, if no other does.
+        let mut once = None;
         for src in self.battlefield.iter().chain(self.emblems.iter()) {
             let s = &self.objects[*src];
             if !self.flags_of(s).has_player_static() {
@@ -1781,15 +1810,16 @@ impl GameState {
             for a in self.printed_in_force(*src) {
                 let AbilityDef::CastFree {
                     spells,
+                    from_hand,
                     max,
                     limit,
                     from_top,
-                    ..
                 } = self.pool.ability(*a)
                 else {
                     continue;
                 };
-                if top && !*from_top {
+                let here = hand || top && *from_top;
+                if !here && (!elsewhere || *from_hand) {
                     continue;
                 }
                 let ok_player = match limit {
@@ -1825,14 +1855,53 @@ impl GameState {
                         continue;
                     }
                 }
-                return Some(if *limit == FreeCastLimit::OnceYourTurns {
-                    FreeUse::Once(*src, *a)
+                if *limit == FreeCastLimit::OnceYourTurns {
+                    once = once.or(Some(FreeUse::Once(*src, *a)));
+                } else if here {
+                    return Some(FreeUse::Any);
                 } else {
-                    FreeUse::Any
-                });
+                    return Some(FreeUse::Elsewhere);
+                }
             }
         }
-        None
+        once
+    }
+
+    /// The options to cast the exiled or graveyard card `card`, which `p`
+    /// may cast from there for its mana cost, without paying it instead by
+    /// a permission that names no zone (Fires of Invention; CR 118.9a).
+    /// `allows`: whether they may cast that face of it (`None`: the card
+    /// itself).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn free_elsewhere_options(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        sorcery_timing: bool,
+        allows: impl Fn(Option<usize>) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[card].def);
+        let mut ways = Vec::new();
+        if !def.is_land()
+            && def.layout != Layout::Split
+            && self.timing_ok(p, def, card, sorcery_timing)
+        {
+            self.free_cast_options(p, card, &mut ways);
+        }
+        if !def.faces.is_empty() {
+            self.free_face_options(p, card, sorcery_timing, &mut ways);
+        }
+        ways.retain(|c| {
+            let face = match c {
+                Choice::CastFaceFree { face, .. } => Some(usize::from(*face)),
+                Choice::CastFreePrototyped(_) => Some(0),
+                _ => None,
+            };
+            allows(face) && !options.contains(c)
+        });
+        options.append(&mut ways);
     }
 
     /// CR 607.2a, 601.3: the cards exiled with permanents `p` controls
@@ -2580,7 +2649,7 @@ impl GameState {
         match def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+                .any(|m| self.as_spell(Some(id), || self.mode_targets_available(p, m, Some(id)))),
             None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
         }
     }

@@ -110,7 +110,6 @@ scenario "Arcum's Sleigh: the attacking player's snow land doesn't count" {
 
 # CR 700.2d: the same mode may be chosen three times, so no creature is needed.
 scenario "Wretched Confluence: three times the draw mode with no creature anywhere" {
-  skip "known issue: A 'choose three, you may choose the same mode more than once' spell isn't offered when one of its modes has no target"
   library A: 3 "Swamp"
   battlefield A: 5 "Swamp"
   hand A: "Wretched Confluence"
