@@ -953,14 +953,18 @@ impl GameState {
         let finality = from == Zone::Exile
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
             && self.linked_permission(player, card).finality;
-        let owner = self.objects[card].owner;
         // CR 702.180b: the creature to tap is chosen now, and its power
         // comes off the cost, of the kicker too (CR 601.2f).
         let tapped = way.tap.map(|c| {
             let power = self.characteristics(c).map_or(0, |ch| ch.power.max(0));
             (c, u32::try_from(power).unwrap_or(0))
         });
+        // CR 401.5: a new top card stays hidden until the spell is cast.
+        self.note_tops(None);
         let spell = self.move_object(card, Zone::Stack, true);
+        if let Some(t) = &mut self.tops_before {
+            t.by = Some(spell);
+        }
         if let Some((c, power)) = tapped {
             self.harmonized.push((spell, c, power));
         }
@@ -971,10 +975,6 @@ impl GameState {
             self.offered.push(spell);
         }
         self.cast_origin = Some((spell, card, from));
-        // CR 401.5: the new top card stays hidden until the spell is cast.
-        if from == Zone::Library {
-            self.top_hidden = self.player(owner).library.last().copied();
-        }
         // The cost its miracle ability had (CR 702.94a).
         if way.alt == AltCast::Miracle
             && let Some(e) = &mut self.exile_casts

@@ -803,6 +803,16 @@ impl GameState {
         let mut tops = 0;
         while let Some(top) = self.top_to_play(p, tops) {
             tops += 1;
+            // It leaves the library before its cost is paid: a mana ability
+            // a permanent has from it is gone (Conspicuous Snoop with
+            // Ignoble Hierarch on top; CR 601.2a, 601.2g).
+            let _gone = self.judge_top_gone(top);
+            let without_top = LazySources::new(self, p);
+            let sources = if self.top_static_sources > 0 {
+                &without_top
+            } else {
+                &sources
+            };
             if let Some(back) = self.land_back(top)
                 && sorcery_timing
                 && self.may_play_another_land(p)
@@ -825,7 +835,7 @@ impl GameState {
                     &perms,
                     None,
                     sorcery_timing,
-                    &sources,
+                    sources,
                     &changers,
                 ) {
                     options.push(Choice::Cast(top));
@@ -841,7 +851,7 @@ impl GameState {
                         &perms,
                         None,
                         sorcery_timing,
-                        &sources,
+                        sources,
                         &changers,
                     )
                 {
@@ -850,7 +860,7 @@ impl GameState {
             }
             // CR 118.9a: its own alternative costs.
             if self.pool.get(self.objects[top].def).other_casts {
-                self.top_way_options(p, top, sorcery_timing, &sources, &changers, &mut options);
+                self.top_way_options(p, top, sorcery_timing, sources, &changers, &mut options);
             }
             // CR 702.37c, 708.4: a card with morph or disguise, face down,
             // when a permission covers the 2/2 creature spell with no
@@ -860,7 +870,7 @@ impl GameState {
                 let perms = self.top_permissions_as(p, top, Some(self.pool.face_down(false)));
                 if perms.iter().any(|t| !t.life) {
                     let flash = perms.iter().any(|t| !t.life && t.flash);
-                    self.face_down_option(p, top, sorcery_timing || flash, &sources, &mut options);
+                    self.face_down_option(p, top, sorcery_timing || flash, sources, &mut options);
                 }
             }
             // CR 715.3, 709.3, 712.11b: its Adventure, Omen, or other half,
@@ -894,7 +904,7 @@ impl GameState {
                                 &perms,
                                 Some(*f),
                                 sorcery_timing,
-                                &sources,
+                                sources,
                                 &changers,
                             )
                         })
@@ -911,6 +921,7 @@ impl GameState {
         // hand or the top of your library without paying its mana cost."
         // (One with the Multiverse), with the usual timing.
         if free_from_hand && let Some(&top) = ps.library.last() {
+            let _gone = self.judge_top_gone(top);
             let def = self.pool.get(self.objects[top].def);
             if !def.faces.is_empty() {
                 self.free_face_options(p, top, sorcery_timing, &mut options);
@@ -10178,6 +10189,8 @@ impl GameState {
             self.moved_source_known.retain(|o| objects.contains_key(*o));
             self.moved_source_known.push(obj);
         }
+        // CR 401.5: the ability is activated; a new top card may be seen.
+        self.forget_tops(Some(obj));
         self.emit(Event::Activated {
             obj,
             source: sa.source,
@@ -11468,7 +11481,7 @@ impl GameState {
             self.cbump();
         }
         // CR 401.5, 601.2i: the spell is cast; a new top card may be seen.
-        self.top_hidden = None;
+        self.tops_before = None;
         self.emit(Event::Cast {
             player: caster,
             spell,
@@ -16368,9 +16381,7 @@ impl GameState {
                 // "that shares a creature type with equipped creature": what
                 // the source is attached to, or was as it left.
                 crate::card::SameOf::Host => self.attached_or_was(ctx.source),
-                crate::card::SameOf::TopOfLibrary => {
-                    self.player(ctx.controller).library.last().copied()
-                }
+                crate::card::SameOf::TopOfLibrary => self.shown_top(ctx.controller),
                 crate::card::SameOf::TriggeringOther => {
                     g.not_obj = ctx.trigger_obj;
                     ctx.trigger_obj

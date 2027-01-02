@@ -179,6 +179,7 @@ impl GameState {
     /// CR 733.1: the action under way, the spell or ability `on_stack`, is
     /// reversed. Whether there was one.
     pub(super) fn reverse_action(&mut self, on_stack: ObjId) -> bool {
+        self.tops_before = None;
         let Some(mut before) = self.undo.before.take() else {
             if self.undo.made.is_empty() {
                 return false;
