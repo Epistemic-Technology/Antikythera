@@ -1,0 +1,158 @@
+# Faults of KNOWN-ISSUES.md's "Triggered abilities", "Targets" and
+# "Replacement and prevention", fixed on the branch kfix-trig.
+
+# CR 702.21a: Nowhere to Run ("Ward abilities of those creatures don't
+# trigger") stops a ward ability whatever its cost is.
+scenario "Nowhere to Run stops Ward-Pay life (CR 702.21a)" {
+  battlefield A: "Nowhere to Run", "Mountain"
+  battlefield B: "Sedgemoor Witch"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Sedgemoor Witch"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Sedgemoor Witch"
+}
+
+# CR 601.2c, 702.16b: the card being cast is a spell by the time it chooses
+# targets, so protection from spells leaves Murder none.
+scenario "Murder can't be cast with only Emrakul, the World Anew to target" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Murder"
+  turn 1 A: check cannot_cast "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Emrakul, the World Anew"
+}
+
+# Emrakul has no protection from activated abilities.
+scenario "Prodigal Pyromancer may target Emrakul, the World Anew" {
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Emrakul, the World Anew"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert damage "Emrakul, the World Anew" 1
+}
+
+# A card's own activated ability is an ability, not a spell, from the hand
+# too (CR 113.7a): one with hexproof from abilities can't be its target.
+scenario "Volatile Stormdrake: a spell may target it, a channel ability may not" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: "Volatile Stormdrake"
+  hand A: "Colossal Skyturtle", "Murder"
+  illegal turn 1 A: activate "Colossal Skyturtle" ability 2 targeting "Volatile Stormdrake"
+  turn 1 A: cast "Murder" targeting "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Volatile Stormdrake"
+  assert hand A contains "Colossal Skyturtle"
+}
+
+scenario "Emrakul, the World Anew: a channel ability may target it, a spell may not" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Colossal Skyturtle", "Murder"
+  turn 1 A: check cannot_cast "Murder"
+  turn 1 A: activate "Colossal Skyturtle" ability 2 targeting "Emrakul, the World Anew"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Emrakul, the World Anew"
+}
+
+# An Aura spell targets as a spell (CR 303.4a).
+scenario "An Aura can't be cast on Emrakul, and can on Volatile Stormdrake" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Volatile Stormdrake"
+  hand A: "Pacifism"
+  turn 1 A: cast "Pacifism" targeting "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Volatile Stormdrake"
+}
+
+scenario "Pacifism isn't offered with only Emrakul to enchant" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Emrakul, the World Anew"
+  hand A: "Pacifism"
+  turn 1 A: check cannot_cast "Pacifism"
+  run_to turn 1 postcombat_main
+}
+
+# "can't be the targets of blue or black spells this turn" (Autumn's Veil):
+# Murder is a black spell as it is cast.
+scenario "Murder isn't offered against a creature under Autumn's Veil" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Murder"
+  hand B: "Autumn's Veil"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Autumn's Veil"
+  turn 1 A: check cannot_cast "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 601.2h: which card pays Molt Tender's cost is the player's choice, also
+# when its mana pays for an ability with no target.
+scenario "Molt Tender's mana for an untargeted ability exiles the card chosen" {
+  battlefield A: "Molt Tender", "Shivan Dragon"
+  graveyard A: "Opt", "Shock"
+  library A: 10 "Forest"
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert pt "Shivan Dragon" 6 5
+  assert exile A contains "Shock"
+  assert graveyard A contains "Opt"
+}
+
+# CR 615.7: of damage from several sources at once, the player it would be
+# dealt to chooses which the shield prevents.
+scenario "Samite Healer: the player chooses which attacker's damage is prevented" {
+  battlefield A: "Samite Healer", "Forest"
+  battlefield B: "Runeclaw Bear", "Vampire Nighthawk"
+  start turn 2 B
+  turn 2 B: attack "Runeclaw Bear", "Vampire Nighthawk"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting player A
+  turn 2 A: choose "prevent 0 of the 2 damage to you from Runeclaw Bear"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 21
+}
+
+scenario "Samite Healer unscripted: the first damage is prevented" {
+  battlefield A: "Samite Healer", "Forest"
+  battlefield B: "Runeclaw Bear", "Vampire Nighthawk"
+  start turn 2 B
+  turn 2 B: attack "Runeclaw Bear", "Vampire Nighthawk"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 22
+}
+
+# Kraven the Hunter's ruling: what had the greatest power is judged by the
+# board as it was immediately before the creatures died (CR 603.10a).
+scenario "Kraven the Hunter: of creatures dying together only the greatest counts" {
+  battlefield A: "Kraven the Hunter", 2 "Mountain"
+  battlefield B: "Runeclaw Bear", "Squire"
+  hand A: "Pyroclasm"
+  library A: 10 "Forest"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Squire"
+  assert hand A count 1
+  assert counters "Kraven the Hunter" +1/+1 1
+}
+
+# CR 701.6a: what counters the spell is the resolving spell, and Baral
+# watches those of his controller only.
+scenario "Baral, Chief of Compliance: an opponent's counterspell doesn't trigger him" {
+  battlefield A: "Baral, Chief of Compliance", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Forest"
+  hand B: "Counterspell"
+  library A: 10 "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 1
+  assert graveyard A count 1
+}

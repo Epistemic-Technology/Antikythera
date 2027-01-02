@@ -888,11 +888,8 @@ impl GameState {
             self.put_in_hand(c);
         }
         // The one neither cast nor put into the hand stays in exile (its
-        // ruling); the bottom is for the cards exiled before the two.
-        let mut rest = self.still_in(&others, Zone::Exile);
-        rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
-        for c in rest {
-            self.move_object(c, Zone::Library, false);
-        }
+        // ruling); the bottom is for the cards exiled before the two, still
+        // in exile as the spell is cast.
+        self.rest_to_bottom(others);
     }
 }

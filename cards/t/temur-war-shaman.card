@@ -4,5 +4,5 @@ card "Temur War Shaman" {
   type Creature — Human Shaman
   pt 4/5
   triggered whenever this enters: manifest
-  triggered whenever permanent you control is turned face up: if it is creature, you may it fights target creature you don't control
+  triggered whenever permanent you control is turned face up if it's creature: you may it fights target creature you don't control
 }

@@ -87,25 +87,25 @@ impl GameState {
     }
 
     /// CR 702.95e: unpair creatures no longer both creatures on the
-    /// battlefield under one controller. Whether any pair broke.
+    /// battlefield under the player who paired them. Whether any pair broke.
     #[cold]
     #[inline(never)]
     fn unpair(&mut self) -> bool {
         let before = self.pairs.len();
         // Judged with the pairs still in place (the characteristics
         // depend on them).
-        let kept: Vec<(ObjId, ObjId)> = self
+        let kept: Vec<(ObjId, ObjId, PlayerId)> = self
             .pairs
             .iter()
             .copied()
-            .filter(|&(a, b)| {
+            .filter(|&(a, b, p)| {
                 let ok = |id: ObjId| {
                     self.objects
                         .get(id)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                        .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
                         && self.characteristics(id).is_some_and(|c| c.is_creature())
                 };
-                ok(a) && ok(b) && self.objects[a].controller == self.objects[b].controller
+                ok(a) && ok(b)
             })
             .collect();
         self.pairs = kept;

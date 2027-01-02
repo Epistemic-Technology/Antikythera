@@ -1,0 +1,14 @@
+# CR 603.4: with its "if" false as the event occurs, the ability doesn't trigger.
+# "When this creature dies, if you control a Desert or there is a Desert card in your graveyard, target player discards a
+# card."
+scenario "Wretched Camel dies with no Desert: nothing triggers" {
+  battlefield A: "Wretched Camel", "Mountain"
+  hand A: "Shock"
+  hand B: "Forest"
+  turn 1 A: cast "Shock" targeting "Wretched Camel"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Wretched Camel"
+  assert hand B count 1
+}

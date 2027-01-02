@@ -383,10 +383,8 @@ scenario "Ironwright's Cleansing: an artifact or an enchantment, exiled" {
 }
 
 scenario "Cooperation: the banded blocker's controller divides the attacker's damage" {
-  # CR 702.22j. The Benalish Hero only stands by: with no printed banding on
-  # the battlefield the engine overlooks banding that an effect grants (see
-  # KNOWN-ISSUES.md, "Banding gained from an effect").
-  battlefield A: 3 "Plains", "Benalish Hero", "Grizzly Bears", "Hill Giant"
+  # CR 702.22j.
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
   battlefield B: "Craw Wurm"
   hand A: "Cooperation"
   turn 1 A: cast "Cooperation" targeting "Grizzly Bears"
