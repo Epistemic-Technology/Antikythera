@@ -81,3 +81,21 @@ scenario "mana costs: a split card's equals the same cost printed whole" {
   run_to turn 1 end
   assert power "Embodiment of Agonies" 2
 }
+
+scenario "Dawnglow Infusion with one color spent gains X" {
+  battlefield A: 4 "Plains", "Ajani's Pridemate"
+  hand A: "Dawnglow Infusion"
+  turn 1 A: cast "Dawnglow Infusion" x 3
+  run_to turn 1 end
+  assert life A 23
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "Dawnglow Infusion with only green spent gains X" {
+  battlefield A: 4 "Forest", "Ajani's Pridemate"
+  hand A: "Dawnglow Infusion"
+  turn 1 A: cast "Dawnglow Infusion" x 3
+  run_to turn 1 end
+  assert life A 23
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
